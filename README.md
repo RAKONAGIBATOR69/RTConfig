@@ -1,61 +1,103 @@
-![OneConfig_banner_wide](https://user-images.githubusercontent.com/62163840/226811571-ffe7a524-c96a-4b6e-9ca9-d29439f5174f.png)
+<div align="center">
 
-# OneConfig
-![Dev Worflow Status](https://img.shields.io/github/actions/workflow/status/Polyfrost/OneConfig/release.yml?style=for-the-badge&color=1452cc&label=release)
-![Dev Worflow Status](https://img.shields.io/github/actions/workflow/status/Polyfrost/OneConfig/build.yml?style=for-the-badge&color=1452cc&label=build)
+![RTConfig Banner](.github/assets/banner.png)
 
-## Are you someone who knows nothing about programming and just want to use OneConfig? Check out our website [here](https://polyfrost.org/projects/oneconfig/)!
+# 🔮 RTConfig
+### Minimalist, High-Performance Config & HUD Suite for Minecraft 1.8.9 Forge
 
-OneConfig is a free, open sourced configuration library by [Polyfrost](https://polyfrost.cc), designed to give developers a simple config API, which users can interact with in an elegant user interface.
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.8.9-7928CA?style=for-the-badge&logo=minecraft&logoColor=white)](https://minecraft.net)
+[![Forge](https://img.shields.io/badge/Forge-1.8.9--11.15.1-6b21a8?style=for-the-badge)](https://files.minecraftforge.net)
+[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha235-8b5cf6?style=for-the-badge)](../../releases)
+[![Java](https://img.shields.io/badge/Java-8%20%7C%2021-9333ea?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net)
 
-## ❔ General information
+**Элегантный, быстрый и минималистичный конфигурационный мод с настраиваемыми HUD-элементами, защитой от крашей, изолированными профилями и ультра-чистым стилем.**
 
-<details>
-  <summary>Click to view screenshots</summary>
-  <img width="1512" alt="OneConfig-Screenshot-1" src="https://github.com/Polyfrost/OneConfig/assets/45589059/f0ac63b1-824b-406d-b62e-402954b409f5">
-  <img width="1512" alt="OneConfig-Screenshot-2" src="https://github.com/Polyfrost/OneConfig/assets/45589059/99e484b3-e54f-4953-ad04-a265b5e9e007">
-  <img width="1512" alt="OneConfig-Screenshot-3" src="https://github.com/Polyfrost/OneConfig/assets/45589059/7eae718a-5189-40b3-bb8d-36f577f01c9e">
-</details>
+[Скачать релиз (.jar)](#-установка) • [Возможности](#-ключевые-возможности) • [Стили и Кастомизация](#-стили-и-кастомизация) • [Сборка](#-сборка-из-исходников)
 
-### How to get:
-For beginners, we recommend using [SkyClient](https://skyclient.co/), a free and open-sourced mod installer. For more technical users, all of our mods, including [Hytils](https://github.com/Polyfrost/Hytils-Reborn), [CrashPatch](https://github.com/Polyfrost/crashpatch), [EvergreenHUD](https://github.com/Polyfrost/EvergreenHUD), and [Chatting](https://github.com/Polyfrost/chatting) have full support, and come with OneConfig. Mods which use [Vigilance](https://github.com/EssentialGG/Vigilance) are also supported through our [compatibility layer](https://docs.polyfrost.cc/oneconfig/config/compatibility).
+---
 
-### Is it a client?
-While it may look like OneConfig is a client, in reality it's actually a standalone mod. You can actually [see for yourself](https://github.com/Polyfrost/OneConfig-Bootstrap), it doesn't come with any mods of it's own. It's left up to the user to decide which mods they want to actually use.
+</div>
 
+## ✨ Ключевые возможности
 
-## ⚡️ Getting started
-Almost everything you could need to start using OneConfig can be found in [our documentation](https://docs.polyfrost.cc). For further questions, feel free to make a developer ticket in [our discord](https://polyfrost.cc/discord).
+- 🛡️ **Умный HUD зелий и инвентаря**: Карточка активных эффектов зелий позиционируется с безопасным отступом слева от сетки инвентаря. Больше никаких наложений на слоты брони, крафта или инвентаря игрока.
+- ⚡ **Стабильность без вылетов**:
+  - Защищенный стек `NanoVG` и `ScissorHelper` с LIFO-восстановлением матриц.
+  - Безопасное отложенное переключение текстурпаков и шейдеров вне цикла рендера NanoVG.
+  - Полное устранение крашей при закрытии или переключении вкладок шейдеров/ресурспаков.
+- 🎨 **Чистый минимализм**:
+  - Полностью удалены тяжелые темные внешние рамки, затемнения виньетки и грязные тени окон.
+  - Легкий и компактный блок стилей без визуального мусора.
+- 🌈 **Новые стили UI**:
+  - **Full RGB**: Плавный динамический спектральный перелив всех акцентов и контуров интерфейса.
+  - **Полностью прозрачный**: Ультра-чистое стекло с деликатной белой подсветкой для максимального обзора экрана в PvP.
+  - **Dark Purple**: Фирменный глубокий фиолетово-неоновый стиль RTConfig.
+- 🔘 **Кастомизация кнопок**:
+  - Отдельная настройка цвета кнопок в единый выбранный оттенок.
+  - Масштабирование разрешения кнопок: `Compact`, `Standard`, `Wide`.
+  - Регулировка скругления углов: `4px`, `7px`, `Pill` (полное скругление).
+- 📁 **Надежная система профилей**:
+  - Полная изоляция: настройки одного профиля не протекают в другие.
+  - Атомарная запись через безопасные `.tmp` файлы с защитой от повреждения данных.
+  - Кнопка немедленного сохранения **«Сохранить сейчас»** и выбор между созданием чистого профиля и клонированием текущего.
+- 🇷🇺 **Полная русская локализация**: Интуитивный и грамотный перевод всех параметров, подсказок и уведомлений.
 
-- Start a new project with our [mod template](https://github.com/Polyfrost/OneConfigExampleMod/), add OneConfig to an [existing project](https://docs.polyfrost.cc/oneconfig/getting-started), or [migrate](https://docs.polyfrost.cc/oneconfig/config/compatibility) from ``JSON``, ``Vigilance``, or ``.cfg`` (Forge) files.
-- [Register a config](https://docs.polyfrost.cc/oneconfig/config/creating-a-config)
-- [Add config options](https://docs.polyfrost.cc/oneconfig/config/adding-options)
-- [HUD system](https://docs.polyfrost.cc/oneconfig/huds/creating-a-hud)
-- Check out other [utilities](https://docs.polyfrost.cc/oneconfig/utils/oneconfigs-utilities) like [events](https://docs.polyfrost.cc/oneconfig/events/event-basics), [commands](https://docs.polyfrost.cc/oneconfig/commands/commands), and [custom rendering](https://docs.polyfrost.cc/oneconfig/gui/render-manager).
+---
 
-## ℹ️ Example mod
-Please check out our [example mod](https://github.com/Polyfrost/OneConfigExampleMod/).
+## 🎨 Стили и кастомизация
 
-## 📄 Licenses and Supporting Projects
-<details>
-  <summary>License</summary>
-  OneConfig is free and open-source. Except where noted otherwise (below and/or in individual files), all code is licensed under BOTH 
-- version 3 of the GNU Lesser General Public License, **AND**
-- the Additional Terms Applicable to OneConfig, version 1.0 of the Additional Terms or (at your option) any later version.
+| Пресет | Описание |
+| :--- | :--- |
+| **Dark Purple (RT)** | Фирменный стиль в глубоких фиолетово-неоновых тонах с мягким свечением |
+| **Full RGB** | Непрерывная плавная волна спектральных радужных оттенков |
+| **Fully Transparent** | Кристально прозрачные панели и HUD без фона для максимального FPS |
+| **Cyber Neon** | Яркий киберпанк с бирюзовыми и пурпурными акцентами |
+| **Crimson Dark** | Темно-красный рубиновый минимализм с глубоким контрастом |
+| **Minimalist Slate** | Строгий матовый графит без лишней насыщенности |
 
-Copies of version 3 of the GNU Lesser General Public License, version 1.0 of the Additional Terms Applicable to OneConfig, and version 3 of the GNU General Public License (which the GNU LGPLv3 supplements) can be found in the [**LICENSE**](https://github.com/Polyfrost/OneConfig/blob/master/LICENSE) file.
+---
 
-Polyfrost acts as the specified proxy when deciding whether future versions of the GNU Lesser General Public License shall apply. If Polyfrost publicly states the acceptance of a later version of the GNU Lesser General Public License, this is permanent authorization for you to choose that version for OneConfig. However, you **must still** be compliant with the Additional Terms Applicable to OneConfig.
-</details>
+## 📥 Установка
 
-<details>
-  <summary>Supporting Projects</summary>
+1. Скачайте последний релизный файл `RTConfig-1.8.9-forge-0.2.2-alpha235-full.jar` из вкладки **[Releases](../../releases)**.
+2. Поместите `.jar` файл в папку `.minecraft/mods`.
+3. Запустите Minecraft 1.8.9 с установленным **Forge 11.15.1**.
+4. В игре нажмите **Правый Shift** или введите команду `/rtconfig`, чтобы открыть меню конфигурации.
 
-![YourKitLogo|50](https://www.yourkit.com/images/yklogo.png)
+---
 
-YourKit supports open source projects with innovative and intelligent tools
-for monitoring and profiling Java and .NET applications. <br>
-YourKit is the creator of [YourKit Java Profiler](https://www.yourkit.com/java/profiler/),
-[YourKit .NET Profiler](https://www.yourkit.com/.net/profiler/),
-and [YourKit YouMonitor](https://www.yourkit.com/youmonitor/).
-</details>
+## 🛠️ Сборка из исходников
+
+### Требования
+- **JDK 21** (для выполнения сборщика Gradle 8.7)
+- **JDK 8** (целевая среда компиляции Minecraft 1.8.9)
+- Git
+
+### Команда сборки
+```bash
+# Клонирование репозитория
+git clone https://github.com/YourUsername/RTConfig.git
+cd RTConfig
+
+# Сборка только версии 1.8.9 Forge
+./gradlew build189 --no-daemon
+```
+
+Готовый файл мода будет находиться в папке `build/libs/`:
+```
+build/libs/RTConfig-1.8.9-forge-0.2.2-alpha235-full.jar
+```
+
+---
+
+## 🚀 CI / CD & Релизы
+
+В репозитории настроен автоматический пайплайн GitHub Actions:
+- `.github/workflows/build.yml` — проверка компиляции при каждом коммите и пулл-реквесте.
+- `.github/workflows/release.yml` — автоматическая сборка и публикация релиза с прикреплением скомпилированного `.jar` файла при публикации тега (например, `v0.2.2-alpha235`) или ручном запуске из вкладки Actions.
+
+---
+
+## 📄 Лицензия
+
+RTConfig распространяется под условиями лицензии GNU Lesser General Public License v3 (LGPL-3.0). Подробности смотрите в файле [LICENSE](LICENSE).
