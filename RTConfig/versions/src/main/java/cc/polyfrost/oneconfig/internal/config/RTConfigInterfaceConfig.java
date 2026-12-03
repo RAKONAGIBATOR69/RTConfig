@@ -1,0 +1,561 @@
+package cc.polyfrost.oneconfig.internal.config;
+
+import cc.polyfrost.oneconfig.config.Config;
+import cc.polyfrost.oneconfig.config.annotations.Button;
+import cc.polyfrost.oneconfig.config.annotations.Color;
+import cc.polyfrost.oneconfig.config.annotations.Dropdown;
+import cc.polyfrost.oneconfig.config.annotations.KeyBind;
+import cc.polyfrost.oneconfig.config.annotations.Slider;
+import cc.polyfrost.oneconfig.config.annotations.Switch;
+import cc.polyfrost.oneconfig.config.core.OneColor;
+import cc.polyfrost.oneconfig.config.core.OneKeyBind;
+import cc.polyfrost.oneconfig.config.data.Mod;
+import cc.polyfrost.oneconfig.config.data.ModType;
+import cc.polyfrost.oneconfig.gui.OneConfigGui;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigAnimationEditorGui;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigLayoutGui;
+import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
+import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
+import cc.polyfrost.oneconfig.utils.Notifications;
+import cc.polyfrost.oneconfig.utils.TickDelay;
+import net.minecraft.client.Minecraft;
+
+/**
+ * Configuration for Animated Chat, Animated Tab, Liquid Glass / Frosted / Clear Chat & Tab Backdrops,
+ * Double-Click Chat Copy, Downscaled Font Readability Fix, Numeric Tab Ping,
+ * Interactive Animation Studio, and Movable/Resizable Vanilla UI Elements.
+ */
+public class RTConfigInterfaceConfig extends Config {
+    private static RTConfigInterfaceConfig INSTANCE;
+
+    // ==================== Animated Chat ====================
+    @Button(
+            name = "Move & Resize Chat / Tab (Edit HUD)",
+            description = "Open interactive Edit-HUD editor: LMB drag to move, mouse wheel to resize, RMB to reset.",
+            text = "Open Layout Editor",
+            category = "Animated Chat",
+            subcategory = "Quick Studios",
+            size = 2
+    )
+    public void openChatLayoutShortcut() {
+        openLayoutEditor();
+    }
+
+    @Button(
+            name = "Animation Speed & Curve Studio",
+            description = "Open visual bar & easing-curve editor for Chat and Tab animations with live preview.",
+            text = "Open Studio",
+            category = "Animated Chat",
+            subcategory = "Quick Studios",
+            size = 2
+    )
+    public void openChatAnimationStudio() {
+        openAnimationStudio(0);
+    }
+
+    @Switch(
+            name = "Enable Animated Chat",
+            description = "Disabled by default. Enable to smoothly animate chat opening and incoming messages.",
+            category = "Animated Chat",
+            subcategory = "Animated Chat"
+    )
+    public static boolean animatedChat = false;
+
+    @Slider(
+            name = "Chat Open Duration (ms)",
+            description = "Duration of the chat open/close animation in milliseconds.",
+            category = "Animated Chat",
+            subcategory = "Animated Chat",
+            min = 60f,
+            max = 800f,
+            step = 10
+    )
+    public static int chatOpenDurationMs = 200;
+
+    @Dropdown(
+            name = "Chat Easing",
+            description = "Smoothness curve used for chat animation.",
+            category = "Animated Chat",
+            subcategory = "Animated Chat",
+            options = {"Ease Out Expo", "Ease Out Quad", "Ease Out Cubic", "Ease Out Back", "Linear"}
+    )
+    public static int chatEasing = 0;
+
+    @Dropdown(
+            name = "Chat Open Direction",
+            description = "Direction the chat glides from when opening.",
+            category = "Animated Chat",
+            subcategory = "Animated Chat",
+            options = {"Bottom -> Up", "Left -> Right", "Top -> Down", "Center Pop"}
+    )
+    public static int chatOpenDirection = 0;
+
+    @Slider(
+            name = "Chat Slide Distance (px)",
+            description = "Pixel offset applied during chat open animation.",
+            category = "Animated Chat",
+            subcategory = "Animated Chat",
+            min = 0f,
+            max = 120f,
+            step = 2
+    )
+    public static int chatSlideOffsetPx = 24;
+
+    @Switch(
+            name = "Fade Chat Alpha",
+            description = "Smoothly fade chat opacity while opening.",
+            category = "Animated Chat",
+            subcategory = "Animated Chat"
+    )
+    public static boolean chatFadeAlpha = true;
+
+    @Switch(
+            name = "Chat Scale Pop",
+            description = "Add subtle zoom scale effect when opening chat.",
+            category = "Animated Chat",
+            subcategory = "Animated Chat"
+    )
+    public static boolean chatScalePop = false;
+
+    @Slider(
+            name = "Incoming Message Slide (ms)",
+            description = "Duration in milliseconds for new chat messages sliding in (0 = off).",
+            category = "Animated Chat",
+            subcategory = "Animated Chat",
+            min = 0f,
+            max = 600f,
+            step = 10
+    )
+    public static int chatLineSlideMs = 160;
+
+    // ==================== Chat Style, Backgrounds, Copy & Font Fix ====================
+    @Dropdown(
+            name = "Chat Background Style",
+            description = "Remove vanilla gray chat box or apply Liquid Glass, Frosted Glass, Dark, Neon, or Full RGB backdrop.",
+            category = "Animated Chat",
+            subcategory = "Chat Style & Font",
+            options = {"Vanilla", "None (Clear)", "Liquid Glass", "Frosted Glass", "RTConfig Dark", "Neon Accent", "Full RGB"}
+    )
+    public static int chatBackgroundStyle = 0;
+
+    @Slider(
+            name = "Chat Background Opacity (%)",
+            description = "Adjust backdrop intensity for custom Chat styles.",
+            category = "Animated Chat",
+            subcategory = "Chat Style & Font",
+            min = 10f,
+            max = 100f,
+            step = 5
+    )
+    public static int chatBgOpacity = 65;
+
+    @Switch(
+            name = "Double-Click to Copy Message",
+            description = "Double-click any chat message to copy its clean text to clipboard.",
+            category = "Animated Chat",
+            subcategory = "Chat Style & Font"
+    )
+    public static boolean chatDoubleClickCopy = true;
+
+    @Dropdown(
+            name = "Readable Scaled Font (Chat & Tab)",
+            description = "Fixes broken/unreadable Cyrillic and Latin letters when scaling Chat or Tab below 1.0x.",
+            category = "Animated Chat",
+            subcategory = "Chat Style & Font",
+            options = {"Auto Smooth Fix (Recommended)", "Crisp Unicode Font + Smooth GL", "Vanilla (Unfiltered)"}
+    )
+    public static int chatTabFontMode = 0;
+
+    // ==================== Chat QoL (1.8.9 - 1.21 Style) ====================
+    @Switch(
+            name = "Compact Duplicate Chat [xN]",
+            description = "Collapse repeated consecutive messages (spam/server notices) into a single line with [xN].",
+            category = "Animated Chat",
+            subcategory = "Chat QoL (BedWars)"
+    )
+    public static boolean compactChatDuplicates = true;
+
+    @Switch(
+            name = "Extended Chat History (1000 Lines)",
+            description = "Increase chat scrollback history from 100 to 1000 lines like modern 1.21 chat mods.",
+            category = "Animated Chat",
+            subcategory = "Chat QoL (BedWars)"
+    )
+    public static boolean extendedChatHistory = true;
+
+    @Switch(
+            name = "Chat Timestamps [HH:mm]",
+            description = "Prefix incoming chat messages with subtle gray [HH:mm] timestamps.",
+            category = "Animated Chat",
+            subcategory = "Chat QoL (BedWars)"
+    )
+    public static boolean chatTimestamps = false;
+
+    @Switch(
+            name = "View-Only Chat Peek",
+            description = "Hold a keybind to peek at full chat history without opening the text input bar.",
+            category = "Animated Chat",
+            subcategory = "Chat QoL (BedWars)"
+    )
+    public static boolean chatPeekEnabled = true;
+
+    @KeyBind(
+            name = "Chat Peek Keybind",
+            description = "Hold this key in-game to read chat history without locking movement or opening chat input.",
+            category = "Animated Chat",
+            subcategory = "Chat QoL (BedWars)",
+            size = 2
+    )
+    public static OneKeyBind chatPeekKeyBind = new OneKeyBind(UKeyboard.KEY_Z);
+
+    @Slider(
+            name = "Chat Peek Lines",
+            description = "Number of chat lines displayed while holding the Chat Peek key.",
+            category = "Animated Chat",
+            subcategory = "Chat QoL (BedWars)",
+            min = 8f,
+            max = 30f,
+            step = 1
+    )
+    public static int chatPeekLines = 20;
+
+    // ==================== Animated Tab ====================
+    @Button(
+            name = "Tab Animation Studio (Bar & Curve)",
+            description = "Tune Tab animation speed and smoothness on an interactive bar with live preview.",
+            text = "Open Studio",
+            category = "Animated Tab",
+            subcategory = "Quick Studios",
+            size = 2
+    )
+    public void openTabAnimationStudio() {
+        openAnimationStudio(1);
+    }
+
+    @Switch(
+            name = "Enable Animated Tab",
+            description = "Disabled by default. Enable to smoothly animate opening and closing the player list (Tab).",
+            category = "Animated Tab",
+            subcategory = "Animated Tab"
+    )
+    public static boolean animatedTab = false;
+
+    @Slider(
+            name = "Tab Open Duration (ms)",
+            description = "Duration of Tab open and close animations in milliseconds.",
+            category = "Animated Tab",
+            subcategory = "Animated Tab",
+            min = 60f,
+            max = 800f,
+            step = 10
+    )
+    public static int tabOpenDurationMs = 190;
+
+    @Dropdown(
+            name = "Tab Easing",
+            description = "Smoothness curve used for Tab list animation.",
+            category = "Animated Tab",
+            subcategory = "Animated Tab",
+            options = {"Ease Out Expo", "Ease Out Quad", "Ease Out Cubic", "Ease Out Back", "Linear"}
+    )
+    public static int tabEasing = 0;
+
+    @Dropdown(
+            name = "Tab Open Direction",
+            description = "Direction the player list slides from when opening.",
+            category = "Animated Tab",
+            subcategory = "Animated Tab",
+            options = {"Top -> Down", "Bottom -> Up", "Center Scale", "Left -> Right"}
+    )
+    public static int tabOpenDirection = 0;
+
+    @Slider(
+            name = "Tab Slide Distance (px)",
+            description = "Pixel offset applied when animating the Tab list.",
+            category = "Animated Tab",
+            subcategory = "Animated Tab",
+            min = 0f,
+            max = 120f,
+            step = 2
+    )
+    public static int tabSlideOffsetPx = 22;
+
+    @Switch(
+            name = "Fade Tab Alpha",
+            description = "Smoothly fade Tab list opacity during open/close animations.",
+            category = "Animated Tab",
+            subcategory = "Animated Tab"
+    )
+    public static boolean tabFadeAlpha = true;
+
+    @Switch(
+            name = "Tab Scale Pop",
+            description = "Add subtle scale zoom when opening and closing Tab.",
+            category = "Animated Tab",
+            subcategory = "Animated Tab"
+    )
+    public static boolean tabScalePop = true;
+
+    @Dropdown(
+            name = "Tab Background Style",
+            description = "Remove vanilla gray Tab box or apply Liquid Glass, Frosted Glass, Dark, Neon, or Full RGB backdrop.",
+            category = "Animated Tab",
+            subcategory = "Tab Style",
+            options = {"Vanilla", "None (Clear)", "Liquid Glass", "Frosted Glass", "RTConfig Dark", "Neon Accent", "Full RGB"}
+    )
+    public static int tabBackgroundStyle = 0;
+
+    @Slider(
+            name = "Tab Background Opacity (%)",
+            description = "Adjust backdrop intensity for custom Tab styles.",
+            category = "Animated Tab",
+            subcategory = "Tab Style",
+            min = 10f,
+            max = 100f,
+            step = 5
+    )
+    public static int tabBgOpacity = 70;
+
+    @Switch(
+            name = "Custom Tab Background Color",
+            description = "Add or tint the Tab list backdrop with any custom RGBA color.",
+            category = "Animated Tab",
+            subcategory = "Tab Style"
+    )
+    public static boolean tabCustomBgColorEnabled = false;
+
+    @Color(
+            name = "Tab Background Color",
+            description = "Custom RGBA background color applied to the Tab player list.",
+            category = "Animated Tab",
+            subcategory = "Tab Style",
+            allowAlpha = true
+    )
+    public static OneColor tabCustomBgColor = new OneColor(16, 12, 18, 175);
+
+    @Switch(
+            name = "Custom Tab Font Color",
+            description = "Override default Tab player name & header text color.",
+            category = "Animated Tab",
+            subcategory = "Tab Style"
+    )
+    public static boolean tabTextColorEnabled = false;
+
+    @Color(
+            name = "Tab Font Color",
+            description = "Text color applied to Tab player names when Custom Tab Font Color is enabled.",
+            category = "Animated Tab",
+            subcategory = "Tab Style",
+            allowAlpha = true
+    )
+    public static OneColor tabTextColor = new OneColor(255, 255, 255, 255);
+
+    @Dropdown(
+            name = "Tab Font Outline",
+            description = "Choose text edge style for Tab names: None, Shadow, 4-Way Crisp Outline, or Neon Glow.",
+            category = "Animated Tab",
+            subcategory = "Tab Style",
+            options = {"Vanilla Shadow", "No Shadow", "4-Way Crisp Outline", "Neon Glow"}
+    )
+    public static int tabFontOutlineMode = 0;
+
+    @Color(
+            name = "Tab Outline / Glow Color",
+            description = "Color of the 4-way outline or glow around Tab text.",
+            category = "Animated Tab",
+            subcategory = "Tab Style",
+            allowAlpha = true
+    )
+    public static OneColor tabFontOutlineColor = new OneColor(12, 10, 14, 220);
+
+    // ==================== Tab Numeric Ping ====================
+    @Switch(
+            name = "Numeric Ping in Tab",
+            description = "Display exact ping in ms next to players instead of signal bars.",
+            category = "Tab Ping",
+            subcategory = "Tab Ping"
+    )
+    public static boolean tabNumericPing = true;
+
+    @Switch(
+            name = "Color-Code Ping",
+            description = "Color player ping text by latency (green/yellow/orange/red).",
+            category = "Tab Ping",
+            subcategory = "Tab Ping"
+    )
+    public static boolean tabColorPing = true;
+
+    @Switch(
+            name = "Ping Text Shadow",
+            description = "Render drop shadow on numeric Tab ping values.",
+            category = "Tab Ping",
+            subcategory = "Tab Ping"
+    )
+    public static boolean tabPingShadow = true;
+
+    @Switch(
+            name = "Show Your Own Ping Header",
+            description = "Draw a compact latency badge with your own ping above the Tab list.",
+            category = "Tab Ping",
+            subcategory = "Tab Ping"
+    )
+    public static boolean tabShowSelfPing = true;
+
+    // ==================== Vanilla HUD Layout ====================
+    @Button(
+            name = "Open Vanilla Layout Editor",
+            description = "Open interactive Edit-HUD editor to drag (LMB) and resize (Mouse Wheel) Chat, Tab, F3, Scoreboard, BossBar, and Hotbar.",
+            text = "Open Editor",
+            category = "HUD Layout",
+            subcategory = "Layout Editor",
+            size = 2
+    )
+    public void openLayoutEditor() {
+        new TickDelay(() -> {
+            Minecraft mc = Minecraft.getMinecraft();
+            if (mc != null) {
+                mc.displayGuiScreen(new RTConfigLayoutGui(OneConfigGui.create()));
+            }
+        }, 1);
+    }
+
+    @Button(
+            name = "Reset All Vanilla Positions",
+            description = "Restore default vanilla positions and 1.0x scales for all vanilla elements.",
+            text = "Reset All",
+            category = "HUD Layout",
+            subcategory = "Layout Editor",
+            size = 2
+    )
+    public void resetLayoutButton() {
+        resetAllLayouts();
+        save();
+        Notifications.INSTANCE.send(
+                RTConfigI18n.isRussian() ? "Позиции сброшены" : "Layout Reset",
+                RTConfigI18n.isRussian() ? "Координаты и масштаб элементов восстановлены." : "All vanilla UI positions and scales reset to defaults."
+        );
+    }
+
+    // Chat Layout
+    @Slider(name = "Chat Offset X", category = "HUD Layout", subcategory = "Chat Layout", min = -400f, max = 600f, step = 1)
+    public static float chatOffsetX = 0f;
+    @Slider(name = "Chat Offset Y", category = "HUD Layout", subcategory = "Chat Layout", min = -400f, max = 300f, step = 1)
+    public static float chatOffsetY = 0f;
+    @Slider(name = "Chat Scale", category = "HUD Layout", subcategory = "Chat Layout", min = 0.4f, max = 2.0f)
+    public static float chatScale = 1.0f;
+
+    // Tab Layout
+    @Slider(name = "Tab Offset X", category = "HUD Layout", subcategory = "Tab Layout", min = -500f, max = 500f, step = 1)
+    public static float tabOffsetX = 0f;
+    @Slider(name = "Tab Offset Y", category = "HUD Layout", subcategory = "Tab Layout", min = -200f, max = 400f, step = 1)
+    public static float tabOffsetY = 0f;
+    @Slider(name = "Tab Scale", category = "HUD Layout", subcategory = "Tab Layout", min = 0.4f, max = 2.0f)
+    public static float tabScale = 1.0f;
+
+    // F3 Layout
+    @Slider(name = "F3 Offset X", category = "HUD Layout", subcategory = "F3 Debug Layout", min = -300f, max = 500f, step = 1)
+    public static float f3OffsetX = 0f;
+    @Slider(name = "F3 Offset Y", category = "HUD Layout", subcategory = "F3 Debug Layout", min = -200f, max = 400f, step = 1)
+    public static float f3OffsetY = 0f;
+    @Slider(name = "F3 Scale", category = "HUD Layout", subcategory = "F3 Debug Layout", min = 0.4f, max = 1.8f)
+    public static float f3Scale = 1.0f;
+
+    // Scoreboard Layout
+    @Slider(name = "Scoreboard Offset X", category = "HUD Layout", subcategory = "Scoreboard Layout", min = -600f, max = 300f, step = 1)
+    public static float scoreboardOffsetX = 0f;
+    @Slider(name = "Scoreboard Offset Y", category = "HUD Layout", subcategory = "Scoreboard Layout", min = -300f, max = 300f, step = 1)
+    public static float scoreboardOffsetY = 0f;
+    @Slider(name = "Scoreboard Scale", category = "HUD Layout", subcategory = "Scoreboard Layout", min = 0.4f, max = 2.0f)
+    public static float scoreboardScale = 1.0f;
+
+    // BossBar Layout
+    @Slider(name = "BossBar Offset X", category = "HUD Layout", subcategory = "BossBar Layout", min = -500f, max = 500f, step = 1)
+    public static float bossBarOffsetX = 0f;
+    @Slider(name = "BossBar Offset Y", category = "HUD Layout", subcategory = "BossBar Layout", min = -100f, max = 400f, step = 1)
+    public static float bossBarOffsetY = 0f;
+    @Slider(name = "BossBar Scale", category = "HUD Layout", subcategory = "BossBar Layout", min = 0.4f, max = 2.0f)
+    public static float bossBarScale = 1.0f;
+
+    // Hotbar Layout
+    @Slider(name = "Hotbar Offset X", category = "HUD Layout", subcategory = "Hotbar Layout", min = -500f, max = 500f, step = 1)
+    public static float hotbarOffsetX = 0f;
+    @Slider(name = "Hotbar Offset Y", category = "HUD Layout", subcategory = "Hotbar Layout", min = -400f, max = 150f, step = 1)
+    public static float hotbarOffsetY = 0f;
+    @Slider(name = "Hotbar Scale", category = "HUD Layout", subcategory = "Hotbar Layout", min = 0.4f, max = 2.0f)
+    public static float hotbarScale = 1.0f;
+
+    public RTConfigInterfaceConfig() {
+        super(new Mod("RTConfig Interface", ModType.HUD, SVGs.LAYOUT_ALT.filePath), "rtconfig_interface.json");
+        initialize();
+        addDependency("chatOpenDurationMs", "animatedChat");
+        addDependency("chatEasing", "animatedChat");
+        addDependency("chatOpenDirection", "animatedChat");
+        addDependency("chatSlideOffsetPx", "animatedChat");
+        addDependency("chatFadeAlpha", "animatedChat");
+        addDependency("chatScalePop", "animatedChat");
+        addDependency("chatLineSlideMs", "animatedChat");
+        addDependency("chatBgOpacity", () -> chatBackgroundStyle >= 2);
+        addDependency("chatPeekKeyBind", "chatPeekEnabled");
+        addDependency("chatPeekLines", "chatPeekEnabled");
+
+        addDependency("tabOpenDurationMs", "animatedTab");
+        addDependency("tabEasing", "animatedTab");
+        addDependency("tabOpenDirection", "animatedTab");
+        addDependency("tabSlideOffsetPx", "animatedTab");
+        addDependency("tabFadeAlpha", "animatedTab");
+        addDependency("tabScalePop", "animatedTab");
+        addDependency("tabBgOpacity", () -> tabBackgroundStyle >= 2 && !tabCustomBgColorEnabled);
+        addDependency("tabCustomBgColor", "tabCustomBgColorEnabled");
+        addDependency("tabTextColor", "tabTextColorEnabled");
+        addDependency("tabFontOutlineColor", () -> tabFontOutlineMode >= 2);
+
+        addDependency("tabColorPing", "tabNumericPing");
+        addDependency("tabPingShadow", "tabNumericPing");
+        INSTANCE = this;
+    }
+
+    private void openAnimationStudio(int initialTab) {
+        new TickDelay(() -> {
+            Minecraft mc = Minecraft.getMinecraft();
+            if (mc != null) {
+                mc.displayGuiScreen(new RTConfigAnimationEditorGui(OneConfigGui.create(), initialTab));
+            }
+        }, 1);
+    }
+
+    public static int getEffectiveChatHistoryLimit() {
+        RTConfigInterfaceConfig cfg = getInstance();
+        return (cfg.enabled && extendedChatHistory) ? 1000 : 100;
+    }
+
+    public static void resetAllLayouts() {
+        chatOffsetX = 0f;
+        chatOffsetY = 0f;
+        chatScale = 1.0f;
+
+        tabOffsetX = 0f;
+        tabOffsetY = 0f;
+        tabScale = 1.0f;
+
+        f3OffsetX = 0f;
+        f3OffsetY = 0f;
+        f3Scale = 1.0f;
+
+        scoreboardOffsetX = 0f;
+        scoreboardOffsetY = 0f;
+        scoreboardScale = 1.0f;
+
+        bossBarOffsetX = 0f;
+        bossBarOffsetY = 0f;
+        bossBarScale = 1.0f;
+
+        hotbarOffsetX = 0f;
+        hotbarOffsetY = 0f;
+        hotbarScale = 1.0f;
+    }
+
+    public static RTConfigInterfaceConfig getInstance() {
+        return INSTANCE == null ? (INSTANCE = new RTConfigInterfaceConfig()) : INSTANCE;
+    }
+}

@@ -1,0 +1,22 @@
+# AI Studio Web App (Do not include in GitHub)
+/.aistudio/
+/node_modules/
+/dist/
+/public/
+/src/
+/server.ts
+/package.json
+/bun.lock
+/index.html
+/tsconfig.json
+/vite.config.ts
+/metadata.json
+/.env*
+
+# Gradle & Build artifacts (Mod JAR is published via GitHub Releases)
+RTConfig/**/build/
+RTConfig/.gradle/
+**/loom-cache/
+**/*.tmp
+*.log
+.DS_Store
