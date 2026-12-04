@@ -109,8 +109,13 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     private RTConfigAssetBridgeImpl() {
     }
 
+    private static File getSafeMcDataDir() {
+        Minecraft mc = Minecraft.getMinecraft();
+        return (mc != null && mc.mcDataDir != null) ? mc.mcDataDir : new File(".");
+    }
+
     private File getFavoritesFile() {
-        File dir = new File(Minecraft.getMinecraft().mcDataDir, "OneConfig");
+        File dir = new File(getSafeMcDataDir(), "OneConfig");
         if (!dir.exists()) dir.mkdirs();
         return new File(dir, "rtconfig_favorites.json");
     }
@@ -171,7 +176,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 }
             }
         }
-        File fallback = new File(Minecraft.getMinecraft().mcDataDir, "shaderpacks");
+        File fallback = new File(getSafeMcDataDir(), "shaderpacks");
         if (!fallback.exists()) fallback.mkdirs();
         return fallback;
     }
@@ -350,7 +355,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
 
     // ==================== Resource Packs ====================
     private File getResourcePacksDir() {
-        File dir = new File(Minecraft.getMinecraft().mcDataDir, "resourcepacks");
+        File dir = new File(getSafeMcDataDir(), "resourcepacks");
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }
@@ -586,7 +591,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     });
 
     private File getThumbCacheDir() {
-        File dir = new File(new File(Minecraft.getMinecraft().mcDataDir, "OneConfig"), "rtconfig/cache/thumbs");
+        File dir = new File(new File(getSafeMcDataDir(), "OneConfig"), "rtconfig/cache/thumbs");
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }
@@ -1205,7 +1210,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     }
 
     public static File getModIconsDir() {
-        File dir = new File(new File(Minecraft.getMinecraft().mcDataDir, "OneConfig"), "rtconfig/icons");
+        File dir = new File(new File(getSafeMcDataDir(), "OneConfig"), "rtconfig/icons");
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }

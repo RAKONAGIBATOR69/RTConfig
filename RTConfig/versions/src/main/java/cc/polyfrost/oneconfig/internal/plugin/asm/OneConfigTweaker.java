@@ -81,12 +81,15 @@ public class OneConfigTweaker implements ITweaker {
     private void setupSourceFile(SourceFile sourceFile) throws Exception {
         // Forge will by default ignore a mod file if it contains a tweaker
         // So we need to remove ourselves from that exclusion list
-        Field ignoredModFile = CoreModManager.class.getDeclaredField("ignoredModFiles");
-        ignoredModFile.setAccessible(true);
-        ((List<String>) ignoredModFile.get(null)).remove(sourceFile.file.getName());
+        try {
+            Field ignoredModFile = CoreModManager.class.getDeclaredField("ignoredModFiles");
+            ignoredModFile.setAccessible(true);
+            ((List<String>) ignoredModFile.get(null)).remove(sourceFile.file.getName());
 
-        // And instead add ourselves to the mod candidate list
-        CoreModManager.getReparseableCoremods().add(sourceFile.file.getName());
+            // And instead add ourselves to the mod candidate list
+            CoreModManager.getReparseableCoremods().add(sourceFile.file.getName());
+        } catch (Throwable ignored) {
+        }
 
         // FML will not load CoreMods if it finds a tweaker, so we need to load the coremod manually if present
         // We do this to reduce the friction of adding our tweaker if a mod has previously been relying on a
@@ -154,7 +157,10 @@ public class OneConfigTweaker implements ITweaker {
                         mixin = attributes.getValue("MixinConfigs") != null;
                     }
                 }
-                if (Objects.equals(tweakClass, "cc.polyfrost.oneconfigwrapper.OneConfigWrapper") || Objects.equals(tweakClass, "cc.polyfrost.oneconfig.loader.stage0.LaunchWrapperTweaker")) {
+                if (Objects.equals(tweakClass, "cc.polyfrost.oneconfigwrapper.OneConfigWrapper")
+                        || Objects.equals(tweakClass, "cc.polyfrost.oneconfig.loader.stage0.LaunchWrapperTweaker")
+                        || Objects.equals(tweakClass, "cc.polyfrost.oneconfig.internal.plugin.asm.OneConfigTweaker")
+                        || mixin) {
                     sourceFiles.add(new SourceFile(file, coreMod, mixin));
                 }
             } catch (Exception e) {

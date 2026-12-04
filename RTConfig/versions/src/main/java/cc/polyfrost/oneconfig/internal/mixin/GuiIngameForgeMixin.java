@@ -51,17 +51,17 @@ public class GuiIngameForgeMixin {
     @Unique
     private boolean rtconfig$tabPushed = false;
 
-    @Inject(method = "renderGameOverlay", at = @At("HEAD"), remap = true)
+    @Inject(method = "renderGameOverlay", at = @At("HEAD"), remap = true, require = 0)
     private void rtconfig$onRenderOverlayHead(float partialTicks, CallbackInfo ci) {
         RTConfigOverlayRenderer.markTabRendered(false);
     }
 
-    @Inject(method = "renderGameOverlay", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/client/GuiIngameForge;post(Lnet/minecraftforge/client/event/RenderGameOverlayEvent$ElementType;)V", shift = At.Shift.AFTER, remap = false), remap = true)
+    @Inject(method = "renderGameOverlay", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/client/GuiIngameForge;post(Lnet/minecraftforge/client/event/RenderGameOverlayEvent$ElementType;)V", shift = At.Shift.AFTER, remap = false), remap = true, require = 0)
     private void onRenderGameOverlay(float partialTicks, CallbackInfo ci) {
         EventManager.INSTANCE.post(new HudRenderEvent(new UMatrixStack(), partialTicks));
     }
 
-    @Inject(method = "renderGameOverlay", at = @At("TAIL"), remap = true)
+    @Inject(method = "renderGameOverlay", at = @At("TAIL"), remap = true, require = 0)
     private void rtconfig$onRenderOverlayTail(float partialTicks, CallbackInfo ci) {
         if (RTConfigOverlayRenderer.wasTabRenderedThisFrame()) return;
 
@@ -83,13 +83,18 @@ public class GuiIngameForgeMixin {
             GlStateManager.enableAlpha();
             GlStateManager.enableBlend();
             RTConfigOverlayRenderer.applyTabTransform(res.getScaledWidth(), eased);
-            ((GuiIngameAccessor) this).getOverlayPlayerList().renderPlayerlist(res.getScaledWidth(), scoreboard, objective);
+            try {
+                if (mc.ingameGUI instanceof GuiIngameAccessor) {
+                    ((GuiIngameAccessor) mc.ingameGUI).getOverlayPlayerList().renderPlayerlist(res.getScaledWidth(), scoreboard, objective);
+                }
+            } catch (Throwable ignored) {
+            }
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.popMatrix();
         }
     }
 
-    @Inject(method = "renderChat", at = @At("HEAD"), remap = false)
+    @Inject(method = "renderChat", at = @At("HEAD"), remap = false, require = 0)
     private void rtconfig$onRenderChatHead(int width, int height, CallbackInfo ci) {
         rtconfig$chatPushed = false;
         RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
@@ -116,7 +121,7 @@ public class GuiIngameForgeMixin {
         }
     }
 
-    @Inject(method = "renderPlayerList", at = @At("HEAD"), remap = false)
+    @Inject(method = "renderPlayerList", at = @At("HEAD"), remap = false, require = 0)
     private void rtconfig$onRenderPlayerListHead(int width, int height, CallbackInfo ci) {
         rtconfig$tabPushed = false;
         Minecraft mc = Minecraft.getMinecraft();
@@ -143,7 +148,7 @@ public class GuiIngameForgeMixin {
         }
     }
 
-    @Inject(method = "renderPlayerList", at = @At("RETURN"), remap = false)
+    @Inject(method = "renderPlayerList", at = @At("RETURN"), remap = false, require = 0)
     private void rtconfig$onRenderPlayerListReturn(int width, int height, CallbackInfo ci) {
         if (rtconfig$tabPushed) {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);

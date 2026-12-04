@@ -70,7 +70,9 @@ public class RTConfigCursorManager {
     }
 
     private File getCursorDir() {
-        File dir = new File(new File(Minecraft.getMinecraft().mcDataDir, "OneConfig"), "rtconfig");
+        Minecraft mc = Minecraft.getMinecraft();
+        File base = (mc != null && mc.mcDataDir != null) ? mc.mcDataDir : new File(".");
+        File dir = new File(new File(base, "OneConfig"), "rtconfig");
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }

@@ -23,14 +23,14 @@ public class GuiSlotMixin {
     @Shadow
     public int width;
 
-    @Inject(method = "drawContainerBackground", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    @Inject(method = {"drawContainerBackground", "func_148123_a"}, at = @At("HEAD"), cancellable = true, require = 0)
     private void rtconfig$replaceSlotContainerBackground(Tessellator tessellator, CallbackInfo ci) {
         if (RTConfigMenuSkinRenderer.renderSlotContainerBackground(this.left, this.top, this.right, this.bottom)) {
             ci.cancel();
         }
     }
 
-    @Inject(method = "overlayBackground", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = {"overlayBackground", "func_148136_c"}, at = @At("HEAD"), cancellable = true, require = 0)
     private void rtconfig$replaceSlotOverlayBackground(int startY, int endY, int startAlpha, int endAlpha, CallbackInfo ci) {
         if (RTConfigMenuSkinRenderer.renderSlotOverlayBar(this.width, startY, endY)) {
             ci.cancel();

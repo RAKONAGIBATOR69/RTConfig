@@ -113,22 +113,26 @@ public class OneConfig {
     @SuppressWarnings("ResultOfMethodCallIgnored")
     public void init() {
         if (initialized) return;
-        if (OneConfigConfig.getInstance() == null) {
-            OneConfigConfig.getInstance();
+        try {
+            if (OneConfigConfig.getInstance() == null) {
+                OneConfigConfig.getInstance();
+            }
+            if (Preferences.getInstance() == null) {
+                Preferences.getInstance();
+            }
+            RTConfigClientBridge.Holder.set(RTConfigAssetBridgeImpl.INSTANCE);
+            RTConfigThemeConfig.getInstance();
+            RTConfigBuiltinHudsConfig.getInstance();
+            RTConfigTweaksConfig.getInstance();
+            RTConfigInterfaceConfig.getInstance();
+            RTConfigOptimizationConfig.getInstance();
+            RTConfigVisualsConfig.getInstance();
+            RTConfigCursorConfig.getInstance();
+            RTConfigMainMenuConfig.getInstance();
+            RTConfigCursorManager.INSTANCE.init();
+        } catch (Throwable t) {
+            LOGGER.error("Failed to initialize RTConfig configs/cursor", t);
         }
-        if (Preferences.getInstance() == null) {
-            Preferences.getInstance();
-        }
-        RTConfigClientBridge.Holder.set(RTConfigAssetBridgeImpl.INSTANCE);
-        RTConfigThemeConfig.getInstance();
-        RTConfigBuiltinHudsConfig.getInstance();
-        RTConfigTweaksConfig.getInstance();
-        RTConfigInterfaceConfig.getInstance();
-        RTConfigOptimizationConfig.getInstance();
-        RTConfigVisualsConfig.getInstance();
-        RTConfigCursorConfig.getInstance();
-        RTConfigMainMenuConfig.getInstance();
-        RTConfigCursorManager.INSTANCE.init();
         //#if FORGE==1
             //#if MC<=11202
             for (ModContainer mod : Loader.instance().getActiveModList()) {
@@ -194,21 +198,25 @@ public class OneConfig {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        CommandManager.INSTANCE.registerCommand(new OneConfigCommand());
-        CommandManager.INSTANCE.registerCommand(new RTStatusCommand());
-        CommandManager.INSTANCE.registerCommand(new RTLayoutCommand());
-        CommandManager.INSTANCE.registerCommand(new GgCommand());
-        EventManager.INSTANCE.register(new HudCore());
-        RTConfigTweaks.INSTANCE.init();
-        RTConfigVisualManager.INSTANCE.init();
-        //#if FORGE==1
-        MinecraftForge.EVENT_BUS.register(RTConfigOverlayRenderer.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(RTConfigWorldOverlayRenderer.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(RTConfigKillEffects.INSTANCE);
-        //#endif
-        HypixelUtils.INSTANCE.initialize();
-        EventManager.INSTANCE.register(KeyBindHandler.INSTANCE);
-        ConfigCore.sortMods();
+        try {
+            CommandManager.INSTANCE.registerCommand(new OneConfigCommand());
+            CommandManager.INSTANCE.registerCommand(new RTStatusCommand());
+            CommandManager.INSTANCE.registerCommand(new RTLayoutCommand());
+            CommandManager.INSTANCE.registerCommand(new GgCommand());
+            EventManager.INSTANCE.register(new HudCore());
+            RTConfigTweaks.INSTANCE.init();
+            RTConfigVisualManager.INSTANCE.init();
+            //#if FORGE==1
+            MinecraftForge.EVENT_BUS.register(RTConfigOverlayRenderer.INSTANCE);
+            MinecraftForge.EVENT_BUS.register(RTConfigWorldOverlayRenderer.INSTANCE);
+            MinecraftForge.EVENT_BUS.register(RTConfigKillEffects.INSTANCE);
+            //#endif
+            HypixelUtils.INSTANCE.initialize();
+            EventManager.INSTANCE.register(KeyBindHandler.INSTANCE);
+            ConfigCore.sortMods();
+        } catch (Throwable t) {
+            LOGGER.error("Failed to register RTConfig commands/event listeners", t);
+        }
 
         initialized = true;
     }

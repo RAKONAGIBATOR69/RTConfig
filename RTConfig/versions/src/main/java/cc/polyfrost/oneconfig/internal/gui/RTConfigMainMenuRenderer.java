@@ -166,7 +166,9 @@ public class RTConfigMainMenuRenderer {
     }
 
     private File getLayoutFile() {
-        File dir = new File(Minecraft.getMinecraft().mcDataDir, "OneConfig");
+        Minecraft mc = Minecraft.getMinecraft();
+        File base = (mc != null && mc.mcDataDir != null) ? mc.mcDataDir : new File(".");
+        File dir = new File(base, "OneConfig");
         if (!dir.exists()) dir.mkdirs();
         return new File(dir, "rtconfig_mainmenu_v2.json");
     }

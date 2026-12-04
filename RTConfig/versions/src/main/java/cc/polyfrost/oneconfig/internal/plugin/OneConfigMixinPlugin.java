@@ -66,9 +66,47 @@ public class OneConfigMixinPlugin implements IMixinConfigPlugin {
         return null;
     }
 
+    private static boolean isClassAvailable(String className) {
+        if (className == null || className.isEmpty()) return false;
+        try {
+            String path = className.replace('.', '/') + ".class";
+            ClassLoader cl = Thread.currentThread().getContextClassLoader();
+            if (cl != null && cl.getResource(path) != null) {
+                return true;
+            }
+            ClassLoader ownCl = OneConfigMixinPlugin.class.getClassLoader();
+            if (ownCl != null && ownCl.getResource(path) != null) {
+                return true;
+            }
+            Class.forName(className, false, ownCl != null ? ownCl : cl);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return !targetClassName.contains("vigilance") || isVigilance;
+        if (targetClassName == null) return false;
+        if (targetClassName.contains("vigilance")) {
+            return isVigilance;
+        }
+        if (targetClassName.contains("patcher") || mixinClassName.contains("HudCachingMixin")) {
+            return isClassAvailable("club.sk1er.patcher.screen.render.caching.HUDCaching");
+        }
+        if (targetClassName.contains("skyclient") || mixinClassName.contains("SkyClient")) {
+            return isClassAvailable(targetClassName);
+        }
+        if (targetClassName.contains("redaction") || mixinClassName.contains("Redaction")) {
+            return isClassAvailable(targetClassName);
+        }
+        if ("Config".equals(targetClassName) || mixinClassName.contains("Optifine")) {
+            return isClassAvailable("Config");
+        }
+        if (!targetClassName.startsWith("net.minecraft.") && !targetClassName.startsWith("net.minecraftforge.")) {
+            return isClassAvailable(targetClassName);
+        }
+        return true;
     }
 
     @Override
@@ -85,8 +123,8 @@ public class OneConfigMixinPlugin implements IMixinConfigPlugin {
         // Loader-specific mixins
         if (loader == Platform.Loader.FORGE) {
             mixins.add("EventBusMixin");
-            if (version == 10809 || version == 11202) {
-                // Patcher mixin
+            if ((version == 10809 || version == 11202) && isClassAvailable("club.sk1er.patcher.screen.render.caching.HUDCaching")) {
+                // Patcher mixin only when Patcher is actually installed
                 mixins.add("HudCachingMixin");
             }
             if (version >= 11600) {

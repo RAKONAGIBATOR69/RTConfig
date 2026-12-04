@@ -311,6 +311,7 @@ tasks {
                         mapOf(
                             "ModSide" to "CLIENT",
                             "ForceLoadAsMod" to true,
+                            "FMLCorePluginContainsFMLMod" to "true",
                             "TweakOrder" to "0",
                             "MixinConfigs" to "mixins.oneconfig.json",
                             "TweakClass" to "cc.polyfrost.oneconfig.internal.plugin.asm.OneConfigTweaker"
