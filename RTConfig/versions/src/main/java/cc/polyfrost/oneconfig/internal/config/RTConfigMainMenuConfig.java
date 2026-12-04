@@ -74,6 +74,21 @@ public class RTConfigMainMenuConfig extends Config {
     )
     public static int menuBackdropTint = 55;
 
+    @Dropdown(
+            name = "Theme Background Preset",
+            description = "Select a high-definition atmospheric theme background for the main menu.",
+            category = "Background",
+            options = {
+                "Default (Panorama / Gradient)",
+                "Weeping Nether Vines",
+                "Crimson Lava Abyss",
+                "Amethyst Glowing Cavern",
+                "Warped Forest Teal",
+                "Sync With Active UI Theme"
+            }
+    )
+    public static int backgroundPreset = 0;
+
     @Switch(
             name = "360° Moving Panorama",
             description = "Render a true 3D perspective 360-degree rotating panorama as the menu background.",

@@ -79,6 +79,15 @@ public class RTConfigMainMenuRenderer {
     private static final ResourceLocation NETHER_PANORAMA_TEX =
             new ResourceLocation("oneconfig", "textures/nether_panorama_360.png");
 
+    private static final ResourceLocation BG_NETHER_VINES =
+            new ResourceLocation("oneconfig", "textures/backgrounds/nether_vines.jpg");
+    private static final ResourceLocation BG_CRIMSON_ABYSS =
+            new ResourceLocation("oneconfig", "textures/backgrounds/crimson_abyss.jpg");
+    private static final ResourceLocation BG_AMETHYST_HOLLOW =
+            new ResourceLocation("oneconfig", "textures/backgrounds/amethyst_hollow.jpg");
+    private static final ResourceLocation BG_WARPED_FOREST =
+            new ResourceLocation("oneconfig", "textures/backgrounds/warped_forest.jpg");
+
     public static final class MenuButtonSlot {
         public int id;
         public String labelEn;
@@ -230,12 +239,68 @@ public class RTConfigMainMenuRenderer {
         renderBackgroundLayer(width, height, mouseX, mouseY, true);
     }
 
+    public ResourceLocation getPresetTexture(int preset) {
+        switch (preset) {
+            case 1:
+                return BG_NETHER_VINES;
+            case 2:
+                return BG_CRIMSON_ABYSS;
+            case 3:
+                return BG_AMETHYST_HOLLOW;
+            case 4:
+                return BG_WARPED_FOREST;
+            case 5: {
+                int theme = RTConfigTheme.getActivePresetIndex();
+                if (theme == 0) return BG_CRIMSON_ABYSS;
+                if (theme == 2 || theme == 4) return BG_WARPED_FOREST;
+                if (theme == 1) return BG_AMETHYST_HOLLOW;
+                return BG_NETHER_VINES;
+            }
+            default:
+                return null;
+        }
+    }
+
+    private boolean drawResourceWallpaper(ResourceLocation loc, int width, int height) {
+        if (loc == null) return false;
+        try {
+            Minecraft mc = Minecraft.getMinecraft();
+            if (mc == null || mc.getTextureManager() == null) return false;
+
+            mc.getTextureManager().bindTexture(loc);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+
+            Tessellator tess = Tessellator.getInstance();
+            WorldRenderer wr = tess.getWorldRenderer();
+            wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+            wr.pos(0, height, 0).tex(0.0, 1.0).endVertex();
+            wr.pos(width, height, 0).tex(1.0, 1.0).endVertex();
+            wr.pos(width, 0, 0).tex(1.0, 0.0).endVertex();
+            wr.pos(0, 0, 0).tex(0.0, 0.0).endVertex();
+            tess.draw();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public void renderBackgroundLayer(int width, int height, int mouseX, int mouseY, boolean submenu) {
         String path = RTConfigMainMenuConfig.backgroundPath != null ? RTConfigMainMenuConfig.backgroundPath.trim() : "";
         boolean drewCustom = false;
         boolean drewPanorama = false;
 
-        if (!path.isEmpty()) {
+        ResourceLocation presetTex = getPresetTexture(RTConfigMainMenuConfig.backgroundPreset);
+        if (presetTex != null) {
+            drewCustom = drawResourceWallpaper(presetTex, width, height);
+        } else if (!path.isEmpty()) {
             drewCustom = drawCustomWallpaper(path, width, height);
         }
 

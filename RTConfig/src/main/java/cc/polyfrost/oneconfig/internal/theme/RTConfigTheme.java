@@ -258,6 +258,10 @@ public final class RTConfigTheme {
         return activePresetIndex == PRESET_FULL_RGB;
     }
 
+    public static int getActivePresetIndex() {
+        return activePresetIndex;
+    }
+
     public static boolean isTransparentTheme() {
         return activePresetIndex == PRESET_TRANSPARENT || ColorUtils.getAlpha(rawBackground) < 100;
     }
