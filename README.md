@@ -76,7 +76,7 @@ An elegant, lightweight, and robust configuration library featuring customizable
 ### Build Command
 ```bash
 # Clone the repository
-git clone https://github.com/YourUsername/RTConfig.git
+git clone https://github.com/RAKONAGIBATOR69/RTConfig.git
 cd RTConfig
 
 # Build the 1.8.9 Forge mod JAR
