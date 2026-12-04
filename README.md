@@ -7,7 +7,7 @@
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.8.9-7928CA?style=for-the-badge&logo=minecraft&logoColor=white)](https://minecraft.net)
 [![Forge](https://img.shields.io/badge/Forge-1.8.9--11.15.1-6b21a8?style=for-the-badge)](https://files.minecraftforge.net)
-[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha235-8b5cf6?style=for-the-badge)](../../releases)
+[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha236-8b5cf6?style=for-the-badge)](../../releases)
 [![Java](https://img.shields.io/badge/Java-8%20%7C%2021-9333ea?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net)
 
 An elegant, lightweight, and robust configuration library featuring customizable HUD overlays, isolated profiles, unified button theming, and crash-proof pack switching.

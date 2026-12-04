@@ -2,18 +2,21 @@ name: Release Mod JAR
 
 on:
   push:
+    branches:
+      - master
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v0.2.2-alpha235)'
+        description: 'Release Tag (e.g. v0.2.2-alpha236)'
         required: true
-        default: 'v0.2.2-alpha235'
+        default: 'v0.2.2-alpha236'
       release_name:
         description: 'Release Title'
         required: false
-        default: 'RTConfig 1.8.9 (alpha235)'
+        default: 'RTConfig 1.8.9 (alpha236)'
       prerelease:
         description: 'Mark as Pre-release'
         type: boolean
@@ -67,9 +70,13 @@ jobs:
       - name: Locate Built JAR
         id: locate_jar
         run: |
-          JAR_FILE=$(find . -type f -name "RTConfig-1.8.9-forge-*.jar" | head -n 1)
+          JAR_FILE=$(find . -type f \( -name "RTConfig-1.8.9-forge*.jar" -o -name "*1.8.9-forge*.jar" \) ! -name "*sources.jar" ! -name "*javadoc.jar" | head -n 1)
+          if [ -z "$JAR_FILE" ]; then
+            JAR_FILE=$(find . -type f -name "*.jar" ! -name "*sources.jar" ! -name "*javadoc.jar" ! -name "gradle-wrapper.jar" ! -name "*tempLwjgl*" | head -n 1)
+          fi
           if [ -z "$JAR_FILE" ]; then
             echo "ERROR: Mod JAR not found!"
+            find . -type f -name "*.jar"
             exit 1
           fi
           echo "jar_file=$JAR_FILE" >> $GITHUB_OUTPUT
@@ -78,8 +85,8 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
-          name: ${{ github.event.inputs.release_name || github.ref_name }}
+          tag_name: ${{ github.event.inputs.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v0.2.2-alpha236' }}
+          name: ${{ github.event.inputs.release_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'RTConfig 1.8.9 (alpha236)' }}
           prerelease: ${{ github.event.inputs.prerelease || false }}
           draft: false
           files: ${{ steps.locate_jar.outputs.jar_file }}
@@ -87,11 +94,21 @@ jobs:
           body: |
             ## RTConfig 1.8.9 (Forge)
             
-            Compiled mod JAR for Minecraft 1.8.9 Forge.
+            Compiled mod JAR for Minecraft 1.8.9 Forge with all new features and bug fixes.
             
-            ### Included Fixes & Improvements:
-            - **HUD Fixes**: Active potion effects card safely positioned outside inventory GUI boundary without overlapping armor/crafting slots.
-            - **Crash Fixes**: Safe OpenGL/NanoVG scissor stack and resource cleanup preventing crashes on closing/switching Resource Packs and Shaders tabs.
-            - **Minimalist Theme**: Removed black frames, vignettes, and drop shadows. Added **Full RGB** (dynamic rainbow) and **Fully Transparent** styles.
-            - **Button Settings**: Unified single-color button palette, resolution scaling (Compact / Standard / Wide), and adjustable corner radius.
-            - **Profiles System**: Independent isolated profiles without configuration bleeding, atomic `.tmp` disk saves, and full Russian localization.
+            ### Included Features & Improvements:
+            - **CustomCrosshair**: Multi-color per-pixel studio palette, high resolutions (15x15, 30x30, 60x60, 120x120), animated `< N >` frame selector pill.
+            - **CustomInventory**: Potion effects positioning and RTConfig watermark header aligned with badlion-style transparency.
+            - **CustomCursor**: High-contrast, standard, and modern cursor rendering bug fixes.
+            - **In-Game Account Switcher**: Asynchronous vault loading preventing GUI freezes, frosted dark scrim, clipboard paste support.
+            - **MotionBlur**: Enhanced motion blur shader with visible intensity slider scaling.
+            - **HUD & Scrollers**: Fixed scroller jumping to 0 at max bound; smooth normalized slider tracking.
+            - **New Mod Suite Modules**:
+              - *Screenshot Viewer / Snapper*: In-game screenshot gallery with zoom & copy to clipboard.
+              - *Custom Hand / Viewmodel*: 3D first-person hand & item positioning (X, Y, Z, scale, rotation).
+              - *Chunk Animator*: Smooth chunk floating appearance animations.
+              - *Smooth Font*: High-DPI anti-aliased font rendering across chat, menus, and tab.
+              - *Custom Scoreboard*: Clean sidebar without red numbers, transparent background, and drag-and-drop repositioning.
+              - *MemoryFix*: Garbage collection freeze mitigation.
+              - *Compact Chat*: Message aggregation `[x2]`, `[x3]` spam prevention.
+              - *Custom Main Menu & Better Loading*: Modernized menu layouts and world loading screens.
