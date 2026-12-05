@@ -2573,12 +2573,12 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 frameCount,
                 activeFrame,
                 grid,
-                flat,
                 RTConfigVisualsConfig.crosshairVanillaInvert,
                 col,
                 RTConfigVisualsConfig.crosshairOutline,
                 RTConfigVisualsConfig.crosshairPixelScale,
-                RTConfigVisualsConfig.crosshairDynamicSpread
+                RTConfigVisualsConfig.crosshairDynamicSpread,
+                flat
         );
     }
 
