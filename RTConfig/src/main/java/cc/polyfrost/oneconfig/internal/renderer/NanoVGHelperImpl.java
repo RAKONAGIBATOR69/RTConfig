@@ -967,12 +967,15 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
 
     @Override
     public void drawSvg(long vg, String filePath, float x, float y, float width, float height, float scale, Class<?> clazz) {
-        float w = width * scale;
-        float h = height * scale;
+        if (vg <= 0 || filePath == null || width <= 0f || height <= 0f) return;
+        float[] raster = computeSvgRasterSize(width, height, scale);
+        float w = raster[0];
+        float h = raster[1];
         AssetHelper assetHelper = AssetHelper.INSTANCE;
         if (assetHelper.loadSVG(vg, filePath, w, h, clazz)) {
-            NVGPaint imagePaint = NVGPaint.calloc();
             int image = assetHelper.getSVG(filePath, w, h);
+            if (image <= 0) return;
+            NVGPaint imagePaint = NVGPaint.calloc();
             nvgBeginPath(vg);
             nvgImagePattern(vg, x, y, width, height, 0, image, 1, imagePaint);
             nvgRect(vg, x, y, width, height);
@@ -1008,10 +1011,30 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
      * @param width    The width.
      * @param height   The height.
      */
+    private float getOptimalAssetScale() {
+        float guiScale = (float) UResolution.getScaleFactor();
+        if (guiScale < 1f) guiScale = 1f;
+        if (OneConfigGui.isOpen()) {
+            return Math.max(4.0f, guiScale * Math.max(1f, OneConfigGui.getScaleFactor()));
+        }
+        return Math.max(4.0f, guiScale * 1.5f);
+    }
+
+    private float[] computeSvgRasterSize(float width, float height, float requestedScale) {
+        float opt = getOptimalAssetScale();
+        float effScale = requestedScale <= 1.0f ? opt : Math.max(requestedScale, opt);
+        float maxDim = Math.max(width, height);
+        if (maxDim > 0f && maxDim * effScale < 96f) {
+            effScale = Math.min(16.0f, 96f / maxDim);
+        }
+        float w = Math.max(1f, Math.round(width * effScale));
+        float h = Math.max(1f, Math.round(height * effScale));
+        return new float[]{w, h};
+    }
+
     @Override
     public void drawSvg(long vg, String filePath, float x, float y, float width, float height, Class<?> clazz) {
-        if (OneConfigGui.isOpen()) drawSvg(vg, filePath, x, y, width, height, OneConfigGui.getScaleFactor(), clazz);
-        else drawSvg(vg, filePath, x, y, width, height, 1f, clazz);
+        drawSvg(vg, filePath, x, y, width, height, getOptimalAssetScale(), clazz);
     }
 
     /**
@@ -1033,12 +1056,15 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
 
     @Override
     public void drawSvg(long vg, String filePath, float x, float y, float width, float height, int color, float scale, Class<?> clazz) {
-        float w = width * scale;
-        float h = height * scale;
+        if (vg <= 0 || filePath == null || width <= 0f || height <= 0f) return;
+        float[] raster = computeSvgRasterSize(width, height, scale);
+        float w = raster[0];
+        float h = raster[1];
         AssetHelper assetHelper = AssetHelper.INSTANCE;
         if (assetHelper.loadSVG(vg, filePath, w, h, clazz)) {
-            NVGPaint imagePaint = NVGPaint.calloc();
             int image = assetHelper.getSVG(filePath, w, h);
+            if (image <= 0) return;
+            NVGPaint imagePaint = NVGPaint.calloc();
             nvgBeginPath(vg);
             nvgImagePattern(vg, x, y, width, height, 0, image, 1, imagePaint);
             drawImageCommon(vg, x, y, width, height, color, imagePaint);
@@ -1075,8 +1101,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
      */
     @Override
     public void drawSvg(long vg, String filePath, float x, float y, float width, float height, int color, Class<?> clazz) {
-        if (OneConfigGui.isOpen()) drawSvg(vg, filePath, x, y, width, height, color, OneConfigGui.getScaleFactor(), clazz);
-        else drawSvg(vg, filePath, x, y, width, height, color, 1f, clazz);
+        drawSvg(vg, filePath, x, y, width, height, color, getOptimalAssetScale(), clazz);
     }
 
     /**
@@ -1096,7 +1121,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
      */
     @Override
     public void drawSvg(long vg, SVG svg, float x, float y, float width, float height) {
-        drawSvg(vg, svg.filePath, x, y, width, height, svg.getClass());
+        drawSvg(vg, svg.filePath, x, y, width, height, getOptimalAssetScale(), svg.getClass());
     }
 
     /**
@@ -1116,8 +1141,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
      */
     @Override
     public void drawSvg(long vg, SVG svg, float x, float y, float width, float height, int color) {
-        if (OneConfigGui.isOpen()) drawSvg(vg, svg, x, y, width, height, color, OneConfigGui.getScaleFactor());
-        else drawSvg(vg, svg, x, y, width, height, color, 1f);
+        drawSvg(vg, svg, x, y, width, height, color, getOptimalAssetScale());
     }
 
     /**

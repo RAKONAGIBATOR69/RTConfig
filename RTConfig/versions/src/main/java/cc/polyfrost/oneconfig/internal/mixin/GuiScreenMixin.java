@@ -30,6 +30,7 @@ import cc.polyfrost.oneconfig.events.EventManager;
 import cc.polyfrost.oneconfig.events.event.RawKeyEvent;
 import cc.polyfrost.oneconfig.events.event.RawMouseEvent;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigInventoryRenderer;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigLoadingRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuSkinRenderer;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -100,6 +101,11 @@ public class GuiScreenMixin {
         if (!(self instanceof GuiContainer) && RTConfigMenuSkinRenderer.renderDirtBackground(self)) {
             ci.cancel();
         }
+    }
+
+    @Inject(method = "drawScreen", at = @At("TAIL"), require = 0)
+    private void rtconfig$onDrawScreenTail(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        RTConfigLoadingRenderer.onGuiDrawPost((GuiScreen) (Object) this);
     }
 }
 //#endif

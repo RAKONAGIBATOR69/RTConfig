@@ -141,19 +141,38 @@ public class RTConfigMacroEditorGui extends GuiScreen {
         super.keyTyped(typedChar, keyCode);
     }
 
+    private float uiScale() {
+        return RTConfigStudioWidgets.computeStudioScale(this.width, this.height, PANEL_W, PANEL_H, 24f);
+    }
+
+    private int localX(int rawX) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawX, RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, s), s);
+    }
+
+    private int localY(int rawY) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawY, RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, s), s);
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         final boolean ru = RTConfigI18n.isRussian();
         final int accent = RTConfigTheme.accent();
-        final int left = (this.width - PANEL_W) / 2;
-        final int top = (this.height - PANEL_H) / 2;
+        final float scale = uiScale();
+        final float tx = RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, scale);
+        final float ty = RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, scale);
+        final int mx = RTConfigStudioWidgets.toStudioMouse(mouseX, tx, scale);
+        final int my = RTConfigStudioWidgets.toStudioMouse(mouseY, ty, scale);
+        final int left = 0;
+        final int top = 0;
 
         if (draggingCooldown) {
             RTConfigTweaks.MacroEntry cur = getSelected();
             if (cur != null) {
                 int rx = left + 228;
                 int rw = 280;
-                float frac = Math.max(0f, Math.min(1f, (mouseX - rx) / (float) rw));
+                float frac = Math.max(0f, Math.min(1f, (mx - rx) / (float) rw));
                 cur.cooldownMs = Math.round((frac * 3000f) / 100f) * 100;
             }
         }
@@ -165,6 +184,8 @@ public class RTConfigMacroEditorGui extends GuiScreen {
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             nvg.drawRect(vg, 0, 0, this.width, this.height, 0xA2060508);
+            nvg.translate(vg, tx, ty);
+            nvg.scale(vg, scale, scale);
 
             RTConfigStudioWidgets.drawStudioPanel(vg, left, top, PANEL_W, PANEL_H, 16f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
@@ -173,7 +194,7 @@ public class RTConfigMacroEditorGui extends GuiScreen {
                     ru ? "Студия Макросов (+)" : "Custom Macros Studio (+)",
                     ru ? "Горячие клавиши для быстрых команд и сообщений с КД" : "Bind unlimited chat messages or commands with cooldowns");
 
-            boolean doneHov = inBox(mouseX, mouseY, left + PANEL_W - 102, top + 15, 86, 24);
+            boolean doneHov = inBox(mx, my, left + PANEL_W - 102, top + 15, 86, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + PANEL_W - 102, top + 15, 86, 24, 7f,
                     ru ? "Готово" : "Done", 11f, Fonts.SEMIBOLD, true, doneHov,
                     RTConfigStudioWidgets.smoothHover("mc_done", doneHov), true, false);
@@ -195,7 +216,7 @@ public class RTConfigMacroEditorGui extends GuiScreen {
                     RTConfigTweaks.MacroEntry m = list.get(idx);
                     float ry = listY + 6 + row * 35f;
                     boolean active = (idx == selectedIdx);
-                    boolean hov = inBox(mouseX, mouseY, listX + 6, ry, listW - 12, 31);
+                    boolean hov = inBox(mx, my, listX + 6, ry, listW - 12, 31);
                     int cardFill = active
                             ? RTConfigTheme.blend(RTConfigTheme.controlNormal(), accent, 0.25f)
                             : (hov ? RTConfigTheme.controlHover() : RTConfigTheme.controlNormal());
@@ -209,7 +230,7 @@ public class RTConfigMacroEditorGui extends GuiScreen {
                 }
             }
 
-            boolean addHov = inBox(mouseX, mouseY, listX, top + 294, listW, 24);
+            boolean addHov = inBox(mx, my, listX, top + 294, listW, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, listX, top + 294, listW, 24, 7f,
                     ru ? "+ Добавить макрос" : "+ Add Macro", 11f, Fonts.SEMIBOLD, true, addHov,
                     RTConfigStudioWidgets.smoothHover("mc_add", addHov), true, false);
@@ -222,50 +243,50 @@ public class RTConfigMacroEditorGui extends GuiScreen {
                 RTConfigStudioWidgets.drawStudioCard(vg, rx, listY, rw, listH, 10f, RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
                 nvg.drawCenteredText(vg, ru ? "Создайте макрос слева" : "Add a macro on the left",
                         rx + rw * 0.5f, listY + listH * 0.5f, RTConfigTheme.text60(), 11.5f, Fonts.MEDIUM);
-                return;
+            } else {
+                nvg.drawText(vg, ru ? "Название макроса:" : "Macro Name:", rx, top + 72, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
+                RTConfigStudioWidgets.drawStudioTextField(vg, rx, top + 82, rw, 24,
+                        nameText, ru ? "Например: Быстрый Hub" : "e.g. Quick Hub",
+                        focusedField == FIELD_NAME, caretOn);
+
+                nvg.drawText(vg, ru ? "Команда / Сообщение в чат:" : "Command / Chat Message:", rx, top + 120, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
+                RTConfigStudioWidgets.drawStudioTextField(vg, rx, top + 130, rw, 24,
+                        cmdText, "/hub", focusedField == FIELD_CMD, caretOn);
+
+                // Keybind Button
+                String keyStr = recordingKey ? (ru ? "Нажмите клавишу..." : "Press key...") : RTConfigTweaks.formatKeyCode(cur.keyCode);
+                boolean hBind = inBox(mx, my, rx, top + 168, rw, 24);
+                RTConfigStudioWidgets.drawStudioButton(vg, rx, top + 168, rw, 24, 7f,
+                        (ru ? "Клавиша: " : "Keybind: ") + keyStr, 11f, Fonts.SEMIBOLD, true, hBind,
+                        RTConfigStudioWidgets.smoothHover("mc_bind", hBind), recordingKey, false);
+
+                // State Switch Card
+                RTConfigStudioWidgets.drawStudioCard(vg, rx, top + 202, rw, 26, 7f, RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
+                nvg.drawText(vg, ru ? "Статус макроса" : "Macro Enabled", rx + 10, top + 215.5f, RTConfigTheme.text90(), 10.8f, Fonts.MEDIUM);
+                boolean hSw = inBox(mx, my, rx, top + 202, rw, 26);
+                RTConfigStudioWidgets.drawStudioSwitch(vg, rx + rw - 44, top + 206, cur.enabled, hSw);
+
+                // Cooldown Slider
+                int cdY = top + 242;
+                nvg.drawText(vg, (ru ? "Задержка (КД): " : "Cooldown: ") + cur.cooldownMs + " ms",
+                        rx, cdY, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
+                boolean hCd = inBox(mx, my, rx - 4, cdY + 7, rw + 8, 16);
+                RTConfigStudioWidgets.drawStudioSlider(vg, rx, cdY, rw, cdY + 15f,
+                        Math.max(0f, Math.min(1f, cur.cooldownMs / 3000f)), hCd, draggingCooldown);
+
+                // Delete & Save
+                int bw = (rw - 8) / 2;
+                boolean hDel = inBox(mx, my, rx, top + 294, bw, 24);
+                RTConfigStudioWidgets.drawStudioButton(vg, rx, top + 294, bw, 24, 7f,
+                        ru ? "Удалить" : "Delete", 11f, Fonts.SEMIBOLD, true, hDel,
+                        RTConfigStudioWidgets.smoothHover("mc_del", hDel), false, true);
+
+                boolean hSav = inBox(mx, my, rx + bw + 8, top + 294, bw, 24);
+                RTConfigStudioWidgets.drawStudioButton(vg, rx + bw + 8, top + 294, bw, 24, 7f,
+                        ru ? "Сохранить" : "Save", 11f, Fonts.SEMIBOLD, true, hSav,
+                        RTConfigStudioWidgets.smoothHover("mc_sav", hSav), true, false);
             }
-
-            nvg.drawText(vg, ru ? "Название макроса:" : "Macro Name:", rx, top + 72, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
-            RTConfigStudioWidgets.drawStudioTextField(vg, rx, top + 82, rw, 24,
-                    nameText, ru ? "Например: Быстрый Hub" : "e.g. Quick Hub",
-                    focusedField == FIELD_NAME, caretOn);
-
-            nvg.drawText(vg, ru ? "Команда / Сообщение в чат:" : "Command / Chat Message:", rx, top + 120, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
-            RTConfigStudioWidgets.drawStudioTextField(vg, rx, top + 130, rw, 24,
-                    cmdText, "/hub", focusedField == FIELD_CMD, caretOn);
-
-            // Keybind Button
-            String keyStr = recordingKey ? (ru ? "Нажмите клавишу..." : "Press key...") : RTConfigTweaks.formatKeyCode(cur.keyCode);
-            boolean hBind = inBox(mouseX, mouseY, rx, top + 168, rw, 24);
-            RTConfigStudioWidgets.drawStudioButton(vg, rx, top + 168, rw, 24, 7f,
-                    (ru ? "Клавиша: " : "Keybind: ") + keyStr, 11f, Fonts.SEMIBOLD, true, hBind,
-                    RTConfigStudioWidgets.smoothHover("mc_bind", hBind), recordingKey, false);
-
-            // State Switch Card
-            RTConfigStudioWidgets.drawStudioCard(vg, rx, top + 202, rw, 26, 7f, RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
-            nvg.drawText(vg, ru ? "Статус макроса" : "Macro Enabled", rx + 10, top + 215.5f, RTConfigTheme.text90(), 10.8f, Fonts.MEDIUM);
-            boolean hSw = inBox(mouseX, mouseY, rx, top + 202, rw, 26);
-            RTConfigStudioWidgets.drawStudioSwitch(vg, rx + rw - 44, top + 206, cur.enabled, hSw);
-
-            // Cooldown Slider
-            int cdY = top + 242;
-            nvg.drawText(vg, (ru ? "Задержка (КД): " : "Cooldown: ") + cur.cooldownMs + " ms",
-                    rx, cdY, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
-            boolean hCd = inBox(mouseX, mouseY, rx - 4, cdY + 7, rw + 8, 16);
-            RTConfigStudioWidgets.drawStudioSlider(vg, rx, cdY, rw, cdY + 15f,
-                    Math.max(0f, Math.min(1f, cur.cooldownMs / 3000f)), hCd, draggingCooldown);
-
-            // Delete & Save
-            int bw = (rw - 8) / 2;
-            boolean hDel = inBox(mouseX, mouseY, rx, top + 294, bw, 24);
-            RTConfigStudioWidgets.drawStudioButton(vg, rx, top + 294, bw, 24, 7f,
-                    ru ? "Удалить" : "Delete", 11f, Fonts.SEMIBOLD, true, hDel,
-                    RTConfigStudioWidgets.smoothHover("mc_del", hDel), false, true);
-
-            boolean hSav = inBox(mouseX, mouseY, rx + bw + 8, top + 294, bw, 24);
-            RTConfigStudioWidgets.drawStudioButton(vg, rx + bw + 8, top + 294, bw, 24, 7f,
-                    ru ? "Сохранить" : "Save", 11f, Fonts.SEMIBOLD, true, hSav,
-                    RTConfigStudioWidgets.smoothHover("mc_sav", hSav), true, false);
+            nvg.resetTransform(vg);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -287,11 +308,13 @@ public class RTConfigMacroEditorGui extends GuiScreen {
 
         if (mouseButton != 0) return;
 
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
         boolean ru = RTConfigI18n.isRussian();
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - PANEL_H) / 2;
+        int left = 0;
+        int top = 0;
 
-        if (inBox(mouseX, mouseY, left + PANEL_W - 102, top + 15, 86, 24)) {
+        if (inBox(mx, my, left + PANEL_W - 102, top + 15, 86, 24)) {
             syncSelectedFromFields();
             this.mc.displayGuiScreen(parentScreen);
             return;
@@ -301,7 +324,7 @@ public class RTConfigMacroEditorGui extends GuiScreen {
         int listY = top + 64;
         int listW = 196;
 
-        if (inBox(mouseX, mouseY, listX, top + 294, listW, 24)) {
+        if (inBox(mx, my, listX, top + 294, listW, 24)) {
             syncSelectedFromFields();
             int num = RTConfigTweaks.INSTANCE.getMacros().size() + 1;
             RTConfigTweaks.INSTANCE.addMacro((ru ? "Макрос #" : "Macro #") + num, "/l", 0);
@@ -318,7 +341,7 @@ public class RTConfigMacroEditorGui extends GuiScreen {
             int idx = scrollOffset + row;
             if (idx >= list.size()) break;
             float ry = listY + 6 + row * 35f;
-            if (inBox(mouseX, mouseY, listX + 6, ry, listW - 12, 31)) {
+            if (inBox(mx, my, listX + 6, ry, listW - 12, 31)) {
                 syncSelectedFromFields();
                 selectedIdx = idx;
                 focusedField = FIELD_NONE;
@@ -334,34 +357,34 @@ public class RTConfigMacroEditorGui extends GuiScreen {
         int rx = left + 228;
         int rw = 280;
 
-        if (inBox(mouseX, mouseY, rx, top + 82, rw, 24)) {
+        if (inBox(mx, my, rx, top + 82, rw, 24)) {
             focusedField = FIELD_NAME;
             return;
         }
-        if (inBox(mouseX, mouseY, rx, top + 130, rw, 24)) {
+        if (inBox(mx, my, rx, top + 130, rw, 24)) {
             focusedField = FIELD_CMD;
             return;
         }
         focusedField = FIELD_NONE;
 
-        if (inBox(mouseX, mouseY, rx, top + 168, rw, 24)) {
+        if (inBox(mx, my, rx, top + 168, rw, 24)) {
             recordingKey = !recordingKey;
             return;
         }
-        if (inBox(mouseX, mouseY, rx, top + 202, rw, 26)) {
+        if (inBox(mx, my, rx, top + 202, rw, 26)) {
             cur.enabled = !cur.enabled;
             syncSelectedFromFields();
             return;
         }
         int cdY = top + 242;
-        if (inBox(mouseX, mouseY, rx - 4, cdY + 5, rw + 8, 20)) {
+        if (inBox(mx, my, rx - 4, cdY + 5, rw + 8, 20)) {
             draggingCooldown = true;
-            float frac = Math.max(0f, Math.min(1f, (mouseX - rx) / (float) rw));
+            float frac = Math.max(0f, Math.min(1f, (mx - rx) / (float) rw));
             cur.cooldownMs = Math.round((frac * 3000f) / 100f) * 100;
             return;
         }
         int bw = (rw - 8) / 2;
-        if (inBox(mouseX, mouseY, rx, top + 294, bw, 24)) {
+        if (inBox(mx, my, rx, top + 294, bw, 24)) {
             RTConfigTweaks.INSTANCE.removeMacro(selectedIdx);
             int size = RTConfigTweaks.INSTANCE.getMacros().size();
             selectedIdx = size == 0 ? -1 : Math.min(selectedIdx, size - 1);
@@ -370,7 +393,7 @@ public class RTConfigMacroEditorGui extends GuiScreen {
             loadFieldsFromSelected();
             return;
         }
-        if (inBox(mouseX, mouseY, rx + bw + 8, top + 294, bw, 24)) {
+        if (inBox(mx, my, rx + bw + 8, top + 294, bw, 24)) {
             syncSelectedFromFields();
         }
     }

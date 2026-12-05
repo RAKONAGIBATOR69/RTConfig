@@ -30,7 +30,9 @@ import cc.polyfrost.oneconfig.events.EventManager;
 import cc.polyfrost.oneconfig.events.event.*;
 import cc.polyfrost.oneconfig.internal.OneConfig;
 import cc.polyfrost.oneconfig.internal.config.RTConfigOptimizationConfig;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigLoadingRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.Timer;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -301,4 +303,13 @@ public class MinecraftMixin {
             cir.setReturnValue(Math.max(5, Math.min(60, RTConfigOptimizationConfig.unfocusedFpsLimit)));
         }
     }
+
+    //#if MC<=10809
+    @Inject(method = "drawSplashScreen", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$onDrawSplashScreen(TextureManager textureManagerInstance, CallbackInfo ci) {
+        if (RTConfigLoadingRenderer.renderSplash((Minecraft) (Object) this)) {
+            ci.cancel();
+        }
+    }
+    //#endif
 }

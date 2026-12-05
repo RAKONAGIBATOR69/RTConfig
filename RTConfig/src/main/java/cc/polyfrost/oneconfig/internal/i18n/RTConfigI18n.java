@@ -1032,6 +1032,103 @@ public final class RTConfigI18n {
         put("Profile saved!", "Профиль сохранён!");
         put("Active & auto-saved", "Активен и сохранён");
         put("HUD Theme Preset", "Стиль всех HUD");
+
+        // Crosshair Studio 30/60/120 & Multi-color
+        put("Open the multi-color pixel & frame-animation studio (15x15, 30x30, 60x60, 120x120 and up to 16 frames).", "Открывает студию попиксельной и покадровой рисовки прицела (15x15, 30x30, 60x60, 120x120 и до 16 кадров).");
+        put("Choose canvas resolution for drawing your crosshair (15x15, 30x30, 60x60, or 120x120).", "Выбор разрешения сетки прицела (15x15, 30x30, 60x60 или 120x120).");
+        put("15x15 (Vanilla)", "15x15 (Ваниль)");
+        put("30x30 (HD)", "30x30 (HD)");
+        put("60x60 (Ultra)", "60x60 (Ultra)");
+        put("120x120 (Pro)", "120x120 (Pro)");
+        put("1.0x matches default Minecraft pixel density (0.5x recommended for 30x30, 0.25x for 60x60/120x120 HD).", "1.0x соответствует ванильной плотности (для 30x30 рекомендуется 0.5x, для 60x60/120x120 — 0.25x).");
+        put("Replace the vanilla crosshair with your own custom multi-color pixel-art or animated crosshair.", "Заменяет стандартный прицел на ваш цветной пиксель-арт или анимированный прицел.");
+        put("Default color used for dynamic pixels when Vanilla Color Inversion is turned off.", "Базовый цвет для динамических пикселей, если отключена инверсия цвета.");
+        put("Draw a crisp 1px dark outline around colored crosshair pixels.", "Рисует чёткую тёмную обводку 1px вокруг пикселей прицела.");
+
+        // Custom Hand / Viewmodel
+        put("Custom Hand / Viewmodel", "Кастомная рука / Viewmodel");
+        put("3D hand & item X/Y/Z offset, scale, rotation & swing speed.", "Смещение X/Y/Z, размер, поворот предметов и скорость взмаха руки от 1-го лица.");
+        put("Viewmodel", "Вид руки (Viewmodel)");
+        put("Hand & Item Position", "Позиция руки и предмета");
+        put("Rotation & Swing", "Поворот и взмах");
+        put("Enable Custom Hand / Viewmodel", "Включить кастомный Viewmodel");
+        put("Customize 3D first-person hand & held item offset, scale, rotation, and swing speed.", "Настраивает смещение, масштаб, поворот предмета в руке и скорость удара.");
+        put("Hand Offset X", "Смещение руки X");
+        put("Horizontal position of your hand and held item (-left / +right).", "Сдвиг руки по горизонтали (-влево / +вправо).");
+        put("Hand Offset Y", "Смещение руки Y");
+        put("Vertical position of your hand and held item (-down / +up).", "Сдвиг руки по вертикали (-вниз / +вверх).");
+        put("Hand Offset Z", "Смещение руки Z");
+        put("Depth position of your hand and held item (-closer / +further).", "Глубина руки и предмета (-ближе / +дальше).");
+        put("Hand Scale", "Размер руки и предмета");
+        put("Overall 3D size multiplier of held items and first-person hand.", "Общий множитель 3D-размера руки и предмета в первом лице.");
+        put("Rotation X (Pitch)", "Поворот X (Наклон)");
+        put("Pitch angle adjustment for held items in first person.", "Угол наклона предмета в руке (вверх/вниз).");
+        put("Rotation Y (Yaw)", "Поворот Y (Поворот)");
+        put("Yaw angle adjustment for held items in first person.", "Угол поворота предмета влево/вправо.");
+        put("Rotation Z (Roll)", "Поворот Z (Крен)");
+        put("Roll tilt adjustment for held items in first person.", "Угол крена предмета в руке.");
+        put("Swing Speed", "Скорость взмаха руки");
+        put("Adjust hand swing animation speed multiplier.", "Множитель скорости анимации взмаха руки.");
+
+        // Chunk Animator
+        put("Chunk Animator", "Анимация чанков");
+        put("Smooth easing entrance animation for newly loaded chunks.", "Плавный вылет и появление новых чанков мира вместо резкого скачка.");
+        put("Enable Chunk Animator", "Включить анимацию чанков");
+        put("Smoothly animate newly loaded world chunks gliding into place instead of popping in.", "Плавно анимирует появление прогруженных чанков вместо резкого появления.");
+        put("Animation Direction", "Направление анимации");
+        put("Direction newly loaded chunks slide in from.", "Откуда выезжают новые чанки.");
+        put("From Below", "Снизу вверх");
+        put("From Above", "Сверху вниз");
+        put("From Player", "От игрока");
+        put("Horizontal Slide", "Горизонтально сбоку");
+        put("Chunk Easing", "Плавность чанков");
+        put("Easing curve applied to chunk appearance animations.", "Кривая ускорения/замедления для анимации чанков.");
+        put("Animation Duration (ms)", "Длительность анимации (мс)");
+        put("Duration of the chunk entrance animation in milliseconds.", "Время анимации появления чанка в миллисекундах.");
+        put("Slide Distance (Blocks)", "Дистанция вылета (блоков)");
+        put("Starting offset distance in blocks when a chunk begins animating.", "Начальное смещение в блоках при старте анимации чанка.");
+
+        // Custom Scoreboard
+        put("Custom Scoreboard", "Кастомный скорборд");
+        put("Theme-synced sidebar backdrop, opacity & hide red numbers.", "Стильный фон бокового табло в стиле темы и скрытие красных цифр.");
+        put("Scoreboard", "Скорборд");
+        put("Scoreboard Style", "Стиль скорборда");
+        put("Enable Custom Scoreboard", "Включить кастомный скорборд");
+        put("Replace the vanilla sidebar scoreboard with a sleek theme-synced backdrop and cleaner formatting.", "Заменяет стандартный скорборд на стильное табло в цвет темы RTConfig.");
+        put("Scoreboard Background Style", "Стиль фона скорборда");
+        put("Choose Vanilla, transparent Clear, Liquid Glass, Frosted Glass, RTConfig Dark, Neon, or Full RGB.", "Выбор фона: ванильный, прозрачный, жидкое/матовое стекло, тёмный, неон или RGB.");
+        put("Scoreboard Opacity (%)", "Прозрачность скорборда (%)");
+        put("Adjust backdrop intensity for custom scoreboard styles.", "Настраивает плотность подложки кастомного скорборда.");
+        put("Hide Red Numbers", "Скрыть красные цифры");
+        put("Hide the default red score numbers on the right side of the scoreboard.", "Убирает стандартные красные числа справа в скорборде.");
+        put("Scoreboard Text Shadow", "Тень текста скорборда");
+        put("Render crisp drop shadow behind scoreboard text.", "Отображать тень позади строк скорборда.");
+        put("Scoreboard Accent Header", "Акцентная полоса сверху");
+        put("Draw a thin active theme accent stripe along the top of the scoreboard card.", "Рисует тонкую полоску активного цвета темы над скорбордом.");
+
+        // Screenshot Viewer
+        put("Screenshot Viewer", "Галерея скриншотов");
+        put("In-game screenshot gallery, zoom, delete & clipboard copy.", "Просмотр скриншотов в игре, зум, удаление и копирование в буфер обмена.");
+        put("Screenshots", "Скриншоты");
+        put("Screenshot Toast & Clipboard", "Уведомление и буфер скриншотов");
+        put("Show modern toast notifications when capturing screenshots (F2).", "Показывать красивое уведомление при сохранении скриншота (F2).");
+        put("Auto-Copy Screenshot to Clipboard", "Авто-копировать в буфер обмена");
+        put("Automatically copy every new F2 screenshot image to your OS clipboard.", "Автоматически копирует каждый новый скриншот (F2) в буфер обмена ОС.");
+        put("Screenshot Gallery Keybind", "Клавиша галереи скриншотов");
+        put("Open the in-game RTConfig Screenshot Viewer & Manager.", "Клавиша для быстрого открытия галереи скриншотов RTConfig.");
+        put("Open Screenshot Viewer", "Открыть галерею скриншотов");
+        put("Browse, zoom, copy to clipboard, or delete screenshots inside Minecraft.", "Просмотр, увеличение, копирование фото в буфер и удаление снимков прямо в игре.");
+        put("Open Gallery", "Открыть галерею");
+
+        // Better Loading Screen
+        put("Better Loading Screen", "Стильный экран загрузки");
+        put("Themed splash screen, world-load progress bar & tips.", "Красивый экран запуска, анимированная полоса загрузки и советы.");
+        put("Loading Screen", "Экран загрузки");
+        put("Replace the plain Mojang splash and world-loading banner with a sleek themed RTConfig screen.", "Заменяет стандартный экран Mojang и загрузки мира на стильный экран RTConfig.");
+        put("Show Loading Tips", "Показывать советы при загрузке");
+        put("Display helpful PvP & RTConfig shortcut tips on world loading and connection screens.", "Отображает полезные подсказки RTConfig на экранах подключения и загрузки мира.");
+        put("Animated Accent Progress Bar", "Анимированная полоса загрузки");
+        put("Render an animated accent progress stripe while connecting or loading terrain.", "Рисует плавную акцентную полосу прогресса во время подключения к серверу.");
     }
 
     private RTConfigI18n() {

@@ -2,6 +2,7 @@ package cc.polyfrost.oneconfig.internal.mixin;
 
 import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
 import cc.polyfrost.oneconfig.internal.config.RTConfigOptimizationConfig;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigOverlayRenderer;
 import net.minecraft.client.gui.GuiIngame;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
@@ -17,11 +18,16 @@ public class GuiIngameMixin {
     @Unique
     private boolean rtconfig$scoreboardPushed = false;
 
-    @Inject(method = "renderScoreboard", at = @At("HEAD"))
+    @Inject(method = "renderScoreboard", at = @At("HEAD"), cancellable = true)
     private void rtconfig$onScoreboardHead(ScoreObjective objective, ScaledResolution scaledRes, CallbackInfo ci) {
         rtconfig$scoreboardPushed = false;
         RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
         if (!cfg.enabled || scaledRes == null) return;
+        if (RTConfigInterfaceConfig.scoreboardCustomEnabled) {
+            RTConfigOverlayRenderer.renderCustomScoreboard(objective, scaledRes);
+            ci.cancel();
+            return;
+        }
         if (RTConfigInterfaceConfig.scoreboardOffsetX != 0f
                 || RTConfigInterfaceConfig.scoreboardOffsetY != 0f
                 || Math.abs(RTConfigInterfaceConfig.scoreboardScale - 1f) > 0.001f) {

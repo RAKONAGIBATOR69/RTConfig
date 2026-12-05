@@ -76,6 +76,7 @@ public abstract class Page {
     private long scrollTime;
     private boolean mouseWasDown, dragging;
     private float yStart;
+    private float dragStartScroll;
     protected float scroll;
     public final ArrayList<Page> parents = new ArrayList<>();
     private String previousSearch = "";
@@ -100,6 +101,8 @@ public abstract class Page {
         scrollTarget = 0;
         scrollTime = 0;
         scrollAnimation = null;
+        dragging = false;
+        mouseWasDown = false;
     }
 
     public void scrollWithDraw(long vg, int x, int y, InputHandler inputHandler) {
@@ -117,50 +120,71 @@ public abstract class Page {
             }
         }
         final float vh = Math.max(200f, viewportHeight);
-        scroll = scrollAnimation == null ? scrollTarget : scrollAnimation.get();
-        final float scrollBarLength = (vh / maxScroll) * vh;
+        final float minScroll = Math.min(0f, -maxScroll + vh);
+        if (!dragging) {
+            scroll = scrollAnimation == null ? scrollTarget : scrollAnimation.get();
+        }
+        if (scrollTarget > 0f) scrollTarget = 0f;
+        else if (scrollTarget < minScroll) scrollTarget = minScroll;
+        if (scroll > 0f) scroll = 0f;
+        else if (scroll < minScroll) scroll = minScroll;
+
+        final float scrollBarLength = maxScroll > 0 ? Math.max(24f, (vh / maxScroll) * vh) : vh;
         Scissor scissor = scissorHelper.scissor(vg, x, y + scissorOffset, 1056, Math.max(1, (int) vh - scissorOffset));
         Scissor inputScissor = inputHandler.blockInputArea(x, y, 1056, scissorOffset);
         try {
             float dWheel = (float) inputHandler.getDWheel();
-            if (dWheel != 0) {
+            if (dWheel != 0 && maxScroll > vh) {
                 scrollTarget += dWheel;
 
                 if (scrollTarget > 0f) scrollTarget = 0f;
-                else if (scrollTarget < -maxScroll + vh) scrollTarget = -maxScroll + vh;
+                else if (scrollTarget < minScroll) scrollTarget = minScroll;
 
                 scrollAnimation = new EaseOutQuad(150, scroll, scrollTarget, false);
                 scrollTime = System.currentTimeMillis();
-            } else if (scrollAnimation != null && scrollAnimation.isFinished()) scrollAnimation = null;
+            } else if (scrollAnimation != null && scrollAnimation.isFinished()) {
+                scrollAnimation = null;
+            }
             if (maxScroll <= vh) {
+                scroll = 0f;
+                scrollTarget = 0f;
+                scrollAnimation = null;
+                dragging = false;
                 draw(vg, x, y, inputHandler);
                 return;
             }
             draw(vg, x, (int) (y + scroll), inputHandler);
-            if (dragging && inputHandler.isClicked(true)) {
-                dragging = false;
-            }
         } finally {
             scissorHelper.resetScissor(vg, scissor);
             inputHandler.stopBlock(inputScissor);
         }
         if (!(scrollBarLength > vh - 1f)) {
-            final float scrollBarY = (scroll / maxScroll) * (vh - 8f);
+            final float scrollable = Math.max(1f, maxScroll - vh);
+            final float trackSpan = Math.max(1f, vh - scrollBarLength);
+            final float thumbOffset = (-scroll / scrollable) * trackSpan;
             final boolean isMouseDown = Platform.getMousePlatform().isButtonDown(0);
-            final boolean scrollHover = inputHandler.isAreaHovered(x + 1042, (int) (y - scrollBarY), 12, (int) scrollBarLength);
+            final boolean scrollHover = inputHandler.isAreaHovered(x + 1042, (int) (y + thumbOffset), 14, (int) scrollBarLength);
             final boolean scrollTimePeriod = (System.currentTimeMillis() - scrollTime < 1000);
             if (scrollHover && isMouseDown && !mouseWasDown) {
                 yStart = inputHandler.mouseY();
+                dragStartScroll = scroll;
                 dragging = true;
+                scrollAnimation = null;
+            }
+            if (!isMouseDown) {
+                dragging = false;
             }
             mouseWasDown = isMouseDown;
             if (dragging) {
-                scrollTarget = -(inputHandler.mouseY() - yStart) * maxScroll / vh;
+                float deltaY = inputHandler.mouseY() - yStart;
+                scrollTarget = dragStartScroll - (deltaY / trackSpan) * scrollable;
                 if (scrollTarget > 0f) scrollTarget = 0f;
-                else if (scrollTarget < -maxScroll + vh) scrollTarget = -maxScroll + vh;
-                scrollAnimation = new EaseOutQuad(150, scroll, scrollTarget, false);
+                else if (scrollTarget < minScroll) scrollTarget = minScroll;
+                scroll = scrollTarget;
+                scrollAnimation = null;
             }
-            NanoVGHelper.INSTANCE.drawRoundedRect(vg, x + 1048, y - scrollBarY, 4, scrollBarLength, colorAnimation.getColor(scrollHover || scrollTimePeriod, dragging), 4f);
+            final float drawThumbY = y + (-scroll / scrollable) * trackSpan;
+            NanoVGHelper.INSTANCE.drawRoundedRect(vg, x + 1048, drawThumbY, 4, scrollBarLength, colorAnimation.getColor(scrollHover || scrollTimePeriod, dragging), 4f);
         }
     }
 

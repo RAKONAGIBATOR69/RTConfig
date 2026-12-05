@@ -66,6 +66,9 @@ public class ColorAnimation {
      * @return the current color
      */
     public int getColor(boolean hovered, boolean pressed) {
+        if (RTConfigTheme.isFullRgbTheme() && palette != ColorPalette.TRANSPARENT) {
+            return pressed ? palette.getPressedColor() : hovered ? palette.getHoveredColor() : palette.getNormalColor();
+        }
         int state = pressed ? 2 : hovered ? 1 : 0;
         long currentRevision = RTConfigTheme.getRevision();
         if (currentRevision != themeRevision) {

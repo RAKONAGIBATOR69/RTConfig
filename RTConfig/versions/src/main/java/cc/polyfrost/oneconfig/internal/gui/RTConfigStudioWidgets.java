@@ -293,4 +293,24 @@ public final class RTConfigStudioWidgets {
         }
         nvg.drawLine(vg, x, y + 54, x + w, y + 54, 1f, RTConfigTheme.divider());
     }
+
+    public static float computeStudioScale(int screenW, int screenH, float panelW, float panelH, float margin) {
+        float availW = Math.max(120f, screenW - margin);
+        float availH = Math.max(100f, screenH - margin);
+        float s = Math.min(1.0f, Math.min(availW / Math.max(1f, panelW), availH / Math.max(1f, panelH)));
+        return Math.max(0.35f, Math.min(1.0f, s));
+    }
+
+    public static float computeStudioOriginX(int screenW, float panelW, float scale) {
+        return (screenW - panelW * scale) * 0.5f;
+    }
+
+    public static float computeStudioOriginY(int screenH, float panelH, float scale) {
+        return (screenH - panelH * scale) * 0.5f;
+    }
+
+    public static int toStudioMouse(int rawMouseCoord, float originCoord, float scale) {
+        float s = scale <= 0.001f ? 1.0f : scale;
+        return Math.round((rawMouseCoord - originCoord) / s);
+    }
 }

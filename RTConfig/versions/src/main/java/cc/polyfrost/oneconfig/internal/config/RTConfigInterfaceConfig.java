@@ -402,6 +402,59 @@ public class RTConfigInterfaceConfig extends Config {
     )
     public static boolean tabShowSelfPing = true;
 
+    // ==================== Custom Scoreboard ====================
+    @Switch(
+            name = "Enable Custom Scoreboard",
+            description = "Replace the vanilla sidebar scoreboard with a sleek theme-synced backdrop and cleaner formatting.",
+            category = "Scoreboard",
+            subcategory = "Scoreboard Style"
+    )
+    public static boolean scoreboardCustomEnabled = false;
+
+    @Dropdown(
+            name = "Scoreboard Background Style",
+            description = "Choose Vanilla, transparent Clear, Liquid Glass, Frosted Glass, RTConfig Dark, Neon, or Full RGB.",
+            category = "Scoreboard",
+            subcategory = "Scoreboard Style",
+            options = {"Vanilla", "None (Clear)", "Liquid Glass", "Frosted Glass", "RTConfig Dark", "Neon Accent", "Full RGB"}
+    )
+    public static int scoreboardBgStyle = 4;
+
+    @Slider(
+            name = "Scoreboard Opacity (%)",
+            description = "Adjust backdrop intensity for custom scoreboard styles.",
+            category = "Scoreboard",
+            subcategory = "Scoreboard Style",
+            min = 10f,
+            max = 100f,
+            step = 5
+    )
+    public static int scoreboardBgOpacity = 75;
+
+    @Switch(
+            name = "Hide Red Numbers",
+            description = "Hide the default red score numbers on the right side of the scoreboard.",
+            category = "Scoreboard",
+            subcategory = "Scoreboard Style"
+    )
+    public static boolean scoreboardHideRedNumbers = true;
+
+    @Switch(
+            name = "Scoreboard Text Shadow",
+            description = "Render crisp drop shadow behind scoreboard text.",
+            category = "Scoreboard",
+            subcategory = "Scoreboard Style"
+    )
+    public static boolean scoreboardTextShadow = true;
+
+    @Switch(
+            name = "Scoreboard Accent Header",
+            description = "Draw a thin active theme accent stripe along the top of the scoreboard card.",
+            category = "Scoreboard",
+            subcategory = "Scoreboard Style"
+    )
+    public static boolean scoreboardAccentHeader = true;
+
     // ==================== Vanilla HUD Layout ====================
     @Button(
             name = "Open Vanilla Layout Editor",
@@ -512,6 +565,12 @@ public class RTConfigInterfaceConfig extends Config {
 
         addDependency("tabColorPing", "tabNumericPing");
         addDependency("tabPingShadow", "tabNumericPing");
+
+        addDependency("scoreboardBgStyle", "scoreboardCustomEnabled");
+        addDependency("scoreboardBgOpacity", () -> scoreboardCustomEnabled && scoreboardBgStyle >= 2);
+        addDependency("scoreboardHideRedNumbers", "scoreboardCustomEnabled");
+        addDependency("scoreboardTextShadow", "scoreboardCustomEnabled");
+        addDependency("scoreboardAccentHeader", "scoreboardCustomEnabled");
         INSTANCE = this;
     }
 

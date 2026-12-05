@@ -30,6 +30,11 @@ public class GuiContainerMixin implements IRtGuiContainerAccess {
     }
 
     @Override
+    public void rtconfig$setGuiLeft(int guiLeft) {
+        this.guiLeft = guiLeft;
+    }
+
+    @Override
     public int rtconfig$getGuiTop() {
         return guiTop;
     }

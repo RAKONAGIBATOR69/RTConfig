@@ -163,16 +163,37 @@ public class RTConfigBlockPatternGui extends GuiScreen {
         super.keyTyped(typedChar, keyCode);
     }
 
+    private float uiScale() {
+        return RTConfigStudioWidgets.computeStudioScale(this.width, this.height, PANEL_W, PANEL_H, 24f);
+    }
+
+    private int localX(int rawX) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawX, RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, s), s);
+    }
+
+    private int localY(int rawY) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawY, RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, s), s);
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         final boolean ru = RTConfigI18n.isRussian();
         final int accent = RTConfigTheme.accent();
-        final int left = (this.width - PANEL_W) / 2;
-        final int top = (this.height - PANEL_H) / 2;
+        final float scale = uiScale();
+        final float tx = RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, scale);
+        final float ty = RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, scale);
+        final int mx = RTConfigStudioWidgets.toStudioMouse(mouseX, tx, scale);
+        final int my = RTConfigStudioWidgets.toStudioMouse(mouseY, ty, scale);
+        final int left = 0;
+        final int top = 0;
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             nvg.drawRect(vg, 0, 0, this.width, this.height, 0xA2060508);
+            nvg.translate(vg, tx, ty);
+            nvg.scale(vg, scale, scale);
 
             RTConfigStudioWidgets.drawStudioPanel(vg, left, top, PANEL_W, PANEL_H, 16f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
@@ -181,7 +202,7 @@ public class RTConfigBlockPatternGui extends GuiScreen {
                     ru ? "Узор грани блока (16x16)" : "Block Face Pattern (16x16)",
                     ru ? "Слабо мерцающий рисунок поверх выбранного блока" : "Subtle blinking emblem projected onto targeted block face");
 
-            boolean doneHov = inBox(mouseX, mouseY, left + PANEL_W - 104, top + 15, 88, 24);
+            boolean doneHov = inBox(mx, my, left + PANEL_W - 104, top + 15, 88, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + PANEL_W - 104, top + 15, 88, 24, 7f,
                     ru ? "Готово" : "Done", 11f, Fonts.SEMIBOLD, true, doneHov,
                     RTConfigStudioWidgets.smoothHover("bp_done", doneHov), true, false);
@@ -206,9 +227,9 @@ public class RTConfigBlockPatternGui extends GuiScreen {
                 }
             }
 
-            if (inBox(mouseX, mouseY, gridX, gridY, gridPx - 1, gridPx - 1)) {
-                int hx = (mouseX - gridX) / CELL_PX;
-                int hy = (mouseY - gridY) / CELL_PX;
+            if (inBox(mx, my, gridX, gridY, gridPx - 1, gridPx - 1)) {
+                int hx = (mx - gridX) / CELL_PX;
+                int hy = (my - gridY) / CELL_PX;
                 nvg.drawHollowRoundRect(vg, gridX + hx * CELL_PX, gridY + hy * CELL_PX,
                         CELL_PX - 1f, CELL_PX - 1f, 0xFFFFFFFF, 2f, 1.2f);
             }
@@ -232,7 +253,7 @@ public class RTConfigBlockPatternGui extends GuiScreen {
             };
             for (int i = 0; i < 3; i++) {
                 int ux = left + 16 + i * (ucpW + 4);
-                boolean hov = inBox(mouseX, mouseY, ux, ucpY, ucpW, 20);
+                boolean hov = inBox(mx, my, ux, ucpY, ucpW, 20);
                 boolean enabledBtn = i != 0 || !undoStack.isEmpty();
                 RTConfigStudioWidgets.drawStudioButton(vg, ux, ucpY, ucpW, 20, 5.5f, ucp[i], 9.3f, Fonts.SEMIBOLD,
                         enabledBtn, hov, RTConfigStudioWidgets.smoothHover("bp_ucp_" + i, hov), false, false);
@@ -289,7 +310,7 @@ public class RTConfigBlockPatternGui extends GuiScreen {
             for (int i = 0; i < 6; i++) {
                 int bx = rx + (i % 2) * (bw + 6);
                 int by = py + (i / 2) * 24;
-                boolean hov = inBox(mouseX, mouseY, bx, by, bw, 20);
+                boolean hov = inBox(mx, my, bx, by, bw, 20);
                 RTConfigStudioWidgets.drawStudioButton(vg, bx, by, bw, 20, 6f, labels[i], 10f, Fonts.SEMIBOLD,
                         true, hov, RTConfigStudioWidgets.smoothHover("bp_p_" + i, hov),
                         i == 5 && symmetry, i == 4);
@@ -299,16 +320,17 @@ public class RTConfigBlockPatternGui extends GuiScreen {
             int sy1 = py + 80;
             nvg.drawText(vg, (ru ? "Яркость: " : "Opacity: ") + Math.round(RTConfigVisualsConfig.blockOverlayPatternAlpha * 100f) + "%",
                     rx, sy1, RTConfigTheme.text85(), 10f, Fonts.MEDIUM);
-            boolean hOp = inBox(mouseX, mouseY, rx - 4, sy1 + 6, rw + 8, 16);
+            boolean hOp = inBox(mx, my, rx - 4, sy1 + 6, rw + 8, 16);
             RTConfigStudioWidgets.drawStudioSlider(vg, rx, sy1, rw, sy1 + 14f,
                     (RTConfigVisualsConfig.blockOverlayPatternAlpha - 0.04f) / 0.46f, hOp, activeSlider == 1);
 
             int sy2 = sy1 + 32;
             nvg.drawText(vg, (ru ? "Скорость: " : "Blink Speed: ") + String.format(Locale.US, "%.1fx", RTConfigVisualsConfig.blockOverlayPatternBlinkSpeed),
                     rx, sy2, RTConfigTheme.text85(), 10f, Fonts.MEDIUM);
-            boolean hSp = inBox(mouseX, mouseY, rx - 4, sy2 + 6, rw + 8, 16);
+            boolean hSp = inBox(mx, my, rx - 4, sy2 + 6, rw + 8, 16);
             RTConfigStudioWidgets.drawStudioSlider(vg, rx, sy2, rw, sy2 + 14f,
                     (RTConfigVisualsConfig.blockOverlayPatternBlinkSpeed - 0.2f) / 3.8f, hSp, activeSlider == 2);
+            nvg.resetTransform(vg);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -319,11 +341,13 @@ public class RTConfigBlockPatternGui extends GuiScreen {
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         super.mouseClicked(mouseX, mouseY, mouseButton);
 
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - PANEL_H) / 2;
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
+        int left = 0;
+        int top = 0;
 
         if (mouseButton == 0) {
-            if (inBox(mouseX, mouseY, left + PANEL_W - 104, top + 15, 88, 24)) {
+            if (inBox(mx, my, left + PANEL_W - 104, top + 15, 88, 24)) {
                 saveToConfig();
                 this.mc.displayGuiScreen(parentScreen);
                 return;
@@ -332,7 +356,7 @@ public class RTConfigBlockPatternGui extends GuiScreen {
             int swY = top + 66 + GRID * CELL_PX + 14;
             for (int i = 0; i < PALETTE.length; i++) {
                 float sx = left + 16 + i * 38f;
-                if (inBox(mouseX, mouseY, sx, swY, 33f, 18f)) {
+                if (inBox(mx, my, sx, swY, 33f, 18f)) {
                     RTConfigVisualsConfig.blockOverlayPatternColor = new OneColor(PALETTE[i]);
                     RTConfigVisualsConfig.getInstance().save();
                     return;
@@ -341,15 +365,15 @@ public class RTConfigBlockPatternGui extends GuiScreen {
 
             int ucpY = swY + 25;
             int ucpW = 72;
-            if (inBox(mouseX, mouseY, left + 16, ucpY, ucpW, 20)) {
+            if (inBox(mx, my, left + 16, ucpY, ucpW, 20)) {
                 undoLast();
                 return;
             }
-            if (inBox(mouseX, mouseY, left + 16 + (ucpW + 4), ucpY, ucpW, 20)) {
+            if (inBox(mx, my, left + 16 + (ucpW + 4), ucpY, ucpW, 20)) {
                 copyShareCode();
                 return;
             }
-            if (inBox(mouseX, mouseY, left + 16 + (ucpW + 4) * 2, ucpY, ucpW, 20)) {
+            if (inBox(mx, my, left + 16 + (ucpW + 4) * 2, ucpY, ucpW, 20)) {
                 pasteShareCode();
                 return;
             }
@@ -361,7 +385,7 @@ public class RTConfigBlockPatternGui extends GuiScreen {
             for (int i = 0; i < 6; i++) {
                 int bx = rx + (i % 2) * (bw + 6);
                 int by = py + (i / 2) * 24;
-                if (inBox(mouseX, mouseY, bx, by, bw, 20)) {
+                if (inBox(mx, my, bx, by, bw, 20)) {
                     switch (i) {
                         case 0: pushUndoState(); loadPresetString(RTConfigVisualsConfig.buildDefaultBlockPatternGrid()); break;
                         case 1: pushUndoState(); applyXCross(); break;
@@ -376,15 +400,15 @@ public class RTConfigBlockPatternGui extends GuiScreen {
             }
 
             int sy1 = py + 80;
-            if (inBox(mouseX, mouseY, rx - 4, sy1 + 5, rw + 8, 18)) {
+            if (inBox(mx, my, rx - 4, sy1 + 5, rw + 8, 18)) {
                 activeSlider = 1;
-                applySlider(mouseX);
+                applySlider(mx);
                 return;
             }
             int sy2 = sy1 + 32;
-            if (inBox(mouseX, mouseY, rx - 4, sy2 + 5, rw + 8, 18)) {
+            if (inBox(mx, my, rx - 4, sy2 + 5, rw + 8, 18)) {
                 activeSlider = 2;
-                applySlider(mouseX);
+                applySlider(mx);
                 return;
             }
         }
@@ -393,19 +417,19 @@ public class RTConfigBlockPatternGui extends GuiScreen {
             int gridX = left + 20;
             int gridY = top + 66;
             int gridPx = GRID * CELL_PX;
-            if (inBox(mouseX, mouseY, gridX, gridY, gridPx - 1, gridPx - 1)) {
+            if (inBox(mx, my, gridX, gridY, gridPx - 1, gridPx - 1)) {
                 pushUndoState();
                 activePaintButton = mouseButton;
-                paintAt(mouseX, mouseY, mouseButton == 0);
+                paintAt(mx, my, mouseButton == 0);
             }
         }
     }
 
-    private void applySlider(int mouseX) {
-        int left = (this.width - PANEL_W) / 2;
+    private void applySlider(int localMouseX) {
+        int left = 0;
         int rx = left + 264;
         int rw = 226;
-        float f = Math.max(0f, Math.min(1f, (mouseX - rx) / (float) rw));
+        float f = Math.max(0f, Math.min(1f, (localMouseX - rx) / (float) rw));
         if (activeSlider == 1) {
             RTConfigVisualsConfig.blockOverlayPatternAlpha = Math.round((0.04f + f * 0.46f) * 100f) / 100f;
         } else if (activeSlider == 2) {
@@ -417,11 +441,11 @@ public class RTConfigBlockPatternGui extends GuiScreen {
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
         if (activeSlider != 0 && clickedMouseButton == 0) {
-            applySlider(mouseX);
+            applySlider(localX(mouseX));
             return;
         }
         if (activePaintButton == 0 || activePaintButton == 1) {
-            paintAt(mouseX, mouseY, activePaintButton == 0);
+            paintAt(localX(mouseX), localY(mouseY), activePaintButton == 0);
         }
     }
 
@@ -438,15 +462,15 @@ public class RTConfigBlockPatternGui extends GuiScreen {
         }
     }
 
-    private void paintAt(int mouseX, int mouseY, boolean value) {
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - PANEL_H) / 2;
+    private void paintAt(int lmx, int lmy, boolean value) {
+        int left = 0;
+        int top = 0;
         int gridX = left + 20;
         int gridY = top + 66;
         int gridPx = GRID * CELL_PX;
-        if (mouseX < gridX || mouseX >= gridX + gridPx || mouseY < gridY || mouseY >= gridY + gridPx) return;
-        int gx = (mouseX - gridX) / CELL_PX;
-        int gy = (mouseY - gridY) / CELL_PX;
+        if (lmx < gridX || lmx >= gridX + gridPx || lmy < gridY || lmy >= gridY + gridPx) return;
+        int gx = (lmx - gridX) / CELL_PX;
+        int gy = (lmy - gridY) / CELL_PX;
         pixels[gy][gx] = value;
         if (symmetry) {
             int mx = GRID - 1 - gx;

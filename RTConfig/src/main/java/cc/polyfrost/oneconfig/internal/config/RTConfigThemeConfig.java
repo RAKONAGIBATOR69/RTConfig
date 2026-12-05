@@ -30,7 +30,7 @@ public class RTConfigThemeConfig extends InternalConfig {
     public static OneColor textColor = new OneColor(RTConfigTheme.PRESETS[0].text);
 
     // Unified Minimalist Button Settings
-    public static boolean buttonSingleColor = true;
+    public static boolean buttonSingleColor = false;
     public static OneColor buttonColor = new OneColor(225, 29, 46, 225);
     public static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
     public static int buttonCornerRadius = 1; // 0 = Sharp (4px), 1 = Clean (7px), 2 = Pill
@@ -133,6 +133,9 @@ public class RTConfigThemeConfig extends InternalConfig {
         surfaceColor = new OneColor(p.surface);
         borderColor = new OneColor(p.border);
         textColor = new OneColor(p.text);
+        buttonColor = (index == RTConfigTheme.PRESET_TRANSPARENT)
+                ? new OneColor(255, 255, 255, 56)
+                : new OneColor((p.accent & 0x00FFFFFF) | (225 << 24));
         syncToTheme();
         getInstance().save();
     }
@@ -144,7 +147,7 @@ public class RTConfigThemeConfig extends InternalConfig {
         if (surfaceColor == null) surfaceColor = new OneColor(RTConfigTheme.PRESETS[0].surface);
         if (borderColor == null) borderColor = new OneColor(RTConfigTheme.PRESETS[0].border);
         if (textColor == null) textColor = new OneColor(RTConfigTheme.PRESETS[0].text);
-        if (buttonColor == null) buttonColor = new OneColor(225, 29, 46, 225);
+        if (buttonColor == null) buttonColor = new OneColor((accentColor.getRGB() & 0x00FFFFFF) | (225 << 24));
         buttonResolution = Math.max(0, Math.min(2, buttonResolution));
         buttonCornerRadius = Math.max(0, Math.min(2, buttonCornerRadius));
         RTConfigTheme.applyColors(accentColor, backgroundColor, sidebarColor, surfaceColor, borderColor, textColor);
@@ -152,7 +155,7 @@ public class RTConfigThemeConfig extends InternalConfig {
     }
 
     public static void resetToDefault() {
-        buttonSingleColor = true;
+        buttonSingleColor = false;
         buttonColor = new OneColor(225, 29, 46, 225);
         buttonResolution = 1;
         buttonCornerRadius = 1;

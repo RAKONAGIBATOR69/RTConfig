@@ -190,7 +190,7 @@ public class ClientModuleCard extends BasicElement {
         if (bridge != null && entry.modIconGroup != null && !entry.modIconGroup.isEmpty()) {
             String customPath = bridge.getCustomModIconPath(entry.modIconGroup);
             if (customPath != null && !customPath.isEmpty()) {
-                drewCustom = nvg.drawFileImage(vg, "mod_icon_" + entry.modIconGroup, customPath, x + 20, y + 20, 30, 30, 6f, 1f, 128);
+                drewCustom = nvg.drawFileImage(vg, "mod_icon_" + entry.modIconGroup, customPath, x + 20, y + 20, 30, 30, 6f, 1f, 256);
             }
         }
         if (!drewCustom && entry.svgPath != null && !entry.svgPath.isEmpty()) {

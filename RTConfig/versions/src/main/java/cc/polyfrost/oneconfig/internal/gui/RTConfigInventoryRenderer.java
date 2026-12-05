@@ -21,20 +21,27 @@ import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.gui.inventory.GuiCrafting;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
  * Custom Inventory & Container Theme Renderer for 1.8.9 Forge:
- * - Replaces vanilla gray container backgrounds & slots with theme-synced RTConfig / Glass / Obsidian / Neon styles
+ * - Minimalist, subdued theme-synced panels & slots (no noisy boxes or harsh rims)
  * - Supports custom PNG/JPG/GIF wallpaper inside inventory panels
- * - Styles InventoryEffectRenderer active potion cards to match
+ * - Non-overlapping, adaptive compact potion effect cards (never clip off-screen or cover slots)
+ * - Clean GuiContainerCreative tab plates, scrollbar track/thumb, search capsule, and zero vanilla sprite bleed
  * - Adapts unreadable 0x404040 container labels onto dark or light themes
- * - Renders a Badlion-style RTConfig top brand header with clickable quick-settings gear button
+ * - Renders a sleek RTConfig top brand header with clickable quick-settings gear button
  */
 public final class RTConfigInventoryRenderer {
 
@@ -52,6 +59,8 @@ public final class RTConfigInventoryRenderer {
     private static final int SLOT_ACCENT_OUTLINE = 2;
     private static final int SLOT_MINIMAL_GRID = 3;
     private static final int SLOT_VANILLA = 4;
+
+    private static final ResourceLocation INVENTORY_TEXTURE = new ResourceLocation("textures/gui/container/inventory.png");
 
     private static boolean foregroundPass = false;
     private static GuiContainer activeFrameContainer = null;
@@ -104,6 +113,239 @@ public final class RTConfigInventoryRenderer {
     }
 
     /**
+     * Prevents vanilla InventoryEffectRenderer from shifting guiLeft awkwardly or clipping potion cards off-screen.
+     */
+    public static void adjustPotionGuiLeft(GuiContainer gui, boolean hasActiveEffects) {
+        if (gui == null || !hasActiveEffects || !isActiveFor(gui)) return;
+        if (RTConfigVisualsConfig.inventoryStylePreset == PRESET_VANILLA) return;
+        if (!(gui instanceof IRtGuiContainerAccess)) return;
+
+        IRtGuiContainerAccess acc = (IRtGuiContainerAccess) gui;
+        int winW = gui.width;
+        int xSize = acc.rtconfig$getXSize();
+        int centeredLeft = Math.max(4, (winW - xSize) / 2);
+
+        // Compact potion card needs ~96-106px + 6px gap + 4px screen margin = ~112px on the left
+        int requiredLeft = 112;
+        if (centeredLeft >= requiredLeft) {
+            // Keep inventory centered when there is plenty of space on the left
+            acc.rtconfig$setGuiLeft(centeredLeft);
+        } else if (winW >= xSize + 94) {
+            // Shift just enough to clear left cards without pushing past the right screen margin
+            int maxSafeLeft = Math.max(centeredLeft, winW - xSize - 4);
+            acc.rtconfig$setGuiLeft(Math.min(requiredLeft, maxSafeLeft));
+        } else {
+            acc.rtconfig$setGuiLeft(centeredLeft);
+        }
+    }
+
+    /**
+     * Renders minimalist compact active potion cards positioned without overlapping slots or going off-screen.
+     */
+    public static boolean renderActivePotionCards(GuiContainer gui) {
+        if (gui == null || !isActiveFor(gui)) return false;
+        int preset = RTConfigVisualsConfig.inventoryStylePreset;
+        if (preset == PRESET_VANILLA) return false;
+        if (!(gui instanceof IRtGuiContainerAccess)) return false;
+
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || mc.thePlayer == null) return false;
+
+        Collection<PotionEffect> rawEffects = mc.thePlayer.getActivePotionEffects();
+        if (rawEffects == null || rawEffects.isEmpty()) return true;
+
+        List<PotionEffect> visible = new ArrayList<>();
+        for (PotionEffect effect : rawEffects) {
+            if (effect == null) continue;
+            int id = effect.getPotionID();
+            if (id < 0 || id >= Potion.potionTypes.length) continue;
+            Potion potion = Potion.potionTypes[id];
+            if (potion == null || !potion.shouldRender(effect)) continue;
+            visible.add(effect);
+        }
+        if (visible.isEmpty()) return true;
+
+        IRtGuiContainerAccess acc = (IRtGuiContainerAccess) gui;
+        int gx = acc.rtconfig$getGuiLeft();
+        int gy = acc.rtconfig$getGuiTop();
+        int gw = acc.rtconfig$getXSize();
+        int gh = acc.rtconfig$getYSize();
+
+        int winW = Math.max(1, gui.width);
+        int winH = Math.max(1, gui.height);
+
+        int availLeft = gx - 10;
+        int availRight = winW - (gx + gw) - 10;
+
+        final boolean compactChip;
+        final float cardW;
+        final float cardX;
+        final boolean horizontalStrip;
+
+        if (availLeft >= 82) {
+            compactChip = false;
+            cardW = Math.min(108f, Math.max(82f, availLeft));
+            cardX = Math.max(4f, gx - cardW - 6f);
+            horizontalStrip = false;
+        } else if (availRight >= 82) {
+            compactChip = false;
+            cardW = Math.min(108f, Math.max(82f, availRight));
+            cardX = Math.min(winW - cardW - 4f, gx + gw + 6f);
+            horizontalStrip = false;
+        } else if (availLeft >= 50) {
+            compactChip = true;
+            cardW = Math.min(62f, availLeft);
+            cardX = Math.max(3f, gx - cardW - 5f);
+            horizontalStrip = false;
+        } else if (availRight >= 50) {
+            compactChip = true;
+            cardW = Math.min(62f, availRight);
+            cardX = Math.min(winW - cardW - 3f, gx + gw + 5f);
+            horizontalStrip = false;
+        } else {
+            compactChip = true;
+            cardW = 54f;
+            cardX = Math.max(4f, gx);
+            horizontalStrip = true;
+        }
+
+        final float cardH = 22f;
+        final float gap = 3f;
+        final float startY;
+        final float stepY;
+        if (horizontalStrip) {
+            startY = Math.max(4f, gy - cardH - 6f);
+            stepY = 0f;
+        } else {
+            startY = Math.max(4f, gy);
+            float maxSpan = Math.max(96f, Math.min(Math.max(gh, 166), winH - startY - 6f));
+            stepY = visible.size() <= 1
+                    ? 0f
+                    : Math.min(cardH + gap, Math.max(17f, (maxSpan - cardH) / (visible.size() - 1)));
+        }
+
+        final int accent = getEffectiveAccent(preset);
+        final float alphaPct = Math.max(0.25f, Math.min(1f, RTConfigVisualsConfig.inventoryOpacity / 100f));
+        final float r = Math.min(6f, Math.max(3f, RTConfigVisualsConfig.inventoryCornerRadius * 0.6f));
+        final int bgTop = preset == PRESET_TRANSPARENT ? 0x6209080C : resolvePanelTopColor(preset, accent, alphaPct);
+        final int bgBot = preset == PRESET_TRANSPARENT ? 0x5209080C : resolvePanelBottomColor(preset, accent, alphaPct);
+        final int border = preset == PRESET_TRANSPARENT ? 0x20FFFFFF : resolvePanelBorderColor(preset, accent, alphaPct);
+        final boolean darkPanel = preset == PRESET_TRANSPARENT || isDarkPanel(preset, bgTop);
+        final int titleCol = darkPanel ? 0xFFEAE5EE : RTConfigTheme.text100();
+        final int timeCol = darkPanel ? 0xFFA49DAE : RTConfigTheme.text65();
+
+        final float[] cardXs = new float[visible.size()];
+        final float[] cardYs = new float[visible.size()];
+        for (int i = 0; i < visible.size(); i++) {
+            if (horizontalStrip) {
+                float cx = cardX + i * (cardW + 4f);
+                if (cx + cardW > winW - 4f) {
+                    cx = -1000f;
+                }
+                cardXs[i] = cx;
+                cardYs[i] = startY;
+            } else {
+                cardXs[i] = cardX;
+                cardYs[i] = startY + i * stepY;
+            }
+        }
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            for (int i = 0; i < visible.size(); i++) {
+                float cx = cardXs[i];
+                float cy = cardYs[i];
+                if (cx < 0f) continue;
+
+                PotionEffect effect = visible.get(i);
+                Potion potion = Potion.potionTypes[effect.getPotionID()];
+                int potCol = RTConfigTheme.blend(0xFF000000 | (potion.getLiquidColor() & 0x00FFFFFF), darkPanel ? 0xFFEAE5EE : 0xFF2B2430, 0.28f);
+
+                nvg.drawGradientRoundedRect(vg, cx, cy, cardW, cardH, bgTop, bgBot, r, NanoVGHelper.GradientDirection.DOWN);
+                nvg.drawHollowRoundRect(vg, cx, cy, cardW, cardH, border, r, 0.8f);
+                nvg.drawRoundedRect(vg, cx + 2.5f, cy + 5f, 1.5f, cardH - 10f, RTConfigTheme.withAlpha(potCol, 185), 0.75f);
+
+                if (potion.shouldRenderInvText(effect)) {
+                    String duration = effect.getIsPotionDurationMax() ? "**:**" : Potion.getDurationString(effect);
+                    float textLeft = cx + 24f;
+                    float maxTextW = Math.max(12f, cardW - 28f);
+
+                    if (compactChip) {
+                        nvg.drawText(vg, duration, textLeft, cy + cardH * 0.5f + 0.5f, titleCol, 8.2f, Fonts.MEDIUM);
+                    } else {
+                        String rawName = I18n.format(potion.getName());
+                        String amp = romanAmplifier(effect.getAmplifier());
+                        String label = amp.isEmpty() ? rawName : (rawName + " " + amp);
+                        label = fitText(nvg, vg, label, maxTextW, 8.3f, Fonts.MEDIUM);
+                        nvg.drawText(vg, label, textLeft, cy + 7.2f, titleCol, 8.3f, Fonts.MEDIUM);
+                        nvg.drawText(vg, duration, textLeft, cy + 15.6f, timeCol, 7.6f, Fonts.REGULAR);
+                    }
+                }
+            }
+        });
+
+        // Draw crisp 14x14 status icons (or custom mod effect icons) cleanly over the card left slot
+        restoreMinecraftGuiState();
+        for (int i = 0; i < visible.size(); i++) {
+            float cx = cardXs[i];
+            float cy = cardYs[i];
+            if (cx < 0f) continue;
+
+            PotionEffect effect = visible.get(i);
+            Potion potion = Potion.potionTypes[effect.getPotionID()];
+            int ix = Math.round(cx + 6f);
+            int iy = Math.round(cy + 4f);
+
+            if (potion.hasStatusIcon()) {
+                int iconIndex = potion.getStatusIconIndex();
+                mc.getTextureManager().bindTexture(INVENTORY_TEXTURE);
+                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+                Gui.drawScaledCustomSizeModalRect(
+                        ix, iy,
+                        (iconIndex % 8) * 18,
+                        198 + (iconIndex / 8) * 18,
+                        18, 18,
+                        14, 14,
+                        256.0F, 256.0F
+                );
+            } else {
+                try {
+                    potion.renderInventoryEffect(Math.round(cx), Math.round(cy), effect, mc);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        restoreMinecraftGuiState();
+        return true;
+    }
+
+    private static String romanAmplifier(int amplifier) {
+        if (amplifier <= 0) return "";
+        switch (amplifier) {
+            case 1:
+                return "II";
+            case 2:
+                return "III";
+            case 3:
+                return "IV";
+            case 4:
+                return "V";
+            default:
+                return String.valueOf(amplifier + 1);
+        }
+    }
+
+    private static String fitText(NanoVGHelper nvg, long vg, String text, float maxW, float size, cc.polyfrost.oneconfig.renderer.font.Font font) {
+        if (text == null || text.isEmpty()) return "";
+        if (nvg.getTextWidth(vg, text, size, font) <= maxW) return text;
+        int len = text.length();
+        while (len > 1 && nvg.getTextWidth(vg, text.substring(0, len) + "..", size, font) > maxW) {
+            len--;
+        }
+        return text.substring(0, Math.max(1, len)) + "..";
+    }
+
+    /**
      * Replaces vanilla GuiScreen.drawDefaultBackground() on styled containers with a smooth themed backdrop.
      *
      * @return true to cancel vanilla drawDefaultBackground()
@@ -132,8 +374,8 @@ public final class RTConfigInventoryRenderer {
             baseBg = 0xFF141016;
         }
         int accent = getEffectiveAccent(preset);
-        int topCol = RTConfigTheme.withAlpha(baseBg, Math.round(dimFactor * 235f));
-        int botCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(baseBg, accent, 0.14f), Math.round(dimFactor * 255f));
+        int topCol = RTConfigTheme.withAlpha(baseBg, Math.round(dimFactor * 225f));
+        int botCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(baseBg, accent, 0.06f), Math.round(dimFactor * 245f));
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper.INSTANCE.drawGradientRoundedRect(vg, 0f, 0f, w, h, topCol, botCol, 0f, NanoVGHelper.GradientDirection.DOWN);
@@ -155,9 +397,9 @@ public final class RTConfigInventoryRenderer {
         GuiContainer gui = (GuiContainer) self;
         if (!isActiveFor(gui)) return false;
 
-        // InventoryEffectRenderer active potion card background (140x32 at tex 0,166)
+        // Fallback interception for vanilla 140x32 potion card sprite if drawn by a subclass
         if (texX == 0 && texY == 166 && w == 140 && h == 32 && RTConfigVisualsConfig.inventoryStylePreset != PRESET_VANILLA) {
-            drawStyledPotionCard(x, y, w, h);
+            drawStyledPotionCardFallback(x, y, w, h);
             restoreMinecraftGuiState();
             return true;
         }
@@ -173,7 +415,24 @@ public final class RTConfigInventoryRenderer {
         int xSize = acc.rtconfig$getXSize();
         int ySize = acc.rtconfig$getYSize();
 
-        // GuiChest draws its bottom half separately at texX=0, texY=126, w=xSize, h=96 -> skip because main draw already covers ySize
+        // GuiContainerCreative tabs (28x32 plates at texX in 0..140 step 28, texY in {0, 32, 64, 96})
+        if (gui instanceof GuiContainerCreative
+                && w == 28 && h == 32
+                && texX >= 0 && texX <= 140 && (texX % 28) == 0
+                && (texY == 0 || texY == 32 || texY == 64 || texY == 96)) {
+            drawStyledCreativeTabPlate(x, y, texY, guiTop, ySize);
+            restoreMinecraftGuiState();
+            return true;
+        }
+
+        // GuiContainerCreative scrollbar thumb (12x15 at texY=0, texX=232 or 244)
+        if (gui instanceof GuiContainerCreative && w == 12 && h == 15 && texY == 0 && (texX == 232 || texX == 244)) {
+            drawStyledCreativeScrollbarThumb(x, y, texX == 232);
+            restoreMinecraftGuiState();
+            return true;
+        }
+
+        // GuiChest draws its bottom half separately at texX=0, texY=126, w=xSize, h=96 -> skip because main draw covers full ySize
         if (gui instanceof GuiChest && x == guiLeft && texX == 0 && texY == 126 && w == xSize && h == 96) {
             return true;
         }
@@ -188,37 +447,117 @@ public final class RTConfigInventoryRenderer {
         return false;
     }
 
-    private static void drawStyledPotionCard(int x, int y, int w, int h) {
+    private static void drawStyledPotionCardFallback(int x, int y, int w, int h) {
         int preset = RTConfigVisualsConfig.inventoryStylePreset;
         if (preset == PRESET_TRANSPARENT) {
             return;
         }
         int accent = getEffectiveAccent(preset);
         float alphaPct = Math.max(0.25f, Math.min(1f, RTConfigVisualsConfig.inventoryOpacity / 100f));
-        float r = Math.min(8f, Math.max(3f, RTConfigVisualsConfig.inventoryCornerRadius * 0.7f));
+        float r = Math.min(6f, Math.max(3f, RTConfigVisualsConfig.inventoryCornerRadius * 0.6f));
         int bgTop = resolvePanelTopColor(preset, accent, alphaPct);
         int bgBot = resolvePanelBottomColor(preset, accent, alphaPct);
         int border = resolvePanelBorderColor(preset, accent, alphaPct);
 
-        // Prevent vanilla 140px-wide effect box from overlapping the left edge / armor slots of GuiInventory
-        float drawW = Math.min(w, 118f);
+        float drawW = Math.min(w, 108f);
         if (activeFrameContainer instanceof IRtGuiContainerAccess) {
             int guiLeft = ((IRtGuiContainerAccess) activeFrameContainer).rtconfig$getGuiLeft();
             if (x < guiLeft) {
-                drawW = Math.max(88f, Math.min(drawW, (guiLeft - 6f) - x));
+                drawW = Math.max(82f, Math.min(drawW, (guiLeft - 6f) - x));
             }
         }
         final float finalW = drawW;
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            if (preset == PRESET_FULL_RGB) {
-                nvg.drawGradientRoundedRect(vg, x, y, finalW, h, bgTop, bgBot, r, NanoVGHelper.GradientDirection.RIGHT);
+            nvg.drawGradientRoundedRect(vg, x, y, finalW, h, bgTop, bgBot, r, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawHollowRoundRect(vg, x, y, finalW, h, border, r, 0.8f);
+        });
+    }
+
+    private static void drawStyledCreativeTabPlate(int x, int y, int texY, int guiTop, int ySize) {
+        int preset = RTConfigVisualsConfig.inventoryStylePreset;
+        boolean topRow = (texY == 0 || texY == 32);
+        boolean selected = (texY == 32 || texY == 96);
+
+        if (preset == PRESET_TRANSPARENT) {
+            if (!selected) return;
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                float px = x + 2f;
+                float pw = 24f;
+                float py = topRow ? y + 1f : guiTop + ySize;
+                float ph = 26f;
+                NanoVGHelper.INSTANCE.drawHollowRoundRect(vg, px, py, pw, ph, 0x30FFFFFF, 5f, 0.8f);
+            });
+            return;
+        }
+
+        int accent = getEffectiveAccent(preset);
+        float alphaPct = Math.max(0.25f, Math.min(1f, RTConfigVisualsConfig.inventoryOpacity / 100f));
+        int bgTop = resolvePanelTopColor(preset, accent, alphaPct);
+        int bgBot = resolvePanelBottomColor(preset, accent, alphaPct);
+        int borderCol = resolvePanelBorderColor(preset, accent, alphaPct);
+        boolean darkPanel = isDarkPanel(preset, bgTop);
+
+        float tabRadius = Math.min(6f, Math.max(3f, RTConfigVisualsConfig.inventoryCornerRadius * 0.65f));
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            if (selected) {
+                float px = x + 1f;
+                float pw = 26f;
+                int fillCol = topRow ? bgTop : bgBot;
+                if (topRow) {
+                    float baseH = Math.max(20f, guiTop - y);
+                    nvg.drawRoundedRectVaried(vg, px, y, pw, baseH + 1f, fillCol, tabRadius, tabRadius, 0f, 0f);
+                    nvg.drawHollowRoundRect(vg, px, y, pw, baseH + 2f, borderCol, tabRadius, 0.9f);
+                    // Cover the bottom border seam cleanly so the active tab connects seamlessly into the panel
+                    nvg.drawRect(vg, px + 0.9f, guiTop - 0.5f, pw - 1.8f, 3f, fillCol);
+                    nvg.drawRoundedRect(vg, px + 7f, y + 2.2f, pw - 14f, 1.4f, RTConfigTheme.withAlpha(accent, 145), 0.7f);
+                } else {
+                    float py = guiTop + ySize - 1f;
+                    float baseH = Math.max(20f, (y + 31f) - py);
+                    nvg.drawRoundedRectVaried(vg, px, py, pw, baseH, fillCol, 0f, 0f, tabRadius, tabRadius);
+                    nvg.drawHollowRoundRect(vg, px, py - 1f, pw, baseH + 1f, borderCol, tabRadius, 0.9f);
+                    nvg.drawRect(vg, px + 0.9f, guiTop + ySize - 2.5f, pw - 1.8f, 3f, fillCol);
+                    nvg.drawRoundedRect(vg, px + 7f, py + baseH - 3.6f, pw - 14f, 1.4f, RTConfigTheme.withAlpha(accent, 145), 0.7f);
+                }
             } else {
-                nvg.drawGradientRoundedRect(vg, x, y, finalW, h, bgTop, bgBot, r, NanoVGHelper.GradientDirection.DOWN);
+                float px = x + 2.5f;
+                float pw = 23f;
+                int mutedFill = darkPanel
+                        ? RTConfigTheme.withAlpha(RTConfigTheme.blend(bgBot, 0xFF050408, 0.42f), Math.round(alphaPct * 215f))
+                        : RTConfigTheme.withAlpha(RTConfigTheme.blend(bgBot, 0xFF1A161E, 0.12f), Math.round(alphaPct * 215f));
+                int mutedBorder = RTConfigTheme.withAlpha(borderCol, 95);
+                if (topRow) {
+                    float py = y + 2.5f;
+                    float ph = Math.max(18f, guiTop - py);
+                    nvg.drawRoundedRectVaried(vg, px, py, pw, ph, mutedFill, tabRadius - 1f, tabRadius - 1f, 0f, 0f);
+                    nvg.drawHollowRoundRect(vg, px, py, pw, ph + 1f, mutedBorder, tabRadius - 1f, 0.75f);
+                } else {
+                    float py = guiTop + ySize;
+                    float ph = 25.5f;
+                    nvg.drawRoundedRectVaried(vg, px, py, pw, ph, mutedFill, 0f, 0f, tabRadius - 1f, tabRadius - 1f);
+                    nvg.drawHollowRoundRect(vg, px, py - 1f, pw, ph + 1f, mutedBorder, tabRadius - 1f, 0.75f);
+                }
             }
-            nvg.drawHollowRoundRect(vg, x, y, finalW, h, border, r, 1f);
-            nvg.drawRoundedRect(vg, x + 3f, y + 6f, 2f, h - 12f, RTConfigTheme.withAlpha(accent, 230), 1f);
+        });
+    }
+
+    private static void drawStyledCreativeScrollbarThumb(int x, int y, boolean enabled) {
+        int preset = RTConfigVisualsConfig.inventoryStylePreset;
+        int accent = getEffectiveAccent(preset);
+        boolean darkPanel = isDarkPanel(preset, resolvePanelTopColor(preset, accent, 0.9f));
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            float tx = x + 3f;
+            float ty = y + 1f;
+            float tw = 6f;
+            float th = 13f;
+            int thumbCol = enabled
+                    ? RTConfigTheme.withAlpha(RTConfigTheme.blend(darkPanel ? 0xFFC5BED0 : 0xFF5A5362, accent, 0.20f), 165)
+                    : (darkPanel ? 0x26FFFFFF : 0x1E000000);
+            NanoVGHelper.INSTANCE.drawRoundedRect(vg, tx, ty, tw, th, thumbCol, 3f);
         });
     }
 
@@ -236,6 +575,13 @@ public final class RTConfigInventoryRenderer {
         String customBgPath = RTConfigVisualsConfig.inventoryCustomBgPath;
         float customBgAlpha = Math.max(0.08f, Math.min(1f, RTConfigVisualsConfig.inventoryCustomBgOpacity / 100f));
 
+        final boolean creativeSearchTab;
+        if (gui instanceof GuiContainerCreative) {
+            creativeSearchTab = ((GuiContainerCreative) gui).getSelectedTabIndex() == CreativeTabs.tabAllSearch.getTabIndex();
+        } else {
+            creativeSearchTab = false;
+        }
+
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
 
@@ -252,48 +598,49 @@ public final class RTConfigInventoryRenderer {
             if (preset != PRESET_TRANSPARENT && customBgPath != null && !customBgPath.trim().isEmpty()) {
                 if (nvg.drawFileImageCover(vg, "rtconfig_inventory_bg", customBgPath, gx, gy, gw, gh, radius, customBgAlpha, 768)) {
                     int scrimBase = darkPanel ? 0xFF0A080C : 0xFFF4EFF2;
-                    int scrimAlpha = Math.round(Math.max(0.18f, Math.min(0.55f, 0.50f - customBgAlpha * 0.25f)) * 255f);
+                    int scrimAlpha = Math.round(Math.max(0.20f, Math.min(0.58f, 0.52f - customBgAlpha * 0.25f)) * 255f);
                     nvg.drawRoundedRect(vg, gx, gy, gw, gh, RTConfigTheme.withAlpha(scrimBase, scrimAlpha), radius);
                 }
             }
 
-            // 3. Glass sheen / Neon accent top rim
+            // 3. Subtle muted glass sheen / understated Neon hairline (no harsh bright glare)
             if (preset == PRESET_LIQUID_GLASS || preset == PRESET_FROSTED_GLASS) {
                 nvg.drawGradientRoundedRect(
                         vg,
-                        gx + 1f, gy + 1f, gw - 2f, Math.min(34f, gh * 0.22f),
-                        0x24FFFFFF, 0x00FFFFFF,
+                        gx + 1f, gy + 1f, gw - 2f, Math.min(28f, gh * 0.18f),
+                        0x14FFFFFF, 0x00FFFFFF,
                         Math.max(0f, radius - 1f),
                         NanoVGHelper.GradientDirection.DOWN
                 );
             } else if (preset == PRESET_NEON) {
-                nvg.drawRoundedRect(vg, gx + 14f, gy + 0.5f, gw - 28f, 1.5f, RTConfigTheme.withAlpha(accent, 235), 0.75f);
+                nvg.drawRoundedRect(vg, gx + 18f, gy + 0.6f, gw - 36f, 1.0f, RTConfigTheme.withAlpha(accent, 115), 0.5f);
             }
 
-            // 4. Outer border (clean hairline outline; skip when Fully Transparent)
+            // 4. Clean hairline outer border (skip when Fully Transparent)
             if (preset != PRESET_TRANSPARENT) {
-                float borderThick = (preset == PRESET_NEON || preset == PRESET_FULL_RGB) ? 1.3f : 1.0f;
-                nvg.drawHollowRoundRect(vg, gx, gy, gw, gh, borderCol, radius, borderThick);
+                nvg.drawHollowRoundRect(vg, gx, gy, gw, gh, borderCol, radius, 0.9f);
             }
 
-            // 5. Player model showcase box & 2x2 craft arrow on GuiInventory
+            // 5. Minimalist crafting arrow (no heavy player showcase box or extra divider clutter)
             if (gui instanceof GuiInventory) {
-                if (preset != PRESET_TRANSPARENT) {
-                    float boxR = Math.min(6f, Math.max(2f, radius * 0.6f));
-                    int pedFill = darkPanel ? 0x55050407 : 0x22000000;
-                    int pedBorder = RTConfigTheme.withAlpha(borderCol, 145);
-                    nvg.drawRoundedRect(vg, gx + 25f, gy + 7f, 54f, 72f, pedFill, boxR);
-                    nvg.drawHollowRoundRect(vg, gx + 25f, gy + 7f, 54f, 72f, pedBorder, boxR, 1f);
-                }
-                drawCraftArrow(nvg, vg, gx + 125f, gy + 44f, (preset == PRESET_TRANSPARENT || darkPanel) ? 0xBBFFFFFF : 0xAA2A2026);
+                drawCraftArrow(nvg, vg, gx + 125f, gy + 44f, (preset == PRESET_TRANSPARENT || darkPanel) ? 0x88FFFFFF : 0x882A2026);
             } else if (gui instanceof GuiCrafting) {
-                drawCraftArrow(nvg, vg, gx + 92f, gy + 43f, (preset == PRESET_TRANSPARENT || darkPanel) ? 0xBBFFFFFF : 0xAA2A2026);
+                drawCraftArrow(nvg, vg, gx + 92f, gy + 43f, (preset == PRESET_TRANSPARENT || darkPanel) ? 0x88FFFFFF : 0x882A2026);
             }
 
-            // 6. Subtle divider above hotbar row on standard containers
-            if (preset != PRESET_TRANSPARENT && gh >= 160 && !(gui instanceof GuiContainerCreative)) {
-                int divCol = darkPanel ? 0x1EFFFFFF : 0x1A000000;
-                nvg.drawLine(vg, gx + 8f, gy + gh - 28.5f, gx + gw - 8f, gy + gh - 28.5f, 1f, divCol);
+            // 6. GuiContainerCreative scrollbar track & search input capsule
+            if (gui instanceof GuiContainerCreative) {
+                int trackFill = darkPanel ? 0x36040307 : 0x16000000;
+                int trackBorder = darkPanel ? 0x14FFFFFF : 0x14000000;
+                nvg.drawRoundedRect(vg, gx + 178f, gy + 18f, 6f, 110f, trackFill, 3f);
+                nvg.drawHollowRoundRect(vg, gx + 178f, gy + 18f, 6f, 110f, trackBorder, 3f, 0.7f);
+
+                if (creativeSearchTab && preset != PRESET_TRANSPARENT) {
+                    int searchFill = darkPanel ? 0x4E050408 : 0x1C000000;
+                    int searchBorder = darkPanel ? 0x20FFFFFF : 0x1E000000;
+                    nvg.drawRoundedRect(vg, gx + 80f, gy + 4f, 89f, 12f, searchFill, 3.5f);
+                    nvg.drawHollowRoundRect(vg, gx + 80f, gy + 4f, 89f, 12f, searchBorder, 3.5f, 0.75f);
+                }
             }
 
             // 7. Styled item slots read dynamically from live Container slots
@@ -319,33 +666,34 @@ public final class RTConfigInventoryRenderer {
     }
 
     private static void drawCraftArrow(NanoVGHelper nvg, long vg, float cx, float cy, int color) {
-        nvg.drawLine(vg, cx - 7f, cy, cx + 2f, cy, 1.6f, color);
-        nvg.drawTriangle(vg, cx + 1f, cy - 3.6f, cx + 7f, cy, cx + 1f, cy + 3.6f, color);
+        nvg.drawLine(vg, cx - 6f, cy, cx + 2f, cy, 1.3f, color);
+        nvg.drawTriangle(vg, cx + 1f, cy - 3.0f, cx + 6f, cy, cx + 1f, cy + 3.0f, color);
     }
 
     private static void drawStyledSlot(NanoVGHelper nvg, long vg, float sx, float sy, float sw, float sh,
                                        int slotStyle, float slotRadius, int accent, boolean darkPanel) {
         switch (slotStyle) {
             case SLOT_FROSTED_ROUNDED: {
-                int top = darkPanel ? 0x1CFFFFFF : 0x45FFFFFF;
-                int bot = darkPanel ? 0x0CFFFFFF : 0x20FFFFFF;
-                int rim = darkPanel ? 0x36FFFFFF : 0x55000000;
+                int top = darkPanel ? 0x16FFFFFF : 0x38FFFFFF;
+                int bot = darkPanel ? 0x0AFFFFFF : 0x18FFFFFF;
+                int rim = darkPanel ? 0x22FFFFFF : 0x38000000;
                 nvg.drawGradientRoundedRect(vg, sx, sy, sw, sh, top, bot, slotRadius, NanoVGHelper.GradientDirection.DOWN);
-                nvg.drawHollowRoundRect(vg, sx, sy, sw, sh, rim, slotRadius, 0.9f);
+                nvg.drawHollowRoundRect(vg, sx, sy, sw, sh, rim, slotRadius, 0.75f);
                 break;
             }
             case SLOT_ACCENT_OUTLINE: {
-                int fill = darkPanel ? 0x62060508 : 0x22000000;
-                int rim = RTConfigTheme.withAlpha(accent, 118);
+                int fill = darkPanel ? 0x4E060508 : 0x18000000;
+                int mutedAccent = RTConfigTheme.blend(darkPanel ? 0xFF3A3542 : 0xFF6B6572, accent, 0.45f);
+                int rim = RTConfigTheme.withAlpha(mutedAccent, 78);
                 nvg.drawRoundedRect(vg, sx, sy, sw, sh, fill, slotRadius);
-                nvg.drawHollowRoundRect(vg, sx, sy, sw, sh, rim, slotRadius, 0.95f);
+                nvg.drawHollowRoundRect(vg, sx, sy, sw, sh, rim, slotRadius, 0.8f);
                 break;
             }
             case SLOT_MINIMAL_GRID: {
-                int fill = darkPanel ? 0x42000000 : 0x16000000;
-                int rim = darkPanel ? 0x12FFFFFF : 0x16000000;
+                int fill = darkPanel ? 0x38000000 : 0x12000000;
+                int rim = darkPanel ? 0x0EFFFFFF : 0x12000000;
                 nvg.drawRoundedRect(vg, sx, sy, sw, sh, fill, slotRadius);
-                nvg.drawHollowRoundRect(vg, sx, sy, sw, sh, rim, slotRadius, 0.75f);
+                nvg.drawHollowRoundRect(vg, sx, sy, sw, sh, rim, slotRadius, 0.7f);
                 break;
             }
             case SLOT_VANILLA: {
@@ -358,17 +706,17 @@ public final class RTConfigInventoryRenderer {
             }
             case SLOT_MODERN_DARK:
             default: {
-                int fill = darkPanel ? 0x66050407 : 0x1A000000;
-                int rim = darkPanel ? 0x22FFFFFF : 0x28000000;
+                int fill = darkPanel ? 0x4C050407 : 0x15000000;
+                int rim = darkPanel ? 0x16FFFFFF : 0x1C000000;
                 nvg.drawRoundedRect(vg, sx, sy, sw, sh, fill, slotRadius);
-                nvg.drawHollowRoundRect(vg, sx, sy, sw, sh, rim, slotRadius, 0.9f);
+                nvg.drawHollowRoundRect(vg, sx, sy, sw, sh, rim, slotRadius, 0.75f);
                 break;
             }
         }
     }
 
     /**
-     * Draws the Badlion-style RTConfig top brand header above the inventory with logo, title, and settings icon.
+     * Draws the sleek RTConfig top brand header above the inventory with logo, title, and settings icon.
      */
     public static void renderTopBrandOverlay(GuiContainer gui, int mouseX, int mouseY) {
         if (!isBrandHeaderActiveFor(gui)) {
@@ -385,30 +733,31 @@ public final class RTConfigInventoryRenderer {
 
         int style = RTConfigVisualsConfig.inventoryHeaderStyle;
         int accent = getEffectiveAccent(RTConfigVisualsConfig.inventoryStylePreset);
-        float topClearance = (gui instanceof GuiContainerCreative) ? 30f : 0f;
+        float topClearance = 0f;
+        if (gui instanceof GuiContainerCreative) {
+            boolean multiTabPages = CreativeTabs.creativeTabArray != null && CreativeTabs.creativeTabArray.length > 12;
+            topClearance = multiTabPages ? 54f : 32f;
+        }
 
         float bx, by, bw, bh, br;
         if (style == 1) {
-            // Attached Header matching panel width
             bw = xSize;
-            bh = 23f;
+            bh = 22f;
             bx = guiLeft;
-            by = Math.max(4f, guiTop - topClearance - bh - 3f);
+            by = Math.max(4f, guiTop - topClearance - bh - 4f);
             br = Math.min(10f, Math.max(4f, RTConfigVisualsConfig.inventoryCornerRadius));
         } else if (style == 2) {
-            // Minimal Floating
-            bw = 112f;
+            bw = 110f;
             bh = 20f;
             bx = guiLeft + (xSize - bw) * 0.5f;
             by = Math.max(4f, guiTop - topClearance - bh - 6f);
             br = 10f;
         } else {
-            // 0 = Sleek Pill (Badlion style)
-            bw = 128f;
-            bh = 22f;
+            bw = 124f;
+            bh = 21f;
             bx = guiLeft + (xSize - bw) * 0.5f;
-            by = Math.max(4f, guiTop - topClearance - bh - 7f);
-            br = 11f;
+            by = Math.max(4f, guiTop - topClearance - bh - 6f);
+            br = 10.5f;
         }
 
         lastHeaderGui = gui;
@@ -422,41 +771,40 @@ public final class RTConfigInventoryRenderer {
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            int bgTop = RTConfigTheme.withAlpha(RTConfigTheme.bgSidebar(), style == 2 ? (hovered ? 175 : 85) : 235);
-            int bgBot = RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), style == 2 ? (hovered ? 175 : 85) : 235);
+            int bgTop = RTConfigTheme.withAlpha(RTConfigTheme.bgSidebar(), style == 2 ? (hovered ? 165 : 75) : 225);
+            int bgBot = RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), style == 2 ? (hovered ? 165 : 75) : 225);
             int border = hovered
-                    ? RTConfigTheme.withAlpha(accent, 225)
-                    : RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.controlBorder(), accent, 0.35f), style == 2 ? 120 : 195);
+                    ? RTConfigTheme.withAlpha(accent, 165)
+                    : RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.controlBorder(), accent, 0.16f), style == 2 ? 75 : 125);
 
             if (style == 1) {
                 nvg.drawRoundedRectVaried(vg, bx, by, bw, bh, bgTop, br, br, 4f, 4f);
-                nvg.drawHollowRoundRect(vg, bx, by, bw, bh, border, 6f, 1f);
+                nvg.drawHollowRoundRect(vg, bx, by, bw, bh, border, 6f, 0.85f);
             } else {
                 nvg.drawGradientRoundedRect(vg, bx, by, bw, bh, bgTop, bgBot, br, NanoVGHelper.GradientDirection.DOWN);
-                nvg.drawHollowRoundRect(vg, bx, by, bw, bh, border, br, 1f);
+                nvg.drawHollowRoundRect(vg, bx, by, bw, bh, border, br, 0.85f);
             }
 
-            float iconSize = 13f;
+            float iconSize = 12.5f;
             float iconX = style == 1 ? bx + 9f : bx + 10f;
             float iconY = by + (bh - iconSize) * 0.5f;
-            nvg.drawSvg(vg, SVGs.ONECONFIG_HEAD_DARK, iconX, iconY, iconSize, iconSize, accent);
+            nvg.drawSvg(vg, SVGs.ONECONFIG_HEAD_DARK, iconX, iconY, iconSize, iconSize, RTConfigTheme.withAlpha(accent, 215));
 
             float textX = iconX + iconSize + 6f;
             float textY = by + bh * 0.5f + 0.5f;
             int titleColor = style == 2 && RTConfigTheme.luminance(RTConfigTheme.bgMain()) > 0.5f
                     ? 0xFFFFFFFF
-                    : RTConfigTheme.text100();
-            nvg.drawText(vg, "RTConfig", textX, textY, titleColor, 11.5f, Fonts.BOLD);
+                    : RTConfigTheme.text90();
+            nvg.drawText(vg, "RTConfig", textX, textY, titleColor, 11f, Fonts.SEMIBOLD);
 
-            // Settings gear button on the right side of the header
-            float gearSize = 11f;
-            float gearBtnX = bx + bw - 22f;
-            float gearBtnY = by + (bh - 16f) * 0.5f;
+            float gearSize = 10.5f;
+            float gearBtnX = bx + bw - 21f;
+            float gearBtnY = by + (bh - 15f) * 0.5f;
             if (hovered) {
-                nvg.drawRoundedRect(vg, gearBtnX, gearBtnY, 16f, 16f, RTConfigTheme.withAlpha(accent, 55), 5f);
+                nvg.drawRoundedRect(vg, gearBtnX, gearBtnY, 15f, 15f, RTConfigTheme.withAlpha(accent, 42), 5f);
             }
-            nvg.drawLine(vg, gearBtnX - 4f, by + 5f, gearBtnX - 4f, by + bh - 5f, 1f, RTConfigTheme.withAlpha(RTConfigTheme.divider(), 190));
-            nvg.drawSvg(vg, SVGs.GEAR_SIX_FILL, gearBtnX + 2.5f, by + (bh - gearSize) * 0.5f, gearSize, gearSize,
+            nvg.drawLine(vg, gearBtnX - 4f, by + 5f, gearBtnX - 4f, by + bh - 5f, 0.85f, RTConfigTheme.withAlpha(RTConfigTheme.divider(), 130));
+            nvg.drawSvg(vg, SVGs.GEAR_SIX_FILL, gearBtnX + 2.25f, by + (bh - gearSize) * 0.5f, gearSize, gearSize,
                     hovered ? accent : RTConfigTheme.text75());
         });
         restoreMinecraftGuiState();
@@ -515,13 +863,12 @@ public final class RTConfigInventoryRenderer {
             int base = darkTheme ? RTConfigTheme.text90() : RTConfigTheme.text100();
             return (base & 0x00FFFFFF) | alpha;
         }
-        // Glass, Obsidian, Neon, Clean Transparent are dark-tinted surfaces -> light crisp label
-        return 0x00EDE7F0 | alpha;
+        return 0x00DFD9E4 | alpha;
     }
 
     private static int getEffectiveAccent(int preset) {
         if (preset == PRESET_FULL_RGB) {
-            return RTConfigTheme.rainbowColor(0f, 255);
+            return RTConfigTheme.blend(RTConfigTheme.rainbowColor(0f, 255), 0xFF9A92A6, 0.35f);
         }
         if (RTConfigVisualsConfig.inventoryCustomTintEnabled && RTConfigVisualsConfig.inventoryTintColor != null) {
             return RTConfigTheme.ensureAlpha(RTConfigVisualsConfig.inventoryTintColor.getRGB(), 255);
@@ -533,20 +880,20 @@ public final class RTConfigInventoryRenderer {
         int a = Math.round(alphaPct * 255f);
         switch (preset) {
             case PRESET_LIQUID_GLASS:
-                return RTConfigTheme.withAlpha(0xFF1A1622, Math.round(alphaPct * 200f));
+                return RTConfigTheme.withAlpha(0xFF15131B, Math.round(alphaPct * 195f));
             case PRESET_FROSTED_GLASS:
-                return RTConfigTheme.withAlpha(0xFF282230, Math.round(alphaPct * 218f));
+                return RTConfigTheme.withAlpha(0xFF211E28, Math.round(alphaPct * 212f));
             case PRESET_OBSIDIAN:
-                return RTConfigTheme.withAlpha(0xFF0B090D, Math.round(alphaPct * 246f));
+                return RTConfigTheme.withAlpha(0xFF0B0A0E, Math.round(alphaPct * 242f));
             case PRESET_NEON:
-                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF100C14, accent, 0.16f), Math.round(alphaPct * 238f));
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF100E14, accent, 0.08f), Math.round(alphaPct * 234f));
             case PRESET_TRANSPARENT:
                 return 0x00000000;
             case PRESET_FULL_RGB:
-                return RTConfigTheme.blend(RTConfigTheme.rainbowColor(0f, Math.round(alphaPct * 225f)), 0xCC0D0A10, 0.30f);
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF121016, RTConfigTheme.rainbowColor(0f, 255), 0.14f), Math.round(alphaPct * 228f));
             case PRESET_RTCONFIG:
             default:
-                return RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgCard(), RTConfigTheme.bgMain(), 0.25f), a);
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgCard(), RTConfigTheme.bgMain(), 0.42f), a);
         }
     }
 
@@ -554,40 +901,40 @@ public final class RTConfigInventoryRenderer {
         int a = Math.round(alphaPct * 255f);
         switch (preset) {
             case PRESET_LIQUID_GLASS:
-                return RTConfigTheme.withAlpha(0xFF0E0C14, Math.round(alphaPct * 218f));
+                return RTConfigTheme.withAlpha(0xFF0D0C11, Math.round(alphaPct * 210f));
             case PRESET_FROSTED_GLASS:
-                return RTConfigTheme.withAlpha(0xFF18141F, Math.round(alphaPct * 226f));
+                return RTConfigTheme.withAlpha(0xFF17141D, Math.round(alphaPct * 222f));
             case PRESET_OBSIDIAN:
-                return RTConfigTheme.withAlpha(0xFF050406, Math.round(alphaPct * 250f));
+                return RTConfigTheme.withAlpha(0xFF060508, Math.round(alphaPct * 246f));
             case PRESET_NEON:
-                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF08060B, accent, 0.08f), Math.round(alphaPct * 244f));
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF09080C, accent, 0.04f), Math.round(alphaPct * 240f));
             case PRESET_TRANSPARENT:
                 return 0x00000000;
             case PRESET_FULL_RGB:
-                return RTConfigTheme.blend(RTConfigTheme.rainbowColor(135f, Math.round(alphaPct * 235f)), 0xCC09070C, 0.30f);
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF0B0A0E, RTConfigTheme.rainbowColor(135f, 255), 0.14f), Math.round(alphaPct * 234f));
             case PRESET_RTCONFIG:
             default:
-                return RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), a);
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgMain(), RTConfigTheme.bgSidebar(), 0.25f), a);
         }
     }
 
     private static int resolvePanelBorderColor(int preset, int accent, float alphaPct) {
         switch (preset) {
             case PRESET_LIQUID_GLASS:
-                return 0x48FFFFFF;
+                return 0x26FFFFFF;
             case PRESET_FROSTED_GLASS:
-                return 0x58FFFFFF;
+                return 0x2EFFFFFF;
             case PRESET_OBSIDIAN:
-                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF2B242F, accent, 0.25f), 210);
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF282430, accent, 0.12f), 125);
             case PRESET_NEON:
-                return RTConfigTheme.withAlpha(accent, 235);
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF2D2835, accent, 0.42f), 135);
             case PRESET_TRANSPARENT:
                 return 0x00000000;
             case PRESET_FULL_RGB:
-                return RTConfigTheme.rainbowColor(70f, 245);
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF332F3B, RTConfigTheme.rainbowColor(70f, 255), 0.35f), 125);
             case PRESET_RTCONFIG:
             default:
-                return RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.controlBorder(), accent, 0.30f), Math.max(150, Math.round(alphaPct * 255f)));
+                return RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.controlBorder(), accent, 0.14f), Math.max(95, Math.round(alphaPct * 145f)));
         }
     }
 

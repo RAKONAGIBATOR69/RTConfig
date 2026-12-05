@@ -241,7 +241,7 @@ public class ModCard extends BasicElement {
     private void drawNewStyleIcon(NanoVGHelper nvg, long vg, float x, float y, RTConfigClientBridge bridge) {
         String customIcon = bridge != null ? bridge.getCustomModIconPath(modData.name) : null;
         if (customIcon != null && !customIcon.isEmpty()) {
-            if (nvg.drawFileImage(vg, "mod_icon_" + modData.name, customIcon, x + 20, y + 20, 30, 30, 6f, 1f, 128)) {
+            if (nvg.drawFileImage(vg, "mod_icon_" + modData.name, customIcon, x + 20, y + 20, 30, 30, 6f, 1f, 256)) {
                 return;
             }
         }

@@ -154,15 +154,36 @@ public class RTConfigIconEditorGui extends GuiScreen {
         super.keyTyped(typedChar, keyCode);
     }
 
+    private float uiScale() {
+        return RTConfigStudioWidgets.computeStudioScale(this.width, this.height, PANEL_W, PANEL_H, 24f);
+    }
+
+    private int localX(int rawX) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawX, RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, s), s);
+    }
+
+    private int localY(int rawY) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawY, RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, s), s);
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         final boolean ru = RTConfigI18n.isRussian();
-        final int left = (this.width - PANEL_W) / 2;
-        final int top = (this.height - PANEL_H) / 2;
+        final float scale = uiScale();
+        final float tx = RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, scale);
+        final float ty = RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, scale);
+        final int mx = RTConfigStudioWidgets.toStudioMouse(mouseX, tx, scale);
+        final int my = RTConfigStudioWidgets.toStudioMouse(mouseY, ty, scale);
+        final int left = 0;
+        final int top = 0;
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             nvg.drawRect(vg, 0, 0, this.width, this.height, 0xA2060508);
+            nvg.translate(vg, tx, ty);
+            nvg.scale(vg, scale, scale);
 
             RTConfigStudioWidgets.drawStudioPanel(vg, left, top, PANEL_W, PANEL_H, 16f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
@@ -171,7 +192,7 @@ public class RTConfigIconEditorGui extends GuiScreen {
                     (ru ? "Иконка: " : "Mod Icon: ") + modName,
                     ru ? "Нарисуйте 16x16 или загрузите свой PNG / JPG / GIF" : "Draw a 16x16 emblem or upload PNG / JPG / GIF");
 
-            boolean doneHov = inBox(mouseX, mouseY, left + PANEL_W - 102, top + 15, 86, 24);
+            boolean doneHov = inBox(mx, my, left + PANEL_W - 102, top + 15, 86, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + PANEL_W - 102, top + 15, 86, 24, 7f,
                     ru ? "Готово" : "Done", 11f, Fonts.SEMIBOLD, true, doneHov,
                     RTConfigStudioWidgets.smoothHover("ic_done", doneHov), true, false);
@@ -195,9 +216,9 @@ public class RTConfigIconEditorGui extends GuiScreen {
                 }
             }
 
-            if (inBox(mouseX, mouseY, gridX, gridY, gridPx - 1, gridPx - 1)) {
-                int hx = (mouseX - gridX) / CELL_PX;
-                int hy = (mouseY - gridY) / CELL_PX;
+            if (inBox(mx, my, gridX, gridY, gridPx - 1, gridPx - 1)) {
+                int hx = (mx - gridX) / CELL_PX;
+                int hy = (my - gridY) / CELL_PX;
                 nvg.drawHollowRoundRect(vg, gridX + hx * CELL_PX, gridY + hy * CELL_PX,
                         CELL_PX - 1f, CELL_PX - 1f, RTConfigTheme.accent(), 2f, 1.3f);
             }
@@ -236,23 +257,23 @@ public class RTConfigIconEditorGui extends GuiScreen {
             }
 
             // Action Buttons
-            boolean hUp = inBox(mouseX, mouseY, rx, top + 158, rw, 24);
+            boolean hUp = inBox(mx, my, rx, top + 158, rw, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, rx, top + 158, rw, 24, 7f,
                     ru ? "Выбрать PNG / JPG / GIF" : "Choose PNG / JPG / GIF", 10.5f, Fonts.SEMIBOLD,
                     true, hUp, RTConfigStudioWidgets.smoothHover("ic_up", hUp), false, false);
 
-            boolean hSv = inBox(mouseX, mouseY, rx, top + 188, rw, 24);
+            boolean hSv = inBox(mx, my, rx, top + 188, rw, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, rx, top + 188, rw, 24, 7f,
                     ru ? "Сохранить 16x16 иконку" : "Save Drawn 16x16 Icon", 10.5f, Fonts.SEMIBOLD,
                     true, hSv, RTConfigStudioWidgets.smoothHover("ic_sv", hSv), true, false);
 
             int hw = (rw - 6) / 2;
-            boolean hClr = inBox(mouseX, mouseY, rx, top + 218, hw, 22);
+            boolean hClr = inBox(mx, my, rx, top + 218, hw, 22);
             RTConfigStudioWidgets.drawStudioButton(vg, rx, top + 218, hw, 22, 6.5f,
                     ru ? "Очистить" : "Clear", 10f, Fonts.MEDIUM,
                     true, hClr, RTConfigStudioWidgets.smoothHover("ic_cl", hClr), false, true);
 
-            boolean hRst = inBox(mouseX, mouseY, rx + hw + 6, top + 218, hw, 22);
+            boolean hRst = inBox(mx, my, rx + hw + 6, top + 218, hw, 22);
             RTConfigStudioWidgets.drawStudioButton(vg, rx + hw + 6, top + 218, hw, 22, 6.5f,
                     ru ? "Сброс иконки" : "Reset Default", 10f, Fonts.MEDIUM,
                     true, hRst, RTConfigStudioWidgets.smoothHover("ic_rs", hRst), false, true);
@@ -260,6 +281,7 @@ public class RTConfigIconEditorGui extends GuiScreen {
             if (!statusText.isEmpty()) {
                 nvg.drawText(vg, statusText, rx, top + 258, RTConfigTheme.accentLight(), 10f, Fonts.MEDIUM);
             }
+            nvg.resetTransform(vg);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -271,11 +293,13 @@ public class RTConfigIconEditorGui extends GuiScreen {
         super.mouseClicked(mouseX, mouseY, mouseButton);
 
         boolean ru = RTConfigI18n.isRussian();
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - PANEL_H) / 2;
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
+        int left = 0;
+        int top = 0;
 
         if (mouseButton == 0) {
-            if (inBox(mouseX, mouseY, left + PANEL_W - 102, top + 15, 86, 24)) {
+            if (inBox(mx, my, left + PANEL_W - 102, top + 15, 86, 24)) {
                 this.mc.displayGuiScreen(parentScreen);
                 return;
             }
@@ -285,13 +309,13 @@ public class RTConfigIconEditorGui extends GuiScreen {
             for (int i = 0; i < PALETTE.length; i++) {
                 float sx = rx + 10 + (i % 6) * 26f;
                 float sy = top + 86 + (i / 6) * 24f;
-                if (inBox(mouseX, mouseY, sx, sy, 22f, 19f)) {
+                if (inBox(mx, my, sx, sy, 22f, 19f)) {
                     selectedColorIdx = i;
                     return;
                 }
             }
 
-            if (inBox(mouseX, mouseY, rx, top + 158, rw, 24)) {
+            if (inBox(mx, my, rx, top + 158, rw, 24)) {
                 RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(
                         ru ? "Выберите иконку (PNG, JPG, GIF)" : "Select Icon (PNG, JPG, GIF)",
                         new String[]{"png", "jpg", "jpeg", "gif"},
@@ -299,17 +323,17 @@ public class RTConfigIconEditorGui extends GuiScreen {
                 );
                 return;
             }
-            if (inBox(mouseX, mouseY, rx, top + 188, rw, 24)) {
+            if (inBox(mx, my, rx, top + 188, rw, 24)) {
                 saveDrawnPng();
                 return;
             }
             int hw = (rw - 6) / 2;
-            if (inBox(mouseX, mouseY, rx, top + 218, hw, 22)) {
+            if (inBox(mx, my, rx, top + 218, hw, 22)) {
                 for (int y = 0; y < GRID; y++) for (int x = 0; x < GRID; x++) pixels[y][x] = 0;
                 statusText = ru ? "Холст очищен." : "Canvas cleared.";
                 return;
             }
-            if (inBox(mouseX, mouseY, rx + hw + 6, top + 218, hw, 22)) {
+            if (inBox(mx, my, rx + hw + 6, top + 218, hw, 22)) {
                 invalidateCachedPaths();
                 RTConfigAssetBridgeImpl.INSTANCE.clearCustomModIcon(modName);
                 statusText = ru ? "Сброшено к стандартной иконке." : "Reset to default icon.";
@@ -319,7 +343,7 @@ public class RTConfigIconEditorGui extends GuiScreen {
 
         if (mouseButton == 0 || mouseButton == 1) {
             activePaintButton = mouseButton;
-            paintAt(mouseX, mouseY, mouseButton == 0);
+            paintAt(mx, my, mouseButton == 0);
         }
     }
 
@@ -327,7 +351,7 @@ public class RTConfigIconEditorGui extends GuiScreen {
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
         if (activePaintButton == 0 || activePaintButton == 1) {
-            paintAt(mouseX, mouseY, activePaintButton == 0);
+            paintAt(localX(mouseX), localY(mouseY), activePaintButton == 0);
         }
     }
 
@@ -337,15 +361,15 @@ public class RTConfigIconEditorGui extends GuiScreen {
         activePaintButton = -1;
     }
 
-    private void paintAt(int mouseX, int mouseY, boolean paint) {
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - PANEL_H) / 2;
+    private void paintAt(int mx, int my, boolean paint) {
+        int left = 0;
+        int top = 0;
         int gridX = left + 20;
         int gridY = top + 66;
         int gridPx = GRID * CELL_PX;
-        if (mouseX < gridX || mouseX >= gridX + gridPx || mouseY < gridY || mouseY >= gridY + gridPx) return;
-        int gx = (mouseX - gridX) / CELL_PX;
-        int gy = (mouseY - gridY) / CELL_PX;
+        if (mx < gridX || mx >= gridX + gridPx || my < gridY || my >= gridY + gridPx) return;
+        int gx = (mx - gridX) / CELL_PX;
+        int gy = (my - gridY) / CELL_PX;
         pixels[gy][gx] = paint ? PALETTE[selectedColorIdx] : 0;
     }
 

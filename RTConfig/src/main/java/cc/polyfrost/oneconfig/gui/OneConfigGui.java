@@ -826,7 +826,7 @@ public class OneConfigGui extends OneUIScreen {
     public static float getScaleFactor() {
         float winW = Math.max(320f, UResolution.getWindowWidth());
         float winH = Math.max(240f, UResolution.getWindowHeight());
-        float fitScale = Math.min((winW * 0.96f) / 1280f, (winH * 0.94f) / 800f);
+        float fitScale = Math.min((winW * 0.94f) / 1280f, (winH * 0.92f) / 800f);
         float scale = Preferences.enableCustomScale
                 ? Math.min(Preferences.customScale, fitScale)
                 : Math.min(winW / 1920f, winH / 1080f);

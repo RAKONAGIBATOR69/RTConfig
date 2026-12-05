@@ -252,6 +252,9 @@ public interface RTConfigClientBridge {
     default void openMainMenuEditor() {
     }
 
+    default void openScreenshotGallery() {
+    }
+
     default void copyHudStyleFromFps() {
     }
 
@@ -312,9 +315,15 @@ public interface RTConfigClientBridge {
         public final boolean outline;
         public final float scale;
         public final boolean spread;
+        public final int[] pixels;
 
         public CrosshairPreviewData(int gridSize, int frameCount, int activeFrame, String grid,
                                     boolean invert, int colorRgb, boolean outline, float scale, boolean spread) {
+            this(gridSize, frameCount, activeFrame, grid, invert, colorRgb, outline, scale, spread, null);
+        }
+
+        public CrosshairPreviewData(int gridSize, int frameCount, int activeFrame, String grid,
+                                    boolean invert, int colorRgb, boolean outline, float scale, boolean spread, int[] pixels) {
             this.gridSize = gridSize;
             this.frameCount = frameCount;
             this.activeFrame = activeFrame;
@@ -324,6 +333,7 @@ public interface RTConfigClientBridge {
             this.outline = outline;
             this.scale = scale;
             this.spread = spread;
+            this.pixels = pixels;
         }
     }
 

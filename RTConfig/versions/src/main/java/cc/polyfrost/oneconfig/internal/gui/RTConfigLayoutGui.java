@@ -235,10 +235,11 @@ public class RTConfigLayoutGui extends GuiScreen {
             String help = ru
                     ? "ЛКМ: двигать  •  Колёсико / Угол: масштаб  •  ПКМ: сброс элемента  •  Стрелки: сдвиг"
                     : "LMB: Drag  •  Wheel / Corner: Resize  •  RMB: Reset Element  •  Arrows: Nudge";
-            float hw = Math.min(this.width - 20f, nvg.getTextWidth(vg, help, 9.5f, Fonts.MEDIUM) + 22f);
+            float helpFont = Math.min(9.5f, Math.max(7.2f, this.width / 54f));
+            float hw = Math.min(this.width - 16f, nvg.getTextWidth(vg, help, helpFont, Fonts.MEDIUM) + 20f);
             RTConfigStudioWidgets.drawStudioCard(vg, (this.width - hw) * 0.5f, this.height - 25f, hw, 18f, 7f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 220), RTConfigTheme.controlBorder());
-            nvg.drawCenteredText(vg, help, this.width * 0.5f, this.height - 15.5f, RTConfigTheme.text75(), 9.5f, Fonts.MEDIUM);
+            nvg.drawCenteredText(vg, help, this.width * 0.5f, this.height - 15.5f, RTConfigTheme.text75(), helpFont, Fonts.MEDIUM);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);

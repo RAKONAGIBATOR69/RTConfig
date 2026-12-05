@@ -143,20 +143,29 @@ public class ModConfigPage extends Page {
             nvg.drawHollowRoundRect(vg, px, py, pw, ph, RTConfigTheme.controlBorder(), 8f, 1f);
 
             int gs = Math.max(1, data.gridSize);
-            float pScale = Math.max(0.6f, Math.min(2.2f, data.scale * 1.15f));
+            float targetPreviewSpan = gs >= 60 ? 36f : (gs >= 30 ? 30f : 15f * 1.15f);
+            float baseScale = gs > 15 ? (targetPreviewSpan / gs) : 1.15f;
+            float pScale = Math.max(0.25f, Math.min(2.2f, data.scale * baseScale));
             float startX = px + pw * 0.5f - (gs * pScale) * 0.5f;
             float startY = py + ph * 0.5f - (gs * pScale) * 0.5f;
             String grid = data.grid;
+            int[] pixels = data.pixels;
             for (int row = 0; row < gs; row++) {
                 for (int col = 0; col < gs; col++) {
                     int idx = row * gs + col;
-                    if (idx >= grid.length() || grid.charAt(idx) != '1') continue;
+                    int pxVal = (pixels != null && idx < pixels.length) ? pixels[idx] : ((idx < grid.length() && grid.charAt(idx) == '1') ? 1 : 0);
+                    if (pxVal == 0) continue;
                     float rx = startX + col * pScale;
                     float ry = startY + row * pScale;
-                    int cellCol = data.invert
-                            ? (col < gs / 2 ? 0xFFF2F4F8 : 0xFF14161A)
-                            : data.colorRgb;
-                    if (data.outline && !data.invert) {
+                    int cellCol;
+                    if (pxVal == 1) {
+                        cellCol = data.invert
+                                ? (col < gs / 2 ? 0xFFF2F4F8 : 0xFF14161A)
+                                : data.colorRgb;
+                    } else {
+                        cellCol = pxVal;
+                    }
+                    if (data.outline && !(pxVal == 1 && data.invert)) {
                         nvg.drawRect(vg, rx - 0.6f, ry - 0.6f, pScale + 1.2f, pScale + 1.2f, 0xFF0A0A0C);
                     }
                     nvg.drawRect(vg, rx, ry, Math.max(1f, pScale), Math.max(1f, pScale), cellCol);

@@ -392,6 +392,44 @@ public class RTConfigTweaksConfig extends Config {
     )
     public static int cpsPeakThreshold = 14;
 
+    // ==================== Screenshot Viewer & Snapper ====================
+    @Switch(
+            name = "Screenshot Toast & Clipboard",
+            description = "Show modern toast notifications when capturing screenshots (F2).",
+            category = "Screenshots",
+            subcategory = "Screenshots"
+    )
+    public static boolean screenshotHelperEnabled = true;
+
+    @Switch(
+            name = "Auto-Copy Screenshot to Clipboard",
+            description = "Automatically copy every new F2 screenshot image to your OS clipboard.",
+            category = "Screenshots",
+            subcategory = "Screenshots"
+    )
+    public static boolean screenshotCopyOnCapture = false;
+
+    @KeyBind(
+            name = "Screenshot Gallery Keybind",
+            description = "Open the in-game RTConfig Screenshot Viewer & Manager.",
+            category = "Screenshots",
+            subcategory = "Screenshots",
+            size = 2
+    )
+    public static OneKeyBind screenshotViewerKeyBind = new OneKeyBind(UKeyboard.KEY_NONE);
+
+    @Button(
+            name = "Open Screenshot Viewer",
+            description = "Browse, zoom, copy to clipboard, or delete screenshots inside Minecraft.",
+            text = "Open Gallery",
+            category = "Screenshots",
+            subcategory = "Screenshots",
+            size = 2
+    )
+    public void openScreenshotGalleryBtn() {
+        RTConfigAssetBridgeImpl.INSTANCE.openScreenshotGallery();
+    }
+
     public RTConfigTweaksConfig() {
         super(new Mod("RTConfig Tweaks", ModType.UTIL_QOL, SVGs.KEYSTROKE.filePath), "rtconfig_tweaks.json");
         initialize();
@@ -411,6 +449,8 @@ public class RTConfigTweaksConfig extends Config {
         for (String f : hotbarFields) {
             hideIf(f, () -> !autoHotbarEnabled);
         }
+
+        addDependency("screenshotCopyOnCapture", "screenshotHelperEnabled");
 
         INSTANCE = this;
     }

@@ -140,17 +140,17 @@ public class BasicButton extends BasicElement {
             color = currentColor;
         } else {
             boolean destructive = (colorPalette == ColorPalette.PRIMARY_DESTRUCTIVE || colorPalette == ColorPalette.SECONDARY_DESTRUCTIVE);
-            boolean active = (colorPalette == ColorPalette.PRIMARY || toggled);
+            boolean active = (colorPalette == ColorPalette.PRIMARY) || (toggleable && toggled);
             boolean useUnified = RTConfigTheme.isButtonSingleColor() || RTConfigTheme.isFullRgbTheme() || RTConfigTheme.isTransparentTheme();
             int fill = useUnified ? RTConfigTheme.buttonFill(active, hovered, pressed, disabled, destructive, currentColor) : currentColor;
             nanoVGHelper.drawRoundedRect(vg, drawX, drawY, drawW, drawH, fill, drawRadius);
+            int border = RTConfigTheme.buttonBorder(active, hovered, disabled, destructive);
+            nanoVGHelper.drawHollowRoundRect(vg, drawX + 0.5f, drawY + 0.5f, drawW - 1f, drawH - 1f, border, drawRadius, 1.0f);
             if (useUnified) {
-                int border = RTConfigTheme.buttonBorder(active, hovered, disabled, destructive);
-                nanoVGHelper.drawHollowRoundRect(vg, drawX + 0.5f, drawY + 0.5f, drawW - 1f, drawH - 1f, border, drawRadius, 1.0f);
                 color = RTConfigTheme.buttonTextColor(active, hovered, disabled, destructive);
             } else {
                 int alpha = (int) (colorAnimation.getAlpha() * 255);
-                if (colorPalette == ColorPalette.PRIMARY) {
+                if (active) {
                     color = RTConfigTheme.onAccent(alpha);
                 } else if (destructive) {
                     color = ColorUtils.setAlpha(Colors.WHITE, alpha);

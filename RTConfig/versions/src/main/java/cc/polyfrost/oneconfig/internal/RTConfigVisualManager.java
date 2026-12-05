@@ -23,6 +23,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GLContext;
 
 /**
  * Runtime controller for:
@@ -51,6 +54,7 @@ public class RTConfigVisualManager {
     private int motionFboWidth = -1;
     private int motionFboHeight = -1;
     private boolean motionHasPrev = false;
+    private long lastMotionBlurNs = 0L;
 
     // FreeLook 360 camera state
     private boolean freeLookActive = false;
@@ -151,12 +155,14 @@ public class RTConfigVisualManager {
 
         if (!active) {
             motionHasPrev = false;
+            lastMotionBlurNs = 0L;
             return;
         }
 
         Framebuffer mainFbo = mc.getFramebuffer();
         if (mainFbo == null || mc.displayWidth <= 0 || mc.displayHeight <= 0) {
             motionHasPrev = false;
+            lastMotionBlurNs = 0L;
             return;
         }
 
@@ -173,6 +179,10 @@ public class RTConfigVisualManager {
             motionHasPrev = false;
         }
 
+        long nowNs = System.nanoTime();
+        float dt = lastMotionBlurNs == 0L ? (1.0f / 60.0f) : Math.max(0.0005f, Math.min(0.06f, (nowNs - lastMotionBlurNs) / 1_000_000_000.0f));
+        lastMotionBlurNs = nowNs;
+
         if (!motionHasPrev) {
             copyFramebufferFull(mainFbo, motionAccumFbo, w, h, 1.0f, false);
             mainFbo.bindFramebuffer(true);
@@ -181,9 +191,10 @@ public class RTConfigVisualManager {
         }
 
         float strengthRatio = Math.max(0.05f, Math.min(0.85f, RTConfigVisualsConfig.motionBlurStrength / 100.0f));
-        float blendAlpha = strengthRatio * 0.86f;
+        float baseKeep = Math.min(0.89f, 0.14f + strengthRatio * 0.88f);
+        float blendAlpha = (float) Math.pow(baseKeep, Math.max(0.20f, Math.min(2.0f, dt * 60.0f)));
 
-        // 1. Blend accumulated previous frame onto current world framebuffer
+        // 1. Blend accumulated previous frame onto current world framebuffer (constant alpha ignores destination sky alpha=0)
         copyFramebufferFull(motionAccumFbo, mainFbo, w, h, blendAlpha, true);
         // 2. Store blended frame into accumulation buffer for next frame
         copyFramebufferFull(mainFbo, motionAccumFbo, w, h, 1.0f, false);
@@ -213,9 +224,23 @@ public class RTConfigVisualManager {
         GlStateManager.enableTexture2D();
         GlStateManager.colorMask(true, true, true, true);
 
+        boolean usedTexEnvOverride = false;
+        int prevTexEnvMode = GL11.GL_MODULATE;
         if (blend) {
             GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            if (GLContext.getCapabilities().OpenGL14) {
+                GL14.glBlendColor(0.0F, 0.0F, 0.0F, alpha);
+                GlStateManager.tryBlendFuncSeparate(GL14.GL_CONSTANT_ALPHA, GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            } else {
+                prevTexEnvMode = GL11.glGetTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE);
+                GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
+                GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_REPLACE);
+                GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_RGB, GL11.GL_TEXTURE);
+                GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_ALPHA, GL11.GL_REPLACE);
+                GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL13.GL_SOURCE0_ALPHA, GL13.GL_PRIMARY_COLOR);
+                usedTexEnvOverride = true;
+                GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            }
         } else {
             GlStateManager.disableBlend();
         }
@@ -237,6 +262,10 @@ public class RTConfigVisualManager {
 
         src.unbindFramebufferTexture();
 
+        if (usedTexEnvOverride) {
+            GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, prevTexEnvMode);
+        }
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.disableBlend();
         GlStateManager.enableCull();

@@ -134,7 +134,7 @@ public final class RTConfigTheme {
 
     // Active preset & Button styling state
     private static int activePresetIndex = 0;
-    private static boolean buttonSingleColor = true;
+    private static boolean buttonSingleColor = false;
     private static int customButtonColor = 0xFFE11D2E;
     private static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
     private static int buttonCornerRadius = 1; // 0 = 4px, 1 = 7px, 2 = Pill

@@ -18,12 +18,19 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.scoreboard.Score;
+import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.scoreboard.ScorePlayerTeam;
+import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.lwjgl.opengl.GL11;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -654,6 +661,97 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
         GlStateManager.popMatrix();
     }
 
+    public static void renderCustomScoreboard(ScoreObjective objective, ScaledResolution scaledRes) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || mc.fontRendererObj == null || objective == null || scaledRes == null) return;
+        Scoreboard scoreboard = objective.getScoreboard();
+        if (scoreboard == null) return;
+        FontRenderer fr = mc.fontRendererObj;
+
+        Collection<Score> rawScores = scoreboard.getSortedScores(objective);
+        List<Score> filtered = new ArrayList<>();
+        for (Score s : rawScores) {
+            if (s == null || s.getPlayerName() == null) continue;
+            if (!s.getPlayerName().startsWith("#")) {
+                filtered.add(s);
+            }
+        }
+        if (filtered.size() > 15) {
+            filtered = new ArrayList<>(filtered.subList(filtered.size() - 15, filtered.size()));
+        }
+
+        boolean hideRed = RTConfigInterfaceConfig.scoreboardHideRedNumbers;
+        String header = objective.getDisplayName();
+        int maxWidth = fr.getStringWidth(header);
+
+        List<String> formattedNames = new ArrayList<>(filtered.size());
+        List<String> formattedScores = new ArrayList<>(filtered.size());
+        for (int i = 0; i < filtered.size(); i++) {
+            Score sc = filtered.get(i);
+            ScorePlayerTeam team = scoreboard.getPlayersTeam(sc.getPlayerName());
+            String lineName = ScorePlayerTeam.formatPlayerName(team, sc.getPlayerName());
+            String scoreStr = hideRed ? "" : ("" + EnumChatFormatting.RED + sc.getScorePoints());
+            formattedNames.add(lineName);
+            formattedScores.add(scoreStr);
+            int rowW = fr.getStringWidth(lineName) + (hideRed ? 0 : fr.getStringWidth(": " + scoreStr));
+            if (rowW > maxWidth) {
+                maxWidth = rowW;
+            }
+        }
+
+        int listHeight = filtered.size() * fr.FONT_HEIGHT;
+        int bottomY = scaledRes.getScaledHeight() / 2 + listHeight / 3;
+        int rightMargin = 3;
+        int leftX = scaledRes.getScaledWidth() - maxWidth - rightMargin;
+        int rightX = scaledRes.getScaledWidth() - rightMargin + 2;
+        int headerY = bottomY - listHeight - fr.FONT_HEIGHT;
+
+        GlStateManager.pushMatrix();
+        if (RTConfigInterfaceConfig.scoreboardOffsetX != 0f
+                || RTConfigInterfaceConfig.scoreboardOffsetY != 0f
+                || Math.abs(RTConfigInterfaceConfig.scoreboardScale - 1f) > 0.001f) {
+            float anchorX = scaledRes.getScaledWidth();
+            float anchorY = scaledRes.getScaledHeight() / 2f;
+            GlStateManager.translate(RTConfigInterfaceConfig.scoreboardOffsetX + anchorX, RTConfigInterfaceConfig.scoreboardOffsetY + anchorY, 0f);
+            GlStateManager.scale(RTConfigInterfaceConfig.scoreboardScale, RTConfigInterfaceConfig.scoreboardScale, 1f);
+            GlStateManager.translate(-anchorX, -anchorY, 0f);
+        }
+
+        int style = RTConfigInterfaceConfig.scoreboardBgStyle;
+        if (style == STYLE_VANILLA) {
+            Gui.drawRect(leftX - 2, headerY - 1, rightX, headerY + fr.FONT_HEIGHT, 0x60000000);
+            Gui.drawRect(leftX - 2, headerY + fr.FONT_HEIGHT, rightX, bottomY, 0x50000000);
+        } else if (style != STYLE_NONE) {
+            drawStyledBackdrop(leftX - 4f, headerY - 3f, rightX + 2f, bottomY + 3f, style, RTConfigInterfaceConfig.scoreboardBgOpacity, 1.0f);
+            if (RTConfigInterfaceConfig.scoreboardAccentHeader) {
+                GlStateManager.pushMatrix();
+                GlStateManager.enableBlend();
+                GlStateManager.disableTexture2D();
+                int acc = RTConfigTheme.accent();
+                drawSolidRect(leftX - 4f, headerY - 3f, rightX + 2f, headerY - 1.5f, RTConfigTheme.withAlpha(acc, 235));
+                GlStateManager.enableTexture2D();
+                GlStateManager.popMatrix();
+            }
+        }
+
+        boolean shadow = RTConfigInterfaceConfig.scoreboardTextShadow;
+        int titleW = fr.getStringWidth(header);
+        float headerCenterX = (leftX - 2) + ((rightX - (leftX - 2)) - titleW) / 2.0f;
+        fr.drawString(header, headerCenterX, (float) headerY, 0xFFFFFF, shadow);
+
+        for (int i = 0; i < filtered.size(); i++) {
+            int rowY = bottomY - (i + 1) * fr.FONT_HEIGHT;
+            fr.drawString(formattedNames.get(i), (float) leftX, (float) rowY, 0xFFFFFF, shadow);
+            if (!hideRed) {
+                String scoreStr = formattedScores.get(i);
+                fr.drawString(scoreStr, (float) (rightX - fr.getStringWidth(scoreStr)), (float) rowY, 0xFFFFFF, shadow);
+            }
+        }
+
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.popMatrix();
+    }
+
     private static void renderCustomCrosshair(ScaledResolution res) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.gameSettings.thirdPersonView != 0) return;
@@ -666,8 +764,8 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
             long stepMs = Math.max(20L, 1000L / fps);
             frameIdx = (int) ((System.currentTimeMillis() / stepMs) % frameCount);
         }
-        String grid = RTConfigVisualsConfig.getCrosshairFrameGrid(frameIdx);
-        if (grid == null || grid.length() < gridSize * gridSize) return;
+        int[][] pixels = RTConfigVisualsConfig.getCrosshairFramePixels(frameIdx);
+        if (pixels == null || pixels.length < gridSize) return;
 
         float pxSize = Math.max(0.25f, Math.min(2.0f, RTConfigVisualsConfig.crosshairPixelScale));
 
@@ -685,57 +783,108 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
         boolean outline = !invert && RTConfigVisualsConfig.crosshairOutline;
 
         OneColor oneCol = RTConfigVisualsConfig.crosshairColor;
-        int argb = oneCol != null ? oneCol.getRGB() : 0xFFFFFFFF;
-        int outlineArgb = RTConfigTheme.withAlpha(0xFF0A080A, Math.min(230, ((argb >>> 24) & 0xFF)));
+        int defaultArgb = oneCol != null ? oneCol.getRGB() : 0xFFFFFFFF;
+        int outlineArgb = RTConfigTheme.withAlpha(0xFF0A080A, Math.min(230, ((defaultArgb >>> 24) & 0xFF)));
+        float pad = Math.max(0.35f, Math.min(0.8f, pxSize * 0.45f));
 
         GlStateManager.pushMatrix();
         GlStateManager.enableBlend();
         GlStateManager.disableTexture2D();
-        if (invert) {
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
-        } else {
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        }
-
-        if (outline) {
-            for (int y = 0; y < gridSize; y++) {
-                for (int x = 0; x < gridSize; x++) {
-                    if (grid.charAt(y * gridSize + x) != '1') continue;
-                    float sx = originX + x * pxSize + spreadShift(x, centerCoord, spread * pxSize);
-                    float sy = originY + y * pxSize + spreadShift(y, centerCoord, spread * pxSize);
-                    drawSolidRect(sx - 0.7f, sy - 0.7f, sx + pxSize + 0.7f, sy + pxSize + 0.7f, outlineArgb);
-                }
-            }
-        }
-
-        int drawArgb = invert ? 0xFFFFFFFF : argb;
-        float a = ((drawArgb >>> 24) & 0xFF) / 255f;
-        float r = ((drawArgb >>> 16) & 0xFF) / 255f;
-        float g = ((drawArgb >>> 8) & 0xFF) / 255f;
-        float b = (drawArgb & 0xFF) / 255f;
-        GlStateManager.color(r, g, b, a);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 
         Tessellator tessellator = Tessellator.getInstance();
         WorldRenderer wr = tessellator.getWorldRenderer();
-        boolean drewAny = false;
+
+        if (outline) {
+            float oa = ((outlineArgb >>> 24) & 0xFF) / 255f;
+            float or = ((outlineArgb >>> 16) & 0xFF) / 255f;
+            float og = ((outlineArgb >>> 8) & 0xFF) / 255f;
+            float ob = (outlineArgb & 0xFF) / 255f;
+            boolean anyOutline = false;
+            for (int y = 0; y < gridSize; y++) {
+                int[] row = pixels[y];
+                if (row == null) continue;
+                for (int x = 0; x < gridSize; x++) {
+                    if (row[x] == 0) continue;
+                    if (!anyOutline) {
+                        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+                        anyOutline = true;
+                    }
+                    float sx = originX + x * pxSize + spreadShift(x, centerCoord, spread * pxSize);
+                    float sy = originY + y * pxSize + spreadShift(y, centerCoord, spread * pxSize);
+                    wr.pos(sx - pad, sy + pxSize + pad, 0.0).color(or, og, ob, oa).endVertex();
+                    wr.pos(sx + pxSize + pad, sy + pxSize + pad, 0.0).color(or, og, ob, oa).endVertex();
+                    wr.pos(sx + pxSize + pad, sy - pad, 0.0).color(or, og, ob, oa).endVertex();
+                    wr.pos(sx - pad, sy - pad, 0.0).color(or, og, ob, oa).endVertex();
+                }
+            }
+            if (anyOutline) {
+                tessellator.draw();
+            }
+        }
+
+        // Pass 1: explicit custom colored pixels (always normal alpha blend)
+        boolean anyColored = false;
         for (int y = 0; y < gridSize; y++) {
+            int[] row = pixels[y];
+            if (row == null) continue;
             for (int x = 0; x < gridSize; x++) {
-                if (grid.charAt(y * gridSize + x) != '1') continue;
-                if (!drewAny) {
-                    wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
-                    drewAny = true;
+                int val = row[x];
+                if (val == 0 || val == RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT) continue;
+                if (!anyColored) {
+                    wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+                    anyColored = true;
+                }
+                float a = ((val >>> 24) & 0xFF) / 255f;
+                if (a <= 0.01f) a = 1f;
+                float r = ((val >>> 16) & 0xFF) / 255f;
+                float g = ((val >>> 8) & 0xFF) / 255f;
+                float b = (val & 0xFF) / 255f;
+                float left = originX + x * pxSize + spreadShift(x, centerCoord, spread * pxSize);
+                float top = originY + y * pxSize + spreadShift(y, centerCoord, spread * pxSize);
+                float right = left + pxSize;
+                float bottom = top + pxSize;
+                wr.pos(left, bottom, 0.0).color(r, g, b, a).endVertex();
+                wr.pos(right, bottom, 0.0).color(r, g, b, a).endVertex();
+                wr.pos(right, top, 0.0).color(r, g, b, a).endVertex();
+                wr.pos(left, top, 0.0).color(r, g, b, a).endVertex();
+            }
+        }
+        if (anyColored) {
+            tessellator.draw();
+        }
+
+        // Pass 2: dynamic pixels (vanilla invert or global crosshair color)
+        if (invert) {
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
+        }
+        int drawArgb = invert ? 0xFFFFFFFF : defaultArgb;
+        float da = ((drawArgb >>> 24) & 0xFF) / 255f;
+        float dr = ((drawArgb >>> 16) & 0xFF) / 255f;
+        float dg = ((drawArgb >>> 8) & 0xFF) / 255f;
+        float db = (drawArgb & 0xFF) / 255f;
+
+        boolean anyDyn = false;
+        for (int y = 0; y < gridSize; y++) {
+            int[] row = pixels[y];
+            if (row == null) continue;
+            for (int x = 0; x < gridSize; x++) {
+                if (row[x] != RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT) continue;
+                if (!anyDyn) {
+                    wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+                    anyDyn = true;
                 }
                 float left = originX + x * pxSize + spreadShift(x, centerCoord, spread * pxSize);
                 float top = originY + y * pxSize + spreadShift(y, centerCoord, spread * pxSize);
                 float right = left + pxSize;
                 float bottom = top + pxSize;
-                wr.pos(left, bottom, 0.0).endVertex();
-                wr.pos(right, bottom, 0.0).endVertex();
-                wr.pos(right, top, 0.0).endVertex();
-                wr.pos(left, top, 0.0).endVertex();
+                wr.pos(left, bottom, 0.0).color(dr, dg, db, da).endVertex();
+                wr.pos(right, bottom, 0.0).color(dr, dg, db, da).endVertex();
+                wr.pos(right, top, 0.0).color(dr, dg, db, da).endVertex();
+                wr.pos(left, top, 0.0).color(dr, dg, db, da).endVertex();
             }
         }
-        if (drewAny) {
+        if (anyDyn) {
             tessellator.draw();
         }
 

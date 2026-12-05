@@ -180,23 +180,44 @@ public class RTConfigCursorEditorGui extends GuiScreen {
         super.keyTyped(typedChar, keyCode);
     }
 
+    private float uiScale() {
+        return RTConfigStudioWidgets.computeStudioScale(this.width, this.height, PANEL_W, PANEL_H, 24f);
+    }
+
+    private int localX(int rawX) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawX, RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, s), s);
+    }
+
+    private int localY(int rawY) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawY, RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, s), s);
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         final boolean ru = RTConfigI18n.isRussian();
-        final int left = (this.width - PANEL_W) / 2;
-        final int top = (this.height - PANEL_H) / 2;
+        final float scale = uiScale();
+        final float txOrigin = RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, scale);
+        final float tyOrigin = RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, scale);
+        final int mx = RTConfigStudioWidgets.toStudioMouse(mouseX, txOrigin, scale);
+        final int my = RTConfigStudioWidgets.toStudioMouse(mouseY, tyOrigin, scale);
+        final int left = 0;
+        final int top = 0;
         final RTConfigCursorManager.CursorArtData art = RTConfigCursorManager.INSTANCE.getArtData();
 
         if (draggingScale) {
             int sx = left + 278;
             int sw = 248;
-            float frac = Math.max(0f, Math.min(1f, (mouseX - sx) / (float) sw));
+            float frac = Math.max(0f, Math.min(1f, (mx - sx) / (float) sw));
             RTConfigCursorConfig.cursorScale = Math.round((0.5f + frac * 2.0f) * 20f) / 20f;
         }
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             nvg.drawRect(vg, 0, 0, this.width, this.height, 0x9C060508);
+            nvg.translate(vg, txOrigin, tyOrigin);
+            nvg.scale(vg, scale, scale);
 
             RTConfigStudioWidgets.drawStudioPanel(vg, left, top, PANEL_W, PANEL_H, 16f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
@@ -207,13 +228,13 @@ public class RTConfigCursorEditorGui extends GuiScreen {
                     ru ? "Нарисуйте свой курсор, укажите точку клика или выберите стиль" : "Draw pixel cursor, pick click hotspot, or choose a vector style");
 
             // Top-right Enable Switch & Done
-            boolean swHov = inBox(mouseX, mouseY, left + PANEL_W - 156, top + 18, 36, 18);
+            boolean swHov = inBox(mx, my, left + PANEL_W - 156, top + 18, 36, 18);
             nvg.drawText(vg, RTConfigCursorConfig.isActive() ? "ON" : "OFF", left + PANEL_W - 184, top + 27,
                     RTConfigCursorConfig.isActive() ? RTConfigTheme.accentLight() : RTConfigTheme.text60(), 10.5f, Fonts.SEMIBOLD);
             RTConfigStudioWidgets.drawStudioSwitch(vg, left + PANEL_W - 156, top + 18,
                     RTConfigCursorConfig.isActive(), swHov);
 
-            boolean doneHov = inBox(mouseX, mouseY, left + PANEL_W - 108, top + 15, 92, 24);
+            boolean doneHov = inBox(mx, my, left + PANEL_W - 108, top + 15, 92, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + PANEL_W - 108, top + 15, 92, 24, 7f,
                     ru ? "Готово" : "Done", 11.5f, Fonts.SEMIBOLD, true, doneHov,
                     RTConfigStudioWidgets.smoothHover("cur_done", doneHov), true, false);
@@ -242,9 +263,9 @@ public class RTConfigCursorEditorGui extends GuiScreen {
                 }
             }
 
-            if (inBox(mouseX, mouseY, gridX, gridY, gridPx, gridPx)) {
-                int hx = (mouseX - gridX) / CELL_PX;
-                int hy = (mouseY - gridY) / CELL_PX;
+            if (inBox(mx, my, gridX, gridY, gridPx, gridPx)) {
+                int hx = (mx - gridX) / CELL_PX;
+                int hy = (my - gridY) / CELL_PX;
                 nvg.drawHollowRoundRect(vg, gridX + hx * CELL_PX, gridY + hy * CELL_PX,
                         CELL_PX - 1f, CELL_PX - 1f, RTConfigTheme.accent(), 2f, 1.4f);
             }
@@ -257,7 +278,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             int tw = 73;
             for (int i = 0; i < 3; i++) {
                 int tx = left + 16 + i * (tw + 4);
-                boolean hov = inBox(mouseX, mouseY, tx, ty, tw, 22);
+                boolean hov = inBox(mx, my, tx, ty, tw, 22);
                 RTConfigStudioWidgets.drawStudioButton(vg, tx, ty, tw, 22, 6f, tools[i], 10f, Fonts.SEMIBOLD,
                         true, hov, RTConfigStudioWidgets.smoothHover("cur_tool_" + i, hov), activeTool == i, false);
             }
@@ -271,7 +292,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             };
             for (int i = 0; i < 3; i++) {
                 int tx = left + 16 + i * (tw + 4);
-                boolean hov = inBox(mouseX, mouseY, tx, uy, tw, 20);
+                boolean hov = inBox(mx, my, tx, uy, tw, 20);
                 boolean enabledBtn = i != 0 || !undoStack.isEmpty();
                 RTConfigStudioWidgets.drawStudioButton(vg, tx, uy, tw, 20, 5.5f, ucp[i], 9.2f, Fonts.SEMIBOLD,
                         enabledBtn, hov, RTConfigStudioWidgets.smoothHover("cur_ucp_" + i, hov), false, false);
@@ -291,8 +312,8 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             nvg.drawText(vg, ru ? "Живое превью (наведите сюда)" : "Live Preview (Hover here)",
                     rx + 10, top + 72, RTConfigTheme.text85(), 11f, Fonts.SEMIBOLD);
 
-            float prevX = inBox(mouseX, mouseY, rx + 8, top + 82, rw - 16, 54) ? mouseX : (rx + rw * 0.5f);
-            float prevY = inBox(mouseX, mouseY, rx + 8, top + 82, rw - 16, 54) ? mouseY : (top + 104f);
+            float prevX = inBox(mx, my, rx + 8, top + 82, rw - 16, 54) ? mx : (rx + rw * 0.5f);
+            float prevY = inBox(mx, my, rx + 8, top + 82, rw - 16, 54) ? my : (top + 104f);
             nvg.drawRoundedRect(vg, rx + 10, top + 84, rw * 0.45f, 50, 0xFF1E2634, 7f);
             nvg.drawRoundedRect(vg, rx + 12 + rw * 0.45f, top + 84, rw * 0.46f, 50, 0xFF151218, 7f);
             RTConfigCursorManager.INSTANCE.renderCursorAt(vg, prevX, prevY,
@@ -311,7 +332,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
                 int row = i / 4;
                 int px = rx + col * (pillW + pillGap);
                 int py = top + 166 + row * 23;
-                boolean hov = inBox(mouseX, mouseY, px, py, pillW, 19);
+                boolean hov = inBox(mx, my, px, py, pillW, 19);
                 RTConfigStudioWidgets.drawStudioButton(vg, px, py, pillW, 19, 6f, styleNames[i], 9.8f, Fonts.SEMIBOLD,
                         true, hov, RTConfigStudioWidgets.smoothHover("cur_st_" + i, hov),
                         RTConfigCursorConfig.cursorPreset == i, false);
@@ -334,24 +355,24 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             int slY = top + 280;
             nvg.drawText(vg, (ru ? "Размер: " : "Scale: ") + String.format(Locale.US, "%.2fx", RTConfigCursorConfig.cursorScale),
                     rx, slY, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
-            boolean slHov = inBox(mouseX, mouseY, rx - 4, slY + 6, rw + 8, 16);
+            boolean slHov = inBox(mx, my, rx - 4, slY + 6, rw + 8, 16);
             RTConfigStudioWidgets.drawStudioSlider(vg, rx, slY, rw, slY + 14f,
                     (RTConfigCursorConfig.cursorScale - 0.5f) / 2.0f, slHov, draggingScale);
 
             // Bottom Action Row: Use Drawn, Upload PNG, Reset Art
             int ay = top + 306;
-            boolean useHov = inBox(mouseX, mouseY, rx, ay, 82, 22);
+            boolean useHov = inBox(mx, my, rx, ay, 82, 22);
             RTConfigStudioWidgets.drawStudioButton(vg, rx, ay, 82, 22, 6f,
                     ru ? "Применить" : "Use Drawn", 10f, Fonts.SEMIBOLD, true, useHov,
                     RTConfigStudioWidgets.smoothHover("cur_use", useHov),
                     RTConfigCursorConfig.cursorPreset == RTConfigCursorConfig.PRESET_CUSTOM_DRAWN, false);
 
-            boolean upHov = inBox(mouseX, mouseY, rx + 86, ay, 82, 22);
+            boolean upHov = inBox(mx, my, rx + 86, ay, 82, 22);
             RTConfigStudioWidgets.drawStudioButton(vg, rx + 86, ay, 82, 22, 6f,
                     ru ? "Свой PNG" : "Upload PNG", 10f, Fonts.SEMIBOLD, true, upHov,
                     RTConfigStudioWidgets.smoothHover("cur_png", upHov), false, false);
 
-            boolean clrHov = inBox(mouseX, mouseY, rx + 172, ay, 76, 22);
+            boolean clrHov = inBox(mx, my, rx + 172, ay, 76, 22);
             RTConfigStudioWidgets.drawStudioButton(vg, rx + 172, ay, 76, 22, 6f,
                     ru ? "Очистить" : "Clear", 10f, Fonts.SEMIBOLD, true, clrHov,
                     RTConfigStudioWidgets.smoothHover("cur_clr", clrHov), false, true);
@@ -359,6 +380,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             if (!statusText.isEmpty()) {
                 nvg.drawText(vg, statusText, rx, top + PANEL_H - 12, RTConfigTheme.accentLight(), 9.5f, Fonts.MEDIUM);
             }
+            nvg.resetTransform(vg);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -369,18 +391,20 @@ public class RTConfigCursorEditorGui extends GuiScreen {
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         super.mouseClicked(mouseX, mouseY, mouseButton);
         boolean ru = RTConfigI18n.isRussian();
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - PANEL_H) / 2;
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
+        int left = 0;
+        int top = 0;
 
         if (mouseButton == 0) {
-            if (inBox(mouseX, mouseY, left + PANEL_W - 156, top + 18, 36, 18)) {
+            if (inBox(mx, my, left + PANEL_W - 156, top + 18, 36, 18)) {
                 RTConfigCursorConfig cfg = RTConfigCursorConfig.getInstance();
                 cfg.enabled = true;
                 RTConfigCursorConfig.customCursorEnabled = !RTConfigCursorConfig.customCursorEnabled;
                 cfg.save();
                 return;
             }
-            if (inBox(mouseX, mouseY, left + PANEL_W - 108, top + 15, 92, 24)) {
+            if (inBox(mx, my, left + PANEL_W - 108, top + 15, 92, 24)) {
                 RTConfigCursorManager.INSTANCE.saveArtData();
                 RTConfigCursorConfig.getInstance().save();
                 this.mc.displayGuiScreen(parentScreen);
@@ -393,7 +417,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             int tw = 73;
             for (int i = 0; i < 3; i++) {
                 int tx = left + 16 + i * (tw + 4);
-                if (inBox(mouseX, mouseY, tx, ty, tw, 22)) {
+                if (inBox(mx, my, tx, ty, tw, 22)) {
                     activeTool = i;
                     return;
                 }
@@ -401,15 +425,15 @@ public class RTConfigCursorEditorGui extends GuiScreen {
 
             // Undo / Copy / Paste row
             int uy = ty + 27;
-            if (inBox(mouseX, mouseY, left + 16, uy, tw, 20)) {
+            if (inBox(mx, my, left + 16, uy, tw, 20)) {
                 undoLast();
                 return;
             }
-            if (inBox(mouseX, mouseY, left + 16 + (tw + 4), uy, tw, 20)) {
+            if (inBox(mx, my, left + 16 + (tw + 4), uy, tw, 20)) {
                 copyShareCode();
                 return;
             }
-            if (inBox(mouseX, mouseY, left + 16 + (tw + 4) * 2, uy, tw, 20)) {
+            if (inBox(mx, my, left + 16 + (tw + 4) * 2, uy, tw, 20)) {
                 pasteShareCode();
                 return;
             }
@@ -424,7 +448,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
                 int row = i / 4;
                 int px = rx + col * (pillW + pillGap);
                 int py = top + 166 + row * 23;
-                if (inBox(mouseX, mouseY, px, py, pillW, 19)) {
+                if (inBox(mx, my, px, py, pillW, 19)) {
                     RTConfigCursorConfig cfg = RTConfigCursorConfig.getInstance();
                     cfg.enabled = true;
                     RTConfigCursorConfig.customCursorEnabled = true;
@@ -440,7 +464,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
                 int row = i / 6;
                 float sx = rx + col * 42f;
                 float sy = top + 228 + row * 22f;
-                if (inBox(mouseX, mouseY, sx, sy, 36f, 18f)) {
+                if (inBox(mx, my, sx, sy, 36f, 18f)) {
                     selectedColorIdx = i;
                     activeTool = TOOL_DRAW;
                     return;
@@ -449,16 +473,16 @@ public class RTConfigCursorEditorGui extends GuiScreen {
 
             // Scale slider
             int slY = top + 280;
-            if (inBox(mouseX, mouseY, rx - 4, slY + 4, rw + 8, 20)) {
+            if (inBox(mx, my, rx - 4, slY + 4, rw + 8, 20)) {
                 draggingScale = true;
-                float frac = Math.max(0f, Math.min(1f, (mouseX - rx) / (float) rw));
+                float frac = Math.max(0f, Math.min(1f, (mx - rx) / (float) rw));
                 RTConfigCursorConfig.cursorScale = Math.round((0.5f + frac * 2.0f) * 20f) / 20f;
                 return;
             }
 
             // Action buttons
             int ay = top + 306;
-            if (inBox(mouseX, mouseY, rx, ay, 82, 22)) {
+            if (inBox(mx, my, rx, ay, 82, 22)) {
                 RTConfigCursorManager.INSTANCE.saveArtData();
                 RTConfigCursorConfig cfg = RTConfigCursorConfig.getInstance();
                 cfg.enabled = true;
@@ -468,7 +492,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
                 statusText = ru ? "Свой курсор 16x16 активирован!" : "Drawn cursor active!";
                 return;
             }
-            if (inBox(mouseX, mouseY, rx + 86, ay, 82, 22)) {
+            if (inBox(mx, my, rx + 86, ay, 82, 22)) {
                 RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(
                         ru ? "Выберите курсор (PNG)" : "Select Cursor Image (PNG)",
                         new String[]{"png"},
@@ -486,7 +510,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
                 );
                 return;
             }
-            if (inBox(mouseX, mouseY, rx + 172, ay, 76, 22)) {
+            if (inBox(mx, my, rx + 172, ay, 76, 22)) {
                 pushUndoState();
                 RTConfigCursorManager.CursorArtData d = RTConfigCursorManager.INSTANCE.getArtData();
                 for (int i = 0; i < d.pixels.length; i++) d.pixels[i] = 0;
@@ -500,10 +524,10 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             int gridX = left + 22;
             int gridY = top + 66;
             int gridPx = GRID * CELL_PX;
-            if (inBox(mouseX, mouseY, gridX, gridY, gridPx - 1, gridPx - 1)) {
+            if (inBox(mx, my, gridX, gridY, gridPx - 1, gridPx - 1)) {
                 pushUndoState();
                 activeMouseButton = mouseButton;
-                applyCanvasInput(mouseX, mouseY, mouseButton);
+                applyCanvasInput(mx, my, mouseButton);
             }
         }
     }
@@ -512,7 +536,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
         if (activeMouseButton == 0 || activeMouseButton == 1) {
-            applyCanvasInput(mouseX, mouseY, activeMouseButton);
+            applyCanvasInput(localX(mouseX), localY(mouseY), activeMouseButton);
         }
     }
 
@@ -529,16 +553,16 @@ public class RTConfigCursorEditorGui extends GuiScreen {
         }
     }
 
-    private void applyCanvasInput(int mouseX, int mouseY, int mouseButton) {
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - PANEL_H) / 2;
+    private void applyCanvasInput(int mx, int my, int mouseButton) {
+        int left = 0;
+        int top = 0;
         int gridX = left + 22;
         int gridY = top + 66;
         int gridPx = GRID * CELL_PX;
-        if (!inBox(mouseX, mouseY, gridX, gridY, gridPx, gridPx)) return;
+        if (!inBox(mx, my, gridX, gridY, gridPx, gridPx)) return;
 
-        int gx = (mouseX - gridX) / CELL_PX;
-        int gy = (mouseY - gridY) / CELL_PX;
+        int gx = (mx - gridX) / CELL_PX;
+        int gy = (my - gridY) / CELL_PX;
         if (gx < 0 || gx >= GRID || gy < 0 || gy >= GRID) return;
 
         RTConfigCursorManager.CursorArtData d = RTConfigCursorManager.INSTANCE.getArtData();

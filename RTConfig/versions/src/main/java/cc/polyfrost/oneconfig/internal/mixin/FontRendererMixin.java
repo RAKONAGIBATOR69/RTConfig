@@ -33,7 +33,7 @@ public class FontRendererMixin implements IRtFontAccess {
     }
 
     @ModifyVariable(
-            method = {"drawString(Ljava/lang/String;IIIZ)I", "drawString(Ljava/lang/String;FFIZ)I", "func_175065_a"},
+            method = "drawString(Ljava/lang/String;FFIZ)I",
             at = @At("HEAD"),
             argsOnly = true,
             ordinal = 0,
@@ -44,7 +44,7 @@ public class FontRendererMixin implements IRtFontAccess {
     }
 
     @ModifyVariable(
-            method = {"drawString(Ljava/lang/String;IIIZ)I", "drawString(Ljava/lang/String;FFIZ)I", "func_175065_a"},
+            method = "drawString(Ljava/lang/String;FFIZ)I",
             at = @At("HEAD"),
             argsOnly = true,
             ordinal = 0,
@@ -58,7 +58,7 @@ public class FontRendererMixin implements IRtFontAccess {
     }
 
     @Inject(
-            method = {"renderDefaultChar", "func_78272_b"},
+            method = "renderDefaultChar(IZ)F",
             at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL11;glBegin(I)V", remap = false),
             require = 0
     )
@@ -70,7 +70,7 @@ public class FontRendererMixin implements IRtFontAccess {
         }
     }
 
-    @Inject(method = {"renderDefaultChar", "func_78272_b"}, at = @At("RETURN"), require = 0)
+    @Inject(method = "renderDefaultChar(IZ)F", at = @At("RETURN"), require = 0)
     private void rtconfig$afterDefaultGlyphDraw(int ch, boolean italic, CallbackInfoReturnable<Float> cir) {
         if (rtconfig$texFiltered) {
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
@@ -80,7 +80,7 @@ public class FontRendererMixin implements IRtFontAccess {
     }
 
     @Inject(
-            method = {"renderUnicodeChar", "func_78277_a"},
+            method = "renderUnicodeChar(CZ)F",
             at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL11;glBegin(I)V", remap = false),
             require = 0
     )
@@ -92,7 +92,7 @@ public class FontRendererMixin implements IRtFontAccess {
         }
     }
 
-    @Inject(method = {"renderUnicodeChar", "func_78277_a"}, at = @At("RETURN"), require = 0)
+    @Inject(method = "renderUnicodeChar(CZ)F", at = @At("RETURN"), require = 0)
     private void rtconfig$afterUnicodeGlyphDraw(char ch, boolean italic, CallbackInfoReturnable<Float> cir) {
         if (rtconfig$texFiltered) {
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);

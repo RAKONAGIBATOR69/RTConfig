@@ -3,6 +3,7 @@ package cc.polyfrost.oneconfig.internal;
 import cc.polyfrost.oneconfig.config.core.OneKeyBind;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.RTConfigTweaksConfig;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigScreenshotGui;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.renderer.asset.Icon;
 import cc.polyfrost.oneconfig.utils.Notifications;
@@ -65,6 +66,7 @@ public class RTConfigTweaks {
 
     private boolean autoGgWasDown = false;
     private boolean autoHotbarWasDown = false;
+    private boolean screenshotViewerWasDown = false;
 
     private boolean hasLastPos = false;
     private double lastPosX = 0.0;
@@ -387,6 +389,7 @@ public class RTConfigTweaks {
         if (mc == null || mc.thePlayer == null || mc.currentScreen != null) {
             autoGgWasDown = false;
             autoHotbarWasDown = false;
+            screenshotViewerWasDown = false;
             for (MacroEntry m : getMacros()) {
                 m.wasDown = false;
             }
@@ -428,6 +431,12 @@ public class RTConfigTweaks {
             triggerAutoHotbarSort();
         }
         autoHotbarWasDown = hotbarDown;
+
+        boolean ssDown = isBindPressed(RTConfigTweaksConfig.screenshotViewerKeyBind);
+        if (ssDown && !screenshotViewerWasDown) {
+            mc.displayGuiScreen(new RTConfigScreenshotGui(null));
+        }
+        screenshotViewerWasDown = ssDown;
 
         RTConfigTweaksConfig tCfg = RTConfigTweaksConfig.getInstance();
         if (tCfg.enabled) {
@@ -497,6 +506,51 @@ public class RTConfigTweaks {
                     TOAST_ICON
             );
         }
+    }
+
+    public void onScreenshotSaved(File gameDirectory) {
+        RTConfigTweaksConfig cfg = RTConfigTweaksConfig.getInstance();
+        if (!cfg.enabled || !RTConfigTweaksConfig.screenshotHelperEnabled) return;
+        File baseDir = gameDirectory;
+        if (baseDir == null) {
+            Minecraft mc = Minecraft.getMinecraft();
+            baseDir = (mc != null && mc.mcDataDir != null) ? mc.mcDataDir : new File(".");
+        }
+        final File ssDir = new File(baseDir, "screenshots");
+        final boolean autoCopy = RTConfigTweaksConfig.screenshotCopyOnCapture;
+        Thread t = new Thread(() -> {
+            try {
+                File[] files = ssDir.listFiles();
+                if (files == null || files.length == 0) return;
+                File newest = null;
+                long now = System.currentTimeMillis();
+                for (File f : files) {
+                    if (f == null || !f.isFile()) continue;
+                    String low = f.getName().toLowerCase(Locale.ENGLISH);
+                    if (!low.endsWith(".png") && !low.endsWith(".jpg")) continue;
+                    if (now - f.lastModified() > 5000L) continue;
+                    if (newest == null || f.lastModified() > newest.lastModified()) {
+                        newest = f;
+                    }
+                }
+                if (newest == null) return;
+                final File finalNewest = newest;
+                Minecraft mc = Minecraft.getMinecraft();
+                Runnable notify = () -> Notifications.INSTANCE.send(
+                        RTConfigI18n.isRussian() ? "Скриншот сохранён" : "Screenshot Saved",
+                        finalNewest.getName(),
+                        TOAST_ICON
+                );
+                if (mc != null) mc.addScheduledTask(notify);
+                else notify.run();
+                if (autoCopy) {
+                    RTConfigScreenshotGui.copyScreenshotAsync(finalNewest);
+                }
+            } catch (Throwable ignored) {
+            }
+        }, "RTConfig-ScreenshotHook");
+        t.setDaemon(true);
+        t.start();
     }
 
     /**

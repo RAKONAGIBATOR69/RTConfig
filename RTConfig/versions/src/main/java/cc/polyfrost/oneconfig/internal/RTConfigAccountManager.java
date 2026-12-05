@@ -124,14 +124,26 @@ public final class RTConfigAccountManager {
         }
     }
 
+    private final Object vaultLock = new Object();
     private VaultPayload vault = new VaultPayload();
-    private boolean vaultLoaded = false;
+    private volatile boolean vaultLoaded = false;
+    private volatile boolean vaultLoadRequested = false;
+    private volatile List<AccountView> cachedViews = Collections.emptyList();
+    private volatile String cachedViewsUser = "";
+    private volatile String cachedActiveType = "Offline";
+    private volatile String cachedClientId = DEFAULT_PUBLIC_CLIENT_ID;
     private volatile String statusBanner = "";
     private volatile boolean statusBannerError = false;
     private final DeviceLoginStatus loginStatus = new DeviceLoginStatus();
     private final AtomicInteger loginGeneration = new AtomicInteger(0);
-    private final ExecutorService authExecutor = Executors.newSingleThreadExecutor(r -> {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private final ExecutorService authExecutor = Executors.newCachedThreadPool(r -> {
         Thread t = new Thread(r, "RTConfig-IAS-Auth");
+        t.setDaemon(true);
+        return t;
+    });
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "RTConfig-IAS-IO");
         t.setDaemon(true);
         return t;
     });
@@ -166,7 +178,7 @@ public final class RTConfigAccountManager {
             }
         }
         byte[] salt = new byte[32];
-        new SecureRandom().nextBytes(salt);
+        SECURE_RANDOM.nextBytes(salt);
         try (FileOutputStream out = new FileOutputStream(f)) {
             out.write(salt);
             restrictOwnerPermissions(f);
@@ -200,42 +212,63 @@ public final class RTConfigAccountManager {
         }
     }
 
-    private synchronized void ensureLoaded() {
-        if (vaultLoaded) return;
-        vaultLoaded = true;
-        File f = getVaultFile();
-        if (!f.isFile()) {
-            seedCurrentSessionIfMissing();
-            return;
-        }
-        try {
-            byte[] all = readAllBytes(f);
-            if (all.length > 16) {
-                byte[] iv = Arrays.copyOfRange(all, 0, 12);
-                byte[] cipherText = Arrays.copyOfRange(all, 12, all.length);
-                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-                cipher.init(Cipher.DECRYPT_MODE, deriveVaultKey(), new GCMParameterSpec(128, iv));
-                byte[] plain = cipher.doFinal(cipherText);
-                VaultPayload loaded = GSON.fromJson(new String(plain, StandardCharsets.UTF_8), VaultPayload.class);
-                if (loaded != null) {
-                    if (loaded.accounts == null) loaded.accounts = new ArrayList<>();
-                    if (loaded.customClientId == null || !VALID_CLIENT_ID.matcher(loaded.customClientId.trim()).matches()) {
-                        loaded.customClientId = DEFAULT_PUBLIC_CLIENT_ID;
-                    }
-                    vault = loaded;
-                }
-            }
-        } catch (Throwable ignored) {
-            vault = new VaultPayload();
-        }
-        seedCurrentSessionIfMissing();
+    private void requestAsyncVaultLoad() {
+        if (vaultLoaded || vaultLoadRequested) return;
+        vaultLoadRequested = true;
+        ioExecutor.submit(this::ensureLoaded);
     }
 
-    private synchronized void saveVault() {
+    private void ensureLoaded() {
+        if (vaultLoaded) return;
+        synchronized (vaultLock) {
+            if (vaultLoaded) return;
+            vaultLoaded = true;
+            File f = getVaultFile();
+            if (!f.isFile()) {
+                seedCurrentSessionIfMissing();
+                rebuildSnapshotLocked();
+                return;
+            }
+            try {
+                byte[] all = readAllBytes(f);
+                if (all.length > 16) {
+                    byte[] iv = Arrays.copyOfRange(all, 0, 12);
+                    byte[] cipherText = Arrays.copyOfRange(all, 12, all.length);
+                    Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                    cipher.init(Cipher.DECRYPT_MODE, deriveVaultKey(), new GCMParameterSpec(128, iv));
+                    byte[] plain = cipher.doFinal(cipherText);
+                    VaultPayload loaded = GSON.fromJson(new String(plain, StandardCharsets.UTF_8), VaultPayload.class);
+                    if (loaded != null) {
+                        if (loaded.accounts == null) loaded.accounts = new ArrayList<>();
+                        if (loaded.customClientId == null || !VALID_CLIENT_ID.matcher(loaded.customClientId.trim()).matches()) {
+                            loaded.customClientId = DEFAULT_PUBLIC_CLIENT_ID;
+                        }
+                        vault = loaded;
+                    }
+                }
+            } catch (Throwable ignored) {
+                vault = new VaultPayload();
+            }
+            seedCurrentSessionIfMissing();
+            rebuildSnapshotLocked();
+        }
+    }
+
+    private void saveVaultAsync() {
+        final String snapshotJson;
+        synchronized (vaultLock) {
+            rebuildSnapshotLocked();
+            snapshotJson = GSON.toJson(vault);
+        }
+        ioExecutor.submit(() -> writeVaultJsonEncrypted(snapshotJson));
+    }
+
+    private void writeVaultJsonEncrypted(String json) {
+        if (json == null) return;
         try {
-            byte[] plain = GSON.toJson(vault).getBytes(StandardCharsets.UTF_8);
+            byte[] plain = json.getBytes(StandardCharsets.UTF_8);
             byte[] iv = new byte[12];
-            new SecureRandom().nextBytes(iv);
+            SECURE_RANDOM.nextBytes(iv);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, deriveVaultKey(), new GCMParameterSpec(128, iv));
             byte[] encrypted = cipher.doFinal(plain);
@@ -250,7 +283,26 @@ public final class RTConfigAccountManager {
         }
     }
 
-    private synchronized void seedCurrentSessionIfMissing() {
+    private void rebuildSnapshotLocked() {
+        String activeName = getActiveUsername();
+        List<AccountView> views = new ArrayList<>(vault.accounts.size());
+        String typeLbl = "Offline";
+        for (StoredAccount acc : vault.accounts) {
+            boolean active = activeName != null && activeName.equalsIgnoreCase(acc.username);
+            if (active) {
+                typeLbl = TYPE_MICROSOFT.equals(acc.accountType) ? "MSA" : "Offline";
+            }
+            views.add(new AccountView(acc.id, acc.username, acc.uuid, acc.accountType, active, acc.lastUsedMs));
+        }
+        cachedClientId = (vault.customClientId == null || vault.customClientId.trim().isEmpty())
+                ? DEFAULT_PUBLIC_CLIENT_ID
+                : vault.customClientId.trim();
+        cachedActiveType = typeLbl;
+        cachedViewsUser = activeName == null ? "" : activeName;
+        cachedViews = Collections.unmodifiableList(views);
+    }
+
+    private void seedCurrentSessionIfMissing() {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.getSession() == null) return;
         Session s = mc.getSession();
@@ -273,18 +325,23 @@ public final class RTConfigAccountManager {
         initial.expiresAtMs = 0L;
         initial.lastUsedMs = System.currentTimeMillis();
         vault.accounts.add(initial);
-        saveVault();
+        String json = GSON.toJson(vault);
+        ioExecutor.submit(() -> writeVaultJsonEncrypted(json));
     }
 
-    public synchronized List<AccountView> getAccounts() {
-        ensureLoaded();
-        String activeName = getActiveUsername();
-        List<AccountView> views = new ArrayList<>(vault.accounts.size());
-        for (StoredAccount acc : vault.accounts) {
-            boolean active = activeName != null && activeName.equalsIgnoreCase(acc.username);
-            views.add(new AccountView(acc.id, acc.username, acc.uuid, acc.accountType, active, acc.lastUsedMs));
+    public List<AccountView> getAccounts() {
+        if (!vaultLoaded) {
+            requestAsyncVaultLoad();
+            return cachedViews;
         }
-        return Collections.unmodifiableList(views);
+        String activeName = getActiveUsername();
+        String curUser = activeName == null ? "" : activeName;
+        if (!curUser.equalsIgnoreCase(cachedViewsUser)) {
+            synchronized (vaultLock) {
+                rebuildSnapshotLocked();
+            }
+        }
+        return cachedViews;
     }
 
     public String getActiveUsername() {
@@ -296,34 +353,32 @@ public final class RTConfigAccountManager {
     }
 
     public String getActiveAccountTypeLabel() {
-        ensureLoaded();
-        String active = getActiveUsername();
-        for (StoredAccount acc : vault.accounts) {
-            if (acc.username != null && acc.username.equalsIgnoreCase(active)) {
-                return TYPE_MICROSOFT.equals(acc.accountType) ? "MSA" : "Offline";
+        if (!vaultLoaded) {
+            requestAsyncVaultLoad();
+        }
+        return cachedActiveType;
+    }
+
+    public String getClientId() {
+        if (!vaultLoaded) {
+            requestAsyncVaultLoad();
+        }
+        return cachedClientId;
+    }
+
+    public void setClientId(String clientId) {
+        synchronized (vaultLock) {
+            ensureLoaded();
+            if (clientId == null || clientId.trim().isEmpty()) {
+                vault.customClientId = DEFAULT_PUBLIC_CLIENT_ID;
+                saveVaultAsync();
+                return;
             }
-        }
-        return "Offline";
-    }
-
-    public synchronized String getClientId() {
-        ensureLoaded();
-        return (vault.customClientId == null || vault.customClientId.trim().isEmpty())
-                ? DEFAULT_PUBLIC_CLIENT_ID
-                : vault.customClientId.trim();
-    }
-
-    public synchronized void setClientId(String clientId) {
-        ensureLoaded();
-        if (clientId == null || clientId.trim().isEmpty()) {
-            vault.customClientId = DEFAULT_PUBLIC_CLIENT_ID;
-            saveVault();
-            return;
-        }
-        String trimmed = clientId.trim();
-        if (VALID_CLIENT_ID.matcher(trimmed).matches()) {
-            vault.customClientId = trimmed;
-            saveVault();
+            String trimmed = clientId.trim();
+            if (VALID_CLIENT_ID.matcher(trimmed).matches()) {
+                vault.customClientId = trimmed;
+                saveVaultAsync();
+            }
         }
     }
 
@@ -345,8 +400,7 @@ public final class RTConfigAccountManager {
         statusBannerError = error;
     }
 
-    public synchronized boolean addOfflineAccount(String username, boolean switchNow) {
-        ensureLoaded();
+    public boolean addOfflineAccount(String username, boolean switchNow) {
         boolean ru = RTConfigI18n.isRussian();
         String trimmed = username == null ? "" : username.trim();
         if (!VALID_IGN.matcher(trimmed).matches()) {
@@ -356,54 +410,61 @@ public final class RTConfigAccountManager {
             return false;
         }
 
-        String offlineUuid = computeOfflineUuid(trimmed);
-        StoredAccount existing = null;
-        for (StoredAccount a : vault.accounts) {
-            if (TYPE_OFFLINE.equals(a.accountType) && trimmed.equalsIgnoreCase(a.username)) {
-                existing = a;
-                break;
+        final StoredAccount target;
+        synchronized (vaultLock) {
+            ensureLoaded();
+            String offlineUuid = computeOfflineUuid(trimmed);
+            StoredAccount existing = null;
+            for (StoredAccount a : vault.accounts) {
+                if (TYPE_OFFLINE.equals(a.accountType) && trimmed.equalsIgnoreCase(a.username)) {
+                    existing = a;
+                    break;
+                }
             }
+            if (existing == null) {
+                existing = new StoredAccount();
+                existing.id = UUID.randomUUID().toString();
+                existing.accountType = TYPE_OFFLINE;
+                vault.accounts.add(existing);
+            }
+            existing.username = trimmed;
+            existing.uuid = offlineUuid;
+            existing.accessToken = "0";
+            existing.refreshToken = "";
+            existing.expiresAtMs = 0L;
+            existing.lastUsedMs = System.currentTimeMillis();
+            target = existing;
+            saveVaultAsync();
         }
-        if (existing == null) {
-            existing = new StoredAccount();
-            existing.id = UUID.randomUUID().toString();
-            existing.accountType = TYPE_OFFLINE;
-            vault.accounts.add(existing);
-        }
-        existing.username = trimmed;
-        existing.uuid = offlineUuid;
-        existing.accessToken = "0";
-        existing.refreshToken = "";
-        existing.expiresAtMs = 0L;
-        existing.lastUsedMs = System.currentTimeMillis();
-        saveVault();
 
         if (switchNow) {
-            applySessionToMinecraft(existing);
+            applySessionToMinecraft(target);
         } else {
             setBanner((ru ? "Добавлен Offline-аккаунт: " : "Added offline account: ") + trimmed, false);
         }
         return true;
     }
 
-    public synchronized void removeAccount(String accountId) {
-        ensureLoaded();
+    public void removeAccount(String accountId) {
         if (accountId == null) return;
-        for (int i = 0; i < vault.accounts.size(); i++) {
-            if (accountId.equals(vault.accounts.get(i).id)) {
-                String removedName = vault.accounts.get(i).username;
-                vault.accounts.remove(i);
-                saveVault();
-                boolean ru = RTConfigI18n.isRussian();
-                setBanner((ru ? "Удалён аккаунт: " : "Removed account: ") + removedName, false);
-                return;
+        synchronized (vaultLock) {
+            ensureLoaded();
+            for (int i = 0; i < vault.accounts.size(); i++) {
+                if (accountId.equals(vault.accounts.get(i).id)) {
+                    String removedName = vault.accounts.get(i).username;
+                    vault.accounts.remove(i);
+                    saveVaultAsync();
+                    boolean ru = RTConfigI18n.isRussian();
+                    setBanner((ru ? "Удалён аккаунт: " : "Removed account: ") + removedName, false);
+                    return;
+                }
             }
         }
     }
 
     public void switchAccountAsync(String accountId) {
         final StoredAccount target;
-        synchronized (this) {
+        synchronized (vaultLock) {
             ensureLoaded();
             StoredAccount found = null;
             for (StoredAccount a : vault.accounts) {
@@ -463,7 +524,7 @@ public final class RTConfigAccountManager {
     }
 
     public void startMicrosoftDeviceLogin() {
-        ensureLoaded();
+        requestAsyncVaultLoad();
         final int gen = loginGeneration.incrementAndGet();
         final String clientId = getClientId();
         final boolean ru = RTConfigI18n.isRussian();
@@ -559,7 +620,7 @@ public final class RTConfigAccountManager {
             StoredAccount account = completeMinecraftLoginChain(msaAccessToken, msaRefreshToken);
             if (loginGeneration.get() != gen) return;
 
-            synchronized (this) {
+            synchronized (vaultLock) {
                 ensureLoaded();
                 StoredAccount existing = null;
                 for (StoredAccount a : vault.accounts) {
@@ -578,7 +639,7 @@ public final class RTConfigAccountManager {
                 } else {
                     vault.accounts.add(account);
                 }
-                saveVault();
+                saveVaultAsync();
             }
 
             final StoredAccount finalAcc = account;
@@ -621,14 +682,14 @@ public final class RTConfigAccountManager {
         String newAccess = tokenRes.get("access_token").getAsString();
         String newRefresh = tokenRes.has("refresh_token") ? tokenRes.get("refresh_token").getAsString() : target.refreshToken;
         StoredAccount refreshed = completeMinecraftLoginChain(newAccess, newRefresh);
-        synchronized (this) {
+        synchronized (vaultLock) {
             target.username = refreshed.username;
             target.uuid = refreshed.uuid;
             target.accessToken = refreshed.accessToken;
             target.refreshToken = refreshed.refreshToken;
             target.expiresAtMs = refreshed.expiresAtMs;
             target.lastUsedMs = System.currentTimeMillis();
-            saveVault();
+            saveVaultAsync();
         }
     }
 
@@ -709,9 +770,9 @@ public final class RTConfigAccountManager {
         boolean ok = setMinecraftSession(mc, nextSession);
         boolean ru = RTConfigI18n.isRussian();
         if (ok) {
-            synchronized (this) {
+            synchronized (vaultLock) {
                 acc.lastUsedMs = System.currentTimeMillis();
-                saveVault();
+                saveVaultAsync();
             }
             setBanner((ru ? "Активный аккаунт: " : "Switched account to ") + acc.username, false);
         } else {

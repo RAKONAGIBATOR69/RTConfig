@@ -39,6 +39,7 @@ public class RTConfigVisualsConfig extends Config {
     private static RTConfigVisualsConfig INSTANCE;
 
     public static final transient int CROSSHAIR_GRID_SIZE = 15;
+    public static final transient int CROSSHAIR_PIXEL_DEFAULT = 1;
     public static final transient int BLOCK_PATTERN_GRID_SIZE = 16;
     public static final transient String DEFAULT_VANILLA_CROSSHAIR_GRID = buildVanillaCrosshairGrid(CROSSHAIR_GRID_SIZE);
     public static final transient String DEFAULT_BLOCK_PATTERN_GRID = buildDefaultBlockPatternGrid();
@@ -46,7 +47,7 @@ public class RTConfigVisualsConfig extends Config {
     // ==================== 1. Drawable & Animated Crosshair ====================
     @Switch(
             name = "Custom Crosshair",
-            description = "Replace the vanilla crosshair with your own custom pixel-art or animated crosshair.",
+            description = "Replace the vanilla crosshair with your own custom multi-color pixel-art or animated crosshair.",
             category = "Crosshair",
             subcategory = "Crosshair"
     )
@@ -54,7 +55,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Button(
             name = "Draw Custom Crosshair",
-            description = "Open the pixel & frame-animation studio (15x15, 24x24, 32x32 and up to 16 frames).",
+            description = "Open the multi-color pixel & frame-animation studio (15x15, 30x30, 60x60, 120x120 and up to 16 frames).",
             text = "Open Painter",
             category = "Crosshair",
             subcategory = "Crosshair",
@@ -71,10 +72,10 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Crosshair Grid Size",
-            description = "Choose canvas resolution for drawing your crosshair (15x15, 24x24, or 32x32).",
+            description = "Choose canvas resolution for drawing your crosshair (15x15, 30x30, 60x60, or 120x120).",
             category = "Crosshair",
             subcategory = "Crosshair",
-            options = {"15x15 (Vanilla)", "24x24 (HD)", "32x32 (Ultra)"}
+            options = {"15x15 (Vanilla)", "30x30 (HD)", "60x60 (Ultra)", "120x120 (Pro)"}
     )
     public static int crosshairGridSizeMode = 0;
 
@@ -108,7 +109,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Color(
             name = "Crosshair Color",
-            description = "Custom color used when Vanilla Color Inversion is turned off.",
+            description = "Default color used for dynamic pixels when Vanilla Color Inversion is turned off.",
             category = "Crosshair",
             subcategory = "Crosshair",
             allowAlpha = true
@@ -125,7 +126,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Slider(
             name = "Crosshair Pixel Scale",
-            description = "1.0x matches default Minecraft pixel density (0.5x recommended for 24x24 / 32x32 HD crosshairs).",
+            description = "1.0x matches default Minecraft pixel density (0.5x recommended for 30x30, 0.25x for 60x60/120x120 HD).",
             category = "Crosshair",
             subcategory = "Crosshair",
             min = 0.25f,
@@ -792,6 +793,147 @@ public class RTConfigVisualsConfig extends Config {
 
     public static String inventoryCustomBgPath = "";
 
+    // ==================== 10. Custom Hand / Viewmodel ====================
+    @Switch(
+            name = "Enable Custom Hand / Viewmodel",
+            description = "Customize 3D first-person hand & held item offset, scale, rotation, and swing speed.",
+            category = "Viewmodel",
+            subcategory = "Hand & Item Position"
+    )
+    public static boolean viewmodelEnabled = false;
+
+    @Slider(
+            name = "Hand Offset X",
+            description = "Horizontal position of your hand and held item (-left / +right).",
+            category = "Viewmodel",
+            subcategory = "Hand & Item Position",
+            min = -1.5f,
+            max = 1.5f
+    )
+    public static float viewmodelHandX = 0.0f;
+
+    @Slider(
+            name = "Hand Offset Y",
+            description = "Vertical position of your hand and held item (-down / +up).",
+            category = "Viewmodel",
+            subcategory = "Hand & Item Position",
+            min = -1.5f,
+            max = 1.5f
+    )
+    public static float viewmodelHandY = 0.0f;
+
+    @Slider(
+            name = "Hand Offset Z",
+            description = "Depth position of your hand and held item (-closer / +further).",
+            category = "Viewmodel",
+            subcategory = "Hand & Item Position",
+            min = -1.5f,
+            max = 1.5f
+    )
+    public static float viewmodelHandZ = 0.0f;
+
+    @Slider(
+            name = "Hand Scale",
+            description = "Overall 3D size multiplier of held items and first-person hand.",
+            category = "Viewmodel",
+            subcategory = "Hand & Item Position",
+            min = 0.25f,
+            max = 2.0f
+    )
+    public static float viewmodelScale = 1.0f;
+
+    @Slider(
+            name = "Rotation X (Pitch)",
+            description = "Pitch angle adjustment for held items in first person.",
+            category = "Viewmodel",
+            subcategory = "Rotation & Swing",
+            min = -180f,
+            max = 180f,
+            step = 1
+    )
+    public static float viewmodelRotX = 0.0f;
+
+    @Slider(
+            name = "Rotation Y (Yaw)",
+            description = "Yaw angle adjustment for held items in first person.",
+            category = "Viewmodel",
+            subcategory = "Rotation & Swing",
+            min = -180f,
+            max = 180f,
+            step = 1
+    )
+    public static float viewmodelRotY = 0.0f;
+
+    @Slider(
+            name = "Rotation Z (Roll)",
+            description = "Roll tilt adjustment for held items in first person.",
+            category = "Viewmodel",
+            subcategory = "Rotation & Swing",
+            min = -180f,
+            max = 180f,
+            step = 1
+    )
+    public static float viewmodelRotZ = 0.0f;
+
+    @Slider(
+            name = "Swing Speed",
+            description = "Adjust hand swing animation speed multiplier.",
+            category = "Viewmodel",
+            subcategory = "Rotation & Swing",
+            min = 0.3f,
+            max = 2.5f
+    )
+    public static float viewmodelSwingSpeed = 1.0f;
+
+    // ==================== 11. Chunk Animator ====================
+    @Switch(
+            name = "Enable Chunk Animator",
+            description = "Smoothly animate newly loaded world chunks gliding into place instead of popping in.",
+            category = "Chunk Animator",
+            subcategory = "Chunk Animator"
+    )
+    public static boolean chunkAnimatorEnabled = false;
+
+    @Dropdown(
+            name = "Animation Direction",
+            description = "Direction newly loaded chunks slide in from.",
+            category = "Chunk Animator",
+            subcategory = "Chunk Animator",
+            options = {"From Below", "From Above", "From Player", "Horizontal Slide"}
+    )
+    public static int chunkAnimMode = 0;
+
+    @Dropdown(
+            name = "Chunk Easing",
+            description = "Easing curve applied to chunk appearance animations.",
+            category = "Chunk Animator",
+            subcategory = "Chunk Animator",
+            options = {"Ease Out Expo", "Ease Out Quad", "Ease Out Cubic", "Ease Out Back", "Linear"}
+    )
+    public static int chunkAnimEasing = 0;
+
+    @Slider(
+            name = "Animation Duration (ms)",
+            description = "Duration of the chunk entrance animation in milliseconds.",
+            category = "Chunk Animator",
+            subcategory = "Chunk Animator",
+            min = 150f,
+            max = 1500f,
+            step = 25
+    )
+    public static int chunkAnimDurationMs = 550;
+
+    @Slider(
+            name = "Slide Distance (Blocks)",
+            description = "Starting offset distance in blocks when a chunk begins animating.",
+            category = "Chunk Animator",
+            subcategory = "Chunk Animator",
+            min = 16f,
+            max = 96f,
+            step = 4
+    )
+    public static float chunkAnimOffsetBlocks = 48f;
+
     public RTConfigVisualsConfig() {
         super(new Mod("RTConfig Visuals", ModType.PVP, SVGs.APERTURE_FILL.filePath), "rtconfig_visuals.json");
         initialize();
@@ -867,19 +1009,42 @@ public class RTConfigVisualsConfig extends Config {
         addDependency("clearInventoryBackground", () -> inventoryStyleEnabled && inventoryStylePreset != 6);
         addDependency("inventoryCustomBgOpacity", () -> inventoryStyleEnabled && inventoryStylePreset != 6);
 
+        addDependency("viewmodelHandX", "viewmodelEnabled");
+        addDependency("viewmodelHandY", "viewmodelEnabled");
+        addDependency("viewmodelHandZ", "viewmodelEnabled");
+        addDependency("viewmodelScale", "viewmodelEnabled");
+        addDependency("viewmodelRotX", "viewmodelEnabled");
+        addDependency("viewmodelRotY", "viewmodelEnabled");
+        addDependency("viewmodelRotZ", "viewmodelEnabled");
+        addDependency("viewmodelSwingSpeed", "viewmodelEnabled");
+
+        addDependency("chunkAnimMode", "chunkAnimatorEnabled");
+        addDependency("chunkAnimEasing", "chunkAnimatorEnabled");
+        addDependency("chunkAnimDurationMs", "chunkAnimatorEnabled");
+        addDependency("chunkAnimOffsetBlocks", "chunkAnimatorEnabled");
+
         INSTANCE = this;
     }
 
     public static int getActiveCrosshairSize() {
         switch (crosshairGridSizeMode) {
             case 1:
-                return 24;
+                return 30;
             case 2:
-                return 32;
+                return 60;
+            case 3:
+                return 120;
             case 0:
             default:
                 return 15;
         }
+    }
+
+    public static int crosshairModeForSize(int size) {
+        if (size >= 120) return 3;
+        if (size >= 60) return 2;
+        if (size >= 30) return 1;
+        return 0;
     }
 
     public static int getActiveCrosshairFrameCount() {
@@ -900,29 +1065,83 @@ public class RTConfigVisualsConfig extends Config {
 
     public static String getCrosshairFrameGrid(int frameIdx) {
         int size = getActiveCrosshairSize();
+        int[][] px = getCrosshairFramePixels(frameIdx);
+        StringBuilder sb = new StringBuilder(size * size);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                sb.append(px[y][x] != 0 ? '1' : '0');
+            }
+        }
+        return sb.toString();
+    }
+
+    public static int[][] getCrosshairFramePixels(int frameIdx) {
+        int size = getActiveCrosshairSize();
         int expected = size * size;
         String serialized = customCrosshairFramesSerialized;
-        if (serialized != null && !serialized.isEmpty()) {
+        if (serialized != null && serialized.startsWith("RTXC2:")) {
+            String rest = serialized.substring(6);
+            String[] parts = rest.split("\\|", -1);
+            if (parts.length >= 2) {
+                int storedSize = 15;
+                try {
+                    storedSize = Math.max(15, Integer.parseInt(parts[0].trim()));
+                } catch (Throwable ignored) {
+                }
+                int fCount = parts.length - 1;
+                int idx = Math.max(0, Math.min(fCount - 1, frameIdx));
+                int[][] decoded = decodeRleFrame(parts[idx + 1], storedSize);
+                if (decoded != null) {
+                    return storedSize == size ? decoded : adaptPixelGrid(decoded, storedSize, size);
+                }
+            }
+        }
+
+        if (serialized != null && !serialized.isEmpty() && !serialized.startsWith("RTXC2:")) {
             String[] parts = serialized.split("\\|", -1);
             if (parts.length > 0) {
                 int idx = Math.max(0, Math.min(parts.length - 1, frameIdx));
                 String candidate = parts[idx];
-                if (candidate != null && candidate.length() == expected) {
-                    return candidate;
-                }
-                if (candidate != null && candidate.length() == 225 && size != 15) {
-                    return centerExpandGrid(candidate, 15, size);
+                if (candidate != null && !candidate.isEmpty()) {
+                    int side = (int) Math.round(Math.sqrt(candidate.length()));
+                    if (side * side == candidate.length() && side >= 15) {
+                        int[][] binary = binaryStringToPixels(candidate, side);
+                        return side == size ? binary : adaptPixelGrid(binary, side, size);
+                    }
                 }
             }
         }
+
         String legacy = customCrosshairGrid;
         if (legacy != null && legacy.length() == expected) {
-            return legacy;
+            return binaryStringToPixels(legacy, size);
         }
-        if (legacy != null && legacy.length() == 225 && size != 15) {
-            return centerExpandGrid(legacy, 15, size);
+        if (legacy != null && !legacy.isEmpty()) {
+            int side = (int) Math.round(Math.sqrt(legacy.length()));
+            if (side * side == legacy.length() && side >= 15) {
+                return adaptPixelGrid(binaryStringToPixels(legacy, side), side, size);
+            }
         }
-        return buildVanillaCrosshairGrid(size);
+        return binaryStringToPixels(buildVanillaCrosshairGrid(size), size);
+    }
+
+    public static void saveCrosshairPixelFrames(int[][][] frames, int gridSize, int frameCount) {
+        if (frames == null || frameCount <= 0 || gridSize <= 0) return;
+        StringBuilder sb = new StringBuilder();
+        sb.append("RTXC2:").append(gridSize);
+        for (int f = 0; f < frameCount; f++) {
+            sb.append('|');
+            encodeRleFrame(sb, frames[f], gridSize);
+        }
+        customCrosshairFramesSerialized = sb.toString();
+
+        StringBuilder bin0 = new StringBuilder(gridSize * gridSize);
+        for (int y = 0; y < gridSize; y++) {
+            for (int x = 0; x < gridSize; x++) {
+                bin0.append(frames[0][y][x] != 0 ? '1' : '0');
+            }
+        }
+        customCrosshairGrid = bin0.toString();
     }
 
     public static void saveCrosshairFrames(String[] frames) {
@@ -934,6 +1153,115 @@ public class RTConfigVisualsConfig extends Config {
             sb.append(frames[i] == null ? "" : frames[i]);
         }
         customCrosshairFramesSerialized = sb.toString();
+    }
+
+    public static void encodeRleFrame(StringBuilder sb, int[][] grid, int size) {
+        int total = size * size;
+        int prevVal = grid[0][0];
+        int run = 1;
+        boolean first = true;
+        for (int i = 1; i < total; i++) {
+            int val = grid[i / size][i % size];
+            if (val == prevVal) {
+                run++;
+            } else {
+                if (!first) sb.append(',');
+                appendRleToken(sb, prevVal, run);
+                first = false;
+                prevVal = val;
+                run = 1;
+            }
+        }
+        if (!first) sb.append(',');
+        appendRleToken(sb, prevVal, run);
+    }
+
+    private static void appendRleToken(StringBuilder sb, int val, int run) {
+        if (val == 0) {
+            sb.append('0');
+        } else if (val == CROSSHAIR_PIXEL_DEFAULT) {
+            sb.append('1');
+        } else {
+            sb.append(Integer.toHexString(val));
+        }
+        if (run > 1) {
+            sb.append('*').append(run);
+        }
+    }
+
+    public static int[][] decodeRleFrame(String data, int size) {
+        if (data == null || data.isEmpty() || size <= 0 || size > 256) return null;
+        int[][] out = new int[size][size];
+        int total = size * size;
+        int idx = 0;
+        String[] tokens = data.split(",", -1);
+        for (int t = 0; t < tokens.length && idx < total; t++) {
+            String tok = tokens[t].trim();
+            if (tok.isEmpty()) continue;
+            int star = tok.indexOf('*');
+            String valStr = star >= 0 ? tok.substring(0, star) : tok;
+            int count = 1;
+            if (star >= 0) {
+                try {
+                    count = Math.max(1, Integer.parseInt(tok.substring(star + 1)));
+                } catch (Throwable ignored) {
+                }
+            }
+            int val;
+            if ("0".equals(valStr)) {
+                val = 0;
+            } else if ("1".equals(valStr)) {
+                val = CROSSHAIR_PIXEL_DEFAULT;
+            } else {
+                try {
+                    val = (int) Long.parseLong(valStr, 16);
+                } catch (Throwable ignored) {
+                    val = 0;
+                }
+            }
+            for (int r = 0; r < count && idx < total; r++) {
+                out[idx / size][idx % size] = val;
+                idx++;
+            }
+        }
+        return out;
+    }
+
+    private static int[][] binaryStringToPixels(String src, int size) {
+        int[][] out = new int[size][size];
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int i = y * size + x;
+                out[y][x] = (i < src.length() && src.charAt(i) == '1') ? CROSSHAIR_PIXEL_DEFAULT : 0;
+            }
+        }
+        return out;
+    }
+
+    public static int[][] adaptPixelGrid(int[][] src, int srcSize, int dstSize) {
+        int[][] out = new int[dstSize][dstSize];
+        if (src == null || srcSize <= 0) return out;
+        if (dstSize >= srcSize) {
+            int offset = (dstSize - srcSize) / 2;
+            for (int y = 0; y < srcSize; y++) {
+                for (int x = 0; x < srcSize; x++) {
+                    int nx = x + offset;
+                    int ny = y + offset;
+                    if (nx >= 0 && nx < dstSize && ny >= 0 && ny < dstSize) {
+                        out[ny][nx] = src[y][x];
+                    }
+                }
+            }
+        } else {
+            for (int y = 0; y < dstSize; y++) {
+                int sy = Math.min(srcSize - 1, (y * srcSize) / dstSize);
+                for (int x = 0; x < dstSize; x++) {
+                    int sx = Math.min(srcSize - 1, (x * srcSize) / dstSize);
+                    out[y][x] = src[sy][sx];
+                }
+            }
+        }
+        return out;
     }
 
     public static String centerExpandGrid(String src, int srcSize, int dstSize) {

@@ -10,13 +10,13 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v0.2.2-alpha236)'
-        required: true
-        default: 'v0.2.2-alpha236'
+        description: 'Release Tag (e.g. v0.2.2-alpha237)'
+        required: false
+        default: ''
       release_name:
         description: 'Release Title'
         required: false
-        default: 'RTConfig 1.8.9 (alpha236)'
+        default: ''
       prerelease:
         description: 'Mark as Pre-release'
         type: boolean
@@ -35,12 +35,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Set up JDK 8 and 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: |
             8
@@ -48,7 +48,7 @@ jobs:
           distribution: temurin
 
       - name: Cache Gradle
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.gradle/caches
@@ -58,6 +58,32 @@ jobs:
           key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
+
+      - name: Resolve Release Version
+        id: meta
+        run: |
+          PROPS="gradle.properties"
+          if [ -f "RTConfig/gradle.properties" ]; then
+            PROPS="RTConfig/gradle.properties"
+          fi
+          MAJOR=$(grep -E '^mod_major_version' "$PROPS" | cut -d'=' -f2 | tr -d '[:space:]')
+          MINOR=$(grep -E '^mod_minor_version' "$PROPS" | cut -d'=' -f2 | tr -d '[:space:]')
+          VER="${MAJOR}${MINOR}"
+          if [ -n "${{ github.event.inputs.tag_name }}" ]; then
+            TAG="${{ github.event.inputs.tag_name }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v${VER}"
+          fi
+          if [ -n "${{ github.event.inputs.release_name }}" ]; then
+            TITLE="${{ github.event.inputs.release_name }}"
+          else
+            TITLE="RTConfig 1.8.9 (${TAG})"
+          fi
+          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
+          echo "release_name=$TITLE" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag=$TAG title=$TITLE"
 
       - name: Build Forge 1.8.9 JAR
         run: |
@@ -70,45 +96,42 @@ jobs:
       - name: Locate Built JAR
         id: locate_jar
         run: |
-          JAR_FILE=$(find . -type f \( -name "RTConfig-1.8.9-forge*.jar" -o -name "*1.8.9-forge*.jar" \) ! -name "*sources.jar" ! -name "*javadoc.jar" | head -n 1)
+          JAR_FILE=$(find . -type f -name "RTConfig-1.8.9-forge*-full.jar" ! -name "*dev*" ! -name "*sources*" ! -name "*javadoc*" | sort | tail -n 1)
           if [ -z "$JAR_FILE" ]; then
-            JAR_FILE=$(find . -type f -name "*.jar" ! -name "*sources.jar" ! -name "*javadoc.jar" ! -name "gradle-wrapper.jar" ! -name "*tempLwjgl*" | head -n 1)
+            JAR_FILE=$(find . -type f \( -name "RTConfig-1.8.9-forge*.jar" -o -name "*1.8.9-forge*.jar" \) ! -name "*dev*" ! -name "*sources*" ! -name "*javadoc*" | sort | tail -n 1)
           fi
           if [ -z "$JAR_FILE" ]; then
             echo "ERROR: Mod JAR not found!"
             find . -type f -name "*.jar"
             exit 1
           fi
-          echo "jar_file=$JAR_FILE" >> $GITHUB_OUTPUT
+          echo "jar_file=$JAR_FILE" >> "$GITHUB_OUTPUT"
           echo "Found release artifact: $JAR_FILE"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v0.2.2-alpha236' }}
-          name: ${{ github.event.inputs.release_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'RTConfig 1.8.9 (alpha236)' }}
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          name: ${{ steps.meta.outputs.release_name }}
           prerelease: ${{ github.event.inputs.prerelease || false }}
           draft: false
           files: ${{ steps.locate_jar.outputs.jar_file }}
           generate_release_notes: true
           body: |
             ## RTConfig 1.8.9 (Forge)
-            
+
             Compiled mod JAR for Minecraft 1.8.9 Forge with all new features and bug fixes.
-            
+
             ### Included Features & Improvements:
-            - **CustomCrosshair**: Multi-color per-pixel studio palette, high resolutions (15x15, 30x30, 60x60, 120x120), animated `< N >` frame selector pill.
-            - **CustomInventory**: Potion effects positioning and RTConfig watermark header aligned with badlion-style transparency.
-            - **CustomCursor**: High-contrast, standard, and modern cursor rendering bug fixes.
-            - **In-Game Account Switcher**: Asynchronous vault loading preventing GUI freezes, frosted dark scrim, clipboard paste support.
-            - **MotionBlur**: Enhanced motion blur shader with visible intensity slider scaling.
-            - **HUD & Scrollers**: Fixed scroller jumping to 0 at max bound; smooth normalized slider tracking.
-            - **New Mod Suite Modules**:
-              - *Screenshot Viewer / Snapper*: In-game screenshot gallery with zoom & copy to clipboard.
-              - *Custom Hand / Viewmodel*: 3D first-person hand & item positioning (X, Y, Z, scale, rotation).
-              - *Chunk Animator*: Smooth chunk floating appearance animations.
-              - *Smooth Font*: High-DPI anti-aliased font rendering across chat, menus, and tab.
-              - *Custom Scoreboard*: Clean sidebar without red numbers, transparent background, and drag-and-drop repositioning.
-              - *MemoryFix*: Garbage collection freeze mitigation.
-              - *Compact Chat*: Message aggregation `[x2]`, `[x3]` spam prevention.
-              - *Custom Main Menu & Better Loading*: Modernized menu layouts and world loading screens.
+            - **CustomCrosshair**: Multi-color per-pixel studio palette (RGB/RGBA + eyedropper), resolutions `15x15`, `30x30`, `60x60`, `120x120`, animated `< N >` frame selector, fixed scale slider.
+            - **CustomInventory & Potions**: Minimalist translucent theme, fixed creative tabs & plate colors, non-overlapping potion effect cards.
+            - **CustomCursor**: Fixed `glColorMask`/clipping cursor visibility & high-DPI crispness.
+            - **In-Game Account Switcher**: Asynchronous offline/vault loading preventing GUI freezes, frosted dark scrim, clipboard paste support.
+            - **MotionBlur & Scrollers**: Scaled intensity blur & fixed max-bound scroller jump + crisp high-DPI icons & theme-reactive buttons.
+            - **Adaptive Studio Scaling**: Pixel-perfect fitting on all Minecraft GUI scales and window resolutions.
+            - **New & Completed Modules**:
+              - *Custom Scoreboard*: Theme-synced sidebar backdrop, accent top bar, hide red numbers, layout offset/scale.
+              - *Custom Hand / Viewmodel*: 3D first-person hand & item X/Y/Z, scale, Pitch/Yaw/Roll rotation, swing speed.
+              - *Chunk Animator*: Smooth easing entrance animations for newly loaded chunks.
+              - *Screenshot Viewer / Snapper*: In-game gallery grid, zoom lightbox, clipboard image copy, delete, F2 capture toast.
+              - *Better Loading Screen*: Themed Mojang startup splash, animated progress bar, world-load & server-connect tips.

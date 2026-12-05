@@ -10,6 +10,7 @@ import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -17,9 +18,11 @@ import java.util.Deque;
 import java.util.Locale;
 
 /**
- * Pure OneConfig NanoVG Animated Pixel Crosshair Studio:
- * - Supports 15x15, 24x24, and 32x32 grids + 1, 8, and 16 animation frames
- * - Live 1:1 preview, symmetry modes, color palette, outline & dynamic spread toggles, scale & FPS sliders
+ * Pure OneConfig NanoVG Multi-Color Animated Pixel Crosshair Studio:
+ * - Resolutions: 15x15, 30x30, 60x60, 120x120
+ * - Up to 16 animation frames with compact < N > selector pill + mouse wheel scrubbing
+ * - Per-pixel multi-color palette + dynamic/invert swatch + eraser + eyedropper (MMB)
+ * - Adaptive NanoVG viewport scaling for any window resolution
  */
 public class RTConfigCrosshairEditorGui extends GuiScreen {
     private static final int SYM_NONE = 0;
@@ -27,20 +30,29 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     private static final int SYM_Y = 2;
     private static final int SYM_4WAY = 3;
 
-    private static final int PANEL_W = 548;
-    private static final int BOX_AREA = 224;
+    private static final int PANEL_W = 564;
+    private static final int PANEL_H = 408;
+    private static final int BOX_AREA = 228;
 
+    /**
+     * Slot 0 is CROSSHAIR_PIXEL_DEFAULT (uses global Crosshair Color or Vanilla Invert),
+     * Slots 1..9 are explicit per-pixel ARGB colors, Slot 10 is Eraser tool.
+     */
     private static final int[] PALETTE = {
-            0xFFFFFFFF, 0xFFE11D2E, 0xFF2EC4B6, 0xFF3A86FF, 0xFFFFD166, 0xFF8338EC
+            0xFFFFFFFF, 0xFFE11D2E, 0xFFFF6B6B, 0xFFFF9F1C, 0xFFFFD166,
+            0xFF2EC4B6, 0xFF3A86FF, 0xFF8338EC, 0xFF141118
     };
 
     private final GuiScreen parentScreen;
     private int gridSize;
     private int frameCount;
-    private boolean[][][] frames;
+    private int[][][] frames;
     private int selectedFrame = 0;
     private int symmetryMode = SYM_4WAY;
     private boolean previewPlaying = true;
+    private boolean useDynamicBrush = true;
+    private boolean eraserTool = false;
+    private int brushColor = 0xFFFFFFFF;
     private int activePaintButton = -1;
     private int activeSlider = 0; // 1 = scale, 2 = fps
     private String statusText = "";
@@ -55,9 +67,9 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
         final int frameCount;
         final int animFramesMode;
         final int selectedFrame;
-        final boolean[][][] frames;
+        final int[][][] frames;
 
-        UndoState(int gridSize, int gridSizeMode, int frameCount, int animFramesMode, int selectedFrame, boolean[][][] frames) {
+        UndoState(int gridSize, int gridSizeMode, int frameCount, int animFramesMode, int selectedFrame, int[][][] frames) {
             this.gridSize = gridSize;
             this.gridSizeMode = gridSizeMode;
             this.frameCount = frameCount;
@@ -75,31 +87,18 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     private void loadFromConfig() {
         this.gridSize = RTConfigVisualsConfig.getActiveCrosshairSize();
         this.frameCount = RTConfigVisualsConfig.getActiveCrosshairFrameCount();
-        this.frames = new boolean[16][gridSize][gridSize];
+        this.frames = new int[16][gridSize][gridSize];
         for (int f = 0; f < 16; f++) {
-            String src = RTConfigVisualsConfig.getCrosshairFrameGrid(f < frameCount ? f : 0);
+            int[][] src = RTConfigVisualsConfig.getCrosshairFramePixels(f < frameCount ? f : 0);
             for (int y = 0; y < gridSize; y++) {
-                for (int x = 0; x < gridSize; x++) {
-                    int idx = y * gridSize + x;
-                    frames[f][y][x] = idx < src.length() && src.charAt(idx) == '1';
-                }
+                System.arraycopy(src[y], 0, frames[f][y], 0, gridSize);
             }
         }
         if (selectedFrame >= frameCount) selectedFrame = 0;
     }
 
     private void saveToConfig() {
-        String[] out = new String[frameCount];
-        for (int f = 0; f < frameCount; f++) {
-            StringBuilder sb = new StringBuilder(gridSize * gridSize);
-            for (int y = 0; y < gridSize; y++) {
-                for (int x = 0; x < gridSize; x++) {
-                    sb.append(frames[f][y][x] ? '1' : '0');
-                }
-            }
-            out[f] = sb.toString();
-        }
-        RTConfigVisualsConfig.saveCrosshairFrames(out);
+        RTConfigVisualsConfig.saveCrosshairPixelFrames(frames, gridSize, frameCount);
         RTConfigVisualsConfig.customCrosshairEnabled = true;
         RTConfigVisualsConfig.getInstance().save();
     }
@@ -107,23 +106,18 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     private void resizeGridCanvas(int newMode) {
         RTConfigVisualsConfig.crosshairGridSizeMode = newMode;
         int newSize = RTConfigVisualsConfig.getActiveCrosshairSize();
-        boolean[][][] resized = new boolean[16][newSize][newSize];
+        int[][][] resized = new int[16][newSize][newSize];
         int oldSize = this.gridSize;
-        int offset = (newSize - oldSize) / 2;
         for (int f = 0; f < 16; f++) {
-            for (int y = 0; y < oldSize; y++) {
-                for (int x = 0; x < oldSize; x++) {
-                    if (!frames[f][y][x]) continue;
-                    int nx = x + offset;
-                    int ny = y + offset;
-                    if (nx >= 0 && nx < newSize && ny >= 0 && ny < newSize) {
-                        resized[f][ny][nx] = true;
-                    }
-                }
-            }
+            resized[f] = RTConfigVisualsConfig.adaptPixelGrid(frames[f], oldSize, newSize);
         }
         this.gridSize = newSize;
         this.frames = resized;
+        if (newSize >= 60 && RTConfigVisualsConfig.crosshairPixelScale > 0.6f) {
+            RTConfigVisualsConfig.crosshairPixelScale = newSize >= 120 ? 0.25f : 0.45f;
+        } else if (newSize == 30 && RTConfigVisualsConfig.crosshairPixelScale > 1.0f) {
+            RTConfigVisualsConfig.crosshairPixelScale = 0.65f;
+        }
         saveToConfig();
     }
 
@@ -132,7 +126,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
         RTConfigVisualsConfig.crosshairAnimFramesMode = newMode;
         this.frameCount = RTConfigVisualsConfig.getActiveCrosshairFrameCount();
         if (frameCount > prevCount) {
-            boolean[][] seed = frames[Math.max(0, Math.min(selectedFrame, prevCount - 1))];
+            int[][] seed = frames[Math.max(0, Math.min(selectedFrame, prevCount - 1))];
             for (int f = prevCount; f < frameCount; f++) {
                 if (isFrameEmpty(f)) copyMatrix(seed, frames[f]);
             }
@@ -144,30 +138,38 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     private boolean isFrameEmpty(int f) {
         for (int y = 0; y < gridSize; y++) {
             for (int x = 0; x < gridSize; x++) {
-                if (frames[f][y][x]) return false;
+                if (frames[f][y][x] != 0) return false;
             }
         }
         return true;
     }
 
-    private void copyMatrix(boolean[][] src, boolean[][] dst) {
+    private void copyMatrix(int[][] src, int[][] dst) {
         for (int y = 0; y < gridSize; y++) {
             System.arraycopy(src[y], 0, dst[y], 0, gridSize);
         }
     }
 
-    private int getCellPx() {
-        if (gridSize == 32) return 7;
-        if (gridSize == 24) return 9;
-        return 14;
+    private float uiScale() {
+        return RTConfigStudioWidgets.computeStudioScale(this.width, this.height, PANEL_W, PANEL_H, 20f);
     }
 
-    private int getPanelH() {
-        return frameCount > 1 ? 404 : 374;
+    private int localX(int rawX) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawX, RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, s), s);
+    }
+
+    private int localY(int rawY) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawY, RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, s), s);
+    }
+
+    private float getCellPxF() {
+        return BOX_AREA / (float) gridSize;
     }
 
     private void pushUndoState() {
-        boolean[][][] snap = new boolean[16][gridSize][gridSize];
+        int[][][] snap = new int[16][gridSize][gridSize];
         for (int f = 0; f < 16; f++) {
             for (int y = 0; y < gridSize; y++) {
                 System.arraycopy(frames[f][y], 0, snap[f][y], 0, gridSize);
@@ -206,14 +208,10 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     private void copyShareCode() {
         boolean ru = RTConfigI18n.isRussian();
         StringBuilder sb = new StringBuilder();
-        sb.append("RTXH:").append(gridSize).append(':').append(frameCount).append(':');
+        sb.append("RTXH2:").append(gridSize).append(':').append(frameCount).append(':');
         for (int f = 0; f < frameCount; f++) {
             if (f > 0) sb.append('|');
-            for (int y = 0; y < gridSize; y++) {
-                for (int x = 0; x < gridSize; x++) {
-                    sb.append(frames[f][y][x] ? '1' : '0');
-                }
-            }
+            RTConfigVisualsConfig.encodeRleFrame(sb, frames[f], gridSize);
         }
         GuiScreen.setClipboardString(sb.toString());
         setStatus(ru ? "Код прицела скопирован!" : "Crosshair code copied!");
@@ -222,13 +220,56 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     private void pasteShareCode() {
         boolean ru = RTConfigI18n.isRussian();
         String raw = GuiScreen.getClipboardString();
-        if (raw == null) {
+        if (raw == null || raw.trim().isEmpty()) {
             setStatus(ru ? "Буфер обмена пуст" : "Clipboard is empty");
             return;
         }
         String trimmed = raw.trim();
+        if (trimmed.startsWith("RTXH2:")) {
+            String[] parts = trimmed.split(":", 4);
+            if (parts.length < 4) {
+                setStatus(ru ? "Повреждённый код прицела" : "Corrupted crosshair code");
+                return;
+            }
+            try {
+                int parsedSize = Integer.parseInt(parts[1]);
+                int parsedFrames = Integer.parseInt(parts[2]);
+                if (parsedSize < 15 || parsedSize > 120) {
+                    setStatus(ru ? "Неподдерживаемый размер сетки" : "Unsupported grid size");
+                    return;
+                }
+                if (parsedFrames != 1 && parsedFrames != 8 && parsedFrames != 16) {
+                    setStatus(ru ? "Неверное число кадров" : "Unsupported frame count");
+                    return;
+                }
+                String[] frameStrs = parts[3].split("\\|", -1);
+                int normSize = (parsedSize >= 90) ? 120 : (parsedSize >= 45 ? 60 : (parsedSize >= 24 ? 30 : 15));
+                int[][][] parsed = new int[16][normSize][normSize];
+                for (int f = 0; f < parsedFrames && f < frameStrs.length; f++) {
+                    int[][] decoded = RTConfigVisualsConfig.decodeRleFrame(frameStrs[f], parsedSize);
+                    if (decoded == null) {
+                        setStatus(ru ? "Повреждённый кадр #" + (f + 1) : "Corrupted frame #" + (f + 1));
+                        return;
+                    }
+                    parsed[f] = parsedSize == normSize ? decoded : RTConfigVisualsConfig.adaptPixelGrid(decoded, parsedSize, normSize);
+                }
+                pushUndoState();
+                RTConfigVisualsConfig.crosshairGridSizeMode = RTConfigVisualsConfig.crosshairModeForSize(normSize);
+                RTConfigVisualsConfig.crosshairAnimFramesMode = parsedFrames == 16 ? 2 : (parsedFrames == 8 ? 1 : 0);
+                this.gridSize = normSize;
+                this.frameCount = parsedFrames;
+                this.frames = parsed;
+                this.selectedFrame = 0;
+                saveToConfig();
+                setStatus(ru ? "Мультицветной прицел импортирован!" : "Crosshair imported!");
+            } catch (Throwable t) {
+                setStatus(ru ? "Ошибка разбора кода" : "Failed to parse code");
+            }
+            return;
+        }
+
         if (!trimmed.startsWith("RTXH:")) {
-            setStatus(ru ? "Неверный формат кода (нужен RTXH:...)" : "Invalid code (expected RTXH:...)");
+            setStatus(ru ? "Нужен код RTXH: или RTXH2:" : "Invalid code (expected RTXH: or RTXH2:)");
             return;
         }
         String[] headerAndData = trimmed.split(":", 4);
@@ -239,7 +280,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
         try {
             int parsedSize = Integer.parseInt(headerAndData[1]);
             int parsedFrames = Integer.parseInt(headerAndData[2]);
-            if (parsedSize != 15 && parsedSize != 24 && parsedSize != 32) {
+            if (parsedSize < 15 || parsedSize > 120) {
                 setStatus(ru ? "Неподдерживаемый размер сетки" : "Unsupported grid size");
                 return;
             }
@@ -249,21 +290,24 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
             }
             String[] frameStrs = headerAndData[3].split("\\|", -1);
             int expectedLen = parsedSize * parsedSize;
-            boolean[][][] parsed = new boolean[16][parsedSize][parsedSize];
+            int normSize = (parsedSize >= 90) ? 120 : (parsedSize >= 45 ? 60 : (parsedSize >= 24 ? 30 : 15));
+            int[][][] parsed = new int[16][normSize][normSize];
             for (int f = 0; f < parsedFrames && f < frameStrs.length; f++) {
                 String fs = frameStrs[f];
                 if (fs.length() != expectedLen) {
                     setStatus(ru ? "Повреждённый кадр #" + (f + 1) : "Corrupted frame #" + (f + 1));
                     return;
                 }
+                int[][] tmp = new int[parsedSize][parsedSize];
                 for (int i = 0; i < expectedLen; i++) {
-                    parsed[f][i / parsedSize][i % parsedSize] = fs.charAt(i) == '1';
+                    tmp[i / parsedSize][i % parsedSize] = fs.charAt(i) == '1' ? RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT : 0;
                 }
+                parsed[f] = parsedSize == normSize ? tmp : RTConfigVisualsConfig.adaptPixelGrid(tmp, parsedSize, normSize);
             }
             pushUndoState();
-            RTConfigVisualsConfig.crosshairGridSizeMode = parsedSize == 32 ? 2 : (parsedSize == 24 ? 1 : 0);
+            RTConfigVisualsConfig.crosshairGridSizeMode = RTConfigVisualsConfig.crosshairModeForSize(normSize);
             RTConfigVisualsConfig.crosshairAnimFramesMode = parsedFrames == 16 ? 2 : (parsedFrames == 8 ? 1 : 0);
-            this.gridSize = parsedSize;
+            this.gridSize = normSize;
             this.frameCount = parsedFrames;
             this.frames = parsed;
             this.selectedFrame = 0;
@@ -311,115 +355,187 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
             undoLast();
             return;
         }
+        if (frameCount > 1) {
+            if (keyCode == Keyboard.KEY_LEFT) {
+                selectedFrame = (selectedFrame - 1 + frameCount) % frameCount;
+                return;
+            }
+            if (keyCode == Keyboard.KEY_RIGHT) {
+                selectedFrame = (selectedFrame + 1) % frameCount;
+                return;
+            }
+        }
         super.keyTyped(typedChar, keyCode);
+    }
+
+    @Override
+    public void handleMouseInput() throws IOException {
+        super.handleMouseInput();
+        int dWheel = Mouse.getEventDWheel();
+        if (dWheel != 0 && frameCount > 1) {
+            int rawX = Mouse.getEventX() * this.width / Math.max(1, this.mc.displayWidth);
+            int rawY = this.height - Mouse.getEventY() * this.height / Math.max(1, this.mc.displayHeight) - 1;
+            int mx = localX(rawX);
+            int my = localY(rawY);
+            if (inBox(mx, my, 14, PANEL_H - 38, 232, 26)) {
+                int step = dWheel > 0 ? -1 : 1;
+                selectedFrame = (selectedFrame + step + frameCount) % frameCount;
+            }
+        }
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         final boolean ru = RTConfigI18n.isRussian();
         final int accent = RTConfigTheme.accent();
-        final int panelH = getPanelH();
-        final int left = (this.width - PANEL_W) / 2;
-        final int top = (this.height - panelH) / 2;
+        final float scale = uiScale();
+        final float txOrigin = RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, scale);
+        final float tyOrigin = RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, scale);
+        final int mx = RTConfigStudioWidgets.toStudioMouse(mouseX, txOrigin, scale);
+        final int my = RTConfigStudioWidgets.toStudioMouse(mouseY, tyOrigin, scale);
+        final int left = 0;
+        final int top = 0;
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             nvg.drawRect(vg, 0, 0, this.width, this.height, 0xA2060508);
+            nvg.translate(vg, txOrigin, tyOrigin);
+            nvg.scale(vg, scale, scale);
 
-            RTConfigStudioWidgets.drawStudioPanel(vg, left, top, PANEL_W, panelH, 16f,
+            RTConfigStudioWidgets.drawStudioPanel(vg, left, top, PANEL_W, PANEL_H, 16f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
 
             String title = ru
                     ? ("Студия прицела (" + gridSize + "x" + gridSize + (frameCount > 1 ? (", " + frameCount + " кадр.") : "") + ")")
                     : ("Crosshair Studio (" + gridSize + "x" + gridSize + (frameCount > 1 ? (", " + frameCount + " Frames") : "") + ")");
             RTConfigStudioWidgets.drawStudioHeader(vg, left, top, PANEL_W, SVGs.APERTURE_FILL, title,
-                    ru ? "ЛКМ: рисовать  •  ПКМ: стереть  •  Анимация до 16 кадров" : "LMB: Draw  •  RMB: Erase  •  Up to 16 animated frames");
+                    ru ? "ЛКМ: цвет  •  ПКМ: стереть  •  Палитра: свой цвет на пиксель"
+                       : "LMB: Paint  •  RMB: Erase  •  Per-pixel multi-color palette");
 
-            boolean swHov = inBox(mouseX, mouseY, left + PANEL_W - 156, top + 18, 36, 18);
+            boolean swHov = inBox(mx, my, left + PANEL_W - 156, top + 18, 36, 18);
             nvg.drawText(vg, RTConfigVisualsConfig.customCrosshairEnabled ? "ON" : "OFF", left + PANEL_W - 184, top + 27,
                     RTConfigVisualsConfig.customCrosshairEnabled ? RTConfigTheme.accentLight() : RTConfigTheme.text60(), 10.5f, Fonts.SEMIBOLD);
             RTConfigStudioWidgets.drawStudioSwitch(vg, left + PANEL_W - 156, top + 18, RTConfigVisualsConfig.customCrosshairEnabled, swHov);
 
-            boolean doneHov = inBox(mouseX, mouseY, left + PANEL_W - 106, top + 15, 90, 24);
+            boolean doneHov = inBox(mx, my, left + PANEL_W - 106, top + 15, 90, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + PANEL_W - 106, top + 15, 90, 24, 7f,
                     ru ? "Готово" : "Done", 11f, Fonts.SEMIBOLD, true, doneHov,
                     RTConfigStudioWidgets.smoothHover("xh_done", doneHov), true, false);
 
             // Left Canvas
-            int cellPx = getCellPx();
-            int gridPxSize = gridSize * cellPx;
+            float cellPx = getCellPxF();
             int boxX = left + 16;
-            int boxY = top + 64;
-            int gridX = boxX + (BOX_AREA - gridPxSize) / 2;
-            int gridY = boxY + (BOX_AREA - gridPxSize) / 2;
+            int boxY = top + 62;
 
             RTConfigStudioWidgets.drawStudioCard(vg, boxX - 4, boxY - 4, BOX_AREA + 8, BOX_AREA + 8, 10f,
-                    RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
+                    0xFF141115, RTConfigTheme.controlBorder());
 
-            boolean[][] cur = frames[selectedFrame];
+            int[][] cur = frames[selectedFrame];
             int midA = (gridSize - 1) / 2;
             int midB = gridSize / 2;
-            for (int y = 0; y < gridSize; y++) {
-                for (int x = 0; x < gridSize; x++) {
-                    float cx = gridX + x * cellPx;
-                    float cy = gridY + y * cellPx;
-                    boolean onAxis = (x == midA || x == midB || y == midA || y == midB);
-                    boolean isCenter = (x == midA || x == midB) && (y == midA || y == midB);
-                    int cellBg = ((x + y) % 2 == 0) ? 0xFF171316 : 0xFF1E191C;
-                    if (onAxis) cellBg = 0xFF281B21;
-                    if (isCenter) cellBg = 0xFF421C29;
 
-                    nvg.drawRect(vg, cx, cy, cellPx - 1f, cellPx - 1f, cellBg);
-                    if (cur[y][x]) {
-                        nvg.drawRoundedRect(vg, cx + 0.5f, cy + 0.5f, Math.max(1f, cellPx - 1.5f), Math.max(1f, cellPx - 1.5f), 0xFFFFFFFF, 1.2f);
+            if (gridSize <= 30) {
+                float gap = gridSize <= 15 ? 1.0f : 0.65f;
+                for (int y = 0; y < gridSize; y++) {
+                    for (int x = 0; x < gridSize; x++) {
+                        float cx = boxX + x * cellPx;
+                        float cy = boxY + y * cellPx;
+                        boolean onAxis = (x == midA || x == midB || y == midA || y == midB);
+                        boolean isCenter = (x == midA || x == midB) && (y == midA || y == midB);
+                        int cellBg = ((x + y) % 2 == 0) ? 0xFF171316 : 0xFF1E191C;
+                        if (onAxis) cellBg = 0xFF281B21;
+                        if (isCenter) cellBg = 0xFF421C29;
+
+                        nvg.drawRect(vg, cx, cy, Math.max(1f, cellPx - gap), Math.max(1f, cellPx - gap), cellBg);
+                        int pxVal = cur[y][x];
+                        if (pxVal != 0) {
+                            int drawC = resolvePixelDisplayColor(pxVal);
+                            nvg.drawRoundedRect(vg, cx + 0.35f, cy + 0.35f, Math.max(1f, cellPx - gap - 0.7f), Math.max(1f, cellPx - gap - 0.7f), drawC, gridSize <= 15 ? 1.2f : 0.6f);
+                        }
+                    }
+                }
+            } else {
+                // High-density canvas (60x60 / 120x120): fast background + axis guides + only drawn pixels
+                int tileSize = 16;
+                float tilePx = BOX_AREA / (float) tileSize;
+                for (int ty = 0; ty < tileSize; ty++) {
+                    for (int tx = 0; tx < tileSize; tx++) {
+                        int col = ((tx + ty) % 2 == 0) ? 0xFF161316 : 0xFF1B171B;
+                        nvg.drawRect(vg, boxX + tx * tilePx, boxY + ty * tilePx, tilePx, tilePx, col);
+                    }
+                }
+                float axisX = boxX + (gridSize * 0.5f) * cellPx;
+                float axisY = boxY + (gridSize * 0.5f) * cellPx;
+                nvg.drawRect(vg, boxX, axisY - 0.6f, BOX_AREA, 1.2f, 0x70E11D2E);
+                nvg.drawRect(vg, axisX - 0.6f, boxY, 1.2f, BOX_AREA, 0x70E11D2E);
+                for (int y = 0; y < gridSize; y++) {
+                    for (int x = 0; x < gridSize; x++) {
+                        int pxVal = cur[y][x];
+                        if (pxVal == 0) continue;
+                        nvg.drawRect(vg, boxX + x * cellPx, boxY + y * cellPx, Math.max(1.0f, cellPx), Math.max(1.0f, cellPx), resolvePixelDisplayColor(pxVal));
                     }
                 }
             }
 
-            if (inBox(mouseX, mouseY, gridX, gridY, gridPxSize - 1, gridPxSize - 1)) {
-                int hx = (mouseX - gridX) / cellPx;
-                int hy = (mouseY - gridY) / cellPx;
-                nvg.drawHollowRoundRect(vg, gridX + hx * cellPx, gridY + hy * cellPx, cellPx - 1f, cellPx - 1f, accent, 1.5f, 1.2f);
+            if (inBox(mx, my, boxX, boxY, BOX_AREA - 1, BOX_AREA - 1)) {
+                int hx = Math.max(0, Math.min(gridSize - 1, (int) ((mx - boxX) / cellPx)));
+                int hy = Math.max(0, Math.min(gridSize - 1, (int) ((my - boxY) / cellPx)));
+                float hSize = Math.max(2f, cellPx);
+                nvg.drawHollowRoundRect(vg, boxX + hx * cellPx, boxY + hy * cellPx, hSize, hSize, accent, 0.8f, 1.1f);
             }
 
-            // Palette & Quick Toggles under canvas
-            int colY = boxY + BOX_AREA + 12;
+            // Multi-Color Palette Row (Dynamic DEF + 9 color swatches + Eraser) = 11 slots
+            int palY = boxY + BOX_AREA + 10;
+            int swGap = 3;
+            int swW = 19;
+            // Slot 0: Dynamic/Global Color
+            boolean selDyn = !eraserTool && useDynamicBrush;
+            int dynCol = RTConfigVisualsConfig.crosshairColor != null ? RTConfigVisualsConfig.crosshairColor.getRGB() : 0xFFFFFFFF;
+            nvg.drawRoundedRect(vg, left + 12, palY, swW + 4, 18f, RTConfigTheme.withAlpha(dynCol, 220), 4.5f);
+            nvg.drawCenteredText(vg, "D", left + 12 + (swW + 4) * 0.5f, palY + 9.5f, 0xFF101014, 9f, Fonts.SEMIBOLD);
+            nvg.drawHollowRoundRect(vg, left + 12, palY, swW + 4, 18f, selDyn ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 4.5f, selDyn ? 1.8f : 1.0f);
+
             for (int i = 0; i < PALETTE.length; i++) {
-                float sx = left + 14 + i * 38f;
-                int activeC = RTConfigVisualsConfig.crosshairColor != null ? RTConfigVisualsConfig.crosshairColor.getRGB() : 0xFFFFFFFF;
-                boolean sel = !RTConfigVisualsConfig.crosshairVanillaInvert && ((activeC & 0x00FFFFFF) == (PALETTE[i] & 0x00FFFFFF));
-                nvg.drawRoundedRect(vg, sx, colY, 33f, 17f, PALETTE[i], 5f);
-                nvg.drawHollowRoundRect(vg, sx, colY, 33f, 17f, sel ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 5f, sel ? 1.8f : 1.0f);
+                float sx = left + 38 + i * (swW + swGap);
+                boolean sel = !eraserTool && !useDynamicBrush && brushColor == PALETTE[i];
+                nvg.drawRoundedRect(vg, sx, palY, swW, 18f, PALETTE[i], 4.5f);
+                nvg.drawHollowRoundRect(vg, sx, palY, swW, 18f, sel ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 4.5f, sel ? 1.8f : 1.0f);
             }
+
+            // Eraser chip at end of palette
+            float erX = left + 38 + PALETTE.length * (swW + swGap);
+            boolean erHov = inBox(mx, my, erX, palY, 18f, 18f);
+            RTConfigStudioWidgets.drawStudioButton(vg, erX, palY, 18f, 18f, 4.5f, "E", 9f, Fonts.SEMIBOLD,
+                    true, erHov, RTConfigStudioWidgets.smoothHover("xh_er", erHov), eraserTool, !eraserTool);
 
             // Undo / Copy / Paste Row under Palette
-            int ucpY = colY + 25;
-            int ucpW = 72;
+            int ucpY = palY + 24;
+            int ucpW = 76;
             String[] ucpLabels = {
                     (ru ? "Отмена" : "Undo") + (undoStack.isEmpty() ? "" : (" (" + undoStack.size() + ")")),
                     ru ? "Коп. код" : "Copy Code",
                     ru ? "Вставить" : "Paste Code"
             };
             for (int i = 0; i < 3; i++) {
-                int ux = left + 14 + i * (ucpW + 4);
-                boolean hov = inBox(mouseX, mouseY, ux, ucpY, ucpW, 20);
+                int ux = left + 12 + i * (ucpW + 4);
+                boolean hov = inBox(mx, my, ux, ucpY, ucpW, 20);
                 boolean enabledBtn = i != 0 || !undoStack.isEmpty();
-                RTConfigStudioWidgets.drawStudioButton(vg, ux, ucpY, ucpW, 20, 5.5f, ucpLabels[i], 9.4f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, ux, ucpY, ucpW, 20, 5.5f, ucpLabels[i], 9.3f, Fonts.SEMIBOLD,
                         enabledBtn, hov, RTConfigStudioWidgets.smoothHover("xh_ucp_" + i, hov), false, false);
             }
             if (!statusText.isEmpty() && System.currentTimeMillis() < statusExpiresMs) {
-                nvg.drawText(vg, statusText, left + 14, ucpY + 28, RTConfigTheme.accentLight(), 9.4f, Fonts.MEDIUM);
+                nvg.drawText(vg, statusText, left + 12, ucpY + 28, RTConfigTheme.accentLight(), 9.2f, Fonts.MEDIUM);
             } else {
-                nvg.drawText(vg, ru ? "Ctrl+Z — отмена мазка" : "Ctrl+Z to Undo stroke",
-                        left + 14, ucpY + 28, RTConfigTheme.text50(), 9.2f, Fonts.REGULAR);
+                nvg.drawText(vg, ru ? "D: цвет инверсии/глобальный  •  Ctrl+Z: отмена" : "D: Dynamic global/invert  •  Ctrl+Z: Undo",
+                        left + 12, ucpY + 28, RTConfigTheme.text50(), 8.9f, Fonts.REGULAR);
             }
 
             // Right Column
-            int rx = left + 260;
-            int rw = 272;
+            int rx = left + 264;
+            int rw = 284;
 
             // 1:1 Live Preview Card
-            int prevY = top + 64;
+            int prevY = top + 62;
             int prevH = 74;
             RTConfigStudioWidgets.drawStudioCard(vg, rx, prevY, rw, prevH, 9f, 0xFF1D283A, RTConfigTheme.controlBorder());
             nvg.drawRoundedRect(vg, rx + rw * 0.5f, prevY + 1f, rw * 0.5f - 1f, prevH - 2f, 0xFF292429, 8f);
@@ -433,18 +549,24 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
             nvg.drawText(vg, (ru ? "Превью 1:1" : "1:1 Preview") + (frameCount > 1 ? (" #" + (previewFrameIdx + 1)) : ""),
                     rx + 9, prevY + 12, 0xFFEAEAEA, 10f, Fonts.SEMIBOLD);
 
-            boolean[][] prevGrid = frames[previewFrameIdx];
-            float pScale = Math.max(0.5f, Math.min(1.6f, RTConfigVisualsConfig.crosshairPixelScale));
+            int[][] prevGrid = frames[previewFrameIdx];
+            float pScale = Math.max(0.25f, Math.min(1.6f, RTConfigVisualsConfig.crosshairPixelScale));
             float pCenterX = rx + rw * 0.5f - (gridSize * pScale) * 0.5f;
             float pCenterY = prevY + prevH * 0.5f - (gridSize * pScale) * 0.5f + 4f;
             for (int y = 0; y < gridSize; y++) {
                 for (int x = 0; x < gridSize; x++) {
-                    if (!prevGrid[y][x]) continue;
+                    int pxVal = prevGrid[y][x];
+                    if (pxVal == 0) continue;
                     float px = pCenterX + x * pScale;
                     float py = pCenterY + y * pScale;
-                    int col = (x < gridSize / 2) ? 0xFF141414 : 0xFFF2F2F2;
-                    if (!RTConfigVisualsConfig.crosshairVanillaInvert && RTConfigVisualsConfig.crosshairColor != null) {
-                        col = RTConfigVisualsConfig.crosshairColor.getRGB();
+                    int col;
+                    if (pxVal == RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT) {
+                        col = (x < gridSize / 2) ? 0xFF141414 : 0xFFF2F2F2;
+                        if (!RTConfigVisualsConfig.crosshairVanillaInvert && RTConfigVisualsConfig.crosshairColor != null) {
+                            col = RTConfigVisualsConfig.crosshairColor.getRGB();
+                        }
+                    } else {
+                        col = pxVal;
                     }
                     nvg.drawRect(vg, px, py, Math.max(1f, pScale), Math.max(1f, pScale), col);
                 }
@@ -470,7 +592,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
                 int row = i / 2;
                 int bx = rx + col * (bw + 6);
                 int yy = by + row * 22;
-                boolean hov = inBox(mouseX, mouseY, bx, yy, bw, 19);
+                boolean hov = inBox(mx, my, bx, yy, bw, 19);
                 RTConfigStudioWidgets.drawStudioButton(vg, bx, yy, bw, 19, 5.5f, btnLabels[i], 9.8f, Fonts.SEMIBOLD,
                         true, hov, RTConfigStudioWidgets.smoothHover("xh_b_" + i, hov),
                         i == 9 && symmetryMode != SYM_NONE, i == 8);
@@ -479,19 +601,19 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
             // Toggle Pills Row (Invert | Outline | Spread)
             int ty = by + 5 * 22 + 2;
             int w3 = (rw - 8) / 3;
-            boolean hInv = inBox(mouseX, mouseY, rx, ty, w3, 19);
+            boolean hInv = inBox(mx, my, rx, ty, w3, 19);
             RTConfigStudioWidgets.drawStudioButton(vg, rx, ty, w3, 19, 5.5f,
                     (ru ? "Инверт: " : "Invert: ") + (RTConfigVisualsConfig.crosshairVanillaInvert ? "ON" : "OFF"),
                     9.3f, Fonts.SEMIBOLD, true, hInv, RTConfigStudioWidgets.smoothHover("xh_inv", hInv),
                     RTConfigVisualsConfig.crosshairVanillaInvert, false);
 
-            boolean hOut = inBox(mouseX, mouseY, rx + w3 + 4, ty, w3, 19);
+            boolean hOut = inBox(mx, my, rx + w3 + 4, ty, w3, 19);
             RTConfigStudioWidgets.drawStudioButton(vg, rx + w3 + 4, ty, w3, 19, 5.5f,
                     (ru ? "Контур: " : "Outline: ") + (RTConfigVisualsConfig.crosshairOutline ? "ON" : "OFF"),
                     9.3f, Fonts.SEMIBOLD, true, hOut, RTConfigStudioWidgets.smoothHover("xh_out", hOut),
                     RTConfigVisualsConfig.crosshairOutline, false);
 
-            boolean hSpr = inBox(mouseX, mouseY, rx + (w3 + 4) * 2, ty, w3, 19);
+            boolean hSpr = inBox(mx, my, rx + (w3 + 4) * 2, ty, w3, 19);
             RTConfigStudioWidgets.drawStudioButton(vg, rx + (w3 + 4) * 2, ty, w3, 19, 5.5f,
                     (ru ? "Разброс: " : "Spread: ") + (RTConfigVisualsConfig.crosshairDynamicSpread ? "ON" : "OFF"),
                     9.3f, Fonts.SEMIBOLD, true, hSpr, RTConfigStudioWidgets.smoothHover("xh_spr", hSpr),
@@ -502,46 +624,65 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
             int slW = frameCount > 1 ? (rw - 10) / 2 : rw;
             nvg.drawText(vg, (ru ? "Размер: " : "Scale: ") + String.format(Locale.US, "%.2fx", RTConfigVisualsConfig.crosshairPixelScale),
                     rx, sly, RTConfigTheme.text85(), 9.8f, Fonts.MEDIUM);
-            boolean hSc = inBox(mouseX, mouseY, rx - 4, sly + 5, slW + 8, 16);
+            boolean hSc = inBox(mx, my, rx - 4, sly + 5, slW + 8, 16);
             RTConfigStudioWidgets.drawStudioSlider(vg, rx, sly, slW, sly + 13f,
                     (RTConfigVisualsConfig.crosshairPixelScale - 0.25f) / 1.75f, hSc, activeSlider == 1);
 
             if (frameCount > 1) {
                 int fx = rx + slW + 10;
                 nvg.drawText(vg, "FPS: " + RTConfigVisualsConfig.crosshairAnimFps, fx, sly, RTConfigTheme.text85(), 9.8f, Fonts.MEDIUM);
-                boolean hFps = inBox(mouseX, mouseY, fx - 4, sly + 5, slW + 8, 16);
+                boolean hFps = inBox(mx, my, fx - 4, sly + 5, slW + 8, 16);
                 RTConfigStudioWidgets.drawStudioSlider(vg, fx, sly, slW, sly + 13f,
                         (RTConfigVisualsConfig.crosshairAnimFps - 1f) / 23f, hFps, activeSlider == 2);
             }
 
-            // Bottom Frame Timeline Strip (when frameCount > 1)
+            // Compact < Frame N / M > Pill + Animation Controls
+            int tlY = top + PANEL_H - 36;
             if (frameCount > 1) {
-                int tlX = left + 14;
-                int tlY = top + panelH - 34;
-                int slotW = frameCount <= 8 ? 26 : 19;
-                int gap = 2;
-                for (int f = 0; f < frameCount; f++) {
-                    int bx = tlX + f * (slotW + gap);
-                    boolean hov = inBox(mouseX, mouseY, bx, tlY, slotW, 20);
-                    RTConfigStudioWidgets.drawStudioButton(vg, bx, tlY, slotW, 20, 4.5f, String.valueOf(f + 1),
-                            9.2f, Fonts.SEMIBOLD, true, hov, RTConfigStudioWidgets.smoothHover("xh_f_" + f, hov), f == selectedFrame, false);
-                }
+                int pillX = left + 12;
+                int pillW = 236;
+                RTConfigStudioWidgets.drawStudioCard(vg, pillX, tlY, pillW, 22, 11f,
+                        RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
 
-                int copyX = rx;
-                boolean hCp = inBox(mouseX, mouseY, copyX, tlY, 132, 20);
-                RTConfigStudioWidgets.drawStudioButton(vg, copyX, tlY, 132, 20, 5.5f,
+                boolean hPrev = inBox(mx, my, pillX + 2, tlY + 2, 30, 18);
+                RTConfigStudioWidgets.drawStudioButton(vg, pillX + 2, tlY + 2, 30, 18, 9f, "<", 10.5f, Fonts.SEMIBOLD,
+                        true, hPrev, RTConfigStudioWidgets.smoothHover("xh_fprev", hPrev), false, false);
+
+                String frameLabel = (ru ? "Кадр " : "Frame ") + (selectedFrame + 1) + " / " + frameCount;
+                nvg.drawCenteredText(vg, frameLabel, pillX + pillW * 0.5f, tlY + 11.5f, RTConfigTheme.text100(), 10.2f, Fonts.SEMIBOLD);
+
+                boolean hNext = inBox(mx, my, pillX + pillW - 32, tlY + 2, 30, 18);
+                RTConfigStudioWidgets.drawStudioButton(vg, pillX + pillW - 32, tlY + 2, 30, 18, 9f, ">", 10.5f, Fonts.SEMIBOLD,
+                        true, hNext, RTConfigStudioWidgets.smoothHover("xh_fnext", hNext), false, false);
+
+                boolean hCp = inBox(mx, my, rx, tlY + 1, 138, 20);
+                RTConfigStudioWidgets.drawStudioButton(vg, rx, tlY + 1, 138, 20, 5.5f,
                         ru ? "Коп. пред. кадр" : "Copy Prev Frame", 9.8f, Fonts.SEMIBOLD, true, hCp,
                         RTConfigStudioWidgets.smoothHover("xh_cp", hCp), false, false);
 
-                boolean hPl = inBox(mouseX, mouseY, copyX + 138, tlY, 134, 20);
-                RTConfigStudioWidgets.drawStudioButton(vg, copyX + 138, tlY, 134, 20, 5.5f,
+                boolean hPl = inBox(mx, my, rx + 144, tlY + 1, 140, 20);
+                RTConfigStudioWidgets.drawStudioButton(vg, rx + 144, tlY + 1, 140, 20, 5.5f,
                         previewPlaying ? (ru ? "Пауза превью" : "Pause Preview") : (ru ? "Играть превью" : "Play Preview"),
                         9.8f, Fonts.SEMIBOLD, true, hPl, RTConfigStudioWidgets.smoothHover("xh_pl", hPl), previewPlaying, false);
+            } else {
+                nvg.drawText(vg,
+                        ru ? "Включите 'Кадры: 8' или '16' справа для покадровой анимации" : "Cycle 'Frames' button above to animate up to 16 frames",
+                        left + 12, tlY + 12, RTConfigTheme.text50(), 9.4f, Fonts.REGULAR);
             }
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    private int resolvePixelDisplayColor(int pxVal) {
+        if (pxVal == RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT) {
+            if (!RTConfigVisualsConfig.crosshairVanillaInvert && RTConfigVisualsConfig.crosshairColor != null) {
+                return RTConfigVisualsConfig.crosshairColor.getRGB();
+            }
+            return 0xFFFFFFFF;
+        }
+        return pxVal;
     }
 
     private String getSymmetryLabel(boolean ru) {
@@ -557,61 +698,74 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         super.mouseClicked(mouseX, mouseY, mouseButton);
 
-        int panelH = getPanelH();
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - panelH) / 2;
+        final int mx = localX(mouseX);
+        final int my = localY(mouseY);
+        final int left = 0;
+        final int top = 0;
 
         if (mouseButton == 0) {
-            if (inBox(mouseX, mouseY, left + PANEL_W - 156, top + 18, 36, 18)) {
+            if (inBox(mx, my, left + PANEL_W - 156, top + 18, 36, 18)) {
                 RTConfigVisualsConfig.getInstance().enabled = true;
                 RTConfigVisualsConfig.customCrosshairEnabled = !RTConfigVisualsConfig.customCrosshairEnabled;
                 RTConfigVisualsConfig.getInstance().save();
                 return;
             }
-            if (inBox(mouseX, mouseY, left + PANEL_W - 106, top + 15, 90, 24)) {
+            if (inBox(mx, my, left + PANEL_W - 106, top + 15, 90, 24)) {
                 closePainter();
                 return;
             }
 
             // Palette swatches
-            int colY = top + 64 + BOX_AREA + 12;
+            int palY = top + 62 + BOX_AREA + 10;
+            int swGap = 3;
+            int swW = 19;
+            if (inBox(mx, my, left + 12, palY, swW + 4, 18f)) {
+                useDynamicBrush = true;
+                eraserTool = false;
+                return;
+            }
             for (int i = 0; i < PALETTE.length; i++) {
-                float sx = left + 14 + i * 38f;
-                if (inBox(mouseX, mouseY, sx, colY, 33f, 17f)) {
-                    RTConfigVisualsConfig.crosshairVanillaInvert = false;
-                    RTConfigVisualsConfig.crosshairColor = new OneColor(PALETTE[i]);
-                    RTConfigVisualsConfig.getInstance().save();
+                float sx = left + 38 + i * (swW + swGap);
+                if (inBox(mx, my, sx, palY, swW, 18f)) {
+                    useDynamicBrush = false;
+                    eraserTool = false;
+                    brushColor = PALETTE[i];
                     return;
                 }
             }
+            float erX = left + 38 + PALETTE.length * (swW + swGap);
+            if (inBox(mx, my, erX, palY, 18f, 18f)) {
+                eraserTool = !eraserTool;
+                return;
+            }
 
             // Undo / Copy / Paste row under palette
-            int ucpY = colY + 25;
-            int ucpW = 72;
-            if (inBox(mouseX, mouseY, left + 14, ucpY, ucpW, 20)) {
+            int ucpY = palY + 24;
+            int ucpW = 76;
+            if (inBox(mx, my, left + 12, ucpY, ucpW, 20)) {
                 undoLast();
                 return;
             }
-            if (inBox(mouseX, mouseY, left + 14 + (ucpW + 4), ucpY, ucpW, 20)) {
+            if (inBox(mx, my, left + 12 + (ucpW + 4), ucpY, ucpW, 20)) {
                 copyShareCode();
                 return;
             }
-            if (inBox(mouseX, mouseY, left + 14 + (ucpW + 4) * 2, ucpY, ucpW, 20)) {
+            if (inBox(mx, my, left + 12 + (ucpW + 4) * 2, ucpY, ucpW, 20)) {
                 pasteShareCode();
                 return;
             }
 
-            int rx = left + 260;
-            int rw = 272;
+            int rx = left + 264;
+            int rw = 284;
             int bw = (rw - 6) / 2;
-            int by = top + 64 + 74 + 8;
+            int by = top + 62 + 74 + 8;
 
             for (int i = 0; i < 10; i++) {
                 int bx = rx + (i % 2) * (bw + 6);
                 int yy = by + (i / 2) * 22;
-                if (inBox(mouseX, mouseY, bx, yy, bw, 19)) {
+                if (inBox(mx, my, bx, yy, bw, 19)) {
                     switch (i) {
-                        case 0: pushUndoState(); resizeGridCanvas((RTConfigVisualsConfig.crosshairGridSizeMode + 1) % 3); return;
+                        case 0: pushUndoState(); resizeGridCanvas((RTConfigVisualsConfig.crosshairGridSizeMode + 1) % 4); return;
                         case 1: pushUndoState(); changeFrameCountMode((RTConfigVisualsConfig.crosshairAnimFramesMode + 1) % 3); return;
                         case 2: pushUndoState(); applyPresetVanilla(); break;
                         case 3: pushUndoState(); applyPresetSmallPlus(); break;
@@ -629,17 +783,17 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
 
             int ty = by + 5 * 22 + 2;
             int w3 = (rw - 8) / 3;
-            if (inBox(mouseX, mouseY, rx, ty, w3, 19)) {
+            if (inBox(mx, my, rx, ty, w3, 19)) {
                 RTConfigVisualsConfig.crosshairVanillaInvert = !RTConfigVisualsConfig.crosshairVanillaInvert;
                 RTConfigVisualsConfig.getInstance().save();
                 return;
             }
-            if (inBox(mouseX, mouseY, rx + w3 + 4, ty, w3, 19)) {
+            if (inBox(mx, my, rx + w3 + 4, ty, w3, 19)) {
                 RTConfigVisualsConfig.crosshairOutline = !RTConfigVisualsConfig.crosshairOutline;
                 RTConfigVisualsConfig.getInstance().save();
                 return;
             }
-            if (inBox(mouseX, mouseY, rx + (w3 + 4) * 2, ty, w3, 19)) {
+            if (inBox(mx, my, rx + (w3 + 4) * 2, ty, w3, 19)) {
                 RTConfigVisualsConfig.crosshairDynamicSpread = !RTConfigVisualsConfig.crosshairDynamicSpread;
                 RTConfigVisualsConfig.getInstance().save();
                 return;
@@ -647,67 +801,79 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
 
             int sly = ty + 28;
             int slW = frameCount > 1 ? (rw - 10) / 2 : rw;
-            if (inBox(mouseX, mouseY, rx - 4, sly + 4, slW + 8, 18)) {
+            if (inBox(mx, my, rx - 4, sly + 4, slW + 8, 18)) {
                 activeSlider = 1;
-                applySlider(mouseX);
+                applySlider(mx);
                 return;
             }
-            if (frameCount > 1 && inBox(mouseX, mouseY, rx + slW + 6, sly + 4, slW + 8, 18)) {
+            if (frameCount > 1 && inBox(mx, my, rx + slW + 6, sly + 4, slW + 8, 18)) {
                 activeSlider = 2;
-                applySlider(mouseX);
+                applySlider(mx);
                 return;
             }
 
             if (frameCount > 1) {
-                int tlX = left + 14;
-                int tlY = top + panelH - 34;
-                int slotW = frameCount <= 8 ? 26 : 19;
-                int gap = 2;
-                for (int f = 0; f < frameCount; f++) {
-                    int bx = tlX + f * (slotW + gap);
-                    if (inBox(mouseX, mouseY, bx, tlY, slotW, 20)) {
-                        selectedFrame = f;
-                        return;
-                    }
+                int tlY = top + PANEL_H - 36;
+                int pillX = left + 12;
+                int pillW = 236;
+                if (inBox(mx, my, pillX + 2, tlY + 2, 30, 18)) {
+                    selectedFrame = (selectedFrame - 1 + frameCount) % frameCount;
+                    return;
                 }
-                if (inBox(mouseX, mouseY, rx, tlY, 132, 20)) {
+                if (inBox(mx, my, pillX + pillW - 32, tlY + 2, 30, 18)) {
+                    selectedFrame = (selectedFrame + 1) % frameCount;
+                    return;
+                }
+                if (inBox(mx, my, rx, tlY + 1, 138, 20)) {
                     pushUndoState();
                     int prev = (selectedFrame - 1 + frameCount) % frameCount;
                     copyMatrix(frames[prev], frames[selectedFrame]);
                     saveToConfig();
                     return;
                 }
-                if (inBox(mouseX, mouseY, rx + 138, tlY, 134, 20)) {
+                if (inBox(mx, my, rx + 144, tlY + 1, 140, 20)) {
                     previewPlaying = !previewPlaying;
                     return;
                 }
             }
         }
 
-        if (mouseButton == 0 || mouseButton == 1) {
-            int cellPx = getCellPx();
-            int gridPxSize = gridSize * cellPx;
-            int gridX = left + 16 + (BOX_AREA - gridPxSize) / 2;
-            int gridY = top + 64 + (BOX_AREA - gridPxSize) / 2;
-            if (inBox(mouseX, mouseY, gridX, gridY, gridPxSize - 1, gridPxSize - 1)) {
+        if (mouseButton == 0 || mouseButton == 1 || mouseButton == 2) {
+            int boxX = left + 16;
+            int boxY = top + 62;
+            if (inBox(mx, my, boxX, boxY, BOX_AREA - 1, BOX_AREA - 1)) {
+                if (mouseButton == 2) {
+                    float cellPx = getCellPxF();
+                    int px = Math.max(0, Math.min(gridSize - 1, (int) ((mx - boxX) / cellPx)));
+                    int py = Math.max(0, Math.min(gridSize - 1, (int) ((my - boxY) / cellPx)));
+                    int picked = frames[selectedFrame][py][px];
+                    if (picked == RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT) {
+                        useDynamicBrush = true;
+                        eraserTool = false;
+                    } else if (picked != 0) {
+                        useDynamicBrush = false;
+                        eraserTool = false;
+                        brushColor = picked;
+                    }
+                    return;
+                }
                 pushUndoState();
                 activePaintButton = mouseButton;
-                paintAt(mouseX, mouseY, mouseButton == 0);
+                paintAt(mx, my, mouseButton == 0 && !eraserTool);
             }
         }
     }
 
-    private void applySlider(int mouseX) {
-        int left = (this.width - PANEL_W) / 2;
-        int rx = left + 260;
-        int rw = 272;
+    private void applySlider(int mx) {
+        int rx = 264;
+        int rw = 284;
         int slW = frameCount > 1 ? (rw - 10) / 2 : rw;
         if (activeSlider == 1) {
-            float f = Math.max(0f, Math.min(1f, (mouseX - rx) / (float) slW));
+            float f = Math.max(0f, Math.min(1f, (mx - rx) / (float) slW));
             RTConfigVisualsConfig.crosshairPixelScale = Math.round((0.25f + f * 1.75f) * 20f) / 20f;
         } else if (activeSlider == 2) {
             int fx = rx + slW + 10;
-            float f = Math.max(0f, Math.min(1f, (mouseX - fx) / (float) slW));
+            float f = Math.max(0f, Math.min(1f, (mx - fx) / (float) slW));
             RTConfigVisualsConfig.crosshairAnimFps = Math.max(1, Math.min(24, Math.round(1f + f * 23f)));
         }
     }
@@ -715,12 +881,14 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     @Override
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
         if (activeSlider != 0 && clickedMouseButton == 0) {
-            applySlider(mouseX);
+            applySlider(mx);
             return;
         }
         if (activePaintButton == 0 || activePaintButton == 1) {
-            paintAt(mouseX, mouseY, activePaintButton == 0);
+            paintAt(mx, my, activePaintButton == 0 && !eraserTool);
         }
     }
 
@@ -737,20 +905,23 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
         }
     }
 
-    private void paintAt(int mouseX, int mouseY, boolean value) {
-        int panelH = getPanelH();
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - panelH) / 2;
-        int cellPx = getCellPx();
-        int gridPxSize = gridSize * cellPx;
-        int gridX = left + 16 + (BOX_AREA - gridPxSize) / 2;
-        int gridY = top + 64 + (BOX_AREA - gridPxSize) / 2;
-        if (mouseX < gridX || mouseX >= gridX + gridPxSize || mouseY < gridY || mouseY >= gridY + gridPxSize) return;
-        setPixelWithSymmetry((mouseX - gridX) / cellPx, (mouseY - gridY) / cellPx, value);
+    private void paintAt(int mx, int my, boolean draw) {
+        int boxX = 16;
+        int boxY = 62;
+        if (mx < boxX || mx >= boxX + BOX_AREA || my < boxY || my >= boxY + BOX_AREA) return;
+        float cellPx = getCellPxF();
+        int x = Math.max(0, Math.min(gridSize - 1, (int) ((mx - boxX) / cellPx)));
+        int y = Math.max(0, Math.min(gridSize - 1, (int) ((my - boxY) / cellPx)));
+        int paintVal = draw ? activeBrushValue() : 0;
+        setPixelWithSymmetry(x, y, paintVal);
     }
 
-    private void setPixelWithSymmetry(int x, int y, boolean value) {
-        boolean[][] pixels = frames[selectedFrame];
+    private int activeBrushValue() {
+        return useDynamicBrush ? RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT : brushColor;
+    }
+
+    private void setPixelWithSymmetry(int x, int y, int value) {
+        int[][] pixels = frames[selectedFrame];
         pixels[y][x] = value;
         int mx = gridSize - 1 - x;
         int my = gridSize - 1 - y;
@@ -760,64 +931,69 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     }
 
     private void clearPixels() {
-        boolean[][] pixels = frames[selectedFrame];
-        for (int y = 0; y < gridSize; y++) for (int x = 0; x < gridSize; x++) pixels[y][x] = false;
+        int[][] pixels = frames[selectedFrame];
+        for (int y = 0; y < gridSize; y++) for (int x = 0; x < gridSize; x++) pixels[y][x] = 0;
     }
 
     private void applyPresetVanilla() {
         clearPixels();
-        boolean[][] p = frames[selectedFrame];
+        int[][] p = frames[selectedFrame];
         int c = (gridSize - 1) / 2;
         int arm = Math.max(3, gridSize / 4);
-        for (int i = c - arm; i <= c + arm; i++) if (i >= 0 && i < gridSize) { p[c][i] = true; p[i][c] = true; }
+        int col = activeBrushValue();
+        for (int i = c - arm; i <= c + arm; i++) if (i >= 0 && i < gridSize) { p[c][i] = col; p[i][c] = col; }
     }
 
     private void applyPresetSmallPlus() {
         clearPixels();
-        boolean[][] p = frames[selectedFrame];
+        int[][] p = frames[selectedFrame];
         int c = (gridSize - 1) / 2;
         int arm = Math.max(2, gridSize / 6);
-        for (int i = c - arm; i <= c + arm; i++) if (i >= 0 && i < gridSize) { p[c][i] = true; p[i][c] = true; }
+        int col = activeBrushValue();
+        for (int i = c - arm; i <= c + arm; i++) if (i >= 0 && i < gridSize) { p[c][i] = col; p[i][c] = col; }
     }
 
     private void applyPresetDot() {
         clearPixels();
         int c = (gridSize - 1) / 2;
-        frames[selectedFrame][c][c] = true;
+        frames[selectedFrame][c][c] = activeBrushValue();
     }
 
     private void applyPresetOpenPlus() {
         clearPixels();
-        boolean[][] p = frames[selectedFrame];
+        int[][] p = frames[selectedFrame];
         int c = (gridSize - 1) / 2;
         int arm = Math.max(4, gridSize / 3);
         int gap = Math.max(2, gridSize / 9);
+        int col = activeBrushValue();
         for (int d = gap; d <= arm; d++) {
-            if (c - d >= 0) { p[c][c - d] = true; p[c - d][c] = true; }
-            if (c + d < gridSize) { p[c][c + d] = true; p[c + d][c] = true; }
+            if (c - d >= 0) { p[c][c - d] = col; p[c - d][c] = col; }
+            if (c + d < gridSize) { p[c][c + d] = col; p[c + d][c] = col; }
         }
     }
 
     private void applyPresetCircle() {
         clearPixels();
-        boolean[][] p = frames[selectedFrame];
+        int[][] p = frames[selectedFrame];
         double c = (gridSize - 1) / 2.0;
         double rad = Math.max(3.0, gridSize * 0.22);
+        int col = activeBrushValue();
         for (int y = 0; y < gridSize; y++) {
             for (int x = 0; x < gridSize; x++) {
                 double dist = Math.sqrt((x - c) * (x - c) + (y - c) * (y - c));
-                if (Math.abs(dist - rad) <= 0.6) p[y][x] = true;
+                if (Math.abs(dist - rad) <= 0.65) p[y][x] = col;
             }
         }
     }
 
     private void applyPresetTShape() {
         clearPixels();
-        boolean[][] p = frames[selectedFrame];
+        int[][] p = frames[selectedFrame];
         int c = (gridSize - 1) / 2;
         int arm = Math.max(3, gridSize / 4);
-        for (int x = c - arm; x <= c + arm; x++) if (x >= 0 && x < gridSize) p[c][x] = true;
-        for (int y = c; y <= c + arm; y++) if (y < gridSize) p[y][c] = true;
+        int col = activeBrushValue();
+        for (int x = c - arm; x <= c + arm; x++) if (x >= 0 && x < gridSize) p[c][x] = col;
+        for (int y = c; y <= c + arm; y++) if (y < gridSize) p[y][c] = col;
     }
 
     private static boolean inBox(int mx, int my, float x, float y, float w, float h) {

@@ -20,6 +20,7 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.GL11;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -228,13 +229,20 @@ public class RTConfigCursorManager {
         try {
             Minecraft mc = Minecraft.getMinecraft();
             boolean guiOpen = mc != null && mc.currentScreen != null;
-            boolean insideWindow = Mouse.isCreated() && Mouse.isInsideWindow();
-            boolean grabbed = Mouse.isCreated() && Mouse.isGrabbed();
+            boolean mouseReady = Mouse.isCreated();
+            boolean grabbed = mouseReady && Mouse.isGrabbed();
             boolean active = RTConfigCursorConfig.isActive();
 
+            float winW = Math.max(1f, UResolution.getWindowWidth());
+            float winH = Math.max(1f, UResolution.getWindowHeight());
+            float rawMx = mouseReady ? Mouse.getX() : -1f;
+            float rawMy = mouseReady ? (winH - Mouse.getY()) : -1f;
+            boolean insideWindow = mouseReady && (Mouse.isInsideWindow()
+                    || (rawMx >= 0f && rawMx <= winW && rawMy >= 0f && rawMy <= winH));
+
             ensureEmptyNativeCursor();
-            boolean canDrawCustom = active && guiOpen && !grabbed && insideWindow && Display.isActive() && emptyNativeCursor != null;
-            updateNativeCursorState(canDrawCustom);
+            boolean canDrawCustom = active && guiOpen && !grabbed && insideWindow && Display.isVisible();
+            updateNativeCursorState(canDrawCustom && emptyNativeCursor != null);
             if (!canDrawCustom) return;
 
             long now = System.currentTimeMillis();
@@ -257,14 +265,23 @@ public class RTConfigCursorManager {
                 rippleAlpha = 0f;
             }
 
-            final float mx = Mouse.getX();
-            final float my = Math.max(0f, UResolution.getWindowHeight() - Mouse.getY());
-            float autoScale = Math.max(0.85f, Math.min(1.65f, UResolution.getWindowHeight() / 720.0f));
+            final float mx = Math.max(0f, Math.min(winW, rawMx));
+            final float my = Math.max(0f, Math.min(winH, rawMy));
+            float autoScale = Math.max(0.85f, Math.min(1.65f, winH / 720.0f));
             final float renderScale = Math.max(0.5f, RTConfigCursorConfig.cursorScale) * autoScale;
 
-            NanoVGHelper.INSTANCE.setupAndDraw(false, vg -> {
-                renderCursorAt(vg, mx, my, renderScale, RTConfigCursorConfig.cursorPreset, clickPulse, rippleAlpha, rippleRadius);
-            });
+            GL11.glPushAttrib(GL11.GL_SCISSOR_BIT | GL11.GL_VIEWPORT_BIT);
+            try {
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                GL11.glViewport(0, 0, Math.round(winW), Math.round(winH));
+                NanoVGHelper.INSTANCE.setupAndDraw(false, vg -> {
+                    NanoVG.nvgResetScissor(vg);
+                    NanoVG.nvgResetTransform(vg);
+                    renderCursorAt(vg, mx, my, renderScale, RTConfigCursorConfig.cursorPreset, clickPulse, rippleAlpha, rippleRadius);
+                });
+            } finally {
+                GL11.glPopAttrib();
+            }
             GlStateManager.color(1f, 1f, 1f, 1f);
         } catch (Throwable ignored) {
         }

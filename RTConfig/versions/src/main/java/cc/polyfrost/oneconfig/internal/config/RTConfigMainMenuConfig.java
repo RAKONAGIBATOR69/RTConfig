@@ -163,6 +163,31 @@ public class RTConfigMainMenuConfig extends Config {
     public static String lastServerIp = "";
     public static String lastServerName = "";
 
+    // ==================== Better Loading Screen ====================
+    @Switch(
+            name = "Better Loading Screen",
+            description = "Replace the plain Mojang splash and world-loading banner with a sleek themed RTConfig screen.",
+            category = "Loading Screen",
+            subcategory = "Loading Screen"
+    )
+    public static boolean betterLoadingEnabled = true;
+
+    @Switch(
+            name = "Show Loading Tips",
+            description = "Display helpful PvP & RTConfig shortcut tips on world loading and connection screens.",
+            category = "Loading Screen",
+            subcategory = "Loading Screen"
+    )
+    public static boolean betterLoadingShowTips = true;
+
+    @Switch(
+            name = "Animated Accent Progress Bar",
+            description = "Render an animated accent progress stripe while connecting or loading terrain.",
+            category = "Loading Screen",
+            subcategory = "Loading Screen"
+    )
+    public static boolean betterLoadingAccentBar = true;
+
     public RTConfigMainMenuConfig() {
         super(new Mod("RTConfig Main Menu", ModType.UTIL_QOL, SVGs.LAYOUT_ALT.filePath), "rtconfig_mainmenu.json");
         initialize();
@@ -171,6 +196,8 @@ public class RTConfigMainMenuConfig extends Config {
         addDependency("panoramaSpeed", "panoramaEnabled");
         addDependency("menuAnimationsEnabled", "universalMenusEnabled");
         addDependency("menuBackdropTint", "universalMenusEnabled");
+        addDependency("betterLoadingShowTips", "betterLoadingEnabled");
+        addDependency("betterLoadingAccentBar", "betterLoadingEnabled");
         INSTANCE = this;
     }
 
@@ -182,6 +209,11 @@ public class RTConfigMainMenuConfig extends Config {
     public static boolean isUniversalMenusActive() {
         RTConfigMainMenuConfig cfg = getInstance();
         return cfg.enabled && universalMenusEnabled;
+    }
+
+    public static boolean isBetterLoadingActive() {
+        RTConfigMainMenuConfig cfg = getInstance();
+        return cfg.enabled && betterLoadingEnabled;
     }
 
     public static RTConfigMainMenuConfig getInstance() {

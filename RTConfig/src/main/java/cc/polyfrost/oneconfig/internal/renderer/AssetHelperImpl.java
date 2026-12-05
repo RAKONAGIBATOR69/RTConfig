@@ -54,9 +54,10 @@ import java.util.Map;
  * @see SVGs
  */
 public final class AssetHelperImpl implements AssetHelper {
-    public static final int DEFAULT_FLAGS = NanoVG.NVG_IMAGE_REPEATX | NanoVG.NVG_IMAGE_REPEATY | NanoVG.NVG_IMAGE_GENERATE_MIPMAPS;
+    public static final int DEFAULT_FLAGS = NanoVG.NVG_IMAGE_GENERATE_MIPMAPS;
     private final Map<String, NVGAsset> imageHashMap = new HashMap<>();
     private final Map<String, NVGAsset> svgHashMap = new HashMap<>();
+    private final Map<String, Long> failedDynamicMedia = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Loads an assets from resources.
@@ -85,7 +86,11 @@ public final class AssetHelperImpl implements AssetHelper {
             }
             try {
                 if (width[0] <= 0 || height[0] <= 0) return false;
-                int nvgId = NanoVG.nvgCreateImageRGBA(vg, width[0], height[0], flags, buffer);
+                boolean allowRepeat = fileName.contains("AlphaGrid");
+                int effectiveFlags = allowRepeat
+                        ? flags
+                        : (flags & ~(NanoVG.NVG_IMAGE_REPEATX | NanoVG.NVG_IMAGE_REPEATY));
+                int nvgId = NanoVG.nvgCreateImageRGBA(vg, width[0], height[0], effectiveFlags, buffer);
                 if (nvgId <= 0) return false;
                 imageHashMap.put(fileName, new NVGAsset(nvgId, width[0], height[0]));
                 return true;
@@ -137,10 +142,14 @@ public final class AssetHelperImpl implements AssetHelper {
      */
     @Override
     public boolean loadSVG(long vg, String fileName, float width, float height, int flags, Class<?> clazz) {
+        if (vg <= 0 || fileName == null) return false;
         String name = fileName + "-" + width + "-" + height;
         if (!svgHashMap.containsKey(name)) {
             try {
-                InputStream inputStream = this.getClass().getResourceAsStream(fileName);
+                InputStream inputStream = clazz != null ? clazz.getResourceAsStream(fileName) : null;
+                if (inputStream == null) {
+                    inputStream = this.getClass().getResourceAsStream(fileName);
+                }
                 if (inputStream == null) return false;
                 StringBuilder resultStringBuilder = new StringBuilder();
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(inputStream))) {
@@ -154,16 +163,22 @@ public final class AssetHelperImpl implements AssetHelper {
                 if (svg == null) return false;
                 long rasterizer = NanoSVG.nsvgCreateRasterizer();
 
-                int w = (int) svg.width();
-                int h = (int) svg.height();
-                float scale = Math.max(width / w, height / h);
-                w = (int) (w * scale);
-                h = (int) (h * scale);
+                float rawW = svg.width();
+                float rawH = svg.height();
+                if (rawW <= 0f) rawW = Math.max(1f, width);
+                if (rawH <= 0f) rawH = Math.max(1f, height);
+                float scale = Math.max(width / rawW, height / rawH);
+                if (scale <= 0f || Float.isNaN(scale) || Float.isInfinite(scale)) scale = 1f;
+                int w = Math.max(1, Math.round(rawW * scale));
+                int h = Math.max(1, Math.round(rawH * scale));
+                int svgFlags = (flags & ~(NanoVG.NVG_IMAGE_REPEATX | NanoVG.NVG_IMAGE_REPEATY)) | NanoVG.NVG_IMAGE_GENERATE_MIPMAPS;
 
                 ByteBuffer image = MemoryUtil.memAlloc(w * h * 4);
                 try {
                     NanoSVG.nsvgRasterize(rasterizer, svg, 0, 0, scale, image, w, h, w * 4);
-                    svgHashMap.put(name, new NVGAsset(NanoVG.nvgCreateImageRGBA(vg, w, h, flags, image), w, h));
+                    int nvgId = NanoVG.nvgCreateImageRGBA(vg, w, h, svgFlags, image);
+                    if (nvgId <= 0) return false;
+                    svgHashMap.put(name, new NVGAsset(nvgId, w, h));
                 } finally {
                     NanoSVG.nsvgDeleteRasterizer(rasterizer);
                     NanoSVG.nsvgDelete(svg);
@@ -282,7 +297,8 @@ public final class AssetHelperImpl implements AssetHelper {
     @Override
     public int getSVG(String fileName, float width, float height) {
         String name = fileName + "-" + width + "-" + height;
-        return svgHashMap.get(name).getImage();
+        NVGAsset asset = svgHashMap.get(name);
+        return asset != null ? asset.getImage() : -1;
     }
 
     /**
@@ -295,7 +311,15 @@ public final class AssetHelperImpl implements AssetHelper {
      */
     @Override
     public NVGAsset getNVGSVG(String fileName) {
-        return svgHashMap.get(fileName);
+        NVGAsset direct = svgHashMap.get(fileName);
+        if (direct != null) return direct;
+        String prefix = fileName + "-";
+        for (Map.Entry<String, NVGAsset> entry : svgHashMap.entrySet()) {
+            if (entry.getKey().startsWith(prefix)) {
+                return entry.getValue();
+            }
+        }
+        return null;
     }
 
     /**
@@ -376,8 +400,18 @@ public final class AssetHelperImpl implements AssetHelper {
         java.io.File file = new java.io.File(filePath);
         if (!file.isFile() || file.length() <= 0L) return false;
         long mtime = file.lastModified();
+        String failKey = cacheKey + "|" + filePath;
 
         boolean forceReload = invalidatedDynamicKeys.remove(cacheKey);
+        if (forceReload) {
+            failedDynamicMedia.remove(failKey);
+        } else {
+            Long failedMtime = failedDynamicMedia.get(failKey);
+            if (failedMtime != null && failedMtime.longValue() == mtime) {
+                return false;
+            }
+        }
+
         DynamicMediaEntry existing = dynamicMediaMap.get(cacheKey);
         if (existing != null) {
             if (!forceReload && filePath.equals(existing.filePath) && existing.lastModified == mtime) {
@@ -387,7 +421,10 @@ public final class AssetHelperImpl implements AssetHelper {
         }
 
         RTConfigGifDecoder.DecodedMedia media = RTConfigGifDecoder.decodeFile(file, maxDim);
-        if (media == null || media.frames.isEmpty() || media.width <= 0 || media.height <= 0) return false;
+        if (media == null || media.frames.isEmpty() || media.width <= 0 || media.height <= 0) {
+            failedDynamicMedia.put(failKey, mtime);
+            return false;
+        }
 
         java.util.List<ByteBuffer> buffers = new java.util.ArrayList<>(media.frames.size());
         java.util.List<Integer> delays = new java.util.ArrayList<>(media.frames.size());
@@ -401,12 +438,14 @@ public final class AssetHelperImpl implements AssetHelper {
             int nvgId = NanoVG.nvgCreateImageRGBA(vg, media.width, media.height, flags, firstBuf);
             if (nvgId <= 0) {
                 for (ByteBuffer b : buffers) MemoryUtil.memFree(b);
+                failedDynamicMedia.put(failKey, mtime);
                 return false;
             }
             if (buffers.size() == 1) {
                 MemoryUtil.memFree(firstBuf);
                 buffers.clear();
             }
+            failedDynamicMedia.remove(failKey);
             dynamicMediaMap.put(cacheKey, new DynamicMediaEntry(filePath, mtime, nvgId, media.width, media.height, buffers, delays));
             return true;
         } catch (Throwable t) {
@@ -416,6 +455,7 @@ public final class AssetHelperImpl implements AssetHelper {
                 } catch (Throwable ignored) {
                 }
             }
+            failedDynamicMedia.put(failKey, mtime);
             return false;
         }
     }

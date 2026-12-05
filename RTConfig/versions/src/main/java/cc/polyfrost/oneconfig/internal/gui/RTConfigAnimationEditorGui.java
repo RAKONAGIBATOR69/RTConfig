@@ -95,14 +95,33 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         }
     }
 
+    private float uiScale() {
+        return RTConfigStudioWidgets.computeStudioScale(this.width, this.height, PANEL_W, PANEL_H, 24f);
+    }
+
+    private int localX(int rawX) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawX, RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, s), s);
+    }
+
+    private int localY(int rawY) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawY, RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, s), s);
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         stepPreviewTimer();
 
         final boolean ru = RTConfigI18n.isRussian();
         final int accent = RTConfigTheme.accent();
-        final int left = (this.width - PANEL_W) / 2;
-        final int top = (this.height - PANEL_H) / 2;
+        final float scale = uiScale();
+        final float tx = RTConfigStudioWidgets.computeStudioOriginX(this.width, PANEL_W, scale);
+        final float ty = RTConfigStudioWidgets.computeStudioOriginY(this.height, PANEL_H, scale);
+        final int mx = RTConfigStudioWidgets.toStudioMouse(mouseX, tx, scale);
+        final int my = RTConfigStudioWidgets.toStudioMouse(mouseY, ty, scale);
+        final int left = 0;
+        final int top = 0;
 
         final boolean enabled = (mode == MODE_CHAT) ? RTConfigInterfaceConfig.animatedChat : RTConfigInterfaceConfig.animatedTab;
         final int duration = (mode == MODE_CHAT) ? RTConfigInterfaceConfig.chatOpenDurationMs : RTConfigInterfaceConfig.tabOpenDurationMs;
@@ -116,6 +135,8 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             nvg.drawRect(vg, 0, 0, this.width, this.height, 0x9E060508);
+            nvg.translate(vg, tx, ty);
+            nvg.scale(vg, scale, scale);
 
             RTConfigStudioWidgets.drawStudioPanel(vg, left, top, PANEL_W, PANEL_H, 16f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
@@ -126,22 +147,22 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             nvg.drawText(vg, ru ? "Студия анимаций" : "Animation Studio", left + 54, top + 28, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
 
             // Top Mode Tabs + Reset + Done
-            boolean hChat = inBox(mouseX, mouseY, left + 190, top + 15, 86, 24);
+            boolean hChat = inBox(mx, my, left + 190, top + 15, 86, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + 190, top + 15, 86, 24, 7f,
                     ru ? "Чат" : "Chat", 11f, Fonts.SEMIBOLD, true, hChat,
                     RTConfigStudioWidgets.smoothHover("an_mchat", hChat), mode == MODE_CHAT, false);
 
-            boolean hTab = inBox(mouseX, mouseY, left + 282, top + 15, 86, 24);
+            boolean hTab = inBox(mx, my, left + 282, top + 15, 86, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + 282, top + 15, 86, 24, 7f,
                     "Tab", 11f, Fonts.SEMIBOLD, true, hTab,
                     RTConfigStudioWidgets.smoothHover("an_mtab", hTab), mode == MODE_TAB, false);
 
-            boolean hReset = inBox(mouseX, mouseY, left + PANEL_W - 166, top + 15, 68, 24);
+            boolean hReset = inBox(mx, my, left + PANEL_W - 166, top + 15, 68, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + PANEL_W - 166, top + 15, 68, 24, 7f,
                     ru ? "Сброс" : "Reset", 10.5f, Fonts.MEDIUM, true, hReset,
                     RTConfigStudioWidgets.smoothHover("an_rst", hReset), false, true);
 
-            boolean hDone = inBox(mouseX, mouseY, left + PANEL_W - 92, top + 15, 76, 24);
+            boolean hDone = inBox(mx, my, left + PANEL_W - 92, top + 15, 76, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + PANEL_W - 92, top + 15, 76, 24, 7f,
                     ru ? "Готово" : "Done", 11f, Fonts.SEMIBOLD, true, hDone,
                     RTConfigStudioWidgets.smoothHover("an_done", hDone), true, false);
@@ -157,7 +178,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             RTConfigStudioWidgets.drawStudioCard(vg, lx, cy, lw, 26, 7f, RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
             nvg.drawText(vg, mode == MODE_CHAT ? (ru ? "Анимация чата" : "Animated Chat") : (ru ? "Анимация Tab" : "Animated Tab"),
                     lx + 10, cy + 13.5f, RTConfigTheme.text95(), 11f, Fonts.SEMIBOLD);
-            boolean hEn = inBox(mouseX, mouseY, lx, cy, lw, 26);
+            boolean hEn = inBox(mx, my, lx, cy, lw, 26);
             RTConfigStudioWidgets.drawStudioSwitch(vg, lx + lw - 44, cy + 4, enabled, hEn);
             cy += 34;
 
@@ -165,7 +186,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             nvg.drawText(vg, ru ? "Длительность" : "Open Duration", lx, cy + 5, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
             nvg.drawText(vg, duration + " ms", lx + lw - nvg.getTextWidth(vg, duration + " ms", 10.5f, Fonts.SEMIBOLD),
                     cy + 5, RTConfigTheme.accentLight(), 10.5f, Fonts.SEMIBOLD);
-            boolean hDur = inBox(mouseX, mouseY, lx - 4, cy + 12, lw + 8, 16);
+            boolean hDur = inBox(mx, my, lx - 4, cy + 12, lw + 8, 16);
             RTConfigStudioWidgets.drawStudioSlider(vg, lx, cy + 12, lw, cy + 20,
                     (duration - 60f) / 740f, hDur, activeSlider == SLIDER_DURATION);
             cy += 34;
@@ -174,7 +195,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             nvg.drawText(vg, ru ? "Дистанция сдвига" : "Slide Distance", lx, cy + 5, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
             nvg.drawText(vg, distance + " px", lx + lw - nvg.getTextWidth(vg, distance + " px", 10.5f, Fonts.SEMIBOLD),
                     cy + 5, RTConfigTheme.accentLight(), 10.5f, Fonts.SEMIBOLD);
-            boolean hDist = inBox(mouseX, mouseY, lx - 4, cy + 12, lw + 8, 16);
+            boolean hDist = inBox(mx, my, lx - 4, cy + 12, lw + 8, 16);
             RTConfigStudioWidgets.drawStudioSlider(vg, lx, cy + 12, lw, cy + 20,
                     distance / 120f, hDist, activeSlider == SLIDER_DISTANCE);
             cy += 34;
@@ -185,7 +206,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
                 nvg.drawText(vg, ru ? "Выезд новых строк" : "Incoming Line Slide", lx, cy + 5, RTConfigTheme.text85(), 10.5f, Fonts.MEDIUM);
                 nvg.drawText(vg, lsVal, lx + lw - nvg.getTextWidth(vg, lsVal, 10.5f, Fonts.SEMIBOLD),
                         cy + 5, RTConfigTheme.accentLight(), 10.5f, Fonts.SEMIBOLD);
-                boolean hLs = inBox(mouseX, mouseY, lx - 4, cy + 12, lw + 8, 16);
+                boolean hLs = inBox(mx, my, lx - 4, cy + 12, lw + 8, 16);
                 RTConfigStudioWidgets.drawStudioSlider(vg, lx, cy + 12, lw, cy + 20,
                         RTConfigInterfaceConfig.chatLineSlideMs / 600f, hLs, activeSlider == SLIDER_LINE_SLIDE);
             } else {
@@ -202,7 +223,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             int pillW = (lw - 12) / 5;
             for (int i = 0; i < 5; i++) {
                 int px = lx + i * (pillW + 3);
-                boolean hov = inBox(mouseX, mouseY, px, cy, pillW, 19);
+                boolean hov = inBox(mx, my, px, cy, pillW, 19);
                 RTConfigStudioWidgets.drawStudioButton(vg, px, cy, pillW, 19, 5.5f, easeShort[i], 9.8f, Fonts.SEMIBOLD,
                         true, hov, RTConfigStudioWidgets.smoothHover("an_e_" + i, hov), easing == i, false);
             }
@@ -217,7 +238,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             int dirW = (lw - 9) / 4;
             for (int i = 0; i < 4; i++) {
                 int px = lx + i * (dirW + 3);
-                boolean hov = inBox(mouseX, mouseY, px, cy, dirW, 19);
+                boolean hov = inBox(mx, my, px, cy, dirW, 19);
                 RTConfigStudioWidgets.drawStudioButton(vg, px, cy, dirW, 19, 5.5f, dirNames[i], 9.8f, Fonts.SEMIBOLD,
                         true, hov, RTConfigStudioWidgets.smoothHover("an_d_" + i, hov), dir == i, false);
             }
@@ -225,12 +246,12 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
 
             // Fade & Scale Pop toggles
             int halfW = (lw - 6) / 2;
-            boolean hFade = inBox(mouseX, mouseY, lx, cy, halfW, 20);
+            boolean hFade = inBox(mx, my, lx, cy, halfW, 20);
             RTConfigStudioWidgets.drawStudioButton(vg, lx, cy, halfW, 20, 6f,
                     (ru ? "Альфа: " : "Fade: ") + (fade ? "ON" : "OFF"), 9.8f, Fonts.SEMIBOLD,
                     true, hFade, RTConfigStudioWidgets.smoothHover("an_fade", hFade), fade, false);
 
-            boolean hPop = inBox(mouseX, mouseY, lx + halfW + 6, cy, halfW, 20);
+            boolean hPop = inBox(mx, my, lx + halfW + 6, cy, halfW, 20);
             RTConfigStudioWidgets.drawStudioButton(vg, lx + halfW + 6, cy, halfW, 20, 6f,
                     "Scale Pop: " + (scalePop ? "ON" : "OFF"), 9.8f, Fonts.SEMIBOLD,
                     true, hPop, RTConfigStudioWidgets.smoothHover("an_pop", hPop), scalePop, false);
@@ -245,7 +266,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             };
             for (int i = 0; i < 3; i++) {
                 int px = lx + i * (p3W + 3);
-                boolean hov = inBox(mouseX, mouseY, px, cy, p3W, 20);
+                boolean hov = inBox(mx, my, px, cy, p3W, 20);
                 RTConfigStudioWidgets.drawStudioButton(vg, px, cy, p3W, 20, 6f, pLabels[i], 9.5f, Fonts.MEDIUM,
                         true, hov, RTConfigStudioWidgets.smoothHover("an_p_" + i, hov), false, false);
             }
@@ -295,21 +316,22 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
 
             // Timeline Scrubber & Play/Loop
             int sy = py + ph + 10;
-            boolean hPlay = inBox(mouseX, mouseY, rx, sy, 50, 20);
+            boolean hPlay = inBox(mx, my, rx, sy, 50, 20);
             RTConfigStudioWidgets.drawStudioButton(vg, rx, sy, 50, 20, 6f,
                     playing ? (ru ? "Пауза" : "Pause") : (ru ? "Старт" : "Play"), 9.8f, Fonts.SEMIBOLD,
                     true, hPlay, RTConfigStudioWidgets.smoothHover("an_play", hPlay), playing, false);
 
-            boolean hLoop = inBox(mouseX, mouseY, rx + 54, sy, 46, 20);
+            boolean hLoop = inBox(mx, my, rx + 54, sy, 46, 20);
             RTConfigStudioWidgets.drawStudioButton(vg, rx + 54, sy, 46, 20, 6f,
                     ru ? "Цикл" : "Loop", 9.8f, Fonts.SEMIBOLD,
                     true, hLoop, RTConfigStudioWidgets.smoothHover("an_loop", hLoop), autoLoop, false);
 
             float barX = rx + 106f;
             float barW = rw - 106f;
-            boolean hScrub = inBox(mouseX, mouseY, barX - 4, sy, barW + 8, 20);
+            boolean hScrub = inBox(mx, my, barX - 4, sy, barW + 8, 20);
             RTConfigStudioWidgets.drawStudioSlider(vg, barX, sy, barW, sy + 10f,
                     previewProgress, hScrub, activeSlider == SLIDER_SCRUBBER);
+            nvg.resetTransform(vg);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -388,23 +410,25 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         super.mouseClicked(mouseX, mouseY, mouseButton);
         if (mouseButton != 0) return;
 
-        int left = (this.width - PANEL_W) / 2;
-        int top = (this.height - PANEL_H) / 2;
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
+        int left = 0;
+        int top = 0;
 
         // Top mode & action buttons
-        if (inBox(mouseX, mouseY, left + 190, top + 15, 86, 24)) {
+        if (inBox(mx, my, left + 190, top + 15, 86, 24)) {
             mode = MODE_CHAT;
             previewProgress = 0f;
             pauseHoldMs = 0L;
             return;
         }
-        if (inBox(mouseX, mouseY, left + 282, top + 15, 86, 24)) {
+        if (inBox(mx, my, left + 282, top + 15, 86, 24)) {
             mode = MODE_TAB;
             previewProgress = 0f;
             pauseHoldMs = 0L;
             return;
         }
-        if (inBox(mouseX, mouseY, left + PANEL_W - 166, top + 15, 68, 24)) {
+        if (inBox(mx, my, left + PANEL_W - 166, top + 15, 68, 24)) {
             if (mode == MODE_CHAT) {
                 RTConfigInterfaceConfig.chatOpenDurationMs = 200;
                 RTConfigInterfaceConfig.chatEasing = 0;
@@ -425,7 +449,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             previewProgress = 0f;
             return;
         }
-        if (inBox(mouseX, mouseY, left + PANEL_W - 92, top + 15, 76, 24)) {
+        if (inBox(mx, my, left + PANEL_W - 92, top + 15, 76, 24)) {
             closeStudio();
             return;
         }
@@ -435,7 +459,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         int cy = top + 64;
 
         // Enable toggle
-        if (inBox(mouseX, mouseY, lx, cy, lw, 26)) {
+        if (inBox(mx, my, lx, cy, lw, 26)) {
             if (mode == MODE_CHAT) RTConfigInterfaceConfig.animatedChat = !RTConfigInterfaceConfig.animatedChat;
             else RTConfigInterfaceConfig.animatedTab = !RTConfigInterfaceConfig.animatedTab;
             previewProgress = 0f;
@@ -444,25 +468,25 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         cy += 34;
 
         // Duration bar
-        if (inBox(mouseX, mouseY, lx - 4, cy + 12, lw + 8, 16)) {
+        if (inBox(mx, my, lx - 4, cy + 12, lw + 8, 16)) {
             activeSlider = SLIDER_DURATION;
-            applySliderDrag(mouseX);
+            applySliderDrag(mx);
             return;
         }
         cy += 34;
 
         // Distance bar
-        if (inBox(mouseX, mouseY, lx - 4, cy + 12, lw + 8, 16)) {
+        if (inBox(mx, my, lx - 4, cy + 12, lw + 8, 16)) {
             activeSlider = SLIDER_DISTANCE;
-            applySliderDrag(mouseX);
+            applySliderDrag(mx);
             return;
         }
         cy += 34;
 
         // Line slide bar
-        if (mode == MODE_CHAT && inBox(mouseX, mouseY, lx - 4, cy + 12, lw + 8, 16)) {
+        if (mode == MODE_CHAT && inBox(mx, my, lx - 4, cy + 12, lw + 8, 16)) {
             activeSlider = SLIDER_LINE_SLIDE;
-            applySliderDrag(mouseX);
+            applySliderDrag(mx);
             return;
         }
         cy += 34;
@@ -472,7 +496,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         int pillW = (lw - 12) / 5;
         for (int i = 0; i < 5; i++) {
             int px = lx + i * (pillW + 3);
-            if (inBox(mouseX, mouseY, px, cy, pillW, 19)) {
+            if (inBox(mx, my, px, cy, pillW, 19)) {
                 if (mode == MODE_CHAT) RTConfigInterfaceConfig.chatEasing = i;
                 else RTConfigInterfaceConfig.tabEasing = i;
                 previewProgress = 0f;
@@ -486,7 +510,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         int dirW = (lw - 9) / 4;
         for (int i = 0; i < 4; i++) {
             int px = lx + i * (dirW + 3);
-            if (inBox(mouseX, mouseY, px, cy, dirW, 19)) {
+            if (inBox(mx, my, px, cy, dirW, 19)) {
                 if (mode == MODE_CHAT) RTConfigInterfaceConfig.chatOpenDirection = i;
                 else RTConfigInterfaceConfig.tabOpenDirection = i;
                 previewProgress = 0f;
@@ -497,13 +521,13 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
 
         // Fade & Scale Pop
         int halfW = (lw - 6) / 2;
-        if (inBox(mouseX, mouseY, lx, cy, halfW, 20)) {
+        if (inBox(mx, my, lx, cy, halfW, 20)) {
             if (mode == MODE_CHAT) RTConfigInterfaceConfig.chatFadeAlpha = !RTConfigInterfaceConfig.chatFadeAlpha;
             else RTConfigInterfaceConfig.tabFadeAlpha = !RTConfigInterfaceConfig.tabFadeAlpha;
             previewProgress = 0f;
             return;
         }
-        if (inBox(mouseX, mouseY, lx + halfW + 6, cy, halfW, 20)) {
+        if (inBox(mx, my, lx + halfW + 6, cy, halfW, 20)) {
             if (mode == MODE_CHAT) RTConfigInterfaceConfig.chatScalePop = !RTConfigInterfaceConfig.chatScalePop;
             else RTConfigInterfaceConfig.tabScalePop = !RTConfigInterfaceConfig.tabScalePop;
             previewProgress = 0f;
@@ -517,7 +541,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         int[] presetEasings = {0, 0, 2};
         for (int i = 0; i < 3; i++) {
             int px = lx + i * (p3W + 3);
-            if (inBox(mouseX, mouseY, px, cy, p3W, 20)) {
+            if (inBox(mx, my, px, cy, p3W, 20)) {
                 if (mode == MODE_CHAT) {
                     RTConfigInterfaceConfig.animatedChat = true;
                     RTConfigInterfaceConfig.chatOpenDurationMs = presetDurs[i];
@@ -536,20 +560,20 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         int rx = left + 286;
         int rw = 244;
         int sy = top + 64 + 106 + 10 + 114 + 10;
-        if (inBox(mouseX, mouseY, rx, sy, 50, 20)) {
+        if (inBox(mx, my, rx, sy, 50, 20)) {
             playing = !playing;
             if (playing && previewProgress >= 0.99f) previewProgress = 0f;
             return;
         }
-        if (inBox(mouseX, mouseY, rx + 54, sy, 46, 20)) {
+        if (inBox(mx, my, rx + 54, sy, 46, 20)) {
             autoLoop = !autoLoop;
             return;
         }
         float barX = rx + 106f;
         float barW = rw - 106f;
-        if (inBox(mouseX, mouseY, barX - 4f, sy, barW + 8f, 20f)) {
+        if (inBox(mx, my, barX - 4f, sy, barW + 8f, 20f)) {
             activeSlider = SLIDER_SCRUBBER;
-            applySliderDrag(mouseX);
+            applySliderDrag(mx);
         }
     }
 
@@ -557,7 +581,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
         if (clickedMouseButton == 0 && activeSlider != SLIDER_NONE) {
-            applySliderDrag(mouseX);
+            applySliderDrag(localX(mouseX));
         }
     }
 
@@ -570,8 +594,8 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
         }
     }
 
-    private void applySliderDrag(int mouseX) {
-        int left = (this.width - PANEL_W) / 2;
+    private void applySliderDrag(int localMouseX) {
+        int left = 0;
         int lx = left + 18;
         int lw = 252;
 
@@ -580,11 +604,11 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             int rw = 244;
             float barX = rx + 106f;
             float barW = rw - 106f;
-            previewProgress = Math.max(0f, Math.min(1f, (mouseX - barX) / Math.max(1f, barW)));
+            previewProgress = Math.max(0f, Math.min(1f, (localMouseX - barX) / Math.max(1f, barW)));
             return;
         }
 
-        float norm = Math.max(0f, Math.min(1f, (float) (mouseX - lx) / (float) lw));
+        float norm = Math.max(0f, Math.min(1f, (float) (localMouseX - lx) / (float) lw));
         if (activeSlider == SLIDER_DURATION) {
             int val = Math.round((60f + norm * 740f) / 10f) * 10;
             if (mode == MODE_CHAT) RTConfigInterfaceConfig.chatOpenDurationMs = val;

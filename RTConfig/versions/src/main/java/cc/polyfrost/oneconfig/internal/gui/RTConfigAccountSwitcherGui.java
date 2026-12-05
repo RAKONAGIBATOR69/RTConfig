@@ -104,6 +104,23 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
         this.mc.displayGuiScreen(parentScreen);
     }
 
+    private static final float DESIGN_W = 720f;
+    private static final float DESIGN_H = 440f;
+
+    private float uiScale() {
+        return RTConfigStudioWidgets.computeStudioScale(this.width, this.height, DESIGN_W, DESIGN_H, 24f);
+    }
+
+    private int localX(int rawX) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawX, RTConfigStudioWidgets.computeStudioOriginX(this.width, DESIGN_W, s), s);
+    }
+
+    private int localY(int rawY) {
+        float s = uiScale();
+        return RTConfigStudioWidgets.toStudioMouse(rawY, RTConfigStudioWidgets.computeStudioOriginY(this.height, DESIGN_H, s), s);
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         RTConfigMainMenuRenderer.INSTANCE.renderBackgroundLayer(this.width, this.height);
@@ -113,10 +130,16 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
         final int accentLight = RTConfigTheme.accentLight();
         final boolean caretOn = (System.currentTimeMillis() / 480L) % 2L == 0L;
 
-        panelW = Math.min(720f, this.width - 32f);
-        panelH = Math.min(440f, this.height - 32f);
-        panelX = (this.width - panelW) * 0.5f;
-        panelY = (this.height - panelH) * 0.5f;
+        final float scale = uiScale();
+        final float tx = RTConfigStudioWidgets.computeStudioOriginX(this.width, DESIGN_W, scale);
+        final float ty = RTConfigStudioWidgets.computeStudioOriginY(this.height, DESIGN_H, scale);
+        final int mx = RTConfigStudioWidgets.toStudioMouse(mouseX, tx, scale);
+        final int my = RTConfigStudioWidgets.toStudioMouse(mouseY, ty, scale);
+
+        panelW = DESIGN_W;
+        panelH = DESIGN_H;
+        panelX = 0f;
+        panelY = 0f;
 
         final String activeUser = RTConfigAccountManager.INSTANCE.getActiveUsername();
         final String activeType = RTConfigAccountManager.INSTANCE.getActiveAccountTypeLabel();
@@ -136,6 +159,8 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
             ScissorHelper sc = ScissorHelper.INSTANCE;
 
             nvg.drawRect(vg, 0, 0, this.width, this.height, 0x88060408);
+            nvg.translate(vg, tx, ty);
+            nvg.scale(vg, scale, scale);
 
             RTConfigStudioWidgets.drawStudioPanel(vg, panelX, panelY, panelW, panelH, 14f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 246), RTConfigTheme.controlBorder());
@@ -150,7 +175,7 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
             float cx = panelX + panelW - cw - 16f;
             float cy = panelY + 14f;
             setRect(closeRect, cx, cy, cw, ch);
-            boolean closeHov = !showMsaModal && inBox(mouseX, mouseY, closeRect);
+            boolean closeHov = !showMsaModal && inBox(mx, my, closeRect);
             RTConfigStudioWidgets.drawStudioButton(vg, cx, cy, cw, ch, 7f,
                     ru ? "Закрыть" : "Close", 11f, Fonts.SEMIBOLD, true, closeHov,
                     RTConfigStudioWidgets.smoothHover("ias_close", closeHov), false, false);
@@ -173,7 +198,7 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
             float addW = 86f;
             float addX = offX + offW + 6f;
             setRect(addOfflineBtnRect, addX, barY, addW, 28f);
-            boolean addHov = !showMsaModal && inBox(mouseX, mouseY, addOfflineBtnRect);
+            boolean addHov = !showMsaModal && inBox(mx, my, addOfflineBtnRect);
             RTConfigStudioWidgets.drawStudioButton(vg, addOfflineBtnRect[0], addOfflineBtnRect[1], addOfflineBtnRect[2], addOfflineBtnRect[3],
                     7f, ru ? "+ Offline" : "+ Offline", 10.5f, Fonts.SEMIBOLD, true, addHov,
                     RTConfigStudioWidgets.smoothHover("ias_addoff", addHov), false, false);
@@ -181,7 +206,7 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
             float msaW = Math.max(96f, (panelX + panelW - 16f) - (addX + addW + 6f));
             float msaX = addX + addW + 6f;
             setRect(msaLoginBtnRect, msaX, barY, msaW, 28f);
-            boolean msaHov = !showMsaModal && inBox(mouseX, mouseY, msaLoginBtnRect);
+            boolean msaHov = !showMsaModal && inBox(mx, my, msaLoginBtnRect);
             RTConfigStudioWidgets.drawStudioButton(vg, msaLoginBtnRect[0], msaLoginBtnRect[1], msaLoginBtnRect[2], msaLoginBtnRect[3],
                     7f, ru ? "+ Microsoft" : "+ Microsoft", 10.5f, Fonts.SEMIBOLD, true, msaHov,
                     RTConfigStudioWidgets.smoothHover("ias_msa", msaHov), true, false);
@@ -218,8 +243,8 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
                         float delX = rx + rw - delW - 10f;
                         float delY = ry + (rowH - delH) * 0.5f;
 
-                        boolean delHov = !showMsaModal && inBox(mouseX, mouseY, delX, delY, delW, delH);
-                        boolean rowHov = !showMsaModal && !delHov && inBox(mouseX, mouseY, rx, ry, rw, rowH);
+                        boolean delHov = !showMsaModal && inBox(mx, my, delX, delY, delW, delH);
+                        boolean rowHov = !showMsaModal && !delHov && inBox(mx, my, rx, ry, rw, rowH);
 
                         int rBg = acc.active
                                 ? RTConfigTheme.withAlpha(accent, rowHov ? 48 : 34)
@@ -292,8 +317,9 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
 
             // Microsoft Device Code Modal Overlay
             if (showMsaModal) {
-                drawMsaDeviceModal(vg, nvg, mouseX, mouseY, ru, caretOn);
+                drawMsaDeviceModal(vg, nvg, mx, my, ru, caretOn);
             }
+            nvg.resetTransform(vg);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -361,17 +387,20 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
         super.mouseClicked(mouseX, mouseY, mouseButton);
         if (mouseButton != 0) return;
 
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
+
         if (showMsaModal) {
-            if (inBox(mouseX, mouseY, modalAdvToggleRect)) {
+            if (inBox(mx, my, modalAdvToggleRect)) {
                 showAdvancedClientId = !showAdvancedClientId;
                 RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.04f);
                 return;
             }
-            if (showAdvancedClientId && inBox(mouseX, mouseY, modalClientIdRect)) {
+            if (showAdvancedClientId && inBox(mx, my, modalClientIdRect)) {
                 focusedField = FOCUS_CLIENT_ID;
                 return;
             }
-            if (inBox(mouseX, mouseY, modalCopyBtnRect)) {
+            if (inBox(mx, my, modalCopyBtnRect)) {
                 RTConfigAccountManager.DeviceLoginStatus st = RTConfigAccountManager.INSTANCE.getDeviceLoginStatus();
                 RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.12f);
                 if (st.completed) {
@@ -389,7 +418,7 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
                 );
                 return;
             }
-            if (inBox(mouseX, mouseY, modalCancelBtnRect)) {
+            if (inBox(mx, my, modalCancelBtnRect)) {
                 RTConfigAccountManager.INSTANCE.cancelMicrosoftLogin();
                 showMsaModal = false;
                 focusedField = FOCUS_NONE;
@@ -400,21 +429,21 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
             return;
         }
 
-        if (inBox(mouseX, mouseY, closeRect)) {
+        if (inBox(mx, my, closeRect)) {
             closeGui();
             return;
         }
-        if (inBox(mouseX, mouseY, searchRect)) {
+        if (inBox(mx, my, searchRect)) {
             focusedField = FOCUS_SEARCH;
             return;
         }
-        if (inBox(mouseX, mouseY, offlineInputRect)) {
+        if (inBox(mx, my, offlineInputRect)) {
             focusedField = FOCUS_OFFLINE_NAME;
             return;
         }
         focusedField = FOCUS_NONE;
 
-        if (inBox(mouseX, mouseY, addOfflineBtnRect)) {
+        if (inBox(mx, my, addOfflineBtnRect)) {
             if (RTConfigAccountManager.INSTANCE.addOfflineAccount(offlineInput, true)) {
                 offlineInput = "";
                 RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.15f);
@@ -424,7 +453,7 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
             return;
         }
 
-        if (inBox(mouseX, mouseY, msaLoginBtnRect)) {
+        if (inBox(mx, my, msaLoginBtnRect)) {
             if (clientIdInput != null && !clientIdInput.trim().isEmpty()) {
                 RTConfigAccountManager.INSTANCE.setClientId(clientIdInput);
             }
@@ -435,12 +464,12 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
         }
 
         for (RowHit hit : rowHits) {
-            if (inBox(mouseX, mouseY, hit.delX, hit.delY, hit.delW, hit.delH)) {
+            if (inBox(mx, my, hit.delX, hit.delY, hit.delW, hit.delH)) {
                 RTConfigAccountManager.INSTANCE.removeAccount(hit.accountId);
                 RTConfigAssetBridgeImpl.INSTANCE.playUiSound(0.86f);
                 return;
             }
-            if (inBox(mouseX, mouseY, hit.rx, hit.ry, hit.rw, hit.rh)) {
+            if (inBox(mx, my, hit.rx, hit.ry, hit.rw, hit.rh)) {
                 RTConfigAccountManager.INSTANCE.switchAccountAsync(hit.accountId);
                 RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.14f);
                 return;

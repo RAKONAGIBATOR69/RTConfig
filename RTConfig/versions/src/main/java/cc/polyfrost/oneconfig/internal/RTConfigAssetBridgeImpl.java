@@ -32,6 +32,7 @@ import cc.polyfrost.oneconfig.internal.gui.RTConfigLayoutGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMacroEditorGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuEditorGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuRenderer;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigScreenshotGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigCursorEditorGui;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
@@ -583,6 +584,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     }
 
     private final Map<String, Integer> thumbStates = new ConcurrentHashMap<>();
+    private final Map<String, String> verifiedThumbPaths = new ConcurrentHashMap<>();
     private final Map<String, String> installedIconCache = new ConcurrentHashMap<>();
     private final ExecutorService thumbExecutor = Executors.newFixedThreadPool(3, r -> {
         Thread t = new Thread(r, "RTConfig-ThumbLoader");
@@ -596,15 +598,45 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         return dir;
     }
 
+    private static boolean hasValidImageMagic(byte[] data, int len) {
+        if (data == null || len < 12) return false;
+        boolean png = (data[0] & 0xFF) == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G';
+        boolean jpg = (data[0] & 0xFF) == 0xFF && (data[1] & 0xFF) == 0xD8;
+        boolean gif = data[0] == 'G' && data[1] == 'I' && data[2] == 'F';
+        boolean webp = data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F'
+                && data[8] == 'W' && data[9] == 'E' && data[10] == 'B' && data[11] == 'P';
+        return png || jpg || gif || webp;
+    }
+
+    private static boolean isValidImageFile(File f) {
+        if (f == null || !f.isFile() || f.length() < 64L) return false;
+        try (FileInputStream fis = new FileInputStream(f)) {
+            byte[] head = new byte[12];
+            int n = fis.read(head);
+            return hasValidImageMagic(head, n);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     @Override
     public String getCachedRemoteImagePath(String urlStr) {
         if (urlStr == null || urlStr.trim().isEmpty()) return null;
         String cleanUrl = urlStr.trim();
         if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) return null;
+        String cachedPath = verifiedThumbPaths.get(cleanUrl);
+        if (cachedPath != null) {
+            return cachedPath.isEmpty() ? null : cachedPath;
+        }
         String key = Integer.toHexString(cleanUrl.hashCode()) + "_" + Math.abs(cleanUrl.length());
         File outFile = new File(getThumbCacheDir(), "rem_" + key + ".img");
-        if (outFile.isFile() && outFile.length() > 64) {
-            return outFile.getAbsolutePath();
+        if (outFile.isFile()) {
+            if (isValidImageFile(outFile)) {
+                verifiedThumbPaths.put(cleanUrl, outFile.getAbsolutePath());
+                return outFile.getAbsolutePath();
+            } else {
+                outFile.delete();
+            }
         }
         Integer st = thumbStates.get(cleanUrl);
         if (st != null) return null;
@@ -612,7 +644,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         thumbExecutor.submit(() -> {
             try {
                 byte[] data = httpGetBytes(cleanUrl, 4 * 1024 * 1024);
-                if (data != null && data.length > 64) {
+                if (data != null && data.length > 64 && hasValidImageMagic(data, data.length)) {
                     File tmpFile = new File(outFile.getParentFile(), outFile.getName() + ".tmp");
                     try (FileOutputStream fos = new FileOutputStream(tmpFile)) {
                         fos.write(data);
@@ -621,6 +653,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                     if (!tmpFile.renameTo(outFile)) {
                         tmpFile.delete();
                     } else {
+                        verifiedThumbPaths.put(cleanUrl, outFile.getAbsolutePath());
                         thumbStates.put(cleanUrl, 1);
                         return;
                     }
@@ -1279,6 +1312,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigMainMenuEditorGui(OneConfigGui.create())), 1);
     }
 
+    @Override
+    public void openScreenshotGallery() {
+        new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigScreenshotGui(OneConfigGui.create())), 1);
+    }
+
     // ==================== HUD Copy & Theme Presets ====================
     @Override
     public void copyHudStyleFromFps() {
@@ -1570,6 +1608,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("hud_potion", "HUD", "Potion Status", "Active potion effects with timers and expiration alert.", SVGs.APERTURE_FILL.filePath, "RTConfig HUDs", huds.potionHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_chat", "HUD", "Animated Chat & Peek", "Smooth chat slide, backdrop, copy & peek.", SVGs.TEXT_INPUT.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.animatedChat, true, true, "anim_chat"));
             out.add(modEntry("hud_tab", "HUD", "Animated Tab & Ping", "Tab animations, numeric ping & custom glow.", SVGs.USERS_02.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.animatedTab, true, false, "anim_tab"));
+            out.add(modEntry("hud_scoreboard", "HUD", "Custom Scoreboard", "Theme-synced sidebar backdrop, opacity & hide red numbers.", SVGs.LAYOUT_ALT.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.scoreboardCustomEnabled, true, false, "layout"));
             out.add(modEntry("hud_layout", "HUD", "Vanilla HUD Layout", "Drag & resize Chat, Tab, Scoreboard & Hotbar.", SVGs.LAYOUT_ALT.filePath, "RTConfig Interface", iface.enabled, true, false, "layout"));
         }
 
@@ -1585,6 +1624,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("vis_entityoverlay", "VISUAL", "Entity Reach Overlay", "Highlight players/mobs within melee reach.", SVGs.USERS_02.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.entityOverlayEnabled, true, false, ""));
             out.add(modEntry("vis_killeffects", "VISUAL", "3D Kill Effects", "Cube Shatter, Lightning & Soul Vortex FX.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.killEffectsEnabled, true, false, ""));
             out.add(modEntry("vis_inventory", "VISUAL", "Custom Inventory", "Theme-synced inventory & containers with RTConfig top bar.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled, true, false, ""));
+            out.add(modEntry("vis_viewmodel", "VISUAL", "Custom Hand / Viewmodel", "3D hand & item X/Y/Z offset, scale, rotation & swing speed.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled, true, false, ""));
+            out.add(modEntry("vis_chunkanim", "VISUAL", "Chunk Animator", "Smooth easing entrance animation for newly loaded chunks.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled, true, false, ""));
         }
 
         if (all || "MISC".equalsIgnoreCase(section)) {
@@ -1593,8 +1634,10 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("misc_autohotbar", "MISC", "BedWars Auto-Hotbar", "Auto-sort swords, blocks, tools & gapples.", SVGs.FADERS_HORIZONTAL_BOLD.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoHotbarEnabled, true, true, ""));
             out.add(modEntry("misc_mentions", "MISC", "Mention Highlight", "Glow IGN/keyword mentions & toast alerts.", SVGs.WARNING.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled, true, false, ""));
             out.add(modEntry("misc_cpsalert", "MISC", "CPS Peak Alert", "Notify when hitting your peak CPS target.", SVGs.GAUGE_FILL.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.cpsPeakToastEnabled, true, false, ""));
+            out.add(modEntry("misc_screenshots", "MISC", "Screenshot Viewer", "In-game screenshot gallery, zoom, delete & clipboard copy.", SVGs.APERTURE_FILL.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.screenshotHelperEnabled, true, true, "screenshots"));
             out.add(modEntry("misc_optimizer", "MISC", "FPS & Render Optimizer", "Low Fire, No Vignette/Portal, FPS Cap & RAM.", SVGs.GAUGE_FILL.filePath, "RTConfig Optimizer", opt.enabled, true, false, ""));
             out.add(modEntry("misc_mainmenu", "MISC", "Custom Main Menu", "Grid-snapped Main Menu studio & wallpaper.", SVGs.LAYOUT_ALT.filePath, "RTConfig Main Menu", menu.enabled && RTConfigMainMenuConfig.customMenuEnabled, true, false, "mainmenu"));
+            out.add(modEntry("misc_loading", "MISC", "Better Loading Screen", "Themed splash screen, world-load progress bar & tips.", SVGs.APERTURE_FILL.filePath, "RTConfig Main Menu", menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled, true, false, ""));
             out.add(modEntry("vis_cursor", "MISC", "Custom Cursor", "Vector/image GUI cursor & click ripples.", SVGs.PICKER.filePath, "Custom Cursor", cursor.enabled && RTConfigCursorConfig.customCursorEnabled, true, false, "cursor"));
         }
 
@@ -1648,6 +1691,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "hud_potion": return huds.potionHud.isEnabled();
             case "hud_chat": return iface.enabled && RTConfigInterfaceConfig.animatedChat;
             case "hud_tab": return iface.enabled && RTConfigInterfaceConfig.animatedTab;
+            case "hud_scoreboard": return iface.enabled && RTConfigInterfaceConfig.scoreboardCustomEnabled;
             case "hud_layout": return iface.enabled;
 
             case "vis_crosshair": return visuals.enabled && RTConfigVisualsConfig.customCrosshairEnabled;
@@ -1661,6 +1705,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "vis_entityoverlay": return visuals.enabled && RTConfigVisualsConfig.entityOverlayEnabled;
             case "vis_killeffects": return visuals.enabled && RTConfigVisualsConfig.killEffectsEnabled;
             case "vis_inventory": return visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled;
+            case "vis_viewmodel": return visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled;
+            case "vis_chunkanim": return visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled;
             case "vis_cursor": return cursor.enabled && RTConfigCursorConfig.customCursorEnabled;
 
             case "misc_macros": return tweaks.enabled;
@@ -1668,8 +1714,10 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "misc_autohotbar": return tweaks.enabled && RTConfigTweaksConfig.autoHotbarEnabled;
             case "misc_mentions": return tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled;
             case "misc_cpsalert": return tweaks.enabled && RTConfigTweaksConfig.cpsPeakToastEnabled;
+            case "misc_screenshots": return tweaks.enabled && RTConfigTweaksConfig.screenshotHelperEnabled;
             case "misc_optimizer": return opt.enabled;
             case "misc_mainmenu": return menu.enabled && RTConfigMainMenuConfig.customMenuEnabled;
+            case "misc_loading": return menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled;
             default: return false;
         }
     }
@@ -1704,6 +1752,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigInterfaceConfig.animatedTab = !RTConfigInterfaceConfig.animatedTab;
                 iface.save();
                 return RTConfigInterfaceConfig.animatedTab;
+            case "hud_scoreboard":
+                if (!iface.enabled) iface.enabled = true;
+                RTConfigInterfaceConfig.scoreboardCustomEnabled = !RTConfigInterfaceConfig.scoreboardCustomEnabled;
+                iface.save();
+                return RTConfigInterfaceConfig.scoreboardCustomEnabled;
             case "hud_layout":
                 iface.enabled = !iface.enabled;
                 iface.save();
@@ -1766,6 +1819,16 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigVisualsConfig.inventoryStyleEnabled = !RTConfigVisualsConfig.inventoryStyleEnabled;
                 visuals.save();
                 return RTConfigVisualsConfig.inventoryStyleEnabled;
+            case "vis_viewmodel":
+                if (!visuals.enabled) visuals.enabled = true;
+                RTConfigVisualsConfig.viewmodelEnabled = !RTConfigVisualsConfig.viewmodelEnabled;
+                visuals.save();
+                return RTConfigVisualsConfig.viewmodelEnabled;
+            case "vis_chunkanim":
+                if (!visuals.enabled) visuals.enabled = true;
+                RTConfigVisualsConfig.chunkAnimatorEnabled = !RTConfigVisualsConfig.chunkAnimatorEnabled;
+                visuals.save();
+                return RTConfigVisualsConfig.chunkAnimatorEnabled;
             case "vis_cursor":
                 if (!cursor.enabled) cursor.enabled = true;
                 RTConfigCursorConfig.customCursorEnabled = !RTConfigCursorConfig.customCursorEnabled;
@@ -1798,6 +1861,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigTweaksConfig.cpsPeakToastEnabled = !RTConfigTweaksConfig.cpsPeakToastEnabled;
                 tweaks.save();
                 return RTConfigTweaksConfig.cpsPeakToastEnabled;
+            case "misc_screenshots":
+                if (!tweaks.enabled) tweaks.enabled = true;
+                RTConfigTweaksConfig.screenshotHelperEnabled = !RTConfigTweaksConfig.screenshotHelperEnabled;
+                tweaks.save();
+                return RTConfigTweaksConfig.screenshotHelperEnabled;
             case "misc_optimizer":
                 opt.enabled = !opt.enabled;
                 opt.save();
@@ -1807,6 +1875,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigMainMenuConfig.customMenuEnabled = !RTConfigMainMenuConfig.customMenuEnabled;
                 menu.save();
                 return RTConfigMainMenuConfig.customMenuEnabled;
+            case "misc_loading":
+                if (!menu.enabled) menu.enabled = true;
+                RTConfigMainMenuConfig.betterLoadingEnabled = !RTConfigMainMenuConfig.betterLoadingEnabled;
+                menu.save();
+                return RTConfigMainMenuConfig.betterLoadingEnabled;
             default:
                 return result;
         }
@@ -1817,6 +1890,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         if ("vis_freelook".equals(id)) return RTConfigVisualsConfig.freeLookKeyBind;
         if ("misc_autogg".equals(id)) return RTConfigTweaksConfig.autoGgKeyBind;
         if ("misc_autohotbar".equals(id)) return RTConfigTweaksConfig.autoHotbarKeyBind;
+        if ("misc_screenshots".equals(id)) return RTConfigTweaksConfig.screenshotViewerKeyBind;
         if ("hud_chat".equals(id)) return RTConfigInterfaceConfig.chatPeekKeyBind;
         return null;
     }
@@ -1874,6 +1948,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "hud_potion": return buildSingleHudPage(title, huds, huds.potionHud, "Combat");
             case "hud_chat": return buildSingleCategoryPage(title, iface, new String[]{"Animated Chat"}, null);
             case "hud_tab": return buildSingleCategoryPage(title, iface, new String[]{"Animated Tab", "Tab Ping"}, null);
+            case "hud_scoreboard": return buildSingleCategoryPage(title, iface, new String[]{"Scoreboard"}, null);
             case "hud_layout": return buildSingleCategoryPage(title, iface, new String[]{"HUD Layout"}, null);
 
             case "vis_crosshair": return buildSingleCategoryPage(title, visuals, new String[]{"Crosshair"}, null);
@@ -1887,6 +1962,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "vis_entityoverlay": return buildSingleCategoryPage(title, visuals, new String[]{"Entity Overlay"}, null);
             case "vis_killeffects": return buildSingleCategoryPage(title, visuals, new String[]{"Kill Effects"}, null);
             case "vis_inventory": return buildSingleCategoryPage(title, visuals, new String[]{"Custom Inventory"}, null);
+            case "vis_viewmodel": return buildSingleCategoryPage(title, visuals, new String[]{"Viewmodel"}, null);
+            case "vis_chunkanim": return buildSingleCategoryPage(title, visuals, new String[]{"Chunk Animator"}, null);
             case "vis_cursor": return buildSingleCategoryPage(title, cursor, null, null);
 
             case "misc_macros": return buildSingleCategoryPage(title, tweaks, new String[]{"Macro"}, new String[]{"Custom Macros"});
@@ -1894,8 +1971,10 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "misc_autohotbar": return buildSingleCategoryPage(title, tweaks, new String[]{"Auto-Hotbar"}, null);
             case "misc_mentions": return buildSingleCategoryPage(title, tweaks, new String[]{"Chat & Alerts"}, null);
             case "misc_cpsalert": return buildSingleCategoryPage(title, tweaks, new String[]{"CPS Alert"}, null);
+            case "misc_screenshots": return buildSingleCategoryPage(title, tweaks, new String[]{"Screenshots"}, null);
             case "misc_optimizer": return buildSingleCategoryPage(title, opt, null, null);
-            case "misc_mainmenu": return buildSingleCategoryPage(title, menu, null, null);
+            case "misc_mainmenu": return buildSingleCategoryPage(title, menu, new String[]{"Main Menu", "Universal Menus", "Background"}, null);
+            case "misc_loading": return buildSingleCategoryPage(title, menu, new String[]{"Loading Screen"}, null);
             default: return null;
         }
     }
@@ -1957,6 +2036,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "macros": openMacroEditor(); break;
             case "cursor": openCursorEditor(); break;
             case "mainmenu": openMainMenuEditor(); break;
+            case "screenshots": openScreenshotGallery(); break;
             default: break;
         }
     }
@@ -2162,6 +2242,15 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigInterfaceConfig.tabShowSelfPing = true;
                 iface.save();
                 break;
+            case "hud_scoreboard":
+                RTConfigInterfaceConfig.scoreboardCustomEnabled = false;
+                RTConfigInterfaceConfig.scoreboardBgStyle = 4;
+                RTConfigInterfaceConfig.scoreboardBgOpacity = 75;
+                RTConfigInterfaceConfig.scoreboardHideRedNumbers = true;
+                RTConfigInterfaceConfig.scoreboardTextShadow = true;
+                RTConfigInterfaceConfig.scoreboardAccentHeader = true;
+                iface.save();
+                break;
             case "hud_layout":
                 RTConfigInterfaceConfig.resetAllLayouts();
                 iface.save();
@@ -2280,6 +2369,26 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 AssetHelper.INSTANCE.invalidateDynamicImage("rtconfig_inventory_bg");
                 visuals.save();
                 break;
+            case "vis_viewmodel":
+                RTConfigVisualsConfig.viewmodelEnabled = false;
+                RTConfigVisualsConfig.viewmodelHandX = 0.0f;
+                RTConfigVisualsConfig.viewmodelHandY = 0.0f;
+                RTConfigVisualsConfig.viewmodelHandZ = 0.0f;
+                RTConfigVisualsConfig.viewmodelScale = 1.0f;
+                RTConfigVisualsConfig.viewmodelRotX = 0.0f;
+                RTConfigVisualsConfig.viewmodelRotY = 0.0f;
+                RTConfigVisualsConfig.viewmodelRotZ = 0.0f;
+                RTConfigVisualsConfig.viewmodelSwingSpeed = 1.0f;
+                visuals.save();
+                break;
+            case "vis_chunkanim":
+                RTConfigVisualsConfig.chunkAnimatorEnabled = false;
+                RTConfigVisualsConfig.chunkAnimMode = 0;
+                RTConfigVisualsConfig.chunkAnimEasing = 0;
+                RTConfigVisualsConfig.chunkAnimDurationMs = 550;
+                RTConfigVisualsConfig.chunkAnimOffsetBlocks = 48f;
+                visuals.save();
+                break;
             case "vis_cursor":
                 RTConfigCursorConfig.customCursorEnabled = false;
                 RTConfigCursorConfig.cursorPreset = 0;
@@ -2342,6 +2451,12 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigTweaksConfig.cpsPeakThreshold = 14;
                 tweaks.save();
                 break;
+            case "misc_screenshots":
+                RTConfigTweaksConfig.screenshotHelperEnabled = true;
+                RTConfigTweaksConfig.screenshotCopyOnCapture = false;
+                RTConfigTweaksConfig.screenshotViewerKeyBind.clearKeys();
+                tweaks.save();
+                break;
             case "misc_optimizer":
                 opt.enabled = true;
                 RTConfigOptimizationConfig.optimizationsEnabled = true;
@@ -2376,6 +2491,12 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigMainMenuConfig.backgroundDim = 35;
                 RTConfigMainMenuConfig.backgroundPath = "";
                 RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
+                menu.save();
+                break;
+            case "misc_loading":
+                RTConfigMainMenuConfig.betterLoadingEnabled = true;
+                RTConfigMainMenuConfig.betterLoadingShowTips = true;
+                RTConfigMainMenuConfig.betterLoadingAccentBar = true;
                 menu.save();
                 break;
             default:
@@ -2437,12 +2558,22 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             activeFrame = (int) ((System.currentTimeMillis() / stepMs) % frameCount);
         }
         String grid = RTConfigVisualsConfig.getCrosshairFrameGrid(activeFrame);
+        int[][] matrix = RTConfigVisualsConfig.getCrosshairFramePixels(activeFrame);
+        int[] flat = new int[size * size];
+        for (int y = 0; y < size && y < matrix.length; y++) {
+            int[] row = matrix[y];
+            if (row == null) continue;
+            for (int x = 0; x < size && x < row.length; x++) {
+                flat[y * size + x] = row[x];
+            }
+        }
         int col = RTConfigVisualsConfig.crosshairColor != null ? RTConfigVisualsConfig.crosshairColor.getRGB() : 0xFFFFFFFF;
         return new CrosshairPreviewData(
                 size,
                 frameCount,
                 activeFrame,
                 grid,
+                flat,
                 RTConfigVisualsConfig.crosshairVanillaInvert,
                 col,
                 RTConfigVisualsConfig.crosshairOutline,

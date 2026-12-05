@@ -132,6 +132,7 @@ public class ConfigDropdown extends BasicOption {
     private boolean mouseWasDown = false;
     private boolean dragging = false;
     private float yStart = 0;
+    private float dragStartScroll = 0;
     private float scroll = 0;
     private InputHandler inputHandler;
 
@@ -292,27 +293,37 @@ public class ConfigDropdown extends BasicOption {
 
             if (scissor != null) scissorHelper.resetScissor(vg, scissor);
 
-            if (dragging && inputHandler.isClicked(true)) {
+            if (dragging && !Platform.getMousePlatform().isButtonDown(0)) {
                 dragging = false;
                 inputHandler.stopBlockingInput();
             }
             if (!(scrollBarLength >= scrollWidth)) {
-                final float scrollBarY = (scroll / maxHeight) * (scrollWidth - 8) - 45;
+                final float scrollable = Math.max(1f, maxHeight - scrollWidth);
+                final float thumbLen = Math.max(18f, scrollBarLength - 5f);
+                final float trackSpan = Math.max(1f, (scrollWidth - 8f) - thumbLen);
+                final float thumbY = y + 44f + (-scroll / scrollable) * trackSpan;
                 final boolean isMouseDown = Platform.getMousePlatform().isButtonDown(0);
-                final boolean scrollHover = inputHandler.isAreaHovered(x + 476, y - scrollBarY, 12, (int) scrollBarLength - 5, true);
+                final boolean scrollHover = inputHandler.isAreaHovered(x + 474, (int) thumbY, 12, (int) thumbLen, true);
                 final boolean scrollTimePeriod = (System.currentTimeMillis() - scrollTime < 1000);
                 if (scrollHover && isMouseDown && !mouseWasDown) {
                     yStart = inputHandler.mouseY();
+                    dragStartScroll = scroll;
                     dragging = true;
+                    scrollAnimation = null;
+                }
+                if (!isMouseDown) {
+                    dragging = false;
                 }
                 mouseWasDown = isMouseDown;
                 if (dragging) {
-                    scrollTarget = -(inputHandler.mouseY() - yStart) * maxHeight / scrollWidth;
+                    scrollTarget = dragStartScroll - ((inputHandler.mouseY() - yStart) / trackSpan) * scrollable;
                     if (scrollTarget > 0f) scrollTarget = 0f;
-                    else if (scrollTarget < -maxHeight + scrollWidth) scrollTarget = -maxHeight + scrollWidth;
-                    scrollAnimation = new EaseOutQuad(150, scroll, scrollTarget, false);
+                    else if (scrollTarget < -scrollable) scrollTarget = -scrollable;
+                    scroll = scrollTarget;
+                    scrollAnimation = null;
                 }
-                NanoVGHelper.INSTANCE.drawRoundedRect(vg, x + 476, y - scrollBarY, 4, scrollBarLength - 5, colorAnimation.getColor(scrollHover || scrollTimePeriod, dragging), 4f);
+                final float drawThumbY = y + 44f + (-scroll / scrollable) * trackSpan;
+                NanoVGHelper.INSTANCE.drawRoundedRect(vg, x + 476, drawThumbY, 4, thumbLen, colorAnimation.getColor(scrollHover || scrollTimePeriod, dragging), 4f);
             }
             if (inputHandler.isAreaHovered(x + 224, y + 40, 256, Math.min(options.size(), 10) * 32 + 8, true) && opened) {
                 inputHandler.blockDWheel();
@@ -375,27 +386,37 @@ public class ConfigDropdown extends BasicOption {
 
             if (scissor != null) scissorHelper.resetScissor(vg, scissor);
 
-            if (dragging && inputHandler.isClicked(true)) {
+            if (dragging && !Platform.getMousePlatform().isButtonDown(0)) {
                 dragging = false;
                 inputHandler.stopBlockingInput();
             }
             if (!(scrollBarLength >= scrollWidth)) {
-                final float scrollBarY = (scroll / maxHeight) * (scrollWidth - 8) - 45;
+                final float scrollable = Math.max(1f, maxHeight - scrollWidth);
+                final float thumbLen = Math.max(18f, scrollBarLength - 5f);
+                final float trackSpan = Math.max(1f, (scrollWidth - 8f) - thumbLen);
+                final float thumbY = y + 44f + (-scroll / scrollable) * trackSpan;
                 final boolean isMouseDown = Platform.getMousePlatform().isButtonDown(0);
-                final boolean scrollHover = inputHandler.isAreaHovered(x + 988, y - scrollBarY, 12, (int) scrollBarLength - 5, true);
+                final boolean scrollHover = inputHandler.isAreaHovered(x + 986, (int) thumbY, 12, (int) thumbLen, true);
                 final boolean scrollTimePeriod = (System.currentTimeMillis() - scrollTime < 1000);
                 if (scrollHover && isMouseDown && !mouseWasDown) {
                     yStart = inputHandler.mouseY();
+                    dragStartScroll = scroll;
                     dragging = true;
+                    scrollAnimation = null;
+                }
+                if (!isMouseDown) {
+                    dragging = false;
                 }
                 mouseWasDown = isMouseDown;
                 if (dragging) {
-                    scrollTarget = -(inputHandler.mouseY() - yStart) * maxHeight / scrollWidth;
+                    scrollTarget = dragStartScroll - ((inputHandler.mouseY() - yStart) / trackSpan) * scrollable;
                     if (scrollTarget > 0f) scrollTarget = 0f;
-                    else if (scrollTarget < -maxHeight + scrollWidth) scrollTarget = -maxHeight + scrollWidth;
-                    scrollAnimation = new EaseOutQuad(150, scroll, scrollTarget, false);
+                    else if (scrollTarget < -scrollable) scrollTarget = -scrollable;
+                    scroll = scrollTarget;
+                    scrollAnimation = null;
                 }
-                NanoVGHelper.INSTANCE.drawRoundedRect(vg, x + 988, y - scrollBarY, 4, scrollBarLength - 5, colorAnimation.getColor(scrollHover || scrollTimePeriod, dragging), 4f);
+                final float drawThumbY = y + 44f + (-scroll / scrollable) * trackSpan;
+                NanoVGHelper.INSTANCE.drawRoundedRect(vg, x + 988, drawThumbY, 4, thumbLen, colorAnimation.getColor(scrollHover || scrollTimePeriod, dragging), 4f);
             }
             if (inputHandler.isAreaHovered(x + 352, y + 40, 640, Math.min(options.size(), 10) * 32 + 8, true) && opened) {
                 inputHandler.blockDWheel();
