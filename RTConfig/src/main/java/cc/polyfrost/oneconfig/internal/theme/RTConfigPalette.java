@@ -84,7 +84,7 @@ public final class RTConfigPalette {
     private static synchronized void saveToDisk() {
         JsonArray arr = new JsonArray();
         for (int col : CUSTOM_COLORS) {
-            arr.add(String.format("#%08X", col));
+            arr.add(new com.google.gson.JsonPrimitive(String.format("#%08X", col)));
         }
         try (OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(paletteFile()), StandardCharsets.UTF_8)) {
             GSON.toJson(arr, writer);
