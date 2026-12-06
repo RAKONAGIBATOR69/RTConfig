@@ -1,5 +1,0 @@
-{
-  "name": "RTConfig 1.8.9 Forge",
-  "description": "Minecraft 1.8.9 Forge Mod Config & Utilities",
-  "capabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

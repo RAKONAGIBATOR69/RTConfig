@@ -39,3 +39,7 @@ RTConfig/.gradle/
 /FILEHEADER
 /LICENSE
 /SECURITY.md
+/app/
+/applet/
+/package-lock.json
+/.env.example

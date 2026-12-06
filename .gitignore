@@ -20,3 +20,7 @@ RTConfig/.gradle/
 **/*.tmp
 *.log
 .DS_Store
+/app/
+/applet/
+/package-lock.json
+/.env.example
