@@ -3,7 +3,6 @@
 /node_modules/
 /dist/
 /public/
-/src/
 /server.ts
 /package.json
 /bun.lock
@@ -20,25 +19,6 @@ RTConfig/.gradle/
 **/*.tmp
 *.log
 .DS_Store
-
-# Root duplicate files
-/api/
-/gradle/
-/versions/
-/build.gradle.kts
-/settings.gradle.kts
-/gradle.properties
-/gradlew
-/gradlew.bat
-/.idea/
-/.editorconfig
-/.gitattributes
-/.git-blame-ignore-revs
-/CODE_OF_CONDUCT.md
-/CONTRIBUTING.md
-/FILEHEADER
-/LICENSE
-/SECURITY.md
 /app/
 /applet/
 /package-lock.json
