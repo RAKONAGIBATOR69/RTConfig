@@ -1329,7 +1329,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 cfg.coordsHud,
                 cfg.speedHud,
                 cfg.sessionHud,
-                cfg.potionHud
+                cfg.potionHud,
+                cfg.bwResourcesHud
         };
         for (Hud h : targets) {
             if (h instanceof BasicHud) {
@@ -1484,7 +1485,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 break;
         }
 
-        BasicHud[] all = new BasicHud[]{cfg.fpsHud, cfg.cpsHud, cfg.pingHud, cfg.coordsHud, cfg.speedHud, cfg.sessionHud, cfg.potionHud};
+        BasicHud[] all = new BasicHud[]{cfg.fpsHud, cfg.cpsHud, cfg.pingHud, cfg.coordsHud, cfg.speedHud, cfg.sessionHud, cfg.potionHud, cfg.bwResourcesHud};
         for (BasicHud h : all) {
             if (h == null) continue;
             try {
@@ -1530,6 +1531,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         else if (target == huds.speedHud) moduleId = "hud_speed";
         else if (target == huds.sessionHud) moduleId = "hud_session";
         else if (target == huds.potionHud) moduleId = "hud_potion";
+        else if (target == huds.bwResourcesHud) moduleId = "hud_bwresources";
 
         ModConfigPage page = null;
         if (moduleId != null) {
@@ -1606,6 +1608,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("hud_speed", "HUD", "Speed (b/s)", "Horizontal or full 3D speed in blocks/sec.", SVGs.ARROWS_CLOCKWISE_BOLD.filePath, "RTConfig HUDs", huds.speedHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_session", "HUD", "Session Timer", "Session duration, server & total hours.", SVGs.HISTORY.filePath, "RTConfig HUDs", huds.sessionHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_potion", "HUD", "Potion Status", "Active potion effects with timers and expiration alert.", SVGs.APERTURE_FILL.filePath, "RTConfig HUDs", huds.potionHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_bwresources", "HUD", "Bedwars Resources", "Track Iron, Gold, Diamond & Emerald counts in your inventory.", SVGs.BOX.filePath, "RTConfig HUDs", huds.bwResourcesHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_chat", "HUD", "Animated Chat & Peek", "Smooth chat slide, backdrop, copy & peek.", SVGs.TEXT_INPUT.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.animatedChat, true, true, "anim_chat"));
             out.add(modEntry("hud_tab", "HUD", "Animated Tab & Ping", "Tab animations, numeric ping & custom glow.", SVGs.USERS_02.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.animatedTab, true, false, "anim_tab"));
             out.add(modEntry("hud_scoreboard", "HUD", "Custom Scoreboard", "Theme-synced sidebar backdrop, opacity & hide red numbers.", SVGs.LAYOUT_ALT.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.scoreboardCustomEnabled, true, false, "layout"));
@@ -1629,9 +1632,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         }
 
         if (all || "MISC".equalsIgnoreCase(section)) {
-            out.add(modEntry("misc_macros", "MISC", "Custom Macros (+)", "Bind unlimited chat commands with cooldowns.", SVGs.NOTE_PENCIL_BOLD.filePath, "RTConfig Tweaks", tweaks.enabled, true, false, "macros"));
+            out.add(modEntry("misc_macros", "MISC", "ChatMacros", "Bind chat messages or commands with keybinds, cooldowns, and stock GL / GG macros.", SVGs.NOTE_PENCIL_BOLD.filePath, "RTConfig Tweaks", tweaks.enabled, true, false, "macros"));
             out.add(modEntry("misc_autogg", "MISC", "Keybind Auto-GG", "Send GG instantly via Forge keybind.", SVGs.TEXT_INPUT.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoGgEnabled, true, true, ""));
-            out.add(modEntry("misc_autohotbar", "MISC", "BedWars Auto-Hotbar", "Auto-sort swords, blocks, tools & gapples.", SVGs.FADERS_HORIZONTAL_BOLD.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoHotbarEnabled, true, true, ""));
             out.add(modEntry("misc_mentions", "MISC", "Mention Highlight", "Glow IGN/keyword mentions & toast alerts.", SVGs.WARNING.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled, true, false, ""));
             out.add(modEntry("misc_cpsalert", "MISC", "CPS Peak Alert", "Notify when hitting your peak CPS target.", SVGs.GAUGE_FILL.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.cpsPeakToastEnabled, true, false, ""));
             out.add(modEntry("misc_screenshots", "MISC", "Screenshot Viewer", "In-game screenshot gallery, zoom, delete & clipboard copy.", SVGs.APERTURE_FILL.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.screenshotHelperEnabled, true, true, "screenshots"));
@@ -1689,6 +1691,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "hud_speed": return huds.speedHud.isEnabled();
             case "hud_session": return huds.sessionHud.isEnabled();
             case "hud_potion": return huds.potionHud.isEnabled();
+            case "hud_bwresources": return huds.bwResourcesHud.isEnabled();
             case "hud_chat": return iface.enabled && RTConfigInterfaceConfig.animatedChat;
             case "hud_tab": return iface.enabled && RTConfigInterfaceConfig.animatedTab;
             case "hud_scoreboard": return iface.enabled && RTConfigInterfaceConfig.scoreboardCustomEnabled;
@@ -1711,7 +1714,6 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
 
             case "misc_macros": return tweaks.enabled;
             case "misc_autogg": return tweaks.enabled && RTConfigTweaksConfig.autoGgEnabled;
-            case "misc_autohotbar": return tweaks.enabled && RTConfigTweaksConfig.autoHotbarEnabled;
             case "misc_mentions": return tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled;
             case "misc_cpsalert": return tweaks.enabled && RTConfigTweaksConfig.cpsPeakToastEnabled;
             case "misc_screenshots": return tweaks.enabled && RTConfigTweaksConfig.screenshotHelperEnabled;
@@ -1742,6 +1744,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "hud_speed": huds.speedHud.setEnabled(!huds.speedHud.isEnabled()); huds.save(); return huds.speedHud.isEnabled();
             case "hud_session": huds.sessionHud.setEnabled(!huds.sessionHud.isEnabled()); huds.save(); return huds.sessionHud.isEnabled();
             case "hud_potion": huds.potionHud.setEnabled(!huds.potionHud.isEnabled()); huds.save(); return huds.potionHud.isEnabled();
+            case "hud_bwresources": huds.bwResourcesHud.setEnabled(!huds.bwResourcesHud.isEnabled()); huds.save(); return huds.bwResourcesHud.isEnabled();
             case "hud_chat":
                 if (!iface.enabled) iface.enabled = true;
                 RTConfigInterfaceConfig.animatedChat = !RTConfigInterfaceConfig.animatedChat;
@@ -1844,11 +1847,6 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigTweaksConfig.autoGgEnabled = !RTConfigTweaksConfig.autoGgEnabled;
                 tweaks.save();
                 return RTConfigTweaksConfig.autoGgEnabled;
-            case "misc_autohotbar":
-                if (!tweaks.enabled) tweaks.enabled = true;
-                RTConfigTweaksConfig.autoHotbarEnabled = !RTConfigTweaksConfig.autoHotbarEnabled;
-                tweaks.save();
-                return RTConfigTweaksConfig.autoHotbarEnabled;
             case "misc_mentions":
                 if (!tweaks.enabled) tweaks.enabled = true;
                 boolean mNext = !RTConfigTweaksConfig.mentionHighlightEnabled;
@@ -1889,7 +1887,6 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         if ("vis_zoom".equals(id)) return RTConfigVisualsConfig.zoomKeyBind;
         if ("vis_freelook".equals(id)) return RTConfigVisualsConfig.freeLookKeyBind;
         if ("misc_autogg".equals(id)) return RTConfigTweaksConfig.autoGgKeyBind;
-        if ("misc_autohotbar".equals(id)) return RTConfigTweaksConfig.autoHotbarKeyBind;
         if ("misc_screenshots".equals(id)) return RTConfigTweaksConfig.screenshotViewerKeyBind;
         if ("hud_chat".equals(id)) return RTConfigInterfaceConfig.chatPeekKeyBind;
         return null;
@@ -1946,6 +1943,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "hud_speed": return buildSingleHudPage(title, huds, huds.speedHud, "Movement");
             case "hud_session": return buildSingleHudPage(title, huds, huds.sessionHud, "Session");
             case "hud_potion": return buildSingleHudPage(title, huds, huds.potionHud, "Combat");
+            case "hud_bwresources": return buildSingleHudPage(title, huds, huds.bwResourcesHud, "Combat");
             case "hud_chat": return buildSingleCategoryPage(title, iface, new String[]{"Animated Chat"}, null);
             case "hud_tab": return buildSingleCategoryPage(title, iface, new String[]{"Animated Tab", "Tab Ping"}, null);
             case "hud_scoreboard": return buildSingleCategoryPage(title, iface, new String[]{"Scoreboard"}, null);
@@ -1966,9 +1964,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "vis_chunkanim": return buildSingleCategoryPage(title, visuals, new String[]{"Chunk Animator"}, null);
             case "vis_cursor": return buildSingleCategoryPage(title, cursor, null, null);
 
-            case "misc_macros": return buildSingleCategoryPage(title, tweaks, new String[]{"Macro"}, new String[]{"Custom Macros"});
+            case "misc_macros": return buildSingleCategoryPage(title, tweaks, new String[]{"ChatMacros", "Macro"}, new String[]{"ChatMacros", "Custom Macros"});
             case "misc_autogg": return buildSingleCategoryPage(title, tweaks, new String[]{"Macro"}, new String[]{"Quick Auto-GG"});
-            case "misc_autohotbar": return buildSingleCategoryPage(title, tweaks, new String[]{"Auto-Hotbar"}, null);
             case "misc_mentions": return buildSingleCategoryPage(title, tweaks, new String[]{"Chat & Alerts"}, null);
             case "misc_cpsalert": return buildSingleCategoryPage(title, tweaks, new String[]{"CPS Alert"}, null);
             case "misc_screenshots": return buildSingleCategoryPage(title, tweaks, new String[]{"Screenshots"}, null);
@@ -2198,6 +2195,14 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 huds.potionHud.showAmbient = true;
                 huds.save();
                 break;
+            case "hud_bwresources":
+                resetBasicHudDefaults(huds.bwResourcesHud, false, 12f, 260f);
+                huds.bwResourcesHud.horizontal = true;
+                huds.bwResourcesHud.showIcons = true;
+                huds.bwResourcesHud.hideZeros = false;
+                huds.bwResourcesHud.showLabels = false;
+                huds.save();
+                break;
             case "hud_chat":
                 RTConfigInterfaceConfig.animatedChat = false;
                 RTConfigInterfaceConfig.chatOpenDurationMs = 200;
@@ -2362,6 +2367,9 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigVisualsConfig.inventoryDarkenBackground = true;
                 RTConfigVisualsConfig.inventoryBackgroundDim = 55;
                 RTConfigVisualsConfig.inventoryStyleContainerText = true;
+                RTConfigVisualsConfig.inventorySlotHoverPreset = 3;
+                RTConfigVisualsConfig.inventorySlotHoverFollowTheme = true;
+                RTConfigVisualsConfig.inventorySlotHoverColor = new OneColor(255, 255, 255, 195);
                 RTConfigVisualsConfig.inventoryBrandHeader = true;
                 RTConfigVisualsConfig.inventoryHeaderStyle = 0;
                 RTConfigVisualsConfig.inventoryCustomBgOpacity = 65;
@@ -2413,30 +2421,6 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigTweaksConfig.autoGgMessage = "gg";
                 RTConfigTweaksConfig.autoGgCooldownMs = 1500;
                 RTConfigTweaksConfig.autoGgShowToast = true;
-                tweaks.save();
-                break;
-            case "misc_autohotbar":
-                RTConfigTweaksConfig.autoHotbarEnabled = false;
-                RTConfigTweaksConfig.autoHotbarKeyBind.clearKeys();
-                RTConfigTweaksConfig.autoHotbarKeyBind.addKey(UKeyboard.KEY_H);
-                RTConfigTweaksConfig.autoHotbarDelayMs = 40;
-                RTConfigTweaksConfig.moveExtraToInventory = true;
-                RTConfigTweaksConfig.hotbarSortToast = true;
-                RTConfigTweaksConfig.bwSwordSlot = 1;
-                RTConfigTweaksConfig.bwBlocksSlot = 2;
-                RTConfigTweaksConfig.bwPickaxeSlot = 3;
-                RTConfigTweaksConfig.bwAxeSlot = 4;
-                RTConfigTweaksConfig.bwShearsSlot = 5;
-                RTConfigTweaksConfig.bwFireballSlot = 6;
-                RTConfigTweaksConfig.bwRodSlot = 7;
-                RTConfigTweaksConfig.bwGappleSlot = 8;
-                RTConfigTweaksConfig.bwPearlSlot = 9;
-                RTConfigTweaksConfig.bwTntSlot = 0;
-                RTConfigTweaksConfig.bwWaterSlot = 0;
-                RTConfigTweaksConfig.bwBowSlot = 0;
-                RTConfigTweaksConfig.bwBridgeEggSlot = 0;
-                RTConfigTweaksConfig.bwPotionSlot = 0;
-                RTConfigTweaksConfig.bwCompassSlot = 0;
                 tweaks.save();
                 break;
             case "misc_mentions":
@@ -2586,6 +2570,29 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     public MotionBlurPreviewData getMotionBlurPreviewData() {
         boolean on = RTConfigVisualsConfig.getInstance().enabled && RTConfigVisualsConfig.motionBlurEnabled;
         return new MotionBlurPreviewData(on, RTConfigVisualsConfig.motionBlurStrength);
+    }
+
+    @Override
+    public boolean isHudHidden() {
+        RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
+        return cfg.enabled && RTConfigInterfaceConfig.hideHud;
+    }
+
+    @Override
+    public void renderOutOfWorldBackdrop() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || mc.theWorld != null) return;
+        org.lwjgl.opengl.GL11.glClearColor(0.03f, 0.03f, 0.05f, 1.0f);
+        net.minecraft.client.renderer.GlStateManager.clear(org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT | org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT);
+        if (RTConfigMainMenuConfig.isUniversalMenusActive() && mc.currentScreen != null) {
+            net.minecraft.client.gui.ScaledResolution sr = new net.minecraft.client.gui.ScaledResolution(mc);
+            int sw = Math.max(1, sr.getScaledWidth());
+            int sh = Math.max(1, sr.getScaledHeight());
+            int mx = mc.displayWidth > 0 ? (org.lwjgl.input.Mouse.getX() * sw / mc.displayWidth) : (sw / 2);
+            int my = mc.displayHeight > 0 ? (sh - org.lwjgl.input.Mouse.getY() * sh / mc.displayHeight - 1) : (sh / 2);
+            RTConfigMainMenuRenderer.INSTANCE.renderSubmenuPanoramaLayer(sw, sh, mx, my);
+        }
+        net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     // ==================== Utilities ====================

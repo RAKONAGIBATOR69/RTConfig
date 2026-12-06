@@ -35,18 +35,13 @@ public class RTConfigCursorEditorGui extends GuiScreen {
     private static final int TOOL_ERASE = 1;
     private static final int TOOL_HOTSPOT = 2;
 
-    private static final int[] PALETTE = {
-            0xFFFFFFFF, 0xFF141116, 0xFFE11D2E, 0xFFFF6B6B,
-            0xFFFF9F1C, 0xFFFFD166, 0xFF2EC4B6, 0xFF3A86FF,
-            0xFF8338EC, 0xFFFF006E, 0xFFB0A8B9, 0xFF4A424F
-    };
-
     private final GuiScreen parentScreen;
     private int activeTool = TOOL_DRAW;
-    private int selectedColorIdx = 0;
+    private int selectedColorArgb = 0xFFFFFFFF;
     private int activeMouseButton = -1;
     private boolean draggingScale = false;
     private String statusText = "";
+    private final RTConfigStudioWidgets.StudioColorPickerState colorPicker = new RTConfigStudioWidgets.StudioColorPickerState();
 
     private static final int MAX_UNDO = 40;
     private final Deque<UndoState> undoStack = new ArrayDeque<>();
@@ -167,6 +162,10 @@ public class RTConfigCursorEditorGui extends GuiScreen {
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == 1) {
+            if (colorPicker.open) {
+                colorPicker.close();
+                return;
+            }
             RTConfigCursorManager.INSTANCE.saveArtData();
             RTConfigCursorConfig.getInstance().save();
             this.mc.displayGuiScreen(parentScreen);
@@ -338,18 +337,25 @@ public class RTConfigCursorEditorGui extends GuiScreen {
                         RTConfigCursorConfig.cursorPreset == i, false);
             }
 
-            // Palette Swatches
-            nvg.drawText(vg, ru ? "Палитра для рисования:" : "Drawing Palette:", rx, top + 220, RTConfigTheme.text80(), 10.5f, Fonts.MEDIUM);
-            for (int i = 0; i < PALETTE.length; i++) {
+            // Unified Palette Swatches (11 unified colors + '+' Custom Color)
+            nvg.drawText(vg, ru ? "Палитра (пресеты + свои):" : "Palette (Presets + Custom):", rx, top + 220, RTConfigTheme.text80(), 10.5f, Fonts.MEDIUM);
+            int[] palette = RTConfigStudioWidgets.getUnifiedPalette(11);
+            for (int i = 0; i < palette.length; i++) {
                 int col = i % 6;
                 int row = i / 6;
                 float sx = rx + col * 42f;
                 float sy = top + 228 + row * 22f;
-                nvg.drawRoundedRect(vg, sx, sy, 36f, 18f, PALETTE[i], 5f);
+                boolean sel = selectedColorArgb == palette[i];
+                nvg.drawRoundedRect(vg, sx, sy, 36f, 18f, palette[i], 5f);
                 nvg.drawHollowRoundRect(vg, sx, sy, 36f, 18f,
-                        selectedColorIdx == i ? 0xFFFFFFFF : RTConfigTheme.controlBorder(),
-                        5f, selectedColorIdx == i ? 1.8f : 1.0f);
+                        sel ? 0xFFFFFFFF : RTConfigTheme.controlBorder(),
+                        5f, sel ? 1.8f : 1.0f);
             }
+            float addX = rx + 5 * 42f;
+            float addY = top + 250f;
+            boolean addHov = inBox(mx, my, addX, addY, 36f, 18f);
+            RTConfigStudioWidgets.drawStudioButton(vg, addX, addY, 36f, 18f, 5f, "+", 11f, Fonts.SEMIBOLD,
+                    true, addHov, RTConfigStudioWidgets.smoothHover("cur_addc", addHov), colorPicker.open, false);
 
             // Scale Slider
             int slY = top + 280;
@@ -380,6 +386,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             if (!statusText.isEmpty()) {
                 nvg.drawText(vg, statusText, rx, top + PANEL_H - 12, RTConfigTheme.accentLight(), 9.5f, Fonts.MEDIUM);
             }
+            colorPicker.draw(vg, mx, my, true);
             nvg.resetTransform(vg);
         });
 
@@ -395,6 +402,15 @@ public class RTConfigCursorEditorGui extends GuiScreen {
         int my = localY(mouseY);
         int left = 0;
         int top = 0;
+
+        if (colorPicker.open) {
+            Integer chosen = colorPicker.mouseClicked(mx, my, mouseButton, true);
+            if (chosen != null) {
+                selectedColorArgb = chosen;
+                activeTool = TOOL_DRAW;
+            }
+            return;
+        }
 
         if (mouseButton == 0) {
             if (inBox(mx, my, left + PANEL_W - 156, top + 18, 36, 18)) {
@@ -459,16 +475,23 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             }
 
             // Palette
-            for (int i = 0; i < PALETTE.length; i++) {
+            int[] palette = RTConfigStudioWidgets.getUnifiedPalette(11);
+            for (int i = 0; i < palette.length; i++) {
                 int col = i % 6;
                 int row = i / 6;
                 float sx = rx + col * 42f;
                 float sy = top + 228 + row * 22f;
                 if (inBox(mx, my, sx, sy, 36f, 18f)) {
-                    selectedColorIdx = i;
+                    selectedColorArgb = palette[i];
                     activeTool = TOOL_DRAW;
                     return;
                 }
+            }
+            float addX = rx + 5 * 42f;
+            float addY = top + 250f;
+            if (inBox(mx, my, addX, addY, 36f, 18f)) {
+                colorPicker.openAt(selectedColorArgb, addX - 150f, addY, PANEL_W, PANEL_H, true);
+                return;
             }
 
             // Scale slider
@@ -535,14 +558,20 @@ public class RTConfigCursorEditorGui extends GuiScreen {
     @Override
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
+        if (colorPicker.mouseClickMove(mx, my, true)) {
+            return;
+        }
         if (activeMouseButton == 0 || activeMouseButton == 1) {
-            applyCanvasInput(localX(mouseX), localY(mouseY), activeMouseButton);
+            applyCanvasInput(mx, my, activeMouseButton);
         }
     }
 
     @Override
     protected void mouseReleased(int mouseX, int mouseY, int state) {
         super.mouseReleased(mouseX, mouseY, state);
+        colorPicker.mouseReleased();
         if (draggingScale) {
             draggingScale = false;
             RTConfigCursorConfig.getInstance().save();
@@ -573,7 +602,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             d.hotspotY = gy;
             return;
         } else {
-            d.pixels[gy * GRID + gx] = PALETTE[selectedColorIdx];
+            d.pixels[gy * GRID + gx] = selectedColorArgb;
         }
         RTConfigCursorConfig cfg = RTConfigCursorConfig.getInstance();
         cfg.enabled = true;

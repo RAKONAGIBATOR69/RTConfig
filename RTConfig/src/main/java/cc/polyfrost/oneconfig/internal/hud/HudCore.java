@@ -48,6 +48,9 @@ public class HudCore {
     @Subscribe
     public void onRender(HudRenderEvent event) {
         if (editing || event == null) return;
+        cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge bridge =
+                cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge.get();
+        if (bridge != null && bridge.isHudHidden()) return;
         for (Hud hud : huds.values()) {
             if (hud == null || !hud.isEnabled()) continue;
             //#if FORGE==1 && MC<=11202

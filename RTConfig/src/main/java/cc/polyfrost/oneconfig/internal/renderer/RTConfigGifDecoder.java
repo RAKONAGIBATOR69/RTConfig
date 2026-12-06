@@ -1,5 +1,7 @@
 package cc.polyfrost.oneconfig.internal.renderer;
 
+import org.lwjgl.BufferUtils;
+import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryUtil;
 
 import javax.imageio.ImageIO;
@@ -14,13 +16,15 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Pure-JDK image and animated GIF frame decoder producing RGBA ByteBuffers
+ * Pure-JDK + STBImage image and animated GIF frame decoder producing RGBA ByteBuffers
  * suitable for NanoVG nvgCreateImageRGBA / nvgUpdateImage and LWJGL DynamicTexture.
  */
 public final class RTConfigGifDecoder {
@@ -80,16 +84,78 @@ public final class RTConfigGifDecoder {
         }
         try {
             BufferedImage img = ImageIO.read(file);
-            if (img == null) return null;
-            BufferedImage scaled = scaleIfNeeded(img, maxDim);
-            int w = scaled.getWidth();
-            int h = scaled.getHeight();
-            int[] argb = scaled.getRGB(0, 0, w, h, null, 0, w);
+            if (img != null) {
+                return mediaFromBufferedImage(img, maxDim);
+            }
+        } catch (Throwable ignored) {
+        }
+        return decodeWithStb(file, maxDim);
+    }
+
+    private static DecodedMedia mediaFromBufferedImage(BufferedImage img, int maxDim) {
+        if (img == null || img.getWidth() <= 0 || img.getHeight() <= 0) return null;
+        BufferedImage scaled = scaleIfNeeded(img, maxDim);
+        int w = scaled.getWidth();
+        int h = scaled.getHeight();
+        int[] argb = scaled.getRGB(0, 0, w, h, null, 0, w);
+        List<DecodedFrame> frames = new ArrayList<>(1);
+        frames.add(new DecodedFrame(w, h, 1000, argb));
+        return new DecodedMedia(w, h, frames);
+    }
+
+    private static DecodedMedia decodeWithStb(File file, int maxDim) {
+        ByteBuffer rawBuf = null;
+        ByteBuffer rgba = null;
+        try {
+            byte[] bytes = Files.readAllBytes(file.toPath());
+            if (bytes == null || bytes.length == 0) return null;
+            rawBuf = MemoryUtil.memAlloc(bytes.length);
+            rawBuf.put(bytes);
+            rawBuf.flip();
+
+            IntBuffer wBuf = BufferUtils.createIntBuffer(1);
+            IntBuffer hBuf = BufferUtils.createIntBuffer(1);
+            IntBuffer compBuf = BufferUtils.createIntBuffer(1);
+            rgba = STBImage.stbi_load_from_memory(rawBuf, wBuf, hBuf, compBuf, 4);
+            if (rgba == null) return null;
+
+            int srcW = wBuf.get(0);
+            int srcH = hBuf.get(0);
+            if (srcW <= 0 || srcH <= 0) return null;
+
+            int total = srcW * srcH;
+            int[] argb = new int[total];
+            for (int i = 0; i < total; i++) {
+                int r = rgba.get() & 0xFF;
+                int g = rgba.get() & 0xFF;
+                int b = rgba.get() & 0xFF;
+                int a = rgba.get() & 0xFF;
+                argb[i] = (a << 24) | (r << 16) | (g << 8) | b;
+            }
+
+            if (maxDim > 0 && (srcW > maxDim || srcH > maxDim)) {
+                BufferedImage tmp = new BufferedImage(srcW, srcH, BufferedImage.TYPE_INT_ARGB);
+                tmp.setRGB(0, 0, srcW, srcH, argb, 0, srcW);
+                return mediaFromBufferedImage(tmp, maxDim);
+            }
             List<DecodedFrame> frames = new ArrayList<>(1);
-            frames.add(new DecodedFrame(w, h, 1000, argb));
-            return new DecodedMedia(w, h, frames);
-        } catch (Throwable t) {
+            frames.add(new DecodedFrame(srcW, srcH, 1000, argb));
+            return new DecodedMedia(srcW, srcH, frames);
+        } catch (Throwable ignored) {
             return null;
+        } finally {
+            if (rgba != null) {
+                try {
+                    STBImage.stbi_image_free(rgba);
+                } catch (Throwable ignored) {
+                }
+            }
+            if (rawBuf != null) {
+                try {
+                    MemoryUtil.memFree(rawBuf);
+                } catch (Throwable ignored) {
+                }
+            }
         }
     }
 
@@ -225,6 +291,7 @@ public final class RTConfigGifDecoder {
         }
         BufferedImage argb = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = argb.createGraphics();
+        g.setComposite(AlphaComposite.Src);
         g.drawImage(src, 0, 0, null);
         g.dispose();
         return argb;

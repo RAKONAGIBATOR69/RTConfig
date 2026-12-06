@@ -216,7 +216,13 @@ public class Position {
     public float getX(float screenWidth) {
         if (Float.isNaN(x) || Float.isInfinite(x)) x = 0f;
         float safeW = (Float.isNaN(screenWidth) || Float.isInfinite(screenWidth) || screenWidth <= 1f) ? 1920f : screenWidth;
-        return x + getAnchorX(safeW) - getAnchorX(width);
+        float raw = x + getAnchorX(safeW) - getAnchorX(width);
+        if (hud != null && width > 0f && safeW > width + 4f) {
+            float maxX = Math.max(2f, safeW - width - 2f);
+            if (raw < 2f) return 2f;
+            if (raw > maxX) return maxX;
+        }
+        return raw;
     }
 
     /**
@@ -248,7 +254,13 @@ public class Position {
     public float getY(float screenHeight) {
         if (Float.isNaN(y) || Float.isInfinite(y)) y = 0f;
         float safeH = (Float.isNaN(screenHeight) || Float.isInfinite(screenHeight) || screenHeight <= 1f) ? 1080f : screenHeight;
-        return y + getAnchorY(safeH) - getAnchorY(height);
+        float raw = y + getAnchorY(safeH) - getAnchorY(height);
+        if (hud != null && height > 0f && safeH > height + 4f) {
+            float maxY = Math.max(2f, safeH - height - 2f);
+            if (raw < 2f) return 2f;
+            if (raw > maxY) return maxY;
+        }
+        return raw;
     }
 
     /**

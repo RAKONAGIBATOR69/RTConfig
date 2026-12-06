@@ -231,15 +231,16 @@ public class RTConfigLayoutGui extends GuiScreen {
                 nvg.drawCenteredText(vg, info, this.width * 0.5f, 51.5f, RTConfigTheme.text90(), 10f, Fonts.MEDIUM);
             }
 
-            // Bottom Hint Capsule
+            // Hint Capsule docked cleanly below top toolbar / inspector (leaves Hotbar unobstructed)
             String help = ru
                     ? "ЛКМ: двигать  •  Колёсико / Угол: масштаб  •  ПКМ: сброс элемента  •  Стрелки: сдвиг"
                     : "LMB: Drag  •  Wheel / Corner: Resize  •  RMB: Reset Element  •  Arrows: Nudge";
-            float helpFont = Math.min(9.5f, Math.max(7.2f, this.width / 54f));
-            float hw = Math.min(this.width - 16f, nvg.getTextWidth(vg, help, helpFont, Fonts.MEDIUM) + 20f);
-            RTConfigStudioWidgets.drawStudioCard(vg, (this.width - hw) * 0.5f, this.height - 25f, hw, 18f, 7f,
-                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 220), RTConfigTheme.controlBorder());
-            nvg.drawCenteredText(vg, help, this.width * 0.5f, this.height - 15.5f, RTConfigTheme.text75(), helpFont, Fonts.MEDIUM);
+            float helpFont = Math.min(9.2f, Math.max(7.2f, this.width / 56f));
+            float hw = Math.min(this.width - 16f, nvg.getTextWidth(vg, help, helpFont, Fonts.MEDIUM) + 18f);
+            float helpY = (selectedElement >= 0 && selectedElement < ELEMENT_COUNT) ? 63f : 42f;
+            RTConfigStudioWidgets.drawStudioCard(vg, (this.width - hw) * 0.5f, helpY, hw, 16f, 6f,
+                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 218), RTConfigTheme.controlBorder());
+            nvg.drawCenteredText(vg, help, this.width * 0.5f, helpY + 8.5f, RTConfigTheme.text75(), helpFont, Fonts.MEDIUM);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);

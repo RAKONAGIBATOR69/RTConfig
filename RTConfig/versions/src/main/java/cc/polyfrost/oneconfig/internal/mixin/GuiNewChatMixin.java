@@ -254,13 +254,17 @@ public abstract class GuiNewChatMixin implements IRtChatAccess {
         }
     }
 
-    @Inject(method = "drawChat", at = @At("HEAD"))
+    @Inject(method = "drawChat", at = @At("HEAD"), cancellable = true)
     private void rtconfig$onDrawChatHead(int updateCounter, CallbackInfo ci) {
         rtconfig$lineSlidePushed = false;
         rtconfig$chatPanelDrawn = false;
         rtconfig$cachedUpdateCounter = updateCounter;
 
         RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
+        if (cfg.enabled && RTConfigInterfaceConfig.hideChat) {
+            ci.cancel();
+            return;
+        }
         float totalScale = (cfg.enabled ? RTConfigInterfaceConfig.chatScale : 1.0f) * this.getChatScale();
         RTConfigOverlayRenderer.beginScaledFontContext(totalScale);
 

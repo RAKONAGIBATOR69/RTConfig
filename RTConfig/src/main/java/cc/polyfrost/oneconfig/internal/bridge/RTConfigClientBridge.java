@@ -431,4 +431,11 @@ public interface RTConfigClientBridge {
     default String getActiveAccountName() {
         return "";
     }
+
+    default boolean isHudHidden() {
+        return false;
+    }
+
+    default void renderOutOfWorldBackdrop() {
+    }
 }

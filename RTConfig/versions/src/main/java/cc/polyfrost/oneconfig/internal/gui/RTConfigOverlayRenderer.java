@@ -27,8 +27,11 @@ import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -588,13 +591,11 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
 
         int screenW = res.getScaledWidth();
         int screenH = res.getScaledHeight();
-        float cardW = 198f;
-        float curBottomY = screenH - 10f;
+        float curBottomY = screenH - 12f;
 
         int accent = RTConfigTheme.accent();
         int bgMain = RTConfigTheme.bgMain();
-        int bgCard = RTConfigTheme.bgCard();
-        int border = RTConfigTheme.blend(RTConfigTheme.controlBorder(), accent, 0.35f);
+        int border = RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 145);
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(0f, 0f, 400f);
@@ -609,52 +610,49 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
                 continue;
             }
 
-            float inT = Math.min(1f, elapsed / 240f);
-            float outT = elapsed > toast.durationMs - 260L
-                    ? Math.max(0f, (toast.durationMs - elapsed) / 260f)
+            float inT = Math.min(1f, elapsed / 200f);
+            float outT = elapsed > toast.durationMs - 220L
+                    ? Math.max(0f, (toast.durationMs - elapsed) / 220f)
                     : 1f;
             float slide = applyEasing(inT, 0) * applyEasing(outT, 1);
 
             String titleTr = RTConfigI18n.tr(toast.title);
             String msgTr = RTConfigI18n.tr(toast.message);
-            List<String> wrapped = fr.listFormattedStringToWidth(msgTr, (int) (cardW - 28));
-            int lineCount = Math.max(1, Math.min(3, wrapped.size()));
-            float cardH = 26f + lineCount * 10f;
+            int maxBodyW = 166;
+            List<String> wrapped = fr.listFormattedStringToWidth(msgTr, maxBodyW);
+            int lineCount = Math.max(1, Math.min(2, wrapped.size()));
 
-            float x = screenW - 10f - cardW * slide + (1f - slide) * 20f;
-            float top = curBottomY - cardH;
-
-            // Main rounded capsule background + top subtle gradient sheen
-            int baseAlpha = (int) (232 * slide);
-            int topOverlayAlpha = (int) (125 * slide);
-            RTConfigStudioWidgets.drawRoundedRect(x, top, cardW, cardH, 8f, RTConfigTheme.withAlpha(bgMain, baseAlpha));
-            RTConfigStudioWidgets.drawRoundedRect(x, top, cardW, cardH * 0.45f, 8f, RTConfigTheme.withAlpha(bgCard, topOverlayAlpha));
-            RTConfigStudioWidgets.drawHollowRoundedRect(x, top, cardW, cardH, 8f, 1.0f, RTConfigTheme.withAlpha(border, (int) (205 * slide)));
-
-            // Rounded vertical accent pill on the left
-            RTConfigStudioWidgets.drawRoundedRect(x + 5f, top + 6f, 3f, cardH - 14f, 1.5f, RTConfigTheme.withAlpha(accent, (int) (245 * slide)));
-
-            // Rounded progress bar inset cleanly from corners
-            float frac = 1f - Math.max(0f, Math.min(1f, (float) elapsed / (float) toast.durationMs));
-            float barTotalW = cardW - 16f;
-            float barX = x + 8f;
-            float barY = top + cardH - 4.5f;
-            RTConfigStudioWidgets.drawRoundedRect(barX, barY, barTotalW, 2.2f, 1.1f, rgba(255, 255, 255, (int) (24 * slide)));
-            if (barTotalW * frac >= 2.0f) {
-                RTConfigStudioWidgets.drawRoundedRect(barX, barY, barTotalW * frac, 2.2f, 1.1f, RTConfigTheme.withAlpha(accent, (int) (240 * slide)));
-            }
-
-            int alphaInt = Math.max(20, (int) (255 * slide)) << 24;
-            int titleCol = (0xFFFFFF) | alphaInt;
-            int bodyCol = (0xC9C2CC) | alphaInt;
-
-            fr.drawStringWithShadow(titleTr, x + 13f, top + 6.5f, titleCol);
+            int longestW = fr.getStringWidth(titleTr);
             for (int l = 0; l < lineCount; l++) {
                 String line = l < wrapped.size() ? wrapped.get(l) : "";
-                fr.drawStringWithShadow(line, x + 13f, top + 17.5f + l * 10f, bodyCol);
+                longestW = Math.max(longestW, fr.getStringWidth(line));
+            }
+            float cardW = Math.max(132f, Math.min(188f, longestW + 24f));
+            float cardH = 21f + lineCount * 10f;
+
+            float x = screenW - 10f - cardW * slide + (1f - slide) * 14f;
+            float top = curBottomY - cardH;
+
+            RTConfigStudioWidgets.drawRoundedRect(x, top, cardW, cardH, 6f, RTConfigTheme.withAlpha(bgMain, (int) (208 * slide)));
+            RTConfigStudioWidgets.drawHollowRoundedRect(x, top, cardW, cardH, 6f, 0.8f, RTConfigTheme.withAlpha(border, (int) (160 * slide)));
+            // Minimal thin 2px accent indicator
+            RTConfigStudioWidgets.drawRoundedRect(x + 5f, top + 6f, 2f, cardH - 13f, 1f, RTConfigTheme.withAlpha(accent, (int) (235 * slide)));
+
+            // Subtle 1px progress track at bottom
+            float frac = 1f - Math.max(0f, Math.min(1f, (float) elapsed / (float) toast.durationMs));
+            float barW = cardW - 14f;
+            if (barW * frac >= 1.5f) {
+                RTConfigStudioWidgets.drawRoundedRect(x + 7f, top + cardH - 2.6f, barW * frac, 1.2f, 0.6f, RTConfigTheme.withAlpha(accent, (int) (170 * slide)));
             }
 
-            curBottomY -= (cardH + 7f);
+            int alphaInt = Math.max(24, (int) (255 * slide)) << 24;
+            fr.drawStringWithShadow(titleTr, x + 12f, top + 5.5f, 0x00F4F6FA | alphaInt);
+            for (int l = 0; l < lineCount; l++) {
+                String line = l < wrapped.size() ? wrapped.get(l) : "";
+                fr.drawStringWithShadow(line, x + 12f, top + 16f + l * 10f, 0x00B8B4C2 | alphaInt);
+            }
+
+            curBottomY -= (cardH + 5f);
         }
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -752,6 +750,15 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
         GlStateManager.popMatrix();
     }
 
+    private static int crosshairColorTexId = 0;
+    private static int crosshairInvertTexId = 0;
+    private static long crosshairLastKey = Long.MIN_VALUE;
+    private static int crosshairCachedPotSize = 64;
+    private static int crosshairCachedGridSpanPx = 60;
+    private static int crosshairCachedPadPx = 2;
+    private static boolean crosshairHasColorLayer = false;
+    private static boolean crosshairHasInvertLayer = false;
+
     private static void renderCustomCrosshair(ScaledResolution res) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.gameSettings.thirdPersonView != 0) return;
@@ -767,136 +774,276 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
         int[][] pixels = RTConfigVisualsConfig.getCrosshairFramePixels(frameIdx);
         if (pixels == null || pixels.length < gridSize) return;
 
-        float pxSize = Math.max(0.25f, Math.min(2.0f, RTConfigVisualsConfig.crosshairPixelScale));
+        float userScale = Math.max(0.25f, Math.min(2.0f, RTConfigVisualsConfig.crosshairPixelScale));
+        // Physical crosshair size remains invariant regardless of 15x15, 30x30, 60x60, or 120x120 grid density
+        float totalSpan = 15.0f * userScale;
 
-        float spread = 0f;
+        float spreadUnits = 0f;
         if (RTConfigVisualsConfig.crosshairDynamicSpread && mc.thePlayer != null) {
-            if (mc.thePlayer.isSprinting()) spread += 1.0f;
-            if (!mc.thePlayer.onGround) spread += 1.5f;
+            if (mc.thePlayer.isSprinting()) spreadUnits += 1.0f;
+            if (!mc.thePlayer.onGround) spreadUnits += 1.5f;
         }
-
-        float centerCoord = (gridSize - 1) / 2.0f;
-        float originX = (res.getScaledWidth() / 2.0f) - (gridSize / 2.0f) * pxSize;
-        float originY = (res.getScaledHeight() / 2.0f) - (gridSize / 2.0f) * pxSize;
+        float spreadShiftPx = spreadUnits * userScale;
 
         boolean invert = RTConfigVisualsConfig.crosshairVanillaInvert;
         boolean outline = !invert && RTConfigVisualsConfig.crosshairOutline;
 
         OneColor oneCol = RTConfigVisualsConfig.crosshairColor;
         int defaultArgb = oneCol != null ? oneCol.getRGB() : 0xFFFFFFFF;
-        int outlineArgb = RTConfigTheme.withAlpha(0xFF0A080A, Math.min(230, ((defaultArgb >>> 24) & 0xFF)));
-        float pad = Math.max(0.35f, Math.min(0.8f, pxSize * 0.45f));
+
+        long cacheKey = computeCrosshairCacheKey(pixels, gridSize, frameIdx, invert, outline, defaultArgb);
+        if (cacheKey != crosshairLastKey || (crosshairColorTexId == 0 && crosshairInvertTexId == 0)) {
+            rebuildCrosshairTextures(pixels, gridSize, invert, outline, defaultArgb);
+            crosshairLastKey = cacheKey;
+        }
+
+        if (!crosshairHasColorLayer && !crosshairHasInvertLayer) return;
+
+        float halfSpan = totalSpan * 0.5f;
+        float cx = res.getScaledWidth() * 0.5f;
+        float cy = res.getScaledHeight() * 0.5f;
+        float pot = (float) crosshairCachedPotSize;
+        float u0 = crosshairCachedPadPx / pot;
+        float u1 = (crosshairCachedPadPx + crosshairCachedGridSpanPx) / pot;
+        float uMid = (u0 + u1) * 0.5f;
 
         GlStateManager.pushMatrix();
         GlStateManager.enableBlend();
-        GlStateManager.disableTexture2D();
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-
-        Tessellator tessellator = Tessellator.getInstance();
-        WorldRenderer wr = tessellator.getWorldRenderer();
-
-        if (outline) {
-            float oa = ((outlineArgb >>> 24) & 0xFF) / 255f;
-            float or = ((outlineArgb >>> 16) & 0xFF) / 255f;
-            float og = ((outlineArgb >>> 8) & 0xFF) / 255f;
-            float ob = (outlineArgb & 0xFF) / 255f;
-            boolean anyOutline = false;
-            for (int y = 0; y < gridSize; y++) {
-                int[] row = pixels[y];
-                if (row == null) continue;
-                for (int x = 0; x < gridSize; x++) {
-                    if (row[x] == 0) continue;
-                    if (!anyOutline) {
-                        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-                        anyOutline = true;
-                    }
-                    float sx = originX + x * pxSize + spreadShift(x, centerCoord, spread * pxSize);
-                    float sy = originY + y * pxSize + spreadShift(y, centerCoord, spread * pxSize);
-                    wr.pos(sx - pad, sy + pxSize + pad, 0.0).color(or, og, ob, oa).endVertex();
-                    wr.pos(sx + pxSize + pad, sy + pxSize + pad, 0.0).color(or, og, ob, oa).endVertex();
-                    wr.pos(sx + pxSize + pad, sy - pad, 0.0).color(or, og, ob, oa).endVertex();
-                    wr.pos(sx - pad, sy - pad, 0.0).color(or, og, ob, oa).endVertex();
-                }
-            }
-            if (anyOutline) {
-                tessellator.draw();
-            }
-        }
-
-        // Pass 1: explicit custom colored pixels (always normal alpha blend)
-        boolean anyColored = false;
-        for (int y = 0; y < gridSize; y++) {
-            int[] row = pixels[y];
-            if (row == null) continue;
-            for (int x = 0; x < gridSize; x++) {
-                int val = row[x];
-                if (val == 0 || val == RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT) continue;
-                if (!anyColored) {
-                    wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-                    anyColored = true;
-                }
-                float a = ((val >>> 24) & 0xFF) / 255f;
-                if (a <= 0.01f) a = 1f;
-                float r = ((val >>> 16) & 0xFF) / 255f;
-                float g = ((val >>> 8) & 0xFF) / 255f;
-                float b = (val & 0xFF) / 255f;
-                float left = originX + x * pxSize + spreadShift(x, centerCoord, spread * pxSize);
-                float top = originY + y * pxSize + spreadShift(y, centerCoord, spread * pxSize);
-                float right = left + pxSize;
-                float bottom = top + pxSize;
-                wr.pos(left, bottom, 0.0).color(r, g, b, a).endVertex();
-                wr.pos(right, bottom, 0.0).color(r, g, b, a).endVertex();
-                wr.pos(right, top, 0.0).color(r, g, b, a).endVertex();
-                wr.pos(left, top, 0.0).color(r, g, b, a).endVertex();
-            }
-        }
-        if (anyColored) {
-            tessellator.draw();
-        }
-
-        // Pass 2: dynamic pixels (vanilla invert or global crosshair color)
-        if (invert) {
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
-        }
-        int drawArgb = invert ? 0xFFFFFFFF : defaultArgb;
-        float da = ((drawArgb >>> 24) & 0xFF) / 255f;
-        float dr = ((drawArgb >>> 16) & 0xFF) / 255f;
-        float dg = ((drawArgb >>> 8) & 0xFF) / 255f;
-        float db = (drawArgb & 0xFF) / 255f;
-
-        boolean anyDyn = false;
-        for (int y = 0; y < gridSize; y++) {
-            int[] row = pixels[y];
-            if (row == null) continue;
-            for (int x = 0; x < gridSize; x++) {
-                if (row[x] != RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT) continue;
-                if (!anyDyn) {
-                    wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-                    anyDyn = true;
-                }
-                float left = originX + x * pxSize + spreadShift(x, centerCoord, spread * pxSize);
-                float top = originY + y * pxSize + spreadShift(y, centerCoord, spread * pxSize);
-                float right = left + pxSize;
-                float bottom = top + pxSize;
-                wr.pos(left, bottom, 0.0).color(dr, dg, db, da).endVertex();
-                wr.pos(right, bottom, 0.0).color(dr, dg, db, da).endVertex();
-                wr.pos(right, top, 0.0).color(dr, dg, db, da).endVertex();
-                wr.pos(left, top, 0.0).color(dr, dg, db, da).endVertex();
-            }
-        }
-        if (anyDyn) {
-            tessellator.draw();
-        }
-
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         GlStateManager.enableTexture2D();
+        GlStateManager.disableAlpha();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        int prevTexEnv = GL11.glGetTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE);
+        GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
+
+        if (crosshairHasColorLayer && crosshairColorTexId != 0) {
+            // Premultiplied alpha avoids dark edge fringes under GL_LINEAR filtering & mipmaps
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.bindTexture(crosshairColorTexId);
+            drawCrosshairTexturedQuads(cx, cy, halfSpan, spreadShiftPx, u0, uMid, u1);
+        }
+
+        if (crosshairHasInvertLayer && crosshairInvertTexId != 0) {
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.bindTexture(crosshairInvertTexId);
+            drawCrosshairTexturedQuads(cx, cy, halfSpan, spreadShiftPx, u0, uMid, u1);
+        }
+
+        GlStateManager.bindTexture(0);
+        GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, prevTexEnv);
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager.enableAlpha();
         GlStateManager.color(1f, 1f, 1f, 1f);
         GlStateManager.popMatrix();
     }
 
-    private static float spreadShift(int coord, float centerCoord, float spreadPx) {
-        if (spreadPx == 0f || Math.abs(coord - centerCoord) < 0.6f) return 0f;
-        return coord < centerCoord ? -spreadPx : spreadPx;
+    private static void drawCrosshairTexturedQuads(float cx, float cy, float halfSpan, float spreadShiftPx, float u0, float uMid, float u1) {
+        Tessellator tess = Tessellator.getInstance();
+        WorldRenderer wr = tess.getWorldRenderer();
+        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+        if (spreadShiftPx <= 0.01f) {
+            float l = cx - halfSpan;
+            float r = cx + halfSpan;
+            float t = cy - halfSpan;
+            float b = cy + halfSpan;
+            wr.pos(l, b, 0.0).tex(u0, u1).endVertex();
+            wr.pos(r, b, 0.0).tex(u1, u1).endVertex();
+            wr.pos(r, t, 0.0).tex(u1, u0).endVertex();
+            wr.pos(l, t, 0.0).tex(u0, u0).endVertex();
+        } else {
+            // Split symmetrically into 4 quadrants so dynamic spread expands crisply with zero center seam
+            drawTexQuad(wr, cx - halfSpan - spreadShiftPx, cy - halfSpan - spreadShiftPx, cx - spreadShiftPx, cy - spreadShiftPx, u0, u0, uMid, uMid);
+            drawTexQuad(wr, cx + spreadShiftPx, cy - halfSpan - spreadShiftPx, cx + halfSpan + spreadShiftPx, cy - spreadShiftPx, uMid, u0, u1, uMid);
+            drawTexQuad(wr, cx - halfSpan - spreadShiftPx, cy + spreadShiftPx, cx - spreadShiftPx, cy + halfSpan + spreadShiftPx, u0, uMid, uMid, u1);
+            drawTexQuad(wr, cx + spreadShiftPx, cy + spreadShiftPx, cx + halfSpan + spreadShiftPx, cy + halfSpan + spreadShiftPx, uMid, uMid, u1, u1);
+        }
+        tess.draw();
+    }
+
+    private static void drawTexQuad(WorldRenderer wr, float l, float t, float r, float b, float u0, float v0, float u1, float v1) {
+        wr.pos(l, b, 0.0).tex(u0, v1).endVertex();
+        wr.pos(r, b, 0.0).tex(u1, v1).endVertex();
+        wr.pos(r, t, 0.0).tex(u1, v0).endVertex();
+        wr.pos(l, t, 0.0).tex(u0, v0).endVertex();
+    }
+
+    private static long computeCrosshairCacheKey(int[][] pixels, int gridSize, int frameIdx, boolean invert, boolean outline, int defaultArgb) {
+        long h = 1469598103934665603L;
+        h = (h ^ gridSize) * 1099511628211L;
+        h = (h ^ frameIdx) * 1099511628211L;
+        h = (h ^ (invert ? 1L : 0L)) * 1099511628211L;
+        h = (h ^ (outline ? 1L : 0L)) * 1099511628211L;
+        h = (h ^ defaultArgb) * 1099511628211L;
+        for (int y = 0; y < gridSize; y++) {
+            int[] row = pixels[y];
+            if (row == null) continue;
+            for (int x = 0; x < gridSize; x++) {
+                h = (h ^ row[x]) * 1099511628211L;
+            }
+        }
+        return h;
+    }
+
+    private static void rebuildCrosshairTextures(int[][] pixels, int gridSize, boolean invert, boolean outline, int defaultArgb) {
+        int supersample = gridSize <= 15 ? 4 : (gridSize <= 60 ? 2 : 1);
+        int span = gridSize * supersample;
+        int minSize = span + 8;
+        int pot = 64;
+        while (pot < minSize) pot <<= 1;
+        int pad = (pot - span) / 2;
+
+        crosshairCachedPotSize = pot;
+        crosshairCachedGridSpanPx = span;
+        crosshairCachedPadPx = pad;
+
+        int[] colorBuf = new int[pot * pot];
+        int[] invertBuf = new int[pot * pot];
+        boolean anyColor = false;
+        boolean anyInvert = false;
+
+        int outAlphaByte = Math.min(220, Math.max(96, (defaultArgb >>> 24) & 0xFF));
+        int outlinePremul = premulArgb((outAlphaByte << 24) | 0x0A080A);
+
+        if (outline) {
+            int haloR = Math.max(1, Math.round(supersample * 0.65f));
+            for (int gy = 0; gy < gridSize; gy++) {
+                int[] row = pixels[gy];
+                if (row == null) continue;
+                for (int gx = 0; gx < gridSize; gx++) {
+                    int val = row[gx];
+                    if (val == 0) continue;
+                    int x0 = pad + gx * supersample;
+                    int y0 = pad + gy * supersample;
+                    for (int dy = -haloR; dy < supersample + haloR; dy++) {
+                        int py = y0 + dy;
+                        if (py < 0 || py >= pot) continue;
+                        for (int dx = -haloR; dx < supersample + haloR; dx++) {
+                            int px = x0 + dx;
+                            if (px < 0 || px >= pot) continue;
+                            colorBuf[py * pot + px] = outlinePremul;
+                            anyColor = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        for (int gy = 0; gy < gridSize; gy++) {
+            int[] row = pixels[gy];
+            if (row == null) continue;
+            for (int gx = 0; gx < gridSize; gx++) {
+                int val = row[gx];
+                if (val == 0) continue;
+                boolean isDyn = (val == RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT);
+                int srcArgb;
+                if (isDyn) {
+                    if (invert) {
+                        int invPremul = 0xFFFFFFFF;
+                        fillBlock(invertBuf, pot, pad + gx * supersample, pad + gy * supersample, supersample, invPremul);
+                        anyInvert = true;
+                        continue;
+                    }
+                    srcArgb = defaultArgb;
+                } else {
+                    srcArgb = val;
+                }
+                int premul = premulArgb(srcArgb);
+                if (((premul >>> 24) & 0xFF) == 0) continue;
+                fillBlock(colorBuf, pot, pad + gx * supersample, pad + gy * supersample, supersample, premul);
+                anyColor = true;
+            }
+        }
+
+        crosshairHasColorLayer = anyColor;
+        crosshairHasInvertLayer = anyInvert;
+
+        if (anyColor) {
+            if (crosshairColorTexId == 0) crosshairColorTexId = GL11.glGenTextures();
+            uploadPremulMipmappedTexture(crosshairColorTexId, colorBuf, pot);
+        }
+        if (anyInvert) {
+            if (crosshairInvertTexId == 0) crosshairInvertTexId = GL11.glGenTextures();
+            uploadPremulMipmappedTexture(crosshairInvertTexId, invertBuf, pot);
+        }
+    }
+
+    private static void fillBlock(int[] buf, int stride, int x0, int y0, int size, int premul) {
+        for (int dy = 0; dy < size; dy++) {
+            int rowOff = (y0 + dy) * stride + x0;
+            for (int dx = 0; dx < size; dx++) {
+                buf[rowOff + dx] = premul;
+            }
+        }
+    }
+
+    private static int premulArgb(int argb) {
+        int a = (argb >>> 24) & 0xFF;
+        if (a <= 0) return 0;
+        if (a >= 255) return argb;
+        int r = (((argb >>> 16) & 0xFF) * a + 127) / 255;
+        int g = (((argb >>> 8) & 0xFF) * a + 127) / 255;
+        int b = ((argb & 0xFF) * a + 127) / 255;
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    private static void uploadPremulMipmappedTexture(int texId, int[] basePremul, int potSize) {
+        int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+        int prevRowLen = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+        int prevSkipPix = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+        int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+
+        GlStateManager.bindTexture(texId);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+
+        int[] cur = basePremul;
+        int size = potSize;
+        int level = 0;
+        while (true) {
+            ByteBuffer bb = BufferUtils.createByteBuffer(size * size * 4);
+            for (int i = 0; i < cur.length; i++) {
+                int p = cur[i];
+                bb.put((byte) ((p >>> 16) & 0xFF));
+                bb.put((byte) ((p >>> 8) & 0xFF));
+                bb.put((byte) (p & 0xFF));
+                bb.put((byte) ((p >>> 24) & 0xFF));
+            }
+            bb.flip();
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, level, GL11.GL_RGBA8, size, size, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bb);
+            if (size <= 1) break;
+            int nextSize = size >> 1;
+            int[] next = new int[nextSize * nextSize];
+            for (int y = 0; y < nextSize; y++) {
+                int sy = y << 1;
+                for (int x = 0; x < nextSize; x++) {
+                    int sx = x << 1;
+                    int p00 = cur[sy * size + sx];
+                    int p10 = cur[sy * size + sx + 1];
+                    int p01 = cur[(sy + 1) * size + sx];
+                    int p11 = cur[(sy + 1) * size + sx + 1];
+                    int a = (((p00 >>> 24) & 0xFF) + ((p10 >>> 24) & 0xFF) + ((p01 >>> 24) & 0xFF) + ((p11 >>> 24) & 0xFF) + 2) >> 2;
+                    int r = (((p00 >>> 16) & 0xFF) + ((p10 >>> 16) & 0xFF) + ((p01 >>> 16) & 0xFF) + ((p11 >>> 16) & 0xFF) + 2) >> 2;
+                    int g = (((p00 >>> 8) & 0xFF) + ((p10 >>> 8) & 0xFF) + ((p01 >>> 8) & 0xFF) + ((p11 >>> 8) & 0xFF) + 2) >> 2;
+                    int b = ((p00 & 0xFF) + (p10 & 0xFF) + (p01 & 0xFF) + (p11 & 0xFF) + 2) >> 2;
+                    next[y * nextSize + x] = (a << 24) | (r << 16) | (g << 8) | b;
+                }
+            }
+            cur = next;
+            size = nextSize;
+            level++;
+        }
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, level);
+
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, prevAlign);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRowLen);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPix);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
     }
 
     public static int rgba(int r, int g, int b, int a) {

@@ -71,8 +71,12 @@ public class GuiIngameForgeMixin {
             return;
         }
 
-        float eased = RTConfigOverlayRenderer.updateAndGetTabProgress(false);
         RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
+        if (cfg.enabled && RTConfigInterfaceConfig.hideTab) {
+            RTConfigOverlayRenderer.resetTabProgress();
+            return;
+        }
+        float eased = RTConfigOverlayRenderer.updateAndGetTabProgress(false);
         if (cfg.enabled && RTConfigInterfaceConfig.animatedTab
                 && RTConfigOverlayRenderer.getRawTabProgress() > 0.01f) {
             ScaledResolution res = new ScaledResolution(mc);
@@ -94,10 +98,14 @@ public class GuiIngameForgeMixin {
         }
     }
 
-    @Inject(method = "renderChat", at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = "renderChat", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void rtconfig$onRenderChatHead(int width, int height, CallbackInfo ci) {
         rtconfig$chatPushed = false;
         RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
+        if (cfg.enabled && RTConfigInterfaceConfig.hideChat) {
+            ci.cancel();
+            return;
+        }
         Minecraft mc = Minecraft.getMinecraft();
         boolean chatOpen = mc != null && mc.currentScreen instanceof GuiChat;
         float eased = RTConfigOverlayRenderer.updateAndGetChatProgress(chatOpen);
@@ -121,9 +129,15 @@ public class GuiIngameForgeMixin {
         }
     }
 
-    @Inject(method = "renderPlayerList", at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = "renderPlayerList", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void rtconfig$onRenderPlayerListHead(int width, int height, CallbackInfo ci) {
         rtconfig$tabPushed = false;
+        RTConfigInterfaceConfig cfgHide = RTConfigInterfaceConfig.getInstance();
+        if (cfgHide.enabled && RTConfigInterfaceConfig.hideTab) {
+            RTConfigOverlayRenderer.markTabRendered(true);
+            ci.cancel();
+            return;
+        }
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.theWorld == null || mc.thePlayer == null) return;
         Scoreboard scoreboard = mc.theWorld.getScoreboard();

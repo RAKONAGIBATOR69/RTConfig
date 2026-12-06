@@ -10,6 +10,7 @@ import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.config.RTConfigMainMenuConfig;
 import cc.polyfrost.oneconfig.internal.gui.pages.ThemesPage;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
+import cc.polyfrost.oneconfig.internal.mixin.GuiScreenAccessor;
 import cc.polyfrost.oneconfig.internal.renderer.RTConfigGifDecoder;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
@@ -153,6 +154,7 @@ public class RTConfigMainMenuRenderer {
     private final float[] langBtnRect = new float[4];
     private final float[] accountPillRect = new float[4];
     private final float[] themePillRect = new float[4];
+    private final Map<Integer, int[]> lastRenderedSlotRects = new HashMap<>();
 
     private String loadedBgPath = null;
     private RTConfigGifDecoder.DecodedMedia decodedMedia = null;
@@ -264,7 +266,7 @@ public class RTConfigMainMenuRenderer {
     }
 
     private boolean drawResourceWallpaper(ResourceLocation loc, int width, int height) {
-        if (loc == null) return false;
+        if (loc == null || width <= 0 || height <= 0) return false;
         try {
             Minecraft mc = Minecraft.getMinecraft();
             if (mc == null || mc.getTextureManager() == null) return false;
@@ -275,19 +277,44 @@ public class RTConfigMainMenuRenderer {
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
 
-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            int texW = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+            int texH = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+
+            float u0 = 0.0f;
+            float v0 = 0.0f;
+            float u1 = 1.0f;
+            float v1 = 1.0f;
+            if (texW > 0 && texH > 0) {
+                float imgAspect = (float) texW / (float) texH;
+                float winAspect = (float) width / (float) height;
+                if (imgAspect > winAspect) {
+                    float crop = (1.0f - (winAspect / imgAspect)) * 0.5f;
+                    u0 = crop;
+                    u1 = 1.0f - crop;
+                } else if (winAspect > imgAspect) {
+                    float crop = (1.0f - (imgAspect / winAspect)) * 0.5f;
+                    v0 = crop;
+                    v1 = 1.0f - crop;
+                }
+            }
+
+            GlStateManager.disableLighting();
+            GlStateManager.disableDepth();
             GlStateManager.enableTexture2D();
+            GlStateManager.enableAlpha();
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 
             Tessellator tess = Tessellator.getInstance();
             WorldRenderer wr = tess.getWorldRenderer();
             wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-            wr.pos(0, height, 0).tex(0.0, 1.0).endVertex();
-            wr.pos(width, height, 0).tex(1.0, 1.0).endVertex();
-            wr.pos(width, 0, 0).tex(1.0, 0.0).endVertex();
-            wr.pos(0, 0, 0).tex(0.0, 0.0).endVertex();
+            wr.pos(0, height, 0).tex(u0, v1).endVertex();
+            wr.pos(width, height, 0).tex(u1, v1).endVertex();
+            wr.pos(width, 0, 0).tex(u1, v0).endVertex();
+            wr.pos(0, 0, 0).tex(u0, v0).endVertex();
             tess.draw();
+            GlStateManager.enableDepth();
             return true;
         } catch (Throwable ignored) {
             return false;
@@ -570,9 +597,23 @@ public class RTConfigMainMenuRenderer {
         final int width = gui.width;
         final int height = gui.height;
 
+        if ((Object) gui instanceof GuiScreenAccessor) {
+            List<net.minecraft.client.gui.GuiButton> btns = ((GuiScreenAccessor) (Object) gui).getButtonList();
+            if (btns != null && !btns.isEmpty()) {
+                btns.clear();
+            }
+        }
+
         if (lastTrackedMainMenu != gui) {
             lastTrackedMainMenu = gui;
             mainMenuOpenMs = System.currentTimeMillis();
+        }
+
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc != null && mc.currentScreen != gui) {
+            renderSubmenuPanoramaLayer(width, height, mouseX, mouseY);
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            return;
         }
 
         renderBackgroundLayer(width, height, mouseX, mouseY, false);
@@ -586,75 +627,97 @@ public class RTConfigMainMenuRenderer {
         final boolean ru = RTConfigI18n.isRussian();
         final String editLabel = ru ? "Настроить меню" : "Customize Menu";
 
+        final boolean compact = (height < 360 || width < 520);
         int brandAnchorX = Math.round(width * 0.055f / GRID_SIZE) * GRID_SIZE;
         if (!list.isEmpty()) {
             brandAnchorX = list.get(0).computeX(width);
         }
-        final int headerX = Math.max(GRID_SIZE, brandAnchorX);
-        final float headerY = Math.max(24f, height * 0.125f);
         final String themeName = RTConfigI18n.tr(RTConfigTheme.getActivePresetName());
         final String activeUser = RTConfigAccountManager.INSTANCE.getActiveUsername();
         final String activeType = RTConfigAccountManager.INSTANCE.getActiveAccountTypeLabel();
+
+        final float dockY = height - (compact ? 30f : 36f);
+        final float dockH = compact ? 20f : 24f;
+        final float topPillY = compact ? 8f : 14f;
+        final float topPillH = compact ? 19f : 22f;
+
+        final float[] headerBottomOut = new float[1];
+        final float[] lxOut = new float[1];
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             int accent = RTConfigTheme.accent();
             int accentLight = RTConfigTheme.accentLight();
 
+            // 1. Top-Right Clickable Account Switcher (IAS) Pill + Theme Pill (measured first so header never collides)
+            float pillFont = compact ? 9f : 10f;
+            String themeText = (compact ? "" : (ru ? "Тема: " : "Theme: ")) + themeName;
+            float maxThemeW = Math.max(82f, width * 0.42f);
+            float themeW = Math.min(maxThemeW, nvg.getTextWidth(vg, themeText, pillFont, Fonts.SEMIBOLD) + (compact ? 18f : 22f));
+            float themeX = width - themeW - (compact ? 10f : 14f);
+            setRect(themePillRect, themeX, topPillY, themeW, topPillH);
+            boolean themeHov = inBox(mouseX, mouseY, themePillRect);
+            float themeHoverAnim = RTConfigStudioWidgets.smoothHover("mm_theme_pill", themeHov);
+            drawGlassPill(nvg, vg, themeX, topPillY, themeW, topPillH, compact ? 7f : 8f, themeHoverAnim, accent);
+            nvg.drawCircle(vg, themeX + (compact ? 8.5f : 10f), topPillY + topPillH * 0.5f, 3.0f, accent);
+            nvg.drawText(vg, themeText, themeX + (compact ? 15f : 17f), topPillY + topPillH * 0.5f + 0.5f,
+                    themeHov ? RTConfigTheme.text100() : RTConfigTheme.text85(), pillFont, Fonts.SEMIBOLD);
+
+            String accText = activeUser + " [" + activeType + "]";
+            float maxAccW = Math.max(76f, themeX - 18f);
+            float accW = Math.min(maxAccW, Math.max(compact ? 78f : 96f, nvg.getTextWidth(vg, accText, pillFont, Fonts.SEMIBOLD) + (compact ? 34f : 42f)));
+            float accX = Math.max(8f, themeX - accW - 6f);
+            setRect(accountPillRect, accX, topPillY, accW, topPillH);
+            boolean accHov = inBox(mouseX, mouseY, accountPillRect);
+            float accHoverAnim = RTConfigStudioWidgets.smoothHover("mm_acc_pill", accHov);
+            drawGlassPill(nvg, vg, accX, topPillY, accW, topPillH, compact ? 7f : 8f, accHoverAnim, accent);
+            nvg.drawCircle(vg, accX + 10f, topPillY + topPillH * 0.5f, compact ? 5.5f : 6.5f, RTConfigTheme.withAlpha(accent, 45));
+            String init = (activeUser != null && !activeUser.isEmpty()) ? activeUser.substring(0, 1).toUpperCase() : "P";
+            nvg.drawCenteredText(vg, init, accX + 10f, topPillY + topPillH * 0.5f + 0.5f, accentLight, compact ? 8f : 9f, Fonts.BOLD);
+            nvg.drawText(vg, accText, accX + 19f, topPillY + topPillH * 0.5f + 0.5f,
+                    accHov ? RTConfigTheme.text100() : RTConfigTheme.text90(), pillFont, Fonts.SEMIBOLD);
+            nvg.drawSvg(vg, SVGs.USER_SWITCH_FILL, accX + accW - 14f, topPillY + (topPillH - 9f) * 0.5f, 9f, 9f,
+                    accHov ? accentLight : RTConfigTheme.text60());
+
+            // 2. Hero Branding Block (auto-drops below top pills when window width/height is compact)
             float headProgress = animateOpen ? easeOutExpo(Math.min(1f, (now - mainMenuOpenMs) / 420f)) : 1f;
             float headSlide = (1f - headProgress) * -14f;
             int headAlpha = Math.max(20, Math.round(headProgress * 255f));
 
-            // 1. Hero Branding Block (Logo Card + Title + Tagline)
-            float emblemX = headerX + headSlide;
+            float titleSize = compact ? 18f : 24f;
+            float emblemSize = compact ? 22f : 28f;
+            float heroRightNeeded = brandAnchorX + (compact ? 175f : 230f);
+            float baseHeaderY = Math.max(20f, height * 0.115f);
+            float headerY = (heroRightNeeded > accX - 6f) ? Math.max(baseHeaderY, topPillY + topPillH + 7f) : baseHeaderY;
+            float maxHeroX = Math.max(10f, width - (compact ? 175f : 230f));
+            float emblemX = Math.min(maxHeroX, Math.max(10f, brandAnchorX)) + headSlide;
             float emblemY = headerY;
-            nvg.drawGradientRoundedRect(vg, emblemX, emblemY, 28f, 28f,
+
+            nvg.drawGradientRoundedRect(vg, emblemX, emblemY, emblemSize, emblemSize,
                     RTConfigTheme.isTransparentTheme() ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(headProgress * 36f))
                             : RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgCard(), accent, 0.25f), Math.round(headProgress * 240f)),
                     RTConfigTheme.isTransparentTheme() ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(headProgress * 22f))
                             : RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), Math.round(headProgress * 245f)),
-                    8f, NanoVGHelper.GradientDirection.DOWN);
-            nvg.drawHollowRoundRect(vg, emblemX + 0.5f, emblemY + 0.5f, 27f, 27f,
-                    RTConfigTheme.withAlpha(accent, Math.round(headProgress * 195f)), 8f, 1.1f);
-            nvg.drawSvg(vg, SVGs.ONECONFIG_HEAD_DARK, emblemX + 6f, emblemY + 6f, 16f, 16f,
+                    compact ? 6.5f : 8f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawHollowRoundRect(vg, emblemX + 0.5f, emblemY + 0.5f, emblemSize - 1f, emblemSize - 1f,
+                    RTConfigTheme.withAlpha(accent, Math.round(headProgress * 195f)), compact ? 6.5f : 8f, 1.1f);
+            float svgSz = emblemSize * 0.57f;
+            float svgOff = (emblemSize - svgSz) * 0.5f;
+            nvg.drawSvg(vg, SVGs.ONECONFIG_HEAD_DARK, emblemX + svgOff, emblemY + svgOff, svgSz, svgSz,
                     RTConfigTheme.withAlpha(accent, headAlpha));
 
-            nvg.drawText(vg, "RTConfig", emblemX + 37f, emblemY + 11f,
-                    RTConfigTheme.withAlpha(RTConfigTheme.text100(), headAlpha), 24f, Fonts.BOLD);
-            nvg.drawRoundedRect(vg, emblemX + 37f, emblemY + 23f, 28f, 2.5f,
-                    RTConfigTheme.withAlpha(accent, headAlpha), 1.25f);
-            nvg.drawText(vg, "Minecraft 1.8.9  •  Forge Client", emblemX + 71f, emblemY + 24.5f,
-                    RTConfigTheme.withAlpha(accentLight, Math.round(headProgress * 225f)), 10.5f, Fonts.SEMIBOLD);
+            float textOffset = emblemSize + 8f;
+            nvg.drawText(vg, "RTConfig", emblemX + textOffset, emblemY + (compact ? 8.5f : 11f),
+                    RTConfigTheme.withAlpha(RTConfigTheme.text100(), headAlpha), titleSize, Fonts.BOLD);
+            nvg.drawRoundedRect(vg, emblemX + textOffset, emblemY + (compact ? 18f : 23f), 24f, 2.2f,
+                    RTConfigTheme.withAlpha(accent, headAlpha), 1.1f);
+            nvg.drawText(vg, "Minecraft 1.8.9  •  Forge Client", emblemX + textOffset + 29f, emblemY + (compact ? 19f : 24.5f),
+                    RTConfigTheme.withAlpha(accentLight, Math.round(headProgress * 225f)), compact ? 9f : 10.5f, Fonts.SEMIBOLD);
 
-            // 2. Top-Right Clickable Account Switcher (IAS) Pill + Theme Pill
-            String themeText = (ru ? "Тема: " : "Theme: ") + themeName;
-            float themeW = nvg.getTextWidth(vg, themeText, 10f, Fonts.SEMIBOLD) + 22f;
-            float themeX = width - themeW - 14f;
-            float topPillY = 14f;
-            setRect(themePillRect, themeX, topPillY, themeW, 22f);
-            boolean themeHov = inBox(mouseX, mouseY, themePillRect);
-            float themeHoverAnim = RTConfigStudioWidgets.smoothHover("mm_theme_pill", themeHov);
-            drawGlassPill(nvg, vg, themeX, topPillY, themeW, 22f, 8f, themeHoverAnim, accent);
-            nvg.drawCircle(vg, themeX + 10f, topPillY + 11f, 3.2f, accent);
-            nvg.drawText(vg, themeText, themeX + 17f, topPillY + 11.5f,
-                    themeHov ? RTConfigTheme.text100() : RTConfigTheme.text85(), 10f, Fonts.SEMIBOLD);
+            headerBottomOut[0] = headerY + emblemSize + 6f;
 
-            String accText = activeUser + " [" + activeType + "]";
-            float accW = Math.max(96f, nvg.getTextWidth(vg, accText, 10f, Fonts.SEMIBOLD) + 42f);
-            float accX = themeX - accW - 8f;
-            setRect(accountPillRect, accX, topPillY, accW, 22f);
-            boolean accHov = inBox(mouseX, mouseY, accountPillRect);
-            float accHoverAnim = RTConfigStudioWidgets.smoothHover("mm_acc_pill", accHov);
-            drawGlassPill(nvg, vg, accX, topPillY, accW, 22f, 8f, accHoverAnim, accent);
-            nvg.drawCircle(vg, accX + 11f, topPillY + 11f, 6.5f, RTConfigTheme.withAlpha(accent, 45));
-            String init = (activeUser != null && !activeUser.isEmpty()) ? activeUser.substring(0, 1).toUpperCase() : "P";
-            nvg.drawCenteredText(vg, init, accX + 11f, topPillY + 11.5f, accentLight, 9f, Fonts.BOLD);
-            nvg.drawText(vg, accText, accX + 21f, topPillY + 11.5f,
-                    accHov ? RTConfigTheme.text100() : RTConfigTheme.text90(), 10f, Fonts.SEMIBOLD);
-            nvg.drawSvg(vg, SVGs.USER_SWITCH_FILL, accX + accW - 15f, topPillY + 6f, 10f, 10f,
-                    accHov ? accentLight : RTConfigTheme.text60());
-
-            // 3. Staggered Minimalist Glass Menu Buttons (keeps MenuButtonSlot coords compatible with Layout Studio)
+            // 3. Staggered Minimalist Glass Menu Buttons (collision-free responsive redistribution on compact windows)
+            computeResponsiveSlotRects(list, width, height, Math.round(headerBottomOut[0]), Math.round(dockY - 6f), lastRenderedSlotRects);
             for (int i = 0; i < list.size(); i++) {
                 MenuButtonSlot slot = list.get(i);
                 if (!slot.visible) continue;
@@ -662,7 +725,8 @@ public class RTConfigMainMenuRenderer {
                 float slotProg = animateOpen
                         ? easeOutExpo(Math.max(0f, Math.min(1f, ((now - mainMenuOpenMs) - (i * 34L)) / 360f)))
                         : 1f;
-                int[] rect = computeScaledSlotRect(slot, width, height);
+                int[] rect = lastRenderedSlotRects.get(slot.id);
+                if (rect == null) rect = computeScaledSlotRect(slot, width, height);
                 int baseX = rect[0];
                 int y = rect[1];
                 int slotW = rect[2];
@@ -677,42 +741,47 @@ public class RTConfigMainMenuRenderer {
             }
 
             // 4. Bottom-Right Utility Dock (Settings Gear + Customize Menu + Quick RU/EN)
-            float dockY = height - 36f;
-            float gearSize = 24f;
-            float gearX = width - gearSize - 14f;
-            setRect(settingsBtnRect, gearX, dockY, gearSize, 24f);
+            float gearSize = dockH;
+            float gearX = width - gearSize - (compact ? 10f : 14f);
+            setRect(settingsBtnRect, gearX, dockY, gearSize, dockH);
             boolean gearHov = inBox(mouseX, mouseY, settingsBtnRect);
             float gearAnim = RTConfigStudioWidgets.smoothHover("mm_gear_btn", gearHov);
-            drawGlassPill(nvg, vg, gearX, dockY, gearSize, 24f, 7f, gearAnim, accent);
-            nvg.drawSvg(vg, SVGs.GEAR_SIX_FILL, gearX + 6f, dockY + 6f, 12f, 12f,
+            drawGlassPill(nvg, vg, gearX, dockY, gearSize, dockH, 7f, gearAnim, accent);
+            nvg.drawSvg(vg, SVGs.GEAR_SIX_FILL, gearX + (dockH - 11f) * 0.5f, dockY + (dockH - 11f) * 0.5f, 11f, 11f,
                     gearHov ? accentLight : RTConfigTheme.text85());
 
-            int ew = Math.max(114, Math.round(nvg.getTextWidth(vg, editLabel, 11f, Fonts.SEMIBOLD)) + 34);
-            float ex = gearX - ew - 6f;
-            setRect(editBtnRect, ex, dockY, ew, 24f);
+            float dockFont = compact ? 9.8f : 11f;
+            int ew = Math.max(compact ? 94 : 114, Math.round(nvg.getTextWidth(vg, editLabel, dockFont, Fonts.SEMIBOLD)) + (compact ? 26 : 34));
+            float ex = gearX - ew - 5f;
+            setRect(editBtnRect, ex, dockY, ew, dockH);
             boolean eHov = inBox(mouseX, mouseY, editBtnRect);
             float ePrev = hoverAnims.containsKey(990) ? hoverAnims.get(990) : 0f;
             float eNext = ePrev + ((eHov ? 1f : 0f) - ePrev) * Math.min(1f, dt * 15f);
             hoverAnims.put(990, eNext);
-            drawGlassPill(nvg, vg, ex, dockY, ew, 24f, 7f, eNext, accent);
-            nvg.drawSvg(vg, SVGs.NOTE_PENCIL_BOLD, ex + 9f, dockY + 6.5f, 11f, 11f,
+            drawGlassPill(nvg, vg, ex, dockY, ew, dockH, 7f, eNext, accent);
+            nvg.drawSvg(vg, SVGs.NOTE_PENCIL_BOLD, ex + 8f, dockY + (dockH - 10f) * 0.5f, 10f, 10f,
                     eHov ? accentLight : RTConfigTheme.text75());
-            nvg.drawText(vg, editLabel, ex + 24f, dockY + 12.5f,
-                    eHov ? RTConfigTheme.text100() : RTConfigTheme.text90(), 11f, Fonts.SEMIBOLD);
+            nvg.drawText(vg, editLabel, ex + 21f, dockY + dockH * 0.5f + 0.5f,
+                    eHov ? RTConfigTheme.text100() : RTConfigTheme.text90(), dockFont, Fonts.SEMIBOLD);
 
             String langLabel = ru ? "RU" : "EN";
-            float lw = 34f;
-            float lx = ex - lw - 6f;
-            setRect(langBtnRect, lx, dockY, lw, 24f);
+            float lw = compact ? 28f : 34f;
+            float lx = ex - lw - 5f;
+            lxOut[0] = lx;
+            setRect(langBtnRect, lx, dockY, lw, dockH);
             boolean lHov = inBox(mouseX, mouseY, langBtnRect);
             float lAnim = RTConfigStudioWidgets.smoothHover("mm_lang_btn", lHov);
-            drawGlassPill(nvg, vg, lx, dockY, lw, 24f, 7f, lAnim, accent);
-            nvg.drawCenteredText(vg, langLabel, lx + lw * 0.5f, dockY + 12.5f,
-                    lHov ? accentLight : RTConfigTheme.text85(), 10.5f, Fonts.BOLD);
+            drawGlassPill(nvg, vg, lx, dockY, lw, dockH, 7f, lAnim, accent);
+            nvg.drawCenteredText(vg, langLabel, lx + lw * 0.5f, dockY + dockH * 0.5f + 0.5f,
+                    lHov ? accentLight : RTConfigTheme.text85(), compact ? 9.5f : 10.5f, Fonts.BOLD);
 
-            // 5. Bottom-Left Client Badge
-            String footer = "RTConfig 0.2.2  •  " + (ru ? "Кастомное меню" : "Universal Menus");
-            nvg.drawText(vg, footer, 14f, height - 16f, RTConfigTheme.text60(), 10f, Fonts.MEDIUM);
+            // 5. Bottom-Left Client Badge (shortens cleanly so it never touches Utility Dock)
+            String fullFooter = "RTConfig 0.2.2  •  " + (ru ? "Кастомное меню" : "Universal Menus");
+            String footer = (14f + nvg.getTextWidth(vg, fullFooter, compact ? 9f : 10f, Fonts.MEDIUM) > lxOut[0] - 8f)
+                    ? "RTConfig 0.2.2"
+                    : fullFooter;
+            nvg.drawText(vg, footer, compact ? 10f : 14f, height - (compact ? 14f : 16f),
+                    RTConfigTheme.text60(), compact ? 9f : 10f, Fonts.MEDIUM);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -765,11 +834,11 @@ public class RTConfigMainMenuRenderer {
 
         SVG icon = resolveButtonIcon(slot.id);
         int textCol = scaleAlpha(RTConfigTheme.buttonTextColor(useAccent, hovered, false, false), appearAlpha);
-        float fontSize = 11.5f * RTConfigTheme.buttonFontScale();
+        float fontSize = (h <= 18f ? 9.5f : (h <= 21f ? 10.5f : 11.5f)) * RTConfigTheme.buttonFontScale();
         if (icon != null && w >= 92) {
-            float iconSize = Math.min(12f, h * 0.5f);
-            nvg.drawSvg(vg, icon, x + 12f, y + (h - iconSize) * 0.5f, iconSize, iconSize, textCol);
-            nvg.drawText(vg, slot.getDisplayLabel(), x + 30f, y + h * 0.5f + 0.5f, textCol, fontSize, Fonts.SEMIBOLD);
+            float iconSize = Math.min(12f, h * 0.52f);
+            nvg.drawSvg(vg, icon, x + 11f, y + (h - iconSize) * 0.5f, iconSize, iconSize, textCol);
+            nvg.drawText(vg, slot.getDisplayLabel(), x + 28f, y + h * 0.5f + 0.5f, textCol, fontSize, Fonts.SEMIBOLD);
         } else {
             nvg.drawCenteredText(vg, slot.getDisplayLabel(), x + w * 0.5f, y + h * 0.5f + 0.5f, textCol, fontSize, Fonts.SEMIBOLD);
         }
@@ -779,6 +848,60 @@ public class RTConfigMainMenuRenderer {
         int a = (argb >>> 24) & 0xFF;
         int scaled = Math.max(0, Math.min(255, Math.round(a * factor)));
         return (argb & 0x00FFFFFF) | (scaled << 24);
+    }
+
+    private static void computeResponsiveSlotRects(List<MenuButtonSlot> list, int screenW, int screenH,
+                                                   int minTopY, int maxBottomY, Map<Integer, int[]> outRects) {
+        outRects.clear();
+        List<MenuButtonSlot> visible = new ArrayList<>();
+        List<int[]> rects = new ArrayList<>();
+        for (MenuButtonSlot slot : list) {
+            if (!slot.visible) continue;
+            visible.add(slot);
+            rects.add(computeScaledSlotRect(slot, screenW, screenH));
+        }
+        int n = visible.size();
+        if (n == 0) return;
+
+        boolean needsReflow = false;
+        int safeTop = Math.max(GRID_SIZE, minTopY);
+        int safeBottom = Math.max(safeTop + n * 16, maxBottomY);
+        for (int i = 0; i < n; i++) {
+            int[] r = rects.get(i);
+            if (r[1] < safeTop || r[1] + r[3] > safeBottom) {
+                needsReflow = true;
+                break;
+            }
+            for (int j = i + 1; j < n; j++) {
+                int[] r2 = rects.get(j);
+                boolean xOverlap = r[0] < r2[0] + r2[2] && r[0] + r[2] > r2[0];
+                boolean yOverlap = r[1] < r2[1] + r2[3] + 2 && r[1] + r[3] + 2 > r2[1];
+                if (xOverlap && yOverlap) {
+                    needsReflow = true;
+                    break;
+                }
+            }
+            if (needsReflow) break;
+        }
+
+        if (needsReflow) {
+            float availH = Math.max(n * 14f, safeBottom - safeTop);
+            float gap = Math.max(2f, Math.min(6f, (availH - n * 14f) / Math.max(1f, n * 2.5f)));
+            int fitH = Math.max(14, Math.min(24, (int) ((availH - (n - 1) * gap) / n)));
+            float totalStackH = n * fitH + (n - 1) * gap;
+            float startY = safeTop + Math.max(0f, (availH - totalStackH) * 0.35f);
+            for (int i = 0; i < n; i++) {
+                int[] r = rects.get(i);
+                r[2] = Math.min(r[2], Math.max(96, screenW - 24));
+                r[0] = Math.max(12, Math.min(Math.max(12, screenW - r[2] - 12), r[0]));
+                r[3] = fitH;
+                r[1] = Math.round(startY + i * (fitH + gap));
+            }
+        }
+
+        for (int i = 0; i < n; i++) {
+            outRects.put(visible.get(i).id, rects.get(i));
+        }
     }
 
     private static int[] computeScaledSlotRect(MenuButtonSlot slot, int screenW, int screenH) {
@@ -826,7 +949,8 @@ public class RTConfigMainMenuRenderer {
         for (int i = 0; i < list.size(); i++) {
             MenuButtonSlot slot = list.get(i);
             if (!slot.visible) continue;
-            int[] rect = computeScaledSlotRect(slot, width, height);
+            int[] rect = lastRenderedSlotRects.get(slot.id);
+            if (rect == null) rect = computeScaledSlotRect(slot, width, height);
             if (mouseX >= rect[0] && mouseX < rect[0] + rect[2] && mouseY >= rect[1] && mouseY < rect[1] + rect[3]) {
                 RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.06f);
                 dispatchMenuAction(gui, slot.id);

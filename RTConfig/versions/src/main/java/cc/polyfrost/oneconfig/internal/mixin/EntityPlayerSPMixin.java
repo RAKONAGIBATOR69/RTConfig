@@ -49,6 +49,8 @@ public class EntityPlayerSPMixin {
 
         if (oneconfig$sendchatevent.isCancelled) {
             ci.cancel();
+        } else {
+            cc.polyfrost.oneconfig.internal.RTConfigTweaks.recordSentChatMessage(oneconfig$sendchatevent.message);
         }
     }
 

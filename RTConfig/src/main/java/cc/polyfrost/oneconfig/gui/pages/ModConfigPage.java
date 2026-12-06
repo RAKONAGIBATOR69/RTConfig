@@ -143,11 +143,11 @@ public class ModConfigPage extends Page {
             nvg.drawHollowRoundRect(vg, px, py, pw, ph, RTConfigTheme.controlBorder(), 8f, 1f);
 
             int gs = Math.max(1, data.gridSize);
-            float targetPreviewSpan = gs >= 60 ? 36f : (gs >= 30 ? 30f : 15f * 1.15f);
-            float baseScale = gs > 15 ? (targetPreviewSpan / gs) : 1.15f;
-            float pScale = Math.max(0.25f, Math.min(2.2f, data.scale * baseScale));
-            float startX = px + pw * 0.5f - (gs * pScale) * 0.5f;
-            float startY = py + ph * 0.5f - (gs * pScale) * 0.5f;
+            float userScale = Math.max(0.25f, Math.min(2.0f, data.scale));
+            float totalSpan = 16.0f * userScale;
+            float pScale = totalSpan / (float) gs;
+            float startX = px + pw * 0.5f - totalSpan * 0.5f;
+            float startY = py + ph * 0.5f - totalSpan * 0.5f;
             String grid = data.grid;
             int[] pixels = data.pixels;
             for (int row = 0; row < gs; row++) {
@@ -166,9 +166,9 @@ public class ModConfigPage extends Page {
                         cellCol = pxVal;
                     }
                     if (data.outline && !(pxVal == 1 && data.invert)) {
-                        nvg.drawRect(vg, rx - 0.6f, ry - 0.6f, pScale + 1.2f, pScale + 1.2f, 0xFF0A0A0C);
+                        nvg.drawRect(vg, rx - 0.5f, ry - 0.5f, pScale + 1.0f, pScale + 1.0f, 0xFF0A0A0C);
                     }
-                    nvg.drawRect(vg, rx, ry, Math.max(1f, pScale), Math.max(1f, pScale), cellCol);
+                    nvg.drawRect(vg, rx, ry, pScale, pScale, cellCol);
                 }
             }
             return (int) h + 16;

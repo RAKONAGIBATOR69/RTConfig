@@ -36,6 +36,9 @@ import cc.polyfrost.oneconfig.utils.IOUtils;
 import org.lwjgl.nanovg.NSVGImage;
 import org.lwjgl.nanovg.NanoSVG;
 import org.lwjgl.nanovg.NanoVG;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryUtil;
 
@@ -45,6 +48,8 @@ import java.io.InputStreamReader;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Loads images and SVGs from resources into NanoVG.
@@ -58,6 +63,11 @@ public final class AssetHelperImpl implements AssetHelper {
     private final Map<String, NVGAsset> imageHashMap = new HashMap<>();
     private final Map<String, NVGAsset> svgHashMap = new HashMap<>();
     private final Map<String, Long> failedDynamicMedia = new java.util.concurrent.ConcurrentHashMap<>();
+    private final ExecutorService asyncMediaExecutor = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "RTConfig-MediaDecoder");
+        t.setDaemon(true);
+        return t;
+    });
 
     /**
      * Loads an assets from resources.
@@ -391,8 +401,76 @@ public final class AssetHelperImpl implements AssetHelper {
         }
     }
 
+    private static final class PendingDecodedMedia {
+        final String filePath;
+        final long lastModified;
+        final int maxDim;
+        final RTConfigGifDecoder.DecodedMedia media;
+
+        PendingDecodedMedia(String filePath, long lastModified, int maxDim, RTConfigGifDecoder.DecodedMedia media) {
+            this.filePath = filePath;
+            this.lastModified = lastModified;
+            this.maxDim = maxDim;
+            this.media = media;
+        }
+    }
+
     private final Map<String, DynamicMediaEntry> dynamicMediaMap = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, PendingDecodedMedia> decodedMediaQueue = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Set<String> inFlightDecodes = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private final java.util.Set<String> invalidatedDynamicKeys = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    private static int createNvgImageSafe(long vg, int width, int height, ByteBuffer rgba) {
+        int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int prevTex2D = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int prevRowLen = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+        int prevSkipPix = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+        int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+        int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+        try {
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+            rgba.rewind();
+            // Do NOT use NVG_IMAGE_GENERATE_MIPMAPS on NPOT local screenshots/media (breaks on GL2 drivers)
+            return NanoVG.nvgCreateImageRGBA(vg, width, height, 0, rgba);
+        } finally {
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRowLen);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPix);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, prevAlign);
+            GL13.glActiveTexture(prevActiveTex);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex2D);
+        }
+    }
+
+    private static void updateNvgImageSafe(long vg, int imageId, ByteBuffer rgba) {
+        int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int prevTex2D = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int prevRowLen = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+        int prevSkipPix = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+        int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+        int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+        try {
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+            rgba.rewind();
+            NanoVG.nvgUpdateImage(vg, imageId, rgba);
+        } finally {
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRowLen);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPix);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, prevAlign);
+            GL13.glActiveTexture(prevActiveTex);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex2D);
+        }
+    }
 
     @Override
     public synchronized boolean loadFileMedia(long vg, String cacheKey, String filePath, int maxDim) {
@@ -400,15 +478,20 @@ public final class AssetHelperImpl implements AssetHelper {
         java.io.File file = new java.io.File(filePath);
         if (!file.isFile() || file.length() <= 0L) return false;
         long mtime = file.lastModified();
-        String failKey = cacheKey + "|" + filePath;
+        String failKey = cacheKey + "|" + filePath + "|" + mtime;
 
         boolean forceReload = invalidatedDynamicKeys.remove(cacheKey);
         if (forceReload) {
             failedDynamicMedia.remove(failKey);
+            decodedMediaQueue.remove(cacheKey);
         } else {
-            Long failedMtime = failedDynamicMedia.get(failKey);
-            if (failedMtime != null && failedMtime.longValue() == mtime) {
-                return false;
+            Long failedAt = failedDynamicMedia.get(failKey);
+            if (failedAt != null) {
+                // Retry automatically after 2.5 seconds rather than permanent poison
+                if (System.currentTimeMillis() - failedAt.longValue() < 2500L) {
+                    return false;
+                }
+                failedDynamicMedia.remove(failKey);
             }
         }
 
@@ -420,12 +503,36 @@ public final class AssetHelperImpl implements AssetHelper {
             removeDynamicImage(vg, cacheKey);
         }
 
-        RTConfigGifDecoder.DecodedMedia media = RTConfigGifDecoder.decodeFile(file, maxDim);
-        if (media == null || media.frames.isEmpty() || media.width <= 0 || media.height <= 0) {
-            failedDynamicMedia.put(failKey, mtime);
-            return false;
+        // Check if background decoder already finished decoding this image
+        PendingDecodedMedia ready = decodedMediaQueue.get(cacheKey);
+        if (ready != null && filePath.equals(ready.filePath) && ready.lastModified == mtime && ready.maxDim == maxDim) {
+            decodedMediaQueue.remove(cacheKey);
+            RTConfigGifDecoder.DecodedMedia media = ready.media;
+            if (media == null || media.frames.isEmpty() || media.width <= 0 || media.height <= 0) {
+                failedDynamicMedia.put(failKey, System.currentTimeMillis());
+                return false;
+            }
+            return uploadDecodedMedia(vg, cacheKey, filePath, mtime, failKey, media);
         }
 
+        // Trigger async background decode once for thumbnails/previews so UI thread never stalls
+        String jobKey = cacheKey + "|" + filePath + "|" + mtime + "|" + maxDim;
+        if (inFlightDecodes.add(jobKey)) {
+            asyncMediaExecutor.submit(() -> {
+                try {
+                    RTConfigGifDecoder.DecodedMedia decoded = RTConfigGifDecoder.decodeFile(file, maxDim);
+                    decodedMediaQueue.put(cacheKey, new PendingDecodedMedia(filePath, mtime, maxDim, decoded));
+                } catch (Throwable t) {
+                    decodedMediaQueue.put(cacheKey, new PendingDecodedMedia(filePath, mtime, maxDim, null));
+                } finally {
+                    inFlightDecodes.remove(jobKey);
+                }
+            });
+        }
+        return false;
+    }
+
+    private boolean uploadDecodedMedia(long vg, String cacheKey, String filePath, long mtime, String failKey, RTConfigGifDecoder.DecodedMedia media) {
         java.util.List<ByteBuffer> buffers = new java.util.ArrayList<>(media.frames.size());
         java.util.List<Integer> delays = new java.util.ArrayList<>(media.frames.size());
         try {
@@ -434,11 +541,10 @@ public final class AssetHelperImpl implements AssetHelper {
                 delays.add(frame.delayMs);
             }
             ByteBuffer firstBuf = buffers.get(0);
-            int flags = NanoVG.NVG_IMAGE_GENERATE_MIPMAPS;
-            int nvgId = NanoVG.nvgCreateImageRGBA(vg, media.width, media.height, flags, firstBuf);
+            int nvgId = createNvgImageSafe(vg, media.width, media.height, firstBuf);
             if (nvgId <= 0) {
                 for (ByteBuffer b : buffers) MemoryUtil.memFree(b);
-                failedDynamicMedia.put(failKey, mtime);
+                failedDynamicMedia.put(failKey, System.currentTimeMillis());
                 return false;
             }
             if (buffers.size() == 1) {
@@ -455,7 +561,7 @@ public final class AssetHelperImpl implements AssetHelper {
                 } catch (Throwable ignored) {
                 }
             }
-            failedDynamicMedia.put(failKey, mtime);
+            failedDynamicMedia.put(failKey, System.currentTimeMillis());
             return false;
         }
     }
@@ -473,8 +579,7 @@ public final class AssetHelperImpl implements AssetHelper {
                 entry.lastFrameSwitchMs = now;
                 ByteBuffer next = entry.frameBuffers.get(entry.currentFrame);
                 if (next != null) {
-                    next.rewind();
-                    NanoVG.nvgUpdateImage(vg, entry.nvgId, next);
+                    updateNvgImageSafe(vg, entry.nvgId, next);
                 }
             }
         }

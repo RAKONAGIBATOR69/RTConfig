@@ -27,10 +27,6 @@ public class RTConfigBlockPatternGui extends GuiScreen {
     private static final int PANEL_W = 508;
     private static final int PANEL_H = 366;
 
-    private static final int[] PALETTE = {
-            0xFFFFFFFF, 0xFFE11D2E, 0xFFFF9F1C, 0xFFFFD166, 0xFF2EC4B6, 0xFF3A86FF
-    };
-
     private final GuiScreen parentScreen;
     private final boolean[][] pixels = new boolean[GRID][GRID];
     private boolean symmetry = true;
@@ -38,6 +34,7 @@ public class RTConfigBlockPatternGui extends GuiScreen {
     private int activeSlider = 0; // 1 = opacity, 2 = speed
     private String statusText = "";
     private long statusExpiresMs = 0L;
+    private final RTConfigStudioWidgets.StudioColorPickerState colorPicker = new RTConfigStudioWidgets.StudioColorPickerState();
 
     private static final int MAX_UNDO = 40;
     private final Deque<boolean[][]> undoStack = new ArrayDeque<>();
@@ -151,6 +148,10 @@ public class RTConfigBlockPatternGui extends GuiScreen {
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == 1) {
+            if (colorPicker.open) {
+                colorPicker.close();
+                return;
+            }
             saveToConfig();
             this.mc.displayGuiScreen(parentScreen);
             return;
@@ -234,14 +235,19 @@ public class RTConfigBlockPatternGui extends GuiScreen {
                         CELL_PX - 1f, CELL_PX - 1f, 0xFFFFFFFF, 2f, 1.2f);
             }
 
-            // Color swatches below grid
+            // Unified color swatches + '+' Custom Color picker below grid
             int swY = gridY + gridPx + 14;
-            for (int i = 0; i < PALETTE.length; i++) {
-                float sx = left + 16 + i * 38f;
-                boolean sel = ((drawCol & 0x00FFFFFF) == (PALETTE[i] & 0x00FFFFFF));
-                nvg.drawRoundedRect(vg, sx, swY, 33f, 18f, PALETTE[i], 5f);
-                nvg.drawHollowRoundRect(vg, sx, swY, 33f, 18f, sel ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 5f, sel ? 1.8f : 1.0f);
+            int[] palette = RTConfigStudioWidgets.getUnifiedPalette(6);
+            for (int i = 0; i < palette.length; i++) {
+                float sx = left + 16 + i * 33f;
+                boolean sel = ((drawCol & 0x00FFFFFF) == (palette[i] & 0x00FFFFFF));
+                nvg.drawRoundedRect(vg, sx, swY, 30f, 18f, palette[i] | 0xFF000000, 5f);
+                nvg.drawHollowRoundRect(vg, sx, swY, 30f, 18f, sel ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 5f, sel ? 1.8f : 1.0f);
             }
+            float addX = left + 16 + 6 * 33f;
+            boolean addHov = inBox(mx, my, addX, swY, 26f, 18f);
+            RTConfigStudioWidgets.drawStudioButton(vg, addX, swY, 26f, 18f, 5f, "+", 10.5f, Fonts.SEMIBOLD,
+                    true, addHov, RTConfigStudioWidgets.smoothHover("bp_addc", addHov), colorPicker.open, false);
 
             // Undo / Copy / Paste Row
             int ucpY = swY + 25;
@@ -330,6 +336,7 @@ public class RTConfigBlockPatternGui extends GuiScreen {
             boolean hSp = inBox(mx, my, rx - 4, sy2 + 6, rw + 8, 16);
             RTConfigStudioWidgets.drawStudioSlider(vg, rx, sy2, rw, sy2 + 14f,
                     (RTConfigVisualsConfig.blockOverlayPatternBlinkSpeed - 0.2f) / 3.8f, hSp, activeSlider == 2);
+            colorPicker.draw(vg, mx, my, false);
             nvg.resetTransform(vg);
         });
 
@@ -346,6 +353,15 @@ public class RTConfigBlockPatternGui extends GuiScreen {
         int left = 0;
         int top = 0;
 
+        if (colorPicker.open) {
+            Integer chosen = colorPicker.mouseClicked(mx, my, mouseButton, false);
+            if (chosen != null) {
+                RTConfigVisualsConfig.blockOverlayPatternColor = new OneColor(chosen | 0xFF000000);
+                RTConfigVisualsConfig.getInstance().save();
+            }
+            return;
+        }
+
         if (mouseButton == 0) {
             if (inBox(mx, my, left + PANEL_W - 104, top + 15, 88, 24)) {
                 saveToConfig();
@@ -354,13 +370,20 @@ public class RTConfigBlockPatternGui extends GuiScreen {
             }
 
             int swY = top + 66 + GRID * CELL_PX + 14;
-            for (int i = 0; i < PALETTE.length; i++) {
-                float sx = left + 16 + i * 38f;
-                if (inBox(mx, my, sx, swY, 33f, 18f)) {
-                    RTConfigVisualsConfig.blockOverlayPatternColor = new OneColor(PALETTE[i]);
+            int[] palette = RTConfigStudioWidgets.getUnifiedPalette(6);
+            for (int i = 0; i < palette.length; i++) {
+                float sx = left + 16 + i * 33f;
+                if (inBox(mx, my, sx, swY, 30f, 18f)) {
+                    RTConfigVisualsConfig.blockOverlayPatternColor = new OneColor(palette[i] | 0xFF000000);
                     RTConfigVisualsConfig.getInstance().save();
                     return;
                 }
+            }
+            float addX = left + 16 + 6 * 33f;
+            if (inBox(mx, my, addX, swY, 26f, 18f)) {
+                int curCol = RTConfigVisualsConfig.blockOverlayPatternColor != null ? RTConfigVisualsConfig.blockOverlayPatternColor.getRGB() : 0xFFFFFFFF;
+                colorPicker.openAt(curCol, addX, swY, PANEL_W, PANEL_H, false);
+                return;
             }
 
             int ucpY = swY + 25;
@@ -440,18 +463,24 @@ public class RTConfigBlockPatternGui extends GuiScreen {
     @Override
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
+        if (colorPicker.mouseClickMove(mx, my, false)) {
+            return;
+        }
         if (activeSlider != 0 && clickedMouseButton == 0) {
-            applySlider(localX(mouseX));
+            applySlider(mx);
             return;
         }
         if (activePaintButton == 0 || activePaintButton == 1) {
-            paintAt(localX(mouseX), localY(mouseY), activePaintButton == 0);
+            paintAt(mx, my, activePaintButton == 0);
         }
     }
 
     @Override
     protected void mouseReleased(int mouseX, int mouseY, int state) {
         super.mouseReleased(mouseX, mouseY, state);
+        colorPicker.mouseReleased();
         if (activeSlider != 0) {
             activeSlider = 0;
             RTConfigVisualsConfig.getInstance().save();

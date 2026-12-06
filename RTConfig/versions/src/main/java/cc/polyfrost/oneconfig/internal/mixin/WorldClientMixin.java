@@ -29,6 +29,7 @@ package cc.polyfrost.oneconfig.internal.mixin;
 import cc.polyfrost.oneconfig.events.EventManager;
 import cc.polyfrost.oneconfig.events.event.WorldLoadEvent;
 import cc.polyfrost.oneconfig.internal.config.RTConfigVisualsConfig;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigChunkAnimator;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.profiler.Profiler;
@@ -44,7 +45,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class WorldClientMixin {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onWorldLoad(NetHandlerPlayClient p_i45063_1_, WorldSettings p_i45063_2_, int p_i45063_3_, EnumDifficulty p_i45063_4_, Profiler p_i45063_5_, CallbackInfo ci) {
+        RTConfigChunkAnimator.clear();
         EventManager.INSTANCE.post(new WorldLoadEvent());
+    }
+
+    @Inject(method = "doPreChunk", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$onPreChunk(int chunkX, int chunkZ, boolean loadChunk, CallbackInfo ci) {
+        if (RTConfigChunkAnimator.onPreChunkPacket((WorldClient) (Object) this, chunkX, chunkZ, loadChunk)) {
+            ci.cancel();
+        }
     }
 
     @ModifyVariable(method = "setWorldTime", at = @At("HEAD"), ordinal = 0, argsOnly = true, require = 0)

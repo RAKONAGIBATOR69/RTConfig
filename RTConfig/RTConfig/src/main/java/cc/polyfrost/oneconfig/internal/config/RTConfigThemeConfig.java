@@ -1,0 +1,164 @@
+package cc.polyfrost.oneconfig.internal.config;
+
+import cc.polyfrost.oneconfig.config.annotations.Exclude;
+import cc.polyfrost.oneconfig.config.core.OneColor;
+import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
+import cc.polyfrost.oneconfig.internal.config.profiles.Profiles;
+import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+/**
+ * Persists the user's selected UI theme preset, custom palette overrides,
+ * and unified button styling per profile in OneConfig/profiles/<profile>/RTConfigTheme.json
+ * (with automatic migration from legacy global OneConfig/RTConfigTheme.json).
+ */
+public class RTConfigThemeConfig extends InternalConfig {
+    public static int presetIndex = 0;
+
+    public static OneColor accentColor = new OneColor(RTConfigTheme.PRESETS[0].accent);
+    public static OneColor backgroundColor = new OneColor(RTConfigTheme.PRESETS[0].background);
+    public static OneColor sidebarColor = new OneColor(RTConfigTheme.PRESETS[0].sidebar);
+    public static OneColor surfaceColor = new OneColor(RTConfigTheme.PRESETS[0].surface);
+    public static OneColor borderColor = new OneColor(RTConfigTheme.PRESETS[0].border);
+    public static OneColor textColor = new OneColor(RTConfigTheme.PRESETS[0].text);
+
+    // Unified Minimalist Button Settings
+    public static boolean buttonSingleColor = false;
+    public static OneColor buttonColor = new OneColor(225, 29, 46, 225);
+    public static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
+    public static int buttonCornerRadius = 1; // 0 = Sharp (4px), 1 = Clean (7px), 2 = Pill
+
+    @Exclude
+    private static RTConfigThemeConfig INSTANCE;
+
+    private transient String defaultThemeSnapshot;
+
+    public RTConfigThemeConfig() {
+        super("UI Theme", "RTConfigTheme.json");
+        initialize();
+        INSTANCE = this;
+        syncToTheme();
+    }
+
+    public static RTConfigThemeConfig getInstance() {
+        return INSTANCE == null ? (INSTANCE = new RTConfigThemeConfig()) : INSTANCE;
+    }
+
+    public static void reloadForActiveProfile() {
+        RTConfigThemeConfig cfg = getInstance();
+        cfg.reInitialize();
+        syncToTheme();
+    }
+
+    @Override
+    public void initialize() {
+        try {
+            defaultThemeSnapshot = gson.toJson(this);
+        } catch (Exception ignored) {
+        }
+        Path profilePath = Profiles.getProfileFile(configFile).toPath();
+        Path legacyGlobal = Paths.get("OneConfig/" + configFile);
+        if (Files.isRegularFile(profilePath)) {
+            loadFromPath(profilePath);
+        } else if (Files.isRegularFile(legacyGlobal)) {
+            loadFromPath(legacyGlobal);
+            save();
+        } else {
+            save();
+        }
+        generateOptionList(this, mod.defaultPage, mod, false);
+        mod.config = this;
+    }
+
+    @Override
+    public void reInitialize() {
+        if (defaultThemeSnapshot != null && !defaultThemeSnapshot.isEmpty()) {
+            try {
+                gson.fromJson(defaultThemeSnapshot, this.getClass());
+            } catch (Exception ignored) {
+            }
+        }
+        Path profilePath = Profiles.getProfileFile(configFile).toPath();
+        if (Files.isRegularFile(profilePath)) {
+            loadFromPath(profilePath);
+        } else {
+            save();
+        }
+    }
+
+    @Override
+    public void save() {
+        synchronized (ConfigCore.SAVE_LOCK) {
+            try {
+                Path profilePath = Profiles.getProfileFile(configFile).toPath();
+                writeAtomicUtf8(profilePath, gson.toJson(this));
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    @Override
+    public void load() {
+        loadFromPath(Profiles.getProfileFile(configFile).toPath());
+    }
+
+    private void loadFromPath(Path path) {
+        synchronized (ConfigCore.SAVE_LOCK) {
+            if (path == null || !Files.isRegularFile(path)) return;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8))) {
+                gson.fromJson(reader, this.getClass());
+            } catch (Exception e) {
+                e.printStackTrace();
+                File file = path.toFile();
+                file.renameTo(new File(file.getParentFile(), file.getName() + ".corrupted"));
+            }
+        }
+    }
+
+    public static void applyPreset(int index) {
+        if (index < 0 || index >= RTConfigTheme.PRESETS.length) index = 0;
+        RTConfigTheme.ThemePreset p = RTConfigTheme.PRESETS[index];
+        presetIndex = index;
+        accentColor = new OneColor(p.accent);
+        backgroundColor = new OneColor(p.background);
+        sidebarColor = new OneColor(p.sidebar);
+        surfaceColor = new OneColor(p.surface);
+        borderColor = new OneColor(p.border);
+        textColor = new OneColor(p.text);
+        buttonColor = (index == RTConfigTheme.PRESET_TRANSPARENT)
+                ? new OneColor(255, 255, 255, 56)
+                : new OneColor((p.accent & 0x00FFFFFF) | (225 << 24));
+        syncToTheme();
+        getInstance().save();
+    }
+
+    public static void syncToTheme() {
+        if (accentColor == null) accentColor = new OneColor(RTConfigTheme.PRESETS[0].accent);
+        if (backgroundColor == null) backgroundColor = new OneColor(RTConfigTheme.PRESETS[0].background);
+        if (sidebarColor == null) sidebarColor = new OneColor(RTConfigTheme.PRESETS[0].sidebar);
+        if (surfaceColor == null) surfaceColor = new OneColor(RTConfigTheme.PRESETS[0].surface);
+        if (borderColor == null) borderColor = new OneColor(RTConfigTheme.PRESETS[0].border);
+        if (textColor == null) textColor = new OneColor(RTConfigTheme.PRESETS[0].text);
+        if (buttonColor == null) buttonColor = new OneColor((accentColor.getRGB() & 0x00FFFFFF) | (225 << 24));
+        buttonResolution = Math.max(0, Math.min(2, buttonResolution));
+        buttonCornerRadius = Math.max(0, Math.min(2, buttonCornerRadius));
+        RTConfigTheme.applyColors(accentColor, backgroundColor, sidebarColor, surfaceColor, borderColor, textColor);
+        RTConfigTheme.setButtonStyle(buttonSingleColor, buttonColor.getRGB(), buttonResolution, buttonCornerRadius, presetIndex);
+    }
+
+    public static void resetToDefault() {
+        buttonSingleColor = false;
+        buttonColor = new OneColor(225, 29, 46, 225);
+        buttonResolution = 1;
+        buttonCornerRadius = 1;
+        applyPreset(0);
+    }
+}

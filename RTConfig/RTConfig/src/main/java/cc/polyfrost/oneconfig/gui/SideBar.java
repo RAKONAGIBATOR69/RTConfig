@@ -1,0 +1,269 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2023 Polyfrost.
+ *   <https://polyfrost.cc> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.cc/legal/oneconfig/additional-terms>
+ */
+
+package cc.polyfrost.oneconfig.gui;
+
+import cc.polyfrost.oneconfig.gui.animations.Animation;
+import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
+import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
+import cc.polyfrost.oneconfig.gui.elements.BasicButton;
+import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
+import cc.polyfrost.oneconfig.gui.pages.ModsPage;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
+import cc.polyfrost.oneconfig.internal.config.Preferences;
+import cc.polyfrost.oneconfig.internal.gui.HudGui;
+import cc.polyfrost.oneconfig.internal.gui.pages.ProfilesPage;
+import cc.polyfrost.oneconfig.internal.gui.pages.ResourcePacksPage;
+import cc.polyfrost.oneconfig.internal.gui.pages.ShadersPage;
+import cc.polyfrost.oneconfig.internal.gui.pages.ThemesPage;
+import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
+import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.utils.InputHandler;
+import cc.polyfrost.oneconfig.utils.color.ColorPalette;
+import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static cc.polyfrost.oneconfig.gui.elements.BasicButton.ALIGNMENT_LEFT;
+import static cc.polyfrost.oneconfig.gui.elements.BasicButton.SIZE_36;
+
+public class SideBar {
+    private final List<BasicButton> newButtons = new ArrayList<>();
+    private final List<BasicButton> oldButtons = new ArrayList<>();
+    private final BasicButton chatTabButton = new BasicButton(192, SIZE_36, "Chat & Tab", SVGs.FADERS_HORIZONTAL_BOLD, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY);
+    private final BasicButton hudButton = new BasicButton(192, SIZE_36, "Edit HUD", SVGs.LAYOUT_ALT, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY);
+    private final BasicButton closeButton = new BasicButton(192, SIZE_36, "Close", SVGs.X_CLOSE, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY_DESTRUCTIVE);
+    private final ShadersPage shadersPage;
+    private final ResourcePacksPage resourcePacksPage;
+    private int selected = 0;
+    private Animation moveAnimation = null;
+    private Animation sizeAnimation = null;
+    private int y;
+    private int sidebarY;
+    private boolean lastNewMenuHud;
+
+    public SideBar() {
+        int width = 192;
+        shadersPage = new ShadersPage();
+        resourcePacksPage = new ResourcePacksPage();
+
+        // New HUD sidebar buttons (HUD / Visual / Misc + shared)
+        newButtons.add(new BasicButton(width, SIZE_36, "HUD", SVGs.LAYOUT_ALT, null, ALIGNMENT_LEFT, ColorPalette.PRIMARY));
+        newButtons.add(new BasicButton(width, SIZE_36, "Visual", SVGs.EYE, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        newButtons.add(new BasicButton(width, SIZE_36, "Misc", SVGs.FADERS_HORIZONTAL_BOLD, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        newButtons.add(new BasicButton(width, SIZE_36, "Shaders", SVGs.APERTURE_FILL, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        newButtons.add(new BasicButton(width, SIZE_36, "Resource Packs", SVGs.BOX, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        newButtons.add(new BasicButton(width, SIZE_36, "Profiles", SVGs.USERS_02, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        newButtons.add(new BasicButton(width, SIZE_36, "Themes", SVGs.BRUSH, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        newButtons.add(new BasicButton(width, SIZE_36, "Preferences", SVGs.SETTINGS_02, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+
+        // Old Classic HUD sidebar buttons (Mods + shared)
+        oldButtons.add(new BasicButton(width, SIZE_36, "Mods", SVGs.FADERS_HORIZONTAL_BOLD, null, ALIGNMENT_LEFT, ColorPalette.PRIMARY));
+        oldButtons.add(new BasicButton(width, SIZE_36, "Shaders", SVGs.APERTURE_FILL, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        oldButtons.add(new BasicButton(width, SIZE_36, "Resource Packs", SVGs.BOX, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        oldButtons.add(new BasicButton(width, SIZE_36, "Profiles", SVGs.USERS_02, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        oldButtons.add(new BasicButton(width, SIZE_36, "Themes", SVGs.BRUSH, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+        oldButtons.add(new BasicButton(width, SIZE_36, "Preferences", SVGs.SETTINGS_02, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
+
+        wirePageActions();
+
+        chatTabButton.setClickAction(() -> {
+            OptionPage page = cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig.getInstance().mod.defaultPage;
+            OneConfigGui.INSTANCE.openPage(new ModConfigPage(page, false, null));
+        });
+        hudButton.setClickAction(() -> GuiUtils.displayScreen(new HudGui()));
+        closeButton.setClickAction(GuiUtils::closeScreen);
+        for (BasicButton button : newButtons) {
+            if (!button.hasClickAction()) button.disable(true);
+        }
+        for (BasicButton button : oldButtons) {
+            if (!button.hasClickAction()) button.disable(true);
+        }
+        lastNewMenuHud = Preferences.useNewMenuHud;
+        syncSelectionToTitle(Preferences.useNewMenuHud ? "HUD" : "Mods");
+    }
+
+    private void wirePageActions() {
+        ProfilesPage profilesPage = new ProfilesPage();
+        ThemesPage themesPage = new ThemesPage();
+        ModConfigPage preferencesPage = new ModConfigPage(Preferences.getInstance().mod.defaultPage, true);
+
+        newButtons.get(0).setClickAction(new ModsPage(ModsPage.Section.HUD));
+        newButtons.get(1).setClickAction(new ModsPage(ModsPage.Section.VISUAL));
+        newButtons.get(2).setClickAction(new ModsPage(ModsPage.Section.MISC));
+        newButtons.get(3).setClickAction(shadersPage);
+        newButtons.get(4).setClickAction(resourcePacksPage);
+        newButtons.get(5).setClickAction(profilesPage);
+        newButtons.get(6).setClickAction(themesPage);
+        newButtons.get(7).setClickAction(preferencesPage);
+
+        oldButtons.get(0).setClickAction(new ModsPage(ModsPage.Section.CLASSIC));
+        oldButtons.get(1).setClickAction(shadersPage);
+        oldButtons.get(2).setClickAction(resourcePacksPage);
+        oldButtons.get(3).setClickAction(profilesPage);
+        oldButtons.get(4).setClickAction(themesPage);
+        oldButtons.get(5).setClickAction(preferencesPage);
+    }
+
+    public void rebuildPagesForProfileSwitch() {
+        wirePageActions();
+        String curTitle = Preferences.useNewMenuHud ? "HUD" : "Mods";
+        if (OneConfigGui.INSTANCE != null && OneConfigGui.INSTANCE.getCurrentPage() != null) {
+            curTitle = OneConfigGui.INSTANCE.getCurrentPage().parents.isEmpty()
+                    ? OneConfigGui.INSTANCE.getCurrentPage().getTitle()
+                    : OneConfigGui.INSTANCE.getCurrentPage().parents.get(0).getTitle();
+        }
+        syncSelectionToTitle(curTitle);
+    }
+
+    private List<BasicButton> getActiveButtons() {
+        return Preferences.useNewMenuHud ? newButtons : oldButtons;
+    }
+
+    private void syncSelectionToTitle(String title) {
+        List<BasicButton> buttons = getActiveButtons();
+        for (BasicButton b : newButtons) b.setColorPalette(ColorPalette.TERTIARY);
+        for (BasicButton b : oldButtons) b.setColorPalette(ColorPalette.TERTIARY);
+
+        String targetTitle = title;
+        if (!Preferences.useNewMenuHud && ("HUD".equalsIgnoreCase(targetTitle) || "Visual".equalsIgnoreCase(targetTitle) || "Misc".equalsIgnoreCase(targetTitle))) {
+            targetTitle = "Mods";
+        } else if (Preferences.useNewMenuHud && "Mods".equalsIgnoreCase(targetTitle)) {
+            targetTitle = "HUD";
+        }
+
+        int idx = 0;
+        for (int i = 0; i < buttons.size(); i++) {
+            if (buttons.get(i).getText().equalsIgnoreCase(targetTitle)) {
+                idx = i;
+                break;
+            }
+        }
+        selected = idx;
+        buttons.get(selected).setColorPalette(ColorPalette.PRIMARY);
+        moveAnimation = null;
+        sizeAnimation = null;
+    }
+
+    public void draw(long vg, int x, int y, InputHandler inputHandler) {
+        final NanoVGHelper nanoVGHelper = NanoVGHelper.INSTANCE;
+        this.y = y;
+
+        if (lastNewMenuHud != Preferences.useNewMenuHud) {
+            lastNewMenuHud = Preferences.useNewMenuHud;
+            String curTitle = Preferences.useNewMenuHud ? "HUD" : "Mods";
+            if (OneConfigGui.INSTANCE != null && OneConfigGui.INSTANCE.getCurrentPage() != null) {
+                curTitle = OneConfigGui.INSTANCE.getCurrentPage().parents.isEmpty()
+                        ? OneConfigGui.INSTANCE.getCurrentPage().getTitle()
+                        : OneConfigGui.INSTANCE.getCurrentPage().parents.get(0).getTitle();
+            }
+            syncSelectionToTitle(curTitle);
+            if (OneConfigGui.INSTANCE != null) {
+                OneConfigGui.INSTANCE.onHudStyleToggled();
+            }
+        }
+
+        List<BasicButton> buttons = getActiveButtons();
+        for (BasicButton button : buttons) {
+            if (!button.isClicked()) continue;
+            moveSideBar(button, false);
+            break;
+        }
+        if (moveAnimation != null) {
+            nanoVGHelper.drawRoundedRect(vg, x + 16, y + moveAnimation.get() - (sizeAnimation.get() - 36) / 2f, 192, sizeAnimation.get(0), RTConfigTheme.accent(), 12);
+            if (moveAnimation.isFinished() && sizeAnimation.isFinished()) {
+                moveAnimation = null;
+                sizeAnimation = null;
+                if (selected >= 0 && selected < buttons.size()) {
+                    buttons.get(selected).setColorPalette(ColorPalette.PRIMARY);
+                }
+            }
+        }
+
+        int splitIdx = Preferences.useNewMenuHud ? 5 : 3;
+        sidebarY = y + 70;
+        nanoVGHelper.drawText(vg, RTConfigI18n.tr("MOD CONFIG"), x + 16, calcAndIncrementLn(sidebarY + 26), RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
+        sidebarY = sidebarY - 26;
+        for (int i = 0; i <= splitIdx; i++) {
+            buttons.get(i).draw(vg, x + 16, calcAndIncrementLn(sidebarY), inputHandler);
+        }
+        nanoVGHelper.drawText(vg, RTConfigI18n.tr("PERSONALIZATION"), x + 16, calcAndIncrementLn(sidebarY + 26), RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
+        sidebarY = sidebarY - 26;
+        for (int i = splitIdx + 1; i < buttons.size(); i++) {
+            buttons.get(i).draw(vg, x + 16, calcAndIncrementLn(sidebarY), inputHandler);
+        }
+        sidebarY = 0;
+
+        chatTabButton.draw(vg, x + 16, y + 660, inputHandler);
+        hudButton.draw(vg, x + 16, y + 704, inputHandler);
+        closeButton.draw(vg, x + 16, y + 748, inputHandler);
+    }
+
+    public void pageOpened(String page) {
+        pageOpened(page, false);
+    }
+
+    public void pageOpened(String page, boolean instant) {
+        String target = page;
+        if (!Preferences.useNewMenuHud && ("HUD".equalsIgnoreCase(target) || "Visual".equalsIgnoreCase(target) || "Misc".equalsIgnoreCase(target))) {
+            target = "Mods";
+        } else if (Preferences.useNewMenuHud && "Mods".equalsIgnoreCase(target)) {
+            target = "HUD";
+        }
+        List<BasicButton> buttons = getActiveButtons();
+        for (BasicButton button : buttons) {
+            if (!button.getText().equalsIgnoreCase(target)) continue;
+            moveSideBar(button, instant);
+            return;
+        }
+    }
+
+    private void moveSideBar(BasicButton button) {
+        moveSideBar(button, false);
+    }
+
+    private void moveSideBar(BasicButton button, boolean instant) {
+        List<BasicButton> buttons = getActiveButtons();
+        if (selected < 0 || selected >= buttons.size()) selected = 0;
+        if (button.equals(buttons.get(selected))) return;
+        buttons.get(selected).setColorPalette(ColorPalette.TERTIARY);
+        if (instant) {
+            moveAnimation = new DummyAnimation(button.y - y);
+        } else {
+            moveAnimation = new EaseOutExpo(300, buttons.get(selected).y - y, button.y - y, false);
+        }
+        sizeAnimation = new DummyAnimation(36);
+        selected = buttons.indexOf(button);
+    }
+
+    private int calcAndIncrementLn(int n) {
+        sidebarY = n + 36;
+        return sidebarY;
+    }
+}

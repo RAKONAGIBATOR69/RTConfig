@@ -725,6 +725,32 @@ public class RTConfigVisualsConfig extends Config {
     )
     public static boolean inventoryStyleContainerText = true;
 
+    @Dropdown(
+            name = "Slot Hover Highlight",
+            description = "Customize the hover highlight drawn on the inventory slot under your cursor.",
+            category = "Custom Inventory",
+            subcategory = "Slot Hover Highlight",
+            options = {"Vanilla Translucent", "Classic White Frame", "Soft Tint Fill", "Accent Outline & Glow", "Corner Brackets", "Neon Underline", "Full RGB"}
+    )
+    public static int inventorySlotHoverPreset = 3;
+
+    @Switch(
+            name = "Hover Follows Theme Accent",
+            description = "Match slot hover highlights with your active RTConfig theme accent color.",
+            category = "Custom Inventory",
+            subcategory = "Slot Hover Highlight"
+    )
+    public static boolean inventorySlotHoverFollowTheme = true;
+
+    @Color(
+            name = "Slot Hover Color",
+            description = "Custom RGBA color used for inventory slot hover highlights.",
+            category = "Custom Inventory",
+            subcategory = "Slot Hover Highlight",
+            allowAlpha = true
+    )
+    public static OneColor inventorySlotHoverColor = new OneColor(255, 255, 255, 195);
+
     @Switch(
             name = "RTConfig Top Brand Header",
             description = "Show the Badlion-style RTConfig logo and name bar above the inventory with a quick settings button.",
@@ -744,7 +770,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Button(
             name = "Choose Inventory Background",
-            description = "Pick a local .png, .jpg, or animated .gif image to display inside your inventory panel.",
+            description = "Pick a local .png, .jpg, .jpeg, .gif, .bmp, or .tga image to display inside your inventory panel.",
             text = "Choose Image",
             category = "Custom Inventory",
             subcategory = "Custom Background Image",
@@ -752,8 +778,8 @@ public class RTConfigVisualsConfig extends Config {
     )
     public void pickInventoryBackground() {
         RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(
-                RTConfigI18n.isRussian() ? "Выберите фон инвентаря (PNG/JPG/GIF)" : "Select Inventory Background (PNG/JPG/GIF)",
-                new String[]{"png", "jpg", "jpeg", "gif"},
+                RTConfigI18n.isRussian() ? "Выберите фон инвентаря (PNG/JPG/GIF/BMP/TGA)" : "Select Inventory Background (PNG/JPG/GIF/BMP/TGA)",
+                new String[]{"png", "jpg", "jpeg", "gif", "bmp", "tga"},
                 path -> {
                     if (path != null && new File(path).isFile()) {
                         inventoryCustomBgPath = path;
@@ -1004,6 +1030,9 @@ public class RTConfigVisualsConfig extends Config {
         addDependency("inventoryDarkenBackground", "inventoryStyleEnabled");
         addDependency("inventoryBackgroundDim", () -> inventoryStyleEnabled && inventoryDarkenBackground);
         addDependency("inventoryStyleContainerText", () -> inventoryStyleEnabled && inventoryStylePreset != 6);
+        addDependency("inventorySlotHoverPreset", "inventoryStyleEnabled");
+        addDependency("inventorySlotHoverFollowTheme", () -> inventoryStyleEnabled && inventorySlotHoverPreset != 0 && inventorySlotHoverPreset != 6);
+        addDependency("inventorySlotHoverColor", () -> inventoryStyleEnabled && !inventorySlotHoverFollowTheme && inventorySlotHoverPreset != 0 && inventorySlotHoverPreset != 6);
         addDependency("inventoryHeaderStyle", "inventoryBrandHeader");
         addDependency("pickInventoryBackground", () -> inventoryStyleEnabled && inventoryStylePreset != 6);
         addDependency("clearInventoryBackground", () -> inventoryStyleEnabled && inventoryStylePreset != 6);

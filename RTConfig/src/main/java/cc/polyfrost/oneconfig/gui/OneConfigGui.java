@@ -138,7 +138,9 @@ public class OneConfigGui extends OneUIScreen {
             currentPage.parents.add(currentPage);
         }
 
-        handleOpeningPage();
+        if (isClosed) {
+            handleOpeningPage();
+        }
 
         if (Preferences.guiOpenAnimation) {
             shouldDisplayHud = false;
@@ -350,7 +352,7 @@ public class OneConfigGui extends OneUIScreen {
                 : (RTConfigI18n.isRussian()
                     ? "/ или Ctrl+F: Поиск  •  Esc: Назад"
                     : "/ or Ctrl+F: Search  •  Esc: Back");
-        nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 686f, RTConfigTheme.text40(), 9.5f, Fonts.MEDIUM);
+        nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 640f, RTConfigTheme.text40(), 9.5f, Fonts.MEDIUM);
 
         float dtSec = Math.min(0.05f, Math.max(0.001f, GuiUtils.getDeltaTime() / 1000f));
         float targetTabH = (Preferences.useNewMenuHud && !openTabs.isEmpty()) ? 34f : 0f;
@@ -366,14 +368,39 @@ public class OneConfigGui extends OneUIScreen {
         scissorHelper.scissor(vg, x + 224, pageTopY, 1056, pageViewportH);
         Scissor blockedClicks = inputHandler.blockInputArea(x, y, 224, 728);
         if (prevPage != null && pageAnimation != null) {
-            float pageProgress = pageAnimation.get(GuiUtils.getDeltaTime());
+            float pageProgress = MathUtils.clamp(pageAnimation.get(GuiUtils.getDeltaTime()), 224f, 1280f);
+            float t = MathUtils.clamp((pageProgress - 224f) / 1056f, 0f, 1f);
+            float splitX = x + pageProgress;
+            float leftW = Math.max(0f, splitX - (x + 224f));
+            float rightW = Math.max(0f, (x + 1280f) - splitX);
             if (!pageAnimation.isReversed()) {
-                prevPage.scrollWithDraw(vg, (int) (x + pageProgress), pageTopY, pageViewportH, inputHandler);
-                currentPage.scrollWithDraw(vg, (int) (x - 1904 + pageProgress), pageTopY, pageViewportH, inputHandler);
+                if (rightW > 0.5f) {
+                    Scissor prevSc = scissorHelper.scissor(vg, splitX, pageTopY, rightW, pageViewportH);
+                    nanoVGHelper.setAlpha(vg, transparencyFactor * (1f - t));
+                    prevPage.scrollWithDraw(vg, (int) (x + pageProgress), pageTopY, pageViewportH, inputHandler);
+                    scissorHelper.resetScissor(vg, prevSc);
+                }
+                if (leftW > 0.5f) {
+                    Scissor curSc = scissorHelper.scissor(vg, x + 224f, pageTopY, leftW, pageViewportH);
+                    nanoVGHelper.setAlpha(vg, transparencyFactor * Math.min(1f, t * 1.15f));
+                    currentPage.scrollWithDraw(vg, (int) (x - 1056f + pageProgress), pageTopY, pageViewportH, inputHandler);
+                    scissorHelper.resetScissor(vg, curSc);
+                }
             } else {
-                prevPage.scrollWithDraw(vg, (int) (x - 1904 + pageProgress), pageTopY, pageViewportH, inputHandler);
-                currentPage.scrollWithDraw(vg, (int) (x + pageProgress), pageTopY, pageViewportH, inputHandler);
+                if (leftW > 0.5f) {
+                    Scissor prevSc = scissorHelper.scissor(vg, x + 224f, pageTopY, leftW, pageViewportH);
+                    nanoVGHelper.setAlpha(vg, transparencyFactor * t);
+                    prevPage.scrollWithDraw(vg, (int) (x - 1056f + pageProgress), pageTopY, pageViewportH, inputHandler);
+                    scissorHelper.resetScissor(vg, prevSc);
+                }
+                if (rightW > 0.5f) {
+                    Scissor curSc = scissorHelper.scissor(vg, splitX, pageTopY, rightW, pageViewportH);
+                    nanoVGHelper.setAlpha(vg, transparencyFactor * Math.min(1f, (1f - t) * 1.15f));
+                    currentPage.scrollWithDraw(vg, (int) (x + pageProgress), pageTopY, pageViewportH, inputHandler);
+                    scissorHelper.resetScissor(vg, curSc);
+                }
             }
+            nanoVGHelper.setAlpha(vg, transparencyFactor);
             if (pageAnimation.isFinished()) {
                 prevPage = null;
             }
@@ -533,7 +560,7 @@ public class OneConfigGui extends OneUIScreen {
             if (forward && nextPages.size() > 0) {
                 playUiClick(1.06f);
                 previousPages.add(0, currentPage);
-                openPage(nextPages.get(0), new EaseOutExpo((int) (Preferences.pageAnimationDuration * 1000), 224, 2128, true), false);
+                openPage(nextPages.get(0), new EaseOutExpo((int) (Preferences.pageAnimationDuration * 1000), 224, 1280, true), false);
                 nextPages.remove(0);
             }
         } catch (Throwable ignored) {
@@ -699,7 +726,7 @@ public class OneConfigGui extends OneUIScreen {
     }
 
     public void openPage(@NotNull Page page, boolean addToPrevious) {
-        openPage(page, new EaseOutExpo((int) (Preferences.pageAnimationDuration * 1000), 224, 2128, false), addToPrevious);
+        openPage(page, new EaseOutExpo((int) (Preferences.pageAnimationDuration * 1000), 224, 1280, false), addToPrevious);
     }
 
     private void openPage(@NotNull Page page, boolean addToPrevious, boolean instant) {
@@ -711,7 +738,7 @@ public class OneConfigGui extends OneUIScreen {
     }
 
     private void openPageInstant(@NotNull Page page, boolean addToPrevious) {
-        openPage(page, new DummyAnimation(2128), addToPrevious);
+        openPage(page, new DummyAnimation(1280), addToPrevious);
     }
 
     public void openPage(@NotNull Page page, Animation animation, boolean addToPrevious) {
@@ -789,7 +816,9 @@ public class OneConfigGui extends OneUIScreen {
             previousPages.add(0, currentPage);
             nextPages.clear();
         }
-        if (prevPage == null) {
+        if (animation instanceof DummyAnimation || !Preferences.showPageAnimations) {
+            prevPage = null;
+        } else {
             prevPage = currentPage;
         }
         currentPage = page;

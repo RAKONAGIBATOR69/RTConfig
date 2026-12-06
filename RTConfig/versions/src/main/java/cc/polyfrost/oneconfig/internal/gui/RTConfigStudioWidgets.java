@@ -1,5 +1,7 @@
 package cc.polyfrost.oneconfig.internal.gui;
 
+import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
+import cc.polyfrost.oneconfig.internal.theme.RTConfigPalette;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Font;
@@ -8,6 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.renderer.GlStateManager;
+
+import java.awt.Color;
 
 /**
  * Shared OneConfig-styled NanoVG UI primitives, buttons, cards, sliders, switches,
@@ -312,5 +316,214 @@ public final class RTConfigStudioWidgets {
     public static int toStudioMouse(int rawMouseCoord, float originCoord, float scale) {
         float s = scale <= 0.001f ? 1.0f : scale;
         return Math.round((rawMouseCoord - originCoord) / s);
+    }
+
+    public static int[] getUnifiedPalette(int maxCount) {
+        return RTConfigPalette.getQuickSwatches(maxCount);
+    }
+
+    /**
+     * Reusable inline HSB (+ optional Alpha) color picker popover for all Studio GUIs.
+     * Writes newly chosen colors directly into RTConfigPalette custom slots.
+     */
+    public static final class StudioColorPickerState {
+        public boolean open = false;
+        private float popX;
+        private float popY;
+        private float hue = 0f;       // 0..360
+        private float sat = 1f;       // 0..1
+        private float bri = 1f;       // 0..1
+        private int alpha = 255;      // 0..255
+        private int dragMode = 0;     // 1 = HSB box, 2 = Hue bar, 3 = Alpha bar
+
+        private static final float POP_W = 192f;
+        private static final float POP_H_ALPHA = 178f;
+        private static final float POP_H_SOLID = 158f;
+
+        public void openAt(int initialArgb, float anchorX, float anchorY, float panelW, float panelH, boolean allowAlpha) {
+            int argb = initialArgb;
+            if (((argb >>> 24) & 0xFF) == 0) argb |= 0xFF000000;
+            int r = (argb >>> 16) & 0xFF;
+            int g = (argb >>> 8) & 0xFF;
+            int b = argb & 0xFF;
+            float[] hsb = Color.RGBtoHSB(r, g, b, null);
+            this.hue = hsb[0] * 360f;
+            this.sat = hsb[1];
+            this.bri = hsb[2];
+            this.alpha = allowAlpha ? ((argb >>> 24) & 0xFF) : 255;
+            if (this.alpha < 16) this.alpha = 255;
+
+            float popH = allowAlpha ? POP_H_ALPHA : POP_H_SOLID;
+            this.popX = Math.max(8f, Math.min(panelW - POP_W - 8f, anchorX));
+            this.popY = Math.max(58f, Math.min(panelH - popH - 8f, anchorY - popH - 6f));
+            this.dragMode = 0;
+            this.open = true;
+        }
+
+        public void close() {
+            this.open = false;
+            this.dragMode = 0;
+        }
+
+        public int getCurrentArgb() {
+            int rgb = Color.HSBtoRGB(hue / 360f, Math.max(0f, Math.min(1f, sat)), Math.max(0f, Math.min(1f, bri)));
+            return (Math.max(0, Math.min(255, alpha)) << 24) | (rgb & 0x00FFFFFF);
+        }
+
+        public void draw(long vg, int mx, int my, boolean allowAlpha) {
+            if (!open) return;
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            boolean ru = RTConfigI18n.isRussian();
+            float popH = allowAlpha ? POP_H_ALPHA : POP_H_SOLID;
+
+            drawStudioPanel(vg, popX, popY, POP_W, popH, 10f,
+                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 252), RTConfigTheme.controlBorder());
+
+            // HSB Saturation/Brightness square
+            float bx = popX + 10f;
+            float by = popY + 10f;
+            float bw = 144f;
+            float bh = 104f;
+            int hueRgb = Color.HSBtoRGB(hue / 360f, 1f, 1f) | 0xFF000000;
+            nvg.drawHSBBox(vg, bx, by, bw, bh, hueRgb);
+            nvg.drawHollowRoundRect(vg, bx, by, bw, bh, RTConfigTheme.controlBorder(), 4f, 1f);
+
+            float cx = bx + sat * bw;
+            float cy = by + (1f - bri) * bh;
+            nvg.drawCircle(vg, cx, cy, 4.5f, 0xFF000000);
+            nvg.drawCircle(vg, cx, cy, 3.2f, 0xFFFFFFFF);
+
+            // Vertical Hue bar
+            float hx = bx + bw + 8f;
+            float hw = 18f;
+            int bands = 24;
+            float segH = bh / bands;
+            for (int i = 0; i < bands; i++) {
+                float h0 = i / (float) bands;
+                int c0 = Color.HSBtoRGB(h0, 1f, 1f) | 0xFF000000;
+                nvg.drawRect(vg, hx, by + i * segH, hw, segH + 0.6f, c0);
+            }
+            nvg.drawHollowRoundRect(vg, hx, by, hw, bh, RTConfigTheme.controlBorder(), 4f, 1f);
+            float hy = by + (hue / 360f) * bh;
+            nvg.drawRoundedRect(vg, hx - 1.5f, hy - 2f, hw + 3f, 4f, 0xFFFFFFFF, 1.5f);
+
+            float nextY = by + bh + 8f;
+            if (allowAlpha) {
+                float ax = popX + 10f;
+                float aw = POP_W - 20f;
+                float ah = 10f;
+                nvg.drawRoundedRect(vg, ax, nextY, aw, ah, 0xFF202026, 4f);
+                int solidRgb = getCurrentArgb() | 0xFF000000;
+                nvg.drawGradientRoundedRect(vg, ax, nextY, aw, ah, solidRgb & 0x00FFFFFF, solidRgb, 4f, NanoVGHelper.GradientDirection.RIGHT);
+                nvg.drawHollowRoundRect(vg, ax, nextY, aw, ah, RTConfigTheme.controlBorder(), 4f, 1f);
+                float aKnobX = ax + (alpha / 255f) * aw;
+                nvg.drawCircle(vg, aKnobX, nextY + ah * 0.5f, 5f, 0xFFFFFFFF);
+                nextY += 18f;
+            }
+
+            // Preview Swatch + Hex + Apply / Cancel buttons
+            int curArgb = getCurrentArgb();
+            nvg.drawRoundedRect(vg, popX + 10f, nextY, 26f, 22f, curArgb, 5f);
+            nvg.drawHollowRoundRect(vg, popX + 10f, nextY, 26f, 22f, RTConfigTheme.controlBorder(), 5f, 1f);
+
+            float okX = popX + 42f;
+            float okW = 90f;
+            boolean okHov = mx >= okX && mx <= okX + okW && my >= nextY && my <= nextY + 22f;
+            drawStudioButton(vg, okX, nextY, okW, 22f, 5.5f,
+                    ru ? "+ В палитру" : "+ Apply", 9.6f, Fonts.SEMIBOLD, true, okHov,
+                    smoothHover("sp_ok", okHov), true, false);
+
+            float canX = popX + 136f;
+            float canW = 46f;
+            boolean canHov = mx >= canX && mx <= canX + canW && my >= nextY && my <= nextY + 22f;
+            drawStudioButton(vg, canX, nextY, canW, 22f, 5.5f,
+                    ru ? "Отм." : "Esc", 9.4f, Fonts.SEMIBOLD, true, canHov,
+                    smoothHover("sp_cancel", canHov), false, true);
+        }
+
+        /**
+         * @return null if not confirmed/still interacting, or Integer ARGB if Apply was clicked (saves to RTConfigPalette).
+         */
+        public Integer mouseClicked(int mx, int my, int button, boolean allowAlpha) {
+            if (!open) return null;
+            float popH = allowAlpha ? POP_H_ALPHA : POP_H_SOLID;
+            if (mx < popX || mx > popX + POP_W || my < popY || my > popY + popH) {
+                close();
+                return null;
+            }
+            if (button != 0) return null;
+
+            float bx = popX + 10f;
+            float by = popY + 10f;
+            float bw = 144f;
+            float bh = 104f;
+            float hx = bx + bw + 8f;
+            float hw = 18f;
+
+            if (mx >= bx && mx <= bx + bw && my >= by && my <= by + bh) {
+                dragMode = 1;
+                updateFromDrag(mx, my, allowAlpha);
+                return null;
+            }
+            if (mx >= hx - 2f && mx <= hx + hw + 2f && my >= by && my <= by + bh) {
+                dragMode = 2;
+                updateFromDrag(mx, my, allowAlpha);
+                return null;
+            }
+
+            float nextY = by + bh + 8f;
+            if (allowAlpha) {
+                float ax = popX + 10f;
+                float aw = POP_W - 20f;
+                if (mx >= ax - 3f && mx <= ax + aw + 3f && my >= nextY - 3f && my <= nextY + 13f) {
+                    dragMode = 3;
+                    updateFromDrag(mx, my, true);
+                    return null;
+                }
+                nextY += 18f;
+            }
+
+            float okX = popX + 42f;
+            if (mx >= okX && mx <= okX + 90f && my >= nextY && my <= nextY + 22f) {
+                int chosen = getCurrentArgb();
+                RTConfigPalette.addCustomColor(chosen);
+                close();
+                return chosen;
+            }
+
+            float canX = popX + 136f;
+            if (mx >= canX && mx <= canX + 46f && my >= nextY && my <= nextY + 22f) {
+                close();
+                return null;
+            }
+            return null;
+        }
+
+        public boolean mouseClickMove(int mx, int my, boolean allowAlpha) {
+            if (!open || dragMode == 0) return false;
+            updateFromDrag(mx, my, allowAlpha);
+            return true;
+        }
+
+        public void mouseReleased() {
+            dragMode = 0;
+        }
+
+        private void updateFromDrag(int mx, int my, boolean allowAlpha) {
+            float bx = popX + 10f;
+            float by = popY + 10f;
+            float bw = 144f;
+            float bh = 104f;
+            if (dragMode == 1) {
+                this.sat = Math.max(0f, Math.min(1f, (mx - bx) / bw));
+                this.bri = Math.max(0f, Math.min(1f, 1f - (my - by) / bh));
+            } else if (dragMode == 2) {
+                this.hue = Math.max(0f, Math.min(359.5f, ((my - by) / bh) * 360f));
+            } else if (dragMode == 3 && allowAlpha) {
+                float ax = popX + 10f;
+                float aw = POP_W - 20f;
+                this.alpha = Math.max(16, Math.min(255, Math.round(((mx - ax) / aw) * 255f)));
+            }
+        }
     }
 }

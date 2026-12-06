@@ -29,6 +29,7 @@ package cc.polyfrost.oneconfig.internal.mixin;
 import cc.polyfrost.oneconfig.internal.config.RTConfigMainMenuConfig;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuRenderer;
 import cc.polyfrost.oneconfig.internal.hacks.ByeSkyClientHack;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiMainMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,6 +38,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiMainMenu.class)
 public class GuiMainMenuMixin {
+
+    @Inject(method = "initGui", at = @At("TAIL"), require = 0)
+    private void rtconfig$clearVanillaMainMenuButtons(CallbackInfo ci) {
+        if (!ByeSkyClientHack.INSTANCE.isSkyClient() && RTConfigMainMenuConfig.isActive()) {
+            ((GuiScreenAccessor) this).getButtonList().clear();
+        }
+    }
+
+    @Inject(method = "actionPerformed", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$cancelVanillaActionPerformed(GuiButton button, CallbackInfo ci) {
+        if (!ByeSkyClientHack.INSTANCE.isSkyClient() && RTConfigMainMenuConfig.isActive()) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "drawScreen", at = @At("HEAD"), cancellable = true)
     private void onDrawScreen(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {

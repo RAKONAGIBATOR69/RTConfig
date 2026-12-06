@@ -142,8 +142,8 @@ public final class RTConfigI18n {
         put("Compact Format", "Компактный формат");
         put("Include Vertical (Y)", "Учитывать вертикаль (Y)");
 
-        // RTConfig Tweaks & Auto-Hotbar
-        put("RTConfig Tweaks", "Утилиты и Auto-Hotbar");
+        // RTConfig Tweaks
+        put("RTConfig Tweaks", "Утилиты RTConfig");
         put("Auto-GG", "Авто-GG (по бинду)");
         put("Enable Keybind Auto-GG", "Включить Auto-GG по бинду");
         put("Send your configured GG message immediately when pressing the keybind.", "Отправляет сообщение GG в чат сразу при нажатии назначенной клавиши.");
@@ -174,67 +174,6 @@ public final class RTConfigI18n {
         put("Display a toast notification when your left-click CPS reaches the threshold.", "Показывать уведомление при достижении порога кликов в секунду.");
         put("CPS Peak Threshold", "Порог CPS");
         put("Minimum LMB CPS required to trigger a peak toast alert.", "Минимальный ЛКМ CPS для срабатывания оповещения.");
-
-        put("Auto-Hotbar", "Авто-хотбар (BedWars)");
-        put("Enable Auto-Hotbar", "Включить Авто-хотбар");
-        put("Reveal BedWars hotbar sorting configuration and allow sorting on keybind.", "Открывает настройку слотов BedWars и сортировку хотбара по бинду.");
-        put("Sorting Settings", "Настройки сортировки");
-        put("Classic BedWars Preset", "Классический пресет BedWars");
-        put("Apply balanced BedWars layout (Sword 1, Blocks 2, Pick 3, Axe 4, Shears 5, Fireball 6, Rod 7, Gapple 8, Pearl 9).", "Стандартная раскладка (Меч 1, Блоки 2, Кирка 3, Топор 4, Ножницы 5, Фаер 6, Удочка 7, Яблоко 8, Перл 9).");
-        put("Apply Classic", "Классика");
-        put("Rush / Bridge Preset", "Пресет для быстрого раша");
-        put("Apply fast rush layout (Sword 1, Blocks 2, Gapple 3, Pick 4, Axe 5, Shears 6, TNT 7, Fireball 8, Pearl 9).", "Раскладка для раша (Меч 1, Блоки 2, Яблоко 3, Кирка 4, Топор 5, Ножницы 6, TNT 7, Фаер 8, Перл 9).");
-        put("Apply Rush", "Раш");
-        put("Sort Hotbar Keybind", "Бинд сортировки хотбара");
-        put("Press this key to automatically sort BedWars items into your hotbar.", "Нажмите эту клавишу в игре для авто-сортировки хотбара под BedWars.");
-        put("Swap Delay (ms)", "Задержка перекладки (мс)");
-        put("Delay between each inventory click when sorting (higher = safer on strict anticheats).", "Гибкая задержка в миллисекундах между кликами (выше = безопаснее для античита).");
-        put("Move Extra Items to Inventory", "Лишнее убирать в инвентарь");
-        put("Move unconfigured items and extra duplicates out of assigned hotbar slots into inventory.", "Перемещает лишние и неназначенные предметы из хотбара в основной инвентарь.");
-        put("Sort Feedback Toast", "Уведомление о сортировке");
-        put("Show a toast notification when hotbar sorting completes.", "Показывать уведомление после завершения сортировки хотбара.");
-
-        put("BedWars Slots", "Слоты BedWars (Интеграция хотбара)");
-        put("Off", "Выкл");
-        put("Slot 1", "Слот 1");
-        put("Slot 2", "Слот 2");
-        put("Slot 3", "Слот 3");
-        put("Slot 4", "Слот 4");
-        put("Slot 5", "Слот 5");
-        put("Slot 6", "Слот 6");
-        put("Slot 7", "Слот 7");
-        put("Slot 8", "Слот 8");
-        put("Slot 9", "Слот 9");
-        put("Sword (All Tiers)", "Меч (все виды)");
-        put("Preferred slot for Wood/Stone/Iron/Diamond/Gold swords (highest tier kept).", "Слот для мечей (дерево/камень/железо/алмаз/золото — выбирает лучший).");
-        put("Wool & Blocks", "Шерсть и блоки");
-        put("Preferred slot for Wool, Endstone, Wood, Clay, Obsidian, Glass.", "Слот для шерсти, эндерняка, досок, глины, обсидиана и стекла.");
-        put("Pickaxe (All Tiers)", "Кирка (все тиры)");
-        put("Preferred slot for any pickaxe tier.", "Слот для кирки любого тира (деревянная — алмазная).");
-        put("Axe (All Tiers)", "Топор (все тиры)");
-        put("Preferred slot for any axe tier.", "Слот для топора любого тира.");
-        put("Shears", "Ножницы");
-        put("Preferred slot for Shears.", "Предпочитаемый слот для ножниц.");
-        put("Fireball", "Фаерболл");
-        put("Preferred slot for Fireballs (Fire Charge).", "Слот для огненных шаров (Fire Charge).");
-        put("Fishing Rod", "Удочка");
-        put("Preferred slot for Fishing Rod.", "Предпочитаемый слот для удочки.");
-        put("Golden Apple", "Золотое яблоко");
-        put("Preferred slot for Golden Apples.", "Предпочитаемый слот для золотых яблок.");
-        put("Ender Pearl", "Эндер-жемчуг");
-        put("Preferred slot for Ender Pearls.", "Предпочитаемый слот для эндер-перлов.");
-        put("TNT", "Динамит (TNT)");
-        put("Preferred slot for TNT.", "Предпочитаемый слот для динамита.");
-        put("Water Bucket", "Ведро воды");
-        put("Preferred slot for Water Bucket.", "Предпочитаемый слот для ведра воды.");
-        put("Bow", "Лук");
-        put("Preferred slot for Bow.", "Предпочитаемый слот для лука.");
-        put("Bridge Egg", "Яйцо-мост (Bridge Egg)");
-        put("Preferred slot for Bridge Eggs / Snowballs.", "Слот для яиц-мостов и снежков.");
-        put("Potions & Milk", "Зелья и молоко");
-        put("Preferred slot for Potions and Magic Milk.", "Слот для зелий и магического молока.");
-        put("Compass", "Компас");
-        put("Preferred slot for Tracking Compass.", "Слот для трекинг-компаса.");
 
         // RTConfig Interface (Animated Chat, Animated Tab, Backgrounds, Copy, Font Fix, Numeric Ping, Layout)
         put("RTConfig Interface", "Интерфейс и Анимации");
@@ -645,8 +584,11 @@ public final class RTConfigI18n {
         put("Effect Duration (s)", "Длительность эффекта (сек)");
         put("Duration of the kill effect animation in seconds.", "Продолжительность анимации эффекта убийства в секундах.");
 
-        // Tweaks: Custom Macros (+)
+        // Tweaks: ChatMacros
         put("Macro", "Макросы");
+        put("ChatMacros", "ChatMacros");
+        put("Open ChatMacros", "Открыть ChatMacros");
+        put("Bind chat messages or commands with keybinds, cooldowns, and stock GL / GG macros.", "Бинды сообщений и команд с задержкой, включая стоковые GL и GG.");
         put("Custom Macros", "Свои макросы (+)");
         put("Custom Macros (+)", "Свои макросы (+)");
         put("Open Macros (+)", "Открыть макросы (+)");
@@ -830,8 +772,6 @@ public final class RTConfigI18n {
         put("Bind unlimited chat commands with cooldowns.", "Неограниченные бинды на команды и сообщения с задержкой.");
         put("Keybind Auto-GG", "Auto-GG по бинду");
         put("Send GG instantly via Forge keybind.", "Мгновенная отправка GG в чат нажатием одной клавиши.");
-        put("BedWars Auto-Hotbar", "BedWars Авто-хотбар");
-        put("Auto-sort swords, blocks, tools & gapples.", "Авто-сортировка мечей, блоков, инструментов и яблок.");
         put("Mention Highlight", "Подсветка упоминаний");
         put("Glow IGN/keyword mentions & toast alerts.", "Подсветка вашего ника/слова в чате и уведомление.");
         put("CPS Peak Alert", "Оповещение о пике CPS");
@@ -1129,6 +1069,43 @@ public final class RTConfigI18n {
         put("Display helpful PvP & RTConfig shortcut tips on world loading and connection screens.", "Отображает полезные подсказки RTConfig на экранах подключения и загрузки мира.");
         put("Animated Accent Progress Bar", "Анимированная полоса загрузки");
         put("Render an animated accent progress stripe while connecting or loading terrain.", "Рисует плавную акцентную полосу прогресса во время подключения к серверу.");
+
+        // Separate Chat & Tab controls + Hide HUD / Chat / Tab
+        put("Chat & Tab", "Чат и Таб");
+        put("Hide HUD", "Скрыть HUD");
+        put("Temporarily hide all OneConfig & RTConfig HUD modules in-game while keeping HUD editor intact.", "Скрывает все HUD-модули в игре (не мешает настройке в редакторе HUD).");
+        put("Hide Chat", "Скрыть чат");
+        put("Completely hide the in-game chat box and incoming messages on screen.", "Полностью скрывает окно чата в игре.");
+        put("Hide Tab", "Скрыть таб (Tab)");
+        put("Completely suppress rendering of the player list (Tab) overlay.", "Полностью скрывает список игроков (Tab) в игре.");
+        put("Move & Resize Tab (Edit HUD)", "Переместить и изменить Таб (Edit HUD)");
+        put("Open interactive Edit-HUD editor to drag or scale the Tab list cleanly.", "Открывает редактор HUD для перетаскивания и масштаба списка игроков (Tab).");
+
+        // Bedwars Resources HUD, Inventory Slot Hover Highlight & TextHud Standards
+        put("Bedwars Resources", "Ресурсы Bedwars");
+        put("Track Iron, Gold, Diamond & Emerald counts in your inventory.", "Счётчик железа, золота, алмазов и изумрудов в инвентаре.");
+        put("Horizontal Layout", "Горизонтально");
+        put("Show Item Icons", "Показывать иконки предметов");
+        put("Hide Zero Counts", "Скрывать нулевые значения");
+        put("Show Resource Labels", "Показывать подписи ресурсов");
+        put("Slot Hover Highlight", "Выделение слота при наведении");
+        put("Customize the hover highlight drawn on the inventory slot under your cursor.", "Настраивает подсветку слота инвентаря под курсором.");
+        put("Vanilla Translucent", "Ванильное выделение");
+        put("Classic White Frame", "Классическая белая рамка");
+        put("Soft Tint Fill", "Мягкая заливка");
+        put("Accent Outline & Glow", "Контур акцента и свечение");
+        put("Corner Brackets", "Угловые скобки");
+        put("Neon Underline", "Неоновая полоса снизу");
+        put("Hover Follows Theme Accent", "Цвет выделения из темы");
+        put("Match slot hover highlights with your active RTConfig theme accent color.", "Синхронизирует подсветку слота с цветом акцента темы RTConfig.");
+        put("Slot Hover Color", "Цвет выделения слота");
+        put("Custom RGBA color used for inventory slot hover highlights.", "Свой цвет RGBA для подсветки слота инвентаря при наведении.");
+        put("Pick a local .png, .jpg, .jpeg, .gif, .bmp, or .tga image to display inside your inventory panel.", "Выберите локальное изображение (.png, .jpg, .gif, .bmp, .tga) для фона инвентаря.");
+        put("Text Color", "Цвет текста");
+        put("Text Type", "Стиль текста");
+        put("No Shadow", "Без тени");
+        put("Shadow", "Тень");
+        put("Full Shadow", "Обводка");
     }
 
     private RTConfigI18n() {

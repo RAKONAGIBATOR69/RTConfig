@@ -55,6 +55,14 @@ public class RTConfigInterfaceConfig extends Config {
     }
 
     @Switch(
+            name = "Hide Chat",
+            description = "Completely hide the in-game chat box and incoming messages on screen.",
+            category = "Animated Chat",
+            subcategory = "Animated Chat"
+    )
+    public static boolean hideChat = false;
+
+    @Switch(
             name = "Enable Animated Chat",
             description = "Disabled by default. Enable to smoothly animate chat opening and incoming messages.",
             category = "Animated Chat",
@@ -222,6 +230,18 @@ public class RTConfigInterfaceConfig extends Config {
 
     // ==================== Animated Tab ====================
     @Button(
+            name = "Move & Resize Tab (Edit HUD)",
+            description = "Open interactive Edit-HUD editor to drag or scale the Tab list cleanly.",
+            text = "Open Layout Editor",
+            category = "Animated Tab",
+            subcategory = "Quick Studios",
+            size = 2
+    )
+    public void openTabLayoutShortcut() {
+        openLayoutEditor();
+    }
+
+    @Button(
             name = "Tab Animation Studio (Bar & Curve)",
             description = "Tune Tab animation speed and smoothness on an interactive bar with live preview.",
             text = "Open Studio",
@@ -232,6 +252,14 @@ public class RTConfigInterfaceConfig extends Config {
     public void openTabAnimationStudio() {
         openAnimationStudio(1);
     }
+
+    @Switch(
+            name = "Hide Tab",
+            description = "Completely suppress rendering of the player list (Tab) overlay.",
+            category = "Animated Tab",
+            subcategory = "Animated Tab"
+    )
+    public static boolean hideTab = false;
 
     @Switch(
             name = "Enable Animated Tab",
@@ -456,6 +484,15 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean scoreboardAccentHeader = true;
 
     // ==================== Vanilla HUD Layout ====================
+    @Switch(
+            name = "Hide HUD",
+            description = "Temporarily hide all OneConfig & RTConfig HUD modules in-game while keeping HUD editor intact.",
+            category = "HUD Layout",
+            subcategory = "Layout Editor",
+            size = 2
+    )
+    public static boolean hideHud = false;
+
     @Button(
             name = "Open Vanilla Layout Editor",
             description = "Open interactive Edit-HUD editor to drag (LMB) and resize (Mouse Wheel) Chat, Tab, F3, Scoreboard, BossBar, and Hotbar.",

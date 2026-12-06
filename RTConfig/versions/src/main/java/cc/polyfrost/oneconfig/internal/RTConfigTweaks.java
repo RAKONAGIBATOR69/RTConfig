@@ -10,17 +10,7 @@ import cc.polyfrost.oneconfig.utils.Notifications;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
-import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemAxe;
-import net.minecraft.item.ItemBlock;
-import net.minecraft.item.ItemPickaxe;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemSword;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -43,8 +33,7 @@ import java.util.Locale;
 
 /**
  * Runtime handler for RTConfig 1.8.9 Forge gameplay tweaks & HUD metrics:
- * - Direct Forge-bus Keybind Auto-GG (zero missed inputs)
- * - Direct Forge-bus BedWars Auto-Hotbar sorter with configurable click delay & extra item offload
+ * - Direct Forge-bus Keybind Auto-GG & ChatMacros (zero missed inputs)
  * - CPS tracking, movement speed calculation, session timer, chat mention toast alerts
  */
 public class RTConfigTweaks {
@@ -54,18 +43,25 @@ public class RTConfigTweaks {
 
     private final ArrayDeque<Long> leftClicks = new ArrayDeque<>();
     private final ArrayDeque<Long> rightClicks = new ArrayDeque<>();
-    private final ArrayDeque<SwapAction> pendingSwaps = new ArrayDeque<>();
+
+    private static final class SentMsg {
+        final String textLower;
+        final long timeMs;
+
+        SentMsg(String textLower, long timeMs) {
+            this.textLower = textLower;
+            this.timeMs = timeMs;
+        }
+    }
+
+    private static final ArrayDeque<SentMsg> recentSentMessages = new ArrayDeque<>();
 
     private long sessionStartMs = System.currentTimeMillis();
     private long lastAutoGgMs = 0L;
     private long lastCpsToastMs = 0L;
     private long lastMentionToastMs = 0L;
-    private long lastHotbarClickMs = 0L;
-    private boolean sortingFeedbackPending = false;
-    private int sortingMovedCount = 0;
 
     private boolean autoGgWasDown = false;
-    private boolean autoHotbarWasDown = false;
     private boolean screenshotViewerWasDown = false;
 
     private boolean hasLastPos = false;
@@ -114,33 +110,6 @@ public class RTConfigTweaks {
             this.name = name;
             this.message = message;
             this.keyCode = keyCode;
-        }
-    }
-
-    private static final int CAT_SWORD = 0;
-    private static final int CAT_BLOCKS = 1;
-    private static final int CAT_PICKAXE = 2;
-    private static final int CAT_AXE = 3;
-    private static final int CAT_SHEARS = 4;
-    private static final int CAT_FIREBALL = 5;
-    private static final int CAT_ROD = 6;
-    private static final int CAT_GAPPLE = 7;
-    private static final int CAT_PEARL = 8;
-    private static final int CAT_TNT = 9;
-    private static final int CAT_WATER = 10;
-    private static final int CAT_BOW = 11;
-    private static final int CAT_BRIDGE_EGG = 12;
-    private static final int CAT_POTION = 13;
-    private static final int CAT_COMPASS = 14;
-    private static final int CAT_COUNT = 15;
-
-    private static class SwapAction {
-        final int containerSlot;
-        final int hotbarSlot;
-
-        SwapAction(int containerSlot, int hotbarSlot) {
-            this.containerSlot = containerSlot;
-            this.hotbarSlot = hotbarSlot;
         }
     }
 
@@ -252,12 +221,16 @@ public class RTConfigTweaks {
         if (f.isFile()) {
             try (InputStreamReader r = new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8)) {
                 List<MacroEntry> loaded = GSON.fromJson(r, new TypeToken<List<MacroEntry>>() {}.getType());
-                if (loaded != null) {
+                if (loaded != null && !loaded.isEmpty()) {
                     macros.addAll(loaded);
+                    return;
                 }
             } catch (Throwable ignored) {
             }
         }
+        macros.add(new MacroEntry("GL", "gl", 0));
+        macros.add(new MacroEntry("GG", "gg", 0));
+        saveMacros();
     }
 
     public synchronized void saveMacros() {
@@ -388,7 +361,6 @@ public class RTConfigTweaks {
     private void pollActionBinds(Minecraft mc) {
         if (mc == null || mc.thePlayer == null || mc.currentScreen != null) {
             autoGgWasDown = false;
-            autoHotbarWasDown = false;
             screenshotViewerWasDown = false;
             for (MacroEntry m : getMacros()) {
                 m.wasDown = false;
@@ -425,12 +397,6 @@ public class RTConfigTweaks {
             triggerKeybindAutoGg();
         }
         autoGgWasDown = ggDown;
-
-        boolean hotbarDown = isBindPressed(RTConfigTweaksConfig.autoHotbarKeyBind);
-        if (hotbarDown && !autoHotbarWasDown) {
-            triggerAutoHotbarSort();
-        }
-        autoHotbarWasDown = hotbarDown;
 
         boolean ssDown = isBindPressed(RTConfigTweaksConfig.screenshotViewerKeyBind);
         if (ssDown && !screenshotViewerWasDown) {
@@ -553,280 +519,6 @@ public class RTConfigTweaks {
         t.start();
     }
 
-    /**
-     * Triggered by the Auto-Hotbar keybind. Plans safe hotbar swaps for BedWars items
-     * and queues excess hotbar items into main inventory if enabled.
-     */
-    public void triggerAutoHotbarSort() {
-        RTConfigTweaksConfig cfg = RTConfigTweaksConfig.getInstance();
-        if (!cfg.enabled) return;
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || mc.thePlayer == null || mc.playerController == null || mc.currentScreen != null) return;
-
-        if (!RTConfigTweaksConfig.autoHotbarEnabled) {
-            return;
-        }
-
-        pendingSwaps.clear();
-        sortingFeedbackPending = false;
-        sortingMovedCount = 0;
-
-        EntityPlayer player = mc.thePlayer;
-        if (player.inventoryContainer == null || player.inventoryContainer.inventorySlots == null) return;
-        List<?> slots = player.inventoryContainer.inventorySlots;
-        if (slots.size() < 45) return;
-
-        ItemStack[] sim = new ItemStack[45];
-        for (int i = 9; i < 45; i++) {
-            net.minecraft.inventory.Slot slot = player.inventoryContainer.getSlot(i);
-            sim[i] = slot != null ? slot.getStack() : null;
-        }
-
-        int[] slotConfig = new int[]{
-                RTConfigTweaksConfig.bwSwordSlot,
-                RTConfigTweaksConfig.bwBlocksSlot,
-                RTConfigTweaksConfig.bwPickaxeSlot,
-                RTConfigTweaksConfig.bwAxeSlot,
-                RTConfigTweaksConfig.bwShearsSlot,
-                RTConfigTweaksConfig.bwFireballSlot,
-                RTConfigTweaksConfig.bwRodSlot,
-                RTConfigTweaksConfig.bwGappleSlot,
-                RTConfigTweaksConfig.bwPearlSlot,
-                RTConfigTweaksConfig.bwTntSlot,
-                RTConfigTweaksConfig.bwWaterSlot,
-                RTConfigTweaksConfig.bwBowSlot,
-                RTConfigTweaksConfig.bwBridgeEggSlot,
-                RTConfigTweaksConfig.bwPotionSlot,
-                RTConfigTweaksConfig.bwCompassSlot
-        };
-
-        boolean[] lockedHotbar = new boolean[9];
-
-        // Phase 1: Move highest-scoring item of each configured BedWars category into its assigned hotbar slot.
-        for (int cat = 0; cat < CAT_COUNT; cat++) {
-            int assigned = slotConfig[cat];
-            if (assigned < 1 || assigned > 9) continue;
-            int targetHotbarIdx = assigned - 1;
-            if (lockedHotbar[targetHotbarIdx]) continue;
-
-            int bestSlot = -1;
-            int bestScore = -1;
-            int targetContainerSlot = 36 + targetHotbarIdx;
-
-            for (int i = 9; i < 45; i++) {
-                ItemStack stack = sim[i];
-                if (stack == null) continue;
-                int score = scoreItemForCategory(stack, cat);
-                if (score <= 0) continue;
-                int adjustedScore = score + (i == targetContainerSlot ? 1 : 0);
-                if (adjustedScore > bestScore) {
-                    bestScore = adjustedScore;
-                    bestSlot = i;
-                }
-            }
-
-            if (bestSlot != -1) {
-                lockedHotbar[targetHotbarIdx] = true;
-                if (bestSlot != targetContainerSlot) {
-                    pendingSwaps.addLast(new SwapAction(bestSlot, targetHotbarIdx));
-                    ItemStack tmp = sim[bestSlot];
-                    sim[bestSlot] = sim[targetContainerSlot];
-                    sim[targetContainerSlot] = tmp;
-                }
-            }
-        }
-
-        // Phase 2: Move unconfigured / excess items out of hotbar into empty main inventory slots (9..35).
-        if (RTConfigTweaksConfig.moveExtraToInventory) {
-            for (int h = 0; h < 9; h++) {
-                if (lockedHotbar[h]) continue;
-                int containerHotbarSlot = 36 + h;
-                if (sim[containerHotbarSlot] == null) continue;
-
-                int emptyMainSlot = -1;
-                for (int inv = 9; inv <= 35; inv++) {
-                    if (sim[inv] == null) {
-                        emptyMainSlot = inv;
-                        break;
-                    }
-                }
-                if (emptyMainSlot == -1) break;
-
-                pendingSwaps.addLast(new SwapAction(emptyMainSlot, h));
-                ItemStack tmp = sim[emptyMainSlot];
-                sim[emptyMainSlot] = sim[containerHotbarSlot];
-                sim[containerHotbarSlot] = tmp;
-            }
-        }
-
-        if (pendingSwaps.isEmpty()) {
-            if (RTConfigTweaksConfig.hotbarSortToast) {
-                Notifications.INSTANCE.send(
-                        RTConfigI18n.isRussian() ? "Авто-Хотбар" : "Auto-Hotbar",
-                        RTConfigI18n.isRussian() ? "Хотбар уже отсортирован." : "Hotbar is already sorted.",
-                        TOAST_ICON
-                );
-            }
-            return;
-        }
-
-        sortingMovedCount = pendingSwaps.size();
-        sortingFeedbackPending = true;
-        lastHotbarClickMs = 0L;
-        processHotbarQueue(mc);
-    }
-
-    private void processHotbarQueue(Minecraft mc) {
-        if (pendingSwaps.isEmpty()) return;
-        if (mc == null || mc.thePlayer == null || mc.playerController == null || mc.currentScreen != null) {
-            pendingSwaps.clear();
-            sortingFeedbackPending = false;
-            return;
-        }
-
-        int delay = Math.max(0, RTConfigTweaksConfig.autoHotbarDelayMs);
-        long now = System.currentTimeMillis();
-
-        if (delay == 0) {
-            while (!pendingSwaps.isEmpty()) {
-                SwapAction action = pendingSwaps.pollFirst();
-                executeHotbarSwap(mc, action);
-            }
-        } else if (now - lastHotbarClickMs >= delay) {
-            SwapAction action = pendingSwaps.pollFirst();
-            if (action != null) {
-                executeHotbarSwap(mc, action);
-                lastHotbarClickMs = now;
-            }
-        }
-
-        if (pendingSwaps.isEmpty() && sortingFeedbackPending) {
-            sortingFeedbackPending = false;
-            if (RTConfigTweaksConfig.hotbarSortToast) {
-                Notifications.INSTANCE.send(
-                        RTConfigI18n.isRussian() ? "Авто-Хотбар" : "Auto-Hotbar",
-                        RTConfigI18n.isRussian()
-                                ? ("Отсортировано (" + sortingMovedCount + " перем.)")
-                                : ("Sorted hotbar (" + sortingMovedCount + " swaps)"),
-                        TOAST_ICON
-                );
-            }
-        }
-    }
-
-    private static void executeHotbarSwap(Minecraft mc, SwapAction action) {
-        if (mc.thePlayer == null || mc.thePlayer.inventoryContainer == null || mc.thePlayer.inventoryContainer.inventorySlots == null) return;
-        if (action.containerSlot < 0 || action.containerSlot >= mc.thePlayer.inventoryContainer.inventorySlots.size()) return;
-        if (action.hotbarSlot < 0 || action.hotbarSlot >= 9) return;
-        mc.playerController.windowClick(
-                mc.thePlayer.inventoryContainer.windowId,
-                action.containerSlot,
-                action.hotbarSlot,
-                2,
-                mc.thePlayer
-        );
-    }
-
-    private static int scoreItemForCategory(ItemStack stack, int category) {
-        if (stack == null || stack.getItem() == null) return 0;
-        Item item = stack.getItem();
-
-        switch (category) {
-            case CAT_SWORD:
-                if (item instanceof ItemSword) {
-                    int tier = scoreToolMaterial(((ItemSword) item).getToolMaterialName());
-                    int enchant = stack.isItemEnchanted() ? 50 : 0;
-                    return 1000 + tier * 100 + enchant;
-                }
-                return 0;
-
-            case CAT_PICKAXE:
-                if (item instanceof ItemPickaxe) {
-                    int tier = scoreToolMaterial(((ItemPickaxe) item).getToolMaterialName());
-                    int enchant = stack.isItemEnchanted() ? 50 : 0;
-                    return 1000 + tier * 100 + enchant;
-                }
-                return 0;
-
-            case CAT_AXE:
-                if (item instanceof ItemAxe) {
-                    int tier = scoreToolMaterial(((ItemAxe) item).getToolMaterialName());
-                    int enchant = stack.isItemEnchanted() ? 50 : 0;
-                    return 1000 + tier * 100 + enchant;
-                }
-                return 0;
-
-            case CAT_BLOCKS:
-                if (item instanceof ItemBlock) {
-                    Block block = ((ItemBlock) item).getBlock();
-                    if (block == Blocks.wool) return 5000 + stack.stackSize * 10;
-                    if (block == Blocks.end_stone) return 4000 + stack.stackSize * 10;
-                    if (block == Blocks.planks) return 3500 + stack.stackSize * 10;
-                    if (block == Blocks.hardened_clay || block == Blocks.stained_hardened_clay) return 3000 + stack.stackSize * 10;
-                    if (block == Blocks.obsidian) return 2500 + stack.stackSize * 10;
-                    if (block == Blocks.glass || block == Blocks.stained_glass) return 2000 + stack.stackSize * 10;
-                    if (block == Blocks.ladder) return 1500 + stack.stackSize * 10;
-                }
-                return 0;
-
-            case CAT_SHEARS:
-                return item == Items.shears ? 1000 : 0;
-
-            case CAT_FIREBALL:
-                return item == Items.fire_charge ? 1000 + stack.stackSize * 10 : 0;
-
-            case CAT_ROD:
-                return item == Items.fishing_rod ? 1000 : 0;
-
-            case CAT_GAPPLE:
-                return item == Items.golden_apple ? (stack.getMetadata() > 0 ? 2000 : 1000) + stack.stackSize * 10 : 0;
-
-            case CAT_PEARL:
-                return item == Items.ender_pearl ? 1000 + stack.stackSize * 10 : 0;
-
-            case CAT_TNT:
-                if (item instanceof ItemBlock && ((ItemBlock) item).getBlock() == Blocks.tnt) {
-                    return 1000 + stack.stackSize * 10;
-                }
-                return 0;
-
-            case CAT_WATER:
-                return item == Items.water_bucket ? 1000 : 0;
-
-            case CAT_BOW:
-                if (item == Items.bow) {
-                    return 1000 + (stack.isItemEnchanted() ? 500 : 0);
-                }
-                return 0;
-
-            case CAT_BRIDGE_EGG:
-                if (item == Items.egg) return 2000 + stack.stackSize * 10;
-                if (item == Items.snowball) return 1000 + stack.stackSize * 10;
-                return 0;
-
-            case CAT_POTION:
-                if (item == Items.potionitem) return 2000;
-                if (item == Items.milk_bucket) return 1500;
-                return 0;
-
-            case CAT_COMPASS:
-                return item == Items.compass ? 1000 : 0;
-
-            default:
-                return 0;
-        }
-    }
-
-    private static int scoreToolMaterial(String materialName) {
-        if (materialName == null) return 1;
-        String upper = materialName.toUpperCase(Locale.ENGLISH);
-        if (upper.contains("EMERALD") || upper.contains("DIAMOND")) return 5;
-        if (upper.contains("IRON")) return 4;
-        if (upper.contains("GOLD")) return 3;
-        if (upper.contains("STONE")) return 2;
-        return 1;
-    }
-
     @SubscribeEvent
     public void onForgeKeyInput(InputEvent.KeyInputEvent event) {
         pollActionBinds(Minecraft.getMinecraft());
@@ -877,10 +569,6 @@ public class RTConfigTweaks {
         long now = System.currentTimeMillis();
         long dt = lastPlaytimeTickMs == 0L ? 0L : Math.max(0L, Math.min(2500L, now - lastPlaytimeTickMs));
         lastPlaytimeTickMs = now;
-
-        if (!pendingSwaps.isEmpty()) {
-            processHotbarQueue(mc);
-        }
 
         if (mc == null || mc.thePlayer == null || mc.theWorld == null) {
             hasLastPos = false;
@@ -954,9 +642,135 @@ public class RTConfigTweaks {
         }
     }
 
+    public static void recordSentChatMessage(String message) {
+        if (message == null) return;
+        String stripped = EnumChatFormatting.getTextWithoutFormattingCodes(message);
+        if (stripped == null) return;
+        String trimmed = stripped.trim();
+        if (trimmed.isEmpty()) return;
+        // Strip leading slash command prefix if messaging in party/guild/msg (keep payload text)
+        if (trimmed.startsWith("/")) {
+            int sp = trimmed.indexOf(' ');
+            if (sp > 0 && sp + 1 < trimmed.length()) {
+                trimmed = trimmed.substring(sp + 1).trim();
+            } else {
+                return;
+            }
+        }
+        String norm = normalizeForSelfMatch(trimmed);
+        if (norm.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        synchronized (recentSentMessages) {
+            while (!recentSentMessages.isEmpty() && now - recentSentMessages.peekFirst().timeMs > 10000L) {
+                recentSentMessages.removeFirst();
+            }
+            while (recentSentMessages.size() >= 16) {
+                recentSentMessages.removeFirst();
+            }
+            recentSentMessages.addLast(new SentMsg(norm, now));
+        }
+    }
+
+    private static String normalizeForSelfMatch(String s) {
+        if (s == null) return "";
+        return s.toLowerCase(Locale.ENGLISH).replaceAll("\\s+", " ").trim();
+    }
+
+    private static boolean isRecentlySentBySelf(String cleanLower) {
+        if (cleanLower == null || cleanLower.isEmpty()) return false;
+        long now = System.currentTimeMillis();
+        String normFull = normalizeForSelfMatch(cleanLower);
+        String afterColon = normFull;
+        int colonIdx = normFull.indexOf(':');
+        if (colonIdx >= 0 && colonIdx + 1 < normFull.length()) {
+            afterColon = normFull.substring(colonIdx + 1).trim();
+        }
+        int angleIdx = normFull.indexOf('>');
+        String afterAngle = (angleIdx >= 0 && angleIdx + 1 < normFull.length())
+                ? normFull.substring(angleIdx + 1).trim()
+                : "";
+        int guillemetIdx = normFull.indexOf('\u00BB');
+        String afterGuillemet = (guillemetIdx >= 0 && guillemetIdx + 1 < normFull.length())
+                ? normFull.substring(guillemetIdx + 1).trim()
+                : "";
+
+        synchronized (recentSentMessages) {
+            while (!recentSentMessages.isEmpty() && now - recentSentMessages.peekFirst().timeMs > 10000L) {
+                recentSentMessages.removeFirst();
+            }
+            for (SentMsg sm : recentSentMessages) {
+                if (now - sm.timeMs > 10000L) continue;
+                String target = sm.textLower;
+                if (target.isEmpty()) continue;
+                if (normFull.equals(target)
+                        || afterColon.equals(target)
+                        || afterAngle.equals(target)
+                        || afterGuillemet.equals(target)
+                        || (normFull.endsWith(": " + target))
+                        || (normFull.endsWith("> " + target))
+                        || (normFull.endsWith("\u00BB " + target))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isSelfSender(String unformattedLower, String playerName) {
+        String s = unformattedLower.trim();
+        // Strip optional leading timestamp "[HH:mm]" or "[HH:mm:ss]"
+        if (s.startsWith("[")) {
+            int close = s.indexOf(']');
+            if (close > 0 && close <= 10) {
+                String inside = s.substring(1, close);
+                if (inside.contains(":") && inside.length() <= 8) {
+                    s = s.substring(close + 1).trim();
+                }
+            }
+        }
+        if (isRecentlySentBySelf(s)) {
+            return true;
+        }
+        if (playerName == null || playerName.isEmpty()) {
+            return false;
+        }
+        String lowerName = playerName.toLowerCase(Locale.ENGLISH);
+        if (s.startsWith("<" + lowerName + ">") || s.startsWith(lowerName + ":")) {
+            return true;
+        }
+
+        // Check sender section before ':', '»', '>', or '->'
+        int sepIdx = -1;
+        int colon = s.indexOf(':');
+        if (colon > 0 && colon < 84) sepIdx = colon;
+        int guil = s.indexOf('\u00BB');
+        if (guil > 0 && guil < 84 && (sepIdx < 0 || guil < sepIdx)) sepIdx = guil;
+        int arrow = s.indexOf("->");
+        if (arrow > 0 && arrow < 84 && (sepIdx < 0 || arrow < sepIdx)) sepIdx = arrow;
+        int gt = s.indexOf('>');
+        if (gt > 0 && gt < 84 && (sepIdx < 0 || gt < sepIdx)) sepIdx = gt;
+
+        if (sepIdx > 0) {
+            String senderPart = s.substring(0, sepIdx).trim();
+            // Avoid matching "To PlayerName:" private outbound/inbound confusion by checking direct "from " vs "to "
+            if (senderPart.startsWith("from ")) {
+                return false;
+            }
+            if (senderPart.startsWith("to ")) {
+                return true;
+            }
+            // Strip bracket tags only if checking full match, or check exact token inside senderPart
+            String senderNoTags = senderPart.replaceAll("\\[[^\\]]*\\]", " ").trim();
+            if (senderNoTags.equals(lowerName) || containsToken(senderPart, lowerName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Shared matcher used by both toast alerts and 10s in-chat highlighting.
-     * Returns the matched IGN or keyword (preserving original configured text), or null if no match.
+     * Returns the matched IGN or keyword (preserving original configured text), or null if no match or self message.
      */
     public static String findMentionTerm(String unformattedText) {
         if (unformattedText == null || unformattedText.trim().isEmpty()) return null;
@@ -965,28 +779,14 @@ public class RTConfigTweaks {
         String keyword = RTConfigTweaksConfig.mentionKeyword == null ? "" : RTConfigTweaksConfig.mentionKeyword.trim();
 
         String lowerMsg = unformattedText.toLowerCase(Locale.ENGLISH);
-        boolean likelySelf = false;
-        if (playerName != null && !playerName.isEmpty()) {
-            String lowerName = playerName.toLowerCase(Locale.ENGLISH);
-            String trimmedLower = lowerMsg.trim();
-            int colonIdx = trimmedLower.indexOf(':');
-            if (trimmedLower.startsWith("<" + lowerName + ">") || trimmedLower.startsWith(lowerName + ":")) {
-                likelySelf = true;
-            } else if (colonIdx > 0 && colonIdx < 72) {
-                String senderPart = trimmedLower.substring(0, colonIdx).trim();
-                if (senderPart.equals(lowerName)
-                        || senderPart.endsWith(" " + lowerName)
-                        || senderPart.endsWith("]" + lowerName)
-                        || senderPart.endsWith(">" + lowerName)) {
-                    likelySelf = true;
-                }
-            }
+        if (isSelfSender(lowerMsg, playerName)) {
+            return null;
         }
 
         if (!keyword.isEmpty() && lowerMsg.contains(keyword.toLowerCase(Locale.ENGLISH))) {
             return keyword;
         }
-        if (!likelySelf && playerName != null && !playerName.isEmpty()
+        if (playerName != null && !playerName.isEmpty()
                 && containsToken(lowerMsg, playerName.toLowerCase(Locale.ENGLISH))) {
             return playerName;
         }

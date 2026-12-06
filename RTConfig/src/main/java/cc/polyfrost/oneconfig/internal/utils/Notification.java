@@ -170,40 +170,39 @@ public final class Notification {
 
         renderer.scale(vg, scale, scale);
         inputHandler.scale(scale, scale);
-        float x = (UResolution.getWindowWidth() / scale - animation.get(hovered ? 0 : deltaTime));
-        float textX = icon == null ? x + 22 : x + 66;
-        float textMaxLength = icon == null ? 274 : 230;
-        float messageHeight = renderer.getWrappedStringHeight(vg, message, textMaxLength, 12f, 1.15f, Fonts.REGULAR);
+        float cardW = 264f;
+        float x = (UResolution.getWindowWidth() / scale - animation.get(hovered ? 0 : deltaTime) * (cardW + 16f) / 330f);
+        float textX = icon == null ? x + 18f : x + 46f;
+        float textMaxLength = icon == null ? cardW - 30f : cardW - 58f;
+        float messageHeight = renderer.getWrappedStringHeight(vg, message, textMaxLength, 11f, 1.12f, Fonts.REGULAR);
         float height = getHeight(messageHeight);
         y -= height;
-        hovered = inputHandler.isAreaHovered(x, y, 314, height);
+        hovered = inputHandler.isAreaHovered(x, y, cardW, height);
         if (hovered && inputHandler.isClicked() && action != null) action.run();
-        int bgColor = this.bgColor.getColor(hovered, hovered && inputHandler.isMouseDown());
+        int bgColor = RTConfigTheme.withAlpha(this.bgColor.getColor(hovered, hovered && inputHandler.isMouseDown()), 224);
         int titleColor = this.titleColor.getColor(hovered, hovered && inputHandler.isMouseDown());
         int messageColor = this.messageColor.getColor(hovered, hovered && inputHandler.isMouseDown());
-        int borderColor = hovered ? RTConfigTheme.blend(RTConfigTheme.controlBorder(), RTConfigTheme.accent(), 0.55f) : RTConfigTheme.controlBorder();
+        int borderColor = hovered ? RTConfigTheme.blend(RTConfigTheme.controlBorder(), RTConfigTheme.accent(), 0.45f) : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 155);
 
-        renderer.drawRoundedRect(vg, x, y, 314f, height, bgColor, 14f);
-        renderer.drawHollowRoundRect(vg, x, y, 314f, height, borderColor, 14f, 1.1f);
-        renderer.drawRoundedRect(vg, x + 7f, y + 12f, 3.5f, Math.max(12f, height - 24f), RTConfigTheme.accent(), 2f);
+        renderer.drawRoundedRect(vg, x, y, cardW, height, bgColor, 10f);
+        renderer.drawHollowRoundRect(vg, x, y, cardW, height, borderColor, 10f, 0.9f);
+        renderer.drawRoundedRect(vg, x + 7f, y + 10f, 2.2f, Math.max(12f, height - 20f), RTConfigTheme.accent(), 1.1f);
 
         if (icon != null) {
-            float iconY = y + (height - (progressBar == null ? 0f : 6f)) / 2f - 18f;
-            renderer.drawRoundedRect(vg, x + 18f, iconY, 36f, 36f, RTConfigTheme.controlNormal(), 10f);
-            renderer.drawHollowRoundRect(vg, x + 18f, iconY, 36f, 36f, RTConfigTheme.controlBorder(), 10f, 1f);
-            icon.draw(vg, x + 24f, iconY + 6f, 24f, 24f, RTConfigTheme.accent(), scale);
+            float iconY = y + (height - (progressBar == null ? 0f : 4f)) / 2f - 10f;
+            icon.draw(vg, x + 17f, iconY, 20f, 20f, RTConfigTheme.accent(), scale);
         }
-        renderer.drawText(vg, title, textX, y + 23f, titleColor, 15f, Fonts.SEMIBOLD);
-        renderer.drawWrappedString(vg, message, textX, y + 40f, textMaxLength, messageColor, 12f, 1.15f, Fonts.REGULAR);
+        renderer.drawText(vg, title, textX, y + 19f, titleColor, 13f, Fonts.SEMIBOLD);
+        renderer.drawWrappedString(vg, message, textX, y + 33f, textMaxLength, messageColor, 11f, 1.12f, Fonts.REGULAR);
         if (progressBar != null) {
             try {
                 float progress = MathUtils.clamp(progressBar.call());
-                float barX = x + 18f;
-                float barY = y + height - 10f;
-                float barW = 278f;
-                renderer.drawRoundedRect(vg, barX, barY, barW, 4f, RTConfigTheme.controlBorder(), 2f);
-                if (barW * progress > 2f) {
-                    renderer.drawRoundedRect(vg, barX, barY, barW * progress, 4f, RTConfigTheme.accent(), 2f);
+                float barX = x + 14f;
+                float barY = y + height - 6f;
+                float barW = cardW - 28f;
+                renderer.drawRoundedRect(vg, barX, barY, barW, 2f, RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 120), 1f);
+                if (barW * progress > 1.5f) {
+                    renderer.drawRoundedRect(vg, barX, barY, barW * progress, 2f, RTConfigTheme.accent(), 1f);
                 }
             } catch (Exception ignored) {
             }
@@ -213,8 +212,8 @@ public final class Notification {
     }
 
     private float getHeight(float messageHeight) {
-        float height = Math.max(62f, 54f + messageHeight);
-        if (progressBar != null) height += 8f;
+        float height = Math.max(48f, 41f + messageHeight);
+        if (progressBar != null) height += 5f;
         return height;
     }
 

@@ -49,6 +49,7 @@ import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
 import cc.polyfrost.oneconfig.internal.config.core.KeyBindHandler;
 import cc.polyfrost.oneconfig.internal.gui.BlurHandler;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigKillEffects;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigLoadingRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigOverlayRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigWorldOverlayRenderer;
 import cc.polyfrost.oneconfig.internal.hud.HudCore;
@@ -210,6 +211,7 @@ public class OneConfig {
             MinecraftForge.EVENT_BUS.register(RTConfigOverlayRenderer.INSTANCE);
             MinecraftForge.EVENT_BUS.register(RTConfigWorldOverlayRenderer.INSTANCE);
             MinecraftForge.EVENT_BUS.register(RTConfigKillEffects.INSTANCE);
+            MinecraftForge.EVENT_BUS.register(RTConfigLoadingRenderer.INSTANCE);
             //#endif
             HypixelUtils.INSTANCE.initialize();
             EventManager.INSTANCE.register(KeyBindHandler.INSTANCE);

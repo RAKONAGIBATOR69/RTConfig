@@ -252,41 +252,44 @@ public class HudGui extends UScreen implements GuiPause {
     }
 
     private void drawToolbar(NanoVGHelper nvg, long vg, float scaledW, float scaledH, int mouseX, int mouseY, boolean ru, int accent) {
+        boolean narrow = scaledW < 560f;
         String[] labels = {
-                (ru ? "Привязка: " : "Snap: ") + (snapEnabled ? "ON" : "OFF"),
+                (ru ? (narrow ? "Прив: " : "Привязка: ") : "Snap: ") + (snapEnabled ? "ON" : "OFF"),
                 (ru ? "Сетка: " : "Grid: ") + (gridEnabled ? "ON" : "OFF"),
                 (ru ? "Зона: " : "Safe: ") + (Preferences.hudSafeZoneEnabled ? "ON" : "OFF"),
                 ru ? ("Отмена" + (undoStack.isEmpty() ? "" : " (" + undoStack.size() + ")")) : ("Undo" + (undoStack.isEmpty() ? "" : " (" + undoStack.size() + ")")),
-                editingHuds.isEmpty() ? (ru ? "Сбросить все" : "Reset All") : (ru ? "Сбросить" : "Reset"),
+                editingHuds.isEmpty() ? (ru ? (narrow ? "Сброс" : "Сбросить все") : (narrow ? "Reset" : "Reset All")) : (ru ? "Сбросить" : "Reset"),
                 ru ? "Стиль FPS" : "Copy FPS",
-                ru ? "Макет HUD" : "Vanilla Layout",
+                ru ? (narrow ? "Макет" : "Макет HUD") : (narrow ? "Layout" : "Vanilla Layout"),
                 ru ? "Готово" : "Done"
         };
 
         float[] btnWidths = new float[TB_BTN_COUNT];
-        float totalW = 12f;
-        float gap = 5f;
+        float padH = narrow ? 10f : 14f;
+        float gap = narrow ? 3.5f : 5f;
+        float fontBase = narrow ? 9.2f : 9.8f;
+        float totalW = 10f;
         for (int i = 0; i < TB_BTN_COUNT; i++) {
-            float measured = nvg.getTextWidth(vg, labels[i], 10f, Fonts.SEMIBOLD) + 18f;
-            btnWidths[i] = Math.max(i == TB_DONE ? 56f : 60f, measured);
+            float measured = nvg.getTextWidth(vg, labels[i], fontBase, Fonts.SEMIBOLD) + padH;
+            btnWidths[i] = Math.max(narrow ? 44f : 54f, measured);
             totalW += btnWidths[i];
             if (i < TB_BTN_COUNT - 1) totalW += gap;
         }
-        float maxAvail = scaledW - 16f;
+        float maxAvail = scaledW - 14f;
         float scaleDown = totalW > maxAvail ? (maxAvail / totalW) : 1.0f;
 
         toolbarW = totalW * scaleDown;
-        toolbarH = 30f;
+        toolbarH = 26f;
         toolbarX = (scaledW - toolbarW) * 0.5f;
-        toolbarY = 8f;
+        toolbarY = 6f;
 
         int toolbarFill = RTConfigTheme.isTransparentTheme() ? 0x26FFFFFF : RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 236);
-        nvg.drawRoundedRect(vg, toolbarX, toolbarY, toolbarW, toolbarH, toolbarFill, 10f);
-        nvg.drawHollowRoundRect(vg, toolbarX + 0.5f, toolbarY + 0.5f, toolbarW - 1f, toolbarH - 1f, RTConfigTheme.controlBorder(), 10f, 1.05f);
+        nvg.drawRoundedRect(vg, toolbarX, toolbarY, toolbarW, toolbarH, toolbarFill, 9f);
+        nvg.drawHollowRoundRect(vg, toolbarX + 0.5f, toolbarY + 0.5f, toolbarW - 1f, toolbarH - 1f, RTConfigTheme.controlBorder(), 9f, 1.0f);
 
-        float cx = toolbarX + 6f * scaleDown;
-        float by = toolbarY + 4f;
-        float bh = 22f;
+        float cx = toolbarX + 5f * scaleDown;
+        float by = toolbarY + 3f;
+        float bh = 20f;
         float btnRadius = RTConfigTheme.buttonCornerRadiusPx(bh);
         float fontScale = RTConfigTheme.buttonFontScale();
         for (int i = 0; i < TB_BTN_COUNT; i++) {
@@ -311,26 +314,31 @@ public class HudGui extends UScreen implements GuiPause {
             int textCol = RTConfigTheme.buttonTextColor(active, hovered, disabled, false);
             nvg.drawCenteredText(vg, labels[i], cx + bw * 0.5f, by + bh * 0.5f + 0.5f,
                     textCol,
-                    10f * Math.max(0.85f, scaleDown) * fontScale, Fonts.SEMIBOLD);
+                    fontBase * Math.max(0.84f, scaleDown) * fontScale, Fonts.SEMIBOLD);
 
             cx += bw + gap * scaleDown;
         }
         toolbarRectsReady = true;
 
-        // Compact bottom hint capsule with active HUD counter
+        // Dock compact hint capsule cleanly below top toolbar so the hotbar/health bar stay unobstructed
         int activeCount = 0;
         for (Hud h : HudCore.huds.values()) {
             if (h != null && h.isEnabled()) activeCount++;
         }
         String hint = ru
-                ? ("Активных: " + activeCount + "  •  2x ЛКМ: Настройки  •  Колёсико/угол: Размер  •  ПКМ: Сброс  •  Ctrl+Z: Отмена")
-                : ("Active: " + activeCount + "  •  2x LMB: Settings  •  Wheel/Corner: Scale  •  RMB: Reset  •  Ctrl+Z: Undo");
-        float hw = Math.min(scaledW - 24f, nvg.getTextWidth(vg, hint, 9.5f, Fonts.MEDIUM) + 22f);
+                ? (narrow
+                    ? ("Активных: " + activeCount + " • 2x ЛКМ: Настр. • Колесо: Размер • ПКМ: Сброс")
+                    : ("Активных: " + activeCount + "  •  2x ЛКМ: Настройки  •  Колёсико/угол: Размер  •  ПКМ: Сброс  •  Ctrl+Z: Отмена"))
+                : (narrow
+                    ? ("Active: " + activeCount + " • 2x LMB: Config • Wheel: Scale • RMB: Reset")
+                    : ("Active: " + activeCount + "  •  2x LMB: Settings  •  Wheel/Corner: Scale  •  RMB: Reset  •  Ctrl+Z: Undo"));
+        float hintFont = narrow ? 8.6f : 9.2f;
+        float hw = Math.min(scaledW - 20f, nvg.getTextWidth(vg, hint, hintFont, Fonts.MEDIUM) + 18f);
         float hx = (scaledW - hw) * 0.5f;
-        float hy = scaledH - 24f;
-        nvg.drawRoundedRect(vg, hx, hy, hw, 18f, RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 222), 7f);
-        nvg.drawHollowRoundRect(vg, hx + 0.5f, hy + 0.5f, hw - 1f, 17f, RTConfigTheme.controlBorder(), 7f, 0.9f);
-        nvg.drawCenteredText(vg, hint, scaledW * 0.5f, hy + 9.5f, RTConfigTheme.text75(), 9.5f, Fonts.MEDIUM);
+        float hy = toolbarY + toolbarH + 4f;
+        nvg.drawRoundedRect(vg, hx, hy, hw, 15f, RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 218), 6f);
+        nvg.drawHollowRoundRect(vg, hx + 0.5f, hy + 0.5f, hw - 1f, 14f, RTConfigTheme.controlBorder(), 6f, 0.85f);
+        nvg.drawCenteredText(vg, hint, scaledW * 0.5f, hy + 8f, RTConfigTheme.text75(), hintFont, Fonts.MEDIUM);
     }
 
     private void pushUndoSnapshot() {

@@ -3,6 +3,7 @@ package cc.polyfrost.oneconfig.internal.mixin;
 //#if MC<=11202
 import cc.polyfrost.oneconfig.internal.gui.RTConfigInventoryRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.inventory.GuiContainer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,6 +17,20 @@ public class GuiMixin {
         Gui self = (Gui) (Object) this;
         if (RTConfigInventoryRenderer.handleDrawTexturedModalRect(self, x, y, textureX, textureY, width, height)) {
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "drawGradientRect(IIIIII)V", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$replaceSlotHoverHighlight(int left, int top, int right, int bottom, int startColor, int endColor, CallbackInfo ci) {
+        Object selfObj = this;
+        if (selfObj instanceof GuiContainer
+                && startColor == -2130706433
+                && endColor == -2130706433
+                && (right - left) == 16
+                && (bottom - top) == 16) {
+            if (RTConfigInventoryRenderer.handleSlotHoverHighlight((GuiContainer) selfObj, left, top)) {
+                ci.cancel();
+            }
         }
     }
 }

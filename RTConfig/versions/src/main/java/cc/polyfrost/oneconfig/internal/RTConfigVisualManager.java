@@ -81,6 +81,13 @@ public class RTConfigVisualManager {
         EventManager.INSTANCE.register(this);
     }
 
+    public void onDisplayResized() {
+        motionHasPrev = false;
+        motionFboWidth = -1;
+        motionFboHeight = -1;
+        lastMotionBlurNs = 0L;
+    }
+
     /**
      * Intercepts server S03PacketTimeUpdate so Time Changer never flickers between server ticks
      * while still keeping totalWorldTime advancing normally for shaders/animations.

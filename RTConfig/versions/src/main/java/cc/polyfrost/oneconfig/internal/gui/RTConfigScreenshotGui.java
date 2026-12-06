@@ -5,6 +5,7 @@ import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import net.minecraft.client.Minecraft;
@@ -12,7 +13,6 @@ import net.minecraft.client.gui.GuiScreen;
 import org.lwjgl.input.Mouse;
 
 import javax.imageio.ImageIO;
-import java.awt.Image;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
@@ -23,17 +23,16 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Adaptive in-game Screenshot Viewer & Manager for RTConfig 1.8.9:
+ * Minimalist in-game Screenshot Viewer & Manager for RTConfig 1.8.9:
  * - Magic-byte validated .png/.jpg gallery grid (3x2, smooth mouse wheel scroll)
- * - Click-to-zoom lightbox with Prev/Next navigation
- * - Async Copy Image to System Clipboard, Delete file, and Open Folder actions
+ * - Async texture decoding with aspect-preserving lightbox zoom & Prev/Next navigation
+ * - Copy Image to System Clipboard, Delete file, and Open Folder actions
  */
 public class RTConfigScreenshotGui extends GuiScreen {
     private static final int PANEL_W = 584;
@@ -144,8 +143,7 @@ public class RTConfigScreenshotGui extends GuiScreen {
         int my = localY(rawY);
         boolean ru = RTConfigI18n.isRussian();
 
-        // Top Done / Back button
-        if (inBox(mx, my, PANEL_W - 106, 15, 90, 24)) {
+        if (inBox(mx, my, PANEL_W - 98, 16, 82, 22)) {
             if (selectedIndex >= 0) {
                 selectedIndex = -1;
             } else {
@@ -156,44 +154,44 @@ public class RTConfigScreenshotGui extends GuiScreen {
 
         if (selectedIndex >= 0 && selectedIndex < screenshots.size()) {
             File current = screenshots.get(selectedIndex);
-            int btnY = PANEL_H - 42;
-            // Prev, Next, Copy Image, Delete, Back
-            if (inBox(mx, my, 16, btnY, 74, 24)) {
+            int btnY = PANEL_H - 38;
+            if (inBox(mx, my, 18, btnY, 64, 22)) {
                 if (selectedIndex > 0) selectedIndex--;
                 return;
             }
-            if (inBox(mx, my, 96, btnY, 74, 24)) {
+            if (inBox(mx, my, 88, btnY, 64, 22)) {
                 if (selectedIndex + 1 < screenshots.size()) selectedIndex++;
                 return;
             }
-            if (inBox(mx, my, 178, btnY, 134, 24)) {
+            if (inBox(mx, my, 162, btnY, 126, 22)) {
                 copyScreenshotAsync(current);
-                setStatus(ru ? "Копирование в буфер..." : "Copying to clipboard...");
+                setStatus(ru ? "Копирование..." : "Copying...");
                 return;
             }
-            if (inBox(mx, my, 320, btnY, 108, 24)) {
+            if (inBox(mx, my, 294, btnY, 96, 22)) {
                 if (current.delete()) {
-                    setStatus(ru ? "Скриншот удалён" : "Screenshot deleted");
+                    AssetHelper.INSTANCE.invalidateDynamicImage("ss_thumb_" + current.getName());
+                    AssetHelper.INSTANCE.invalidateDynamicImage("ss_full_" + current.getName());
+                    setStatus(ru ? "Удалено" : "Deleted");
                     refreshScreenshots();
                 } else {
-                    setStatus(ru ? "Не удалось удалить файл" : "Could not delete file");
+                    setStatus(ru ? "Ошибка удаления" : "Delete failed");
                 }
                 return;
             }
-            if (inBox(mx, my, PANEL_W - 106, btnY, 90, 24)) {
+            if (inBox(mx, my, PANEL_W - 102, btnY, 84, 22)) {
                 selectedIndex = -1;
                 return;
             }
             return;
         }
 
-        // Grid cards (3 cols x 2 rows)
-        int cardW = 176;
+        int cardW = 174;
         int cardH = 128;
-        int gapX = 12;
-        int gapY = 12;
-        int startX = 16;
-        int startY = 66;
+        int gapX = 13;
+        int gapY = 13;
+        int startX = 18;
+        int startY = 62;
         int startIdx = scrollRow * 3;
         for (int slot = 0; slot < 6; slot++) {
             int idx = startIdx + slot;
@@ -208,25 +206,24 @@ public class RTConfigScreenshotGui extends GuiScreen {
             }
         }
 
-        // Bottom bar buttons in grid mode
-        int btnY = PANEL_H - 42;
-        if (inBox(mx, my, 16, btnY, 136, 24)) {
+        int btnY = PANEL_H - 38;
+        if (inBox(mx, my, 18, btnY, 124, 22)) {
             RTConfigAssetBridgeImpl.INSTANCE.openDirectory(getScreenshotsDir());
             return;
         }
-        if (inBox(mx, my, 160, btnY, 104, 24)) {
+        if (inBox(mx, my, 148, btnY, 92, 22)) {
             refreshScreenshots();
-            setStatus(ru ? "Список обновлён" : "Gallery refreshed");
+            setStatus(ru ? "Обновлено" : "Refreshed");
             return;
         }
-        if (inBox(mx, my, PANEL_W - 106, btnY, 90, 24)) {
+        if (inBox(mx, my, PANEL_W - 102, btnY, 84, 22)) {
             mc.displayGuiScreen(parentScreen);
         }
     }
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
-        if (keyCode == 1) { // ESC
+        if (keyCode == 1) {
             if (selectedIndex >= 0) {
                 selectedIndex = -1;
             } else {
@@ -235,9 +232,9 @@ public class RTConfigScreenshotGui extends GuiScreen {
             return;
         }
         if (selectedIndex >= 0) {
-            if (keyCode == 203 && selectedIndex > 0) { // LEFT
+            if (keyCode == 203 && selectedIndex > 0) {
                 selectedIndex--;
-            } else if (keyCode == 205 && selectedIndex + 1 < screenshots.size()) { // RIGHT
+            } else if (keyCode == 205 && selectedIndex + 1 < screenshots.size()) {
                 selectedIndex++;
             }
         }
@@ -273,8 +270,8 @@ public class RTConfigScreenshotGui extends GuiScreen {
                 Runnable toastTask = () -> Notifications.INSTANCE.send(
                         RTConfigI18n.isRussian() ? "Скриншоты" : "Screenshots",
                         RTConfigI18n.isRussian()
-                                ? ("Скопировано в буфер: " + file.getName())
-                                : ("Copied to clipboard: " + file.getName())
+                                ? ("Скопировано: " + file.getName())
+                                : ("Copied: " + file.getName())
                 );
                 if (mc != null) mc.addScheduledTask(toastTask);
                 else toastTask.run();
@@ -298,72 +295,91 @@ public class RTConfigScreenshotGui extends GuiScreen {
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            nvg.drawRect(vg, 0, 0, this.width, this.height, 0xA2060508);
+            nvg.drawRect(vg, 0, 0, this.width, this.height, 0x96060508);
             nvg.translate(vg, txOrigin, tyOrigin);
             nvg.scale(vg, scale, scale);
 
-            RTConfigStudioWidgets.drawStudioPanel(vg, 0, 0, PANEL_W, PANEL_H, 16f,
-                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
+            nvg.drawRoundedRect(vg, 0, 0, PANEL_W, PANEL_H, RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 242), 14f);
+            nvg.drawHollowRoundRect(vg, 0.5f, 0.5f, PANEL_W - 1f, PANEL_H - 1f, RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 145), 14f, 1f);
 
+            // Minimal clean header
+            nvg.drawSvg(vg, SVGs.APERTURE_FILL, 18f, 18f, 16f, 16f, RTConfigTheme.accent());
             String title = ru
-                    ? ("Галерея скриншотов (" + screenshots.size() + ")")
-                    : ("Screenshot Gallery (" + screenshots.size() + ")");
-            String sub = selectedIndex >= 0
-                    ? (ru ? "Просмотр в полный размер • Стрелки: листать" : "Lightbox Preview • Arrows: Navigate")
-                    : (ru ? "Нажмите на снимок для увеличения или копирования" : "Click any screenshot to zoom, copy to clipboard, or delete");
-            RTConfigStudioWidgets.drawStudioHeader(vg, 0, 0, PANEL_W, SVGs.APERTURE_FILL, title, sub);
+                    ? ("Скриншоты (" + screenshots.size() + ")")
+                    : ("Screenshots (" + screenshots.size() + ")");
+            nvg.drawText(vg, title, 40f, 26f, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
 
-            boolean topBtnHov = inBox(mx, my, PANEL_W - 106, 15, 90, 24);
-            RTConfigStudioWidgets.drawStudioButton(vg, PANEL_W - 106, 15, 90, 24, 7f,
-                    selectedIndex >= 0 ? (ru ? "Назад" : "Back") : (ru ? "Готово" : "Done"),
-                    11f, Fonts.SEMIBOLD, true, topBtnHov,
+            boolean topBtnHov = inBox(mx, my, PANEL_W - 98, 16, 82, 22);
+            RTConfigStudioWidgets.drawStudioButton(vg, PANEL_W - 98, 16, 82, 22, 6f,
+                    selectedIndex >= 0 ? (ru ? "Назад" : "Back") : (ru ? "Закрыть" : "Close"),
+                    10.5f, Fonts.SEMIBOLD, true, topBtnHov,
                     RTConfigStudioWidgets.smoothHover("ss_top", topBtnHov), true, false);
+            nvg.drawLine(vg, 18f, 48f, PANEL_W - 18f, 48f, 1f, RTConfigTheme.withAlpha(RTConfigTheme.divider(), 130));
 
-            int btnY = PANEL_H - 42;
+            int btnY = PANEL_H - 38;
             if (selectedIndex >= 0 && selectedIndex < screenshots.size()) {
                 File f = screenshots.get(selectedIndex);
-                RTConfigStudioWidgets.drawStudioCard(vg, 16, 66, PANEL_W - 32, PANEL_H - 122, 10f,
-                        RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
-                boolean drew = nvg.drawFileImage(vg, "ss_full_" + f.getName(), f.getAbsolutePath(),
-                        24, 74, PANEL_W - 48, PANEL_H - 156, 8f, 1.0f, 1280);
+                float boxX = 18f;
+                float boxY = 60f;
+                float boxW = PANEL_W - 36f;
+                float boxH = PANEL_H - 122f;
+                nvg.drawRoundedRect(vg, boxX, boxY, boxW, boxH, RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 180), 9f);
+                nvg.drawHollowRoundRect(vg, boxX, boxY, boxW, boxH, RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 120), 9f, 1f);
+
+                String fullKey = "ss_full_" + f.getName();
+                float drawX = boxX + 8f;
+                float drawY = boxY + 8f;
+                float drawW = boxW - 16f;
+                float drawH = boxH - 16f;
+                int[] dims = AssetHelper.INSTANCE.getDynamicImageSize(fullKey);
+                if (dims != null && dims[0] > 0 && dims[1] > 0) {
+                    float fit = Math.min(drawW / dims[0], drawH / dims[1]);
+                    float fw = dims[0] * fit;
+                    float fh = dims[1] * fit;
+                    drawX += (drawW - fw) * 0.5f;
+                    drawY += (drawH - fh) * 0.5f;
+                    drawW = fw;
+                    drawH = fh;
+                }
+                boolean drew = nvg.drawFileImage(vg, fullKey, f.getAbsolutePath(),
+                        drawX, drawY, drawW, drawH, 6f, 1.0f, 1280);
                 if (!drew) {
-                    nvg.drawCenteredText(vg, f.getName(), PANEL_W * 0.5f, 200f, RTConfigTheme.text85(), 12f, Fonts.MEDIUM);
+                    nvg.drawCenteredText(vg, ru ? "Загрузка..." : "Loading...", PANEL_W * 0.5f, boxY + boxH * 0.5f, RTConfigTheme.text60(), 11.5f, Fonts.MEDIUM);
                 }
                 String meta = f.getName() + "   •   " + sdf.format(new Date(f.lastModified()))
                         + "   •   " + (f.length() / 1024L) + " KB";
-                nvg.drawCenteredText(vg, meta, PANEL_W * 0.5f, PANEL_H - 64f, RTConfigTheme.text75(), 10f, Fonts.REGULAR);
+                nvg.drawCenteredText(vg, meta, PANEL_W * 0.5f, PANEL_H - 50f, RTConfigTheme.text60(), 9.5f, Fonts.REGULAR);
 
-                boolean pHov = inBox(mx, my, 16, btnY, 74, 24);
-                boolean nHov = inBox(mx, my, 96, btnY, 74, 24);
-                boolean cHov = inBox(mx, my, 178, btnY, 134, 24);
-                boolean dHov = inBox(mx, my, 320, btnY, 108, 24);
-                boolean bHov = inBox(mx, my, PANEL_W - 106, btnY, 90, 24);
+                boolean pHov = inBox(mx, my, 18, btnY, 64, 22);
+                boolean nHov = inBox(mx, my, 88, btnY, 64, 22);
+                boolean cHov = inBox(mx, my, 162, btnY, 126, 22);
+                boolean dHov = inBox(mx, my, 294, btnY, 96, 22);
+                boolean bHov = inBox(mx, my, PANEL_W - 102, btnY, 84, 22);
 
-                RTConfigStudioWidgets.drawStudioButton(vg, 16, btnY, 74, 24, 7f, ru ? "< Пред." : "< Prev", 10.5f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, 18, btnY, 64, 22, 6f, ru ? "< Пред." : "< Prev", 10f, Fonts.SEMIBOLD,
                         selectedIndex > 0, pHov, RTConfigStudioWidgets.smoothHover("ss_prev", pHov), false, false);
-                RTConfigStudioWidgets.drawStudioButton(vg, 96, btnY, 74, 24, 7f, ru ? "След. >" : "Next >", 10.5f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, 88, btnY, 64, 22, 6f, ru ? "След. >" : "Next >", 10f, Fonts.SEMIBOLD,
                         selectedIndex + 1 < screenshots.size(), nHov, RTConfigStudioWidgets.smoothHover("ss_next", nHov), false, false);
-                RTConfigStudioWidgets.drawStudioButton(vg, 178, btnY, 134, 24, 7f, ru ? "Копировать фото" : "Copy Image", 10.5f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, 162, btnY, 126, 22, 6f, ru ? "Копировать фото" : "Copy Image", 10f, Fonts.SEMIBOLD,
                         true, cHov, RTConfigStudioWidgets.smoothHover("ss_copy", cHov), true, false);
-                RTConfigStudioWidgets.drawStudioButton(vg, 320, btnY, 108, 24, 7f, ru ? "Удалить" : "Delete", 10.5f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, 294, btnY, 96, 22, 6f, ru ? "Удалить" : "Delete", 10f, Fonts.SEMIBOLD,
                         true, dHov, RTConfigStudioWidgets.smoothHover("ss_del", dHov), false, true);
-                RTConfigStudioWidgets.drawStudioButton(vg, PANEL_W - 106, btnY, 90, 24, 7f, ru ? "К сетке" : "Grid", 10.5f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, PANEL_W - 102, btnY, 84, 22, 6f, ru ? "К сетке" : "Grid", 10f, Fonts.SEMIBOLD,
                         true, bHov, RTConfigStudioWidgets.smoothHover("ss_grid", bHov), false, false);
             } else {
                 if (screenshots.isEmpty()) {
-                    RTConfigStudioWidgets.drawStudioCard(vg, 16, 66, PANEL_W - 32, PANEL_H - 122, 10f,
-                            RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
-                    nvg.drawCenteredText(vg, ru ? "Скриншоты пока не найдены" : "No screenshots found yet",
-                            PANEL_W * 0.5f, 198f, RTConfigTheme.text85(), 13f, Fonts.SEMIBOLD);
+                    nvg.drawRoundedRect(vg, 18, 62, PANEL_W - 36, PANEL_H - 116, RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 150), 9f);
+                    nvg.drawCenteredText(vg, ru ? "Скриншоты не найдены" : "No screenshots yet",
+                            PANEL_W * 0.5f, 198f, RTConfigTheme.text85(), 12.5f, Fonts.SEMIBOLD);
                     nvg.drawCenteredText(vg, ru ? "Нажмите F2 в игре, чтобы сделать снимок" : "Press F2 in-game to capture a screenshot",
-                            PANEL_W * 0.5f, 218f, RTConfigTheme.text60(), 10.5f, Fonts.REGULAR);
+                            PANEL_W * 0.5f, 216f, RTConfigTheme.text50(), 10f, Fonts.REGULAR);
                 } else {
-                    int cardW = 176;
+                    int cardW = 174;
                     int cardH = 128;
-                    int gapX = 12;
-                    int gapY = 12;
-                    int startX = 16;
-                    int startY = 66;
+                    int gapX = 13;
+                    int gapY = 13;
+                    int startX = 18;
+                    int startY = 62;
                     int startIdx = scrollRow * 3;
                     for (int slot = 0; slot < 6; slot++) {
                         int idx = startIdx + slot;
@@ -375,30 +391,35 @@ public class RTConfigScreenshotGui extends GuiScreen {
                         int cy = startY + row * (cardH + gapY);
                         boolean hov = inBox(mx, my, cx, cy, cardW, cardH);
 
-                        RTConfigStudioWidgets.drawStudioCard(vg, cx, cy, cardW, cardH, 8f,
-                                RTConfigTheme.bgCard(), hov ? RTConfigTheme.accent() : RTConfigTheme.controlBorder());
-                        nvg.drawFileImageCover(vg, "ss_thumb_" + f.getName(), f.getAbsolutePath(),
-                                cx + 5, cy + 5, cardW - 10, cardH - 30, 6f, 1.0f, 384);
+                        nvg.drawRoundedRect(vg, cx, cy, cardW, cardH, RTConfigTheme.bgCard(), 8f);
+                        boolean ok = nvg.drawFileImageCover(vg, "ss_thumb_" + f.getName(), f.getAbsolutePath(),
+                                cx, cy, cardW, cardH, 8f, 1.0f, 384);
+                        if (!ok) {
+                            nvg.drawCenteredText(vg, ru ? "Загрузка..." : "Loading...", cx + cardW * 0.5f, cy + cardH * 0.5f - 4f, RTConfigTheme.text50(), 9.5f, Fonts.MEDIUM);
+                        }
+                        // Minimal bottom filename scrim
+                        nvg.drawRoundedRectVaried(vg, cx, cy + cardH - 22f, cardW, 22f, hov ? 0xD008090C : 0xA808090C, 0f, 0f, 8f, 8f);
+                        nvg.drawHollowRoundRect(vg, cx, cy, cardW, cardH, hov ? RTConfigTheme.accent() : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 125), 8f, hov ? 1.4f : 0.85f);
                         String nm = f.getName();
                         if (nm.length() > 24) nm = nm.substring(0, 21) + "...";
-                        nvg.drawText(vg, nm, cx + 8, cy + cardH - 14f, RTConfigTheme.text90(), 9.2f, Fonts.MEDIUM);
+                        nvg.drawText(vg, nm, cx + 8f, cy + cardH - 11f, hov ? 0xFFFFFFFF : 0xFFE2E6EE, 9f, Fonts.MEDIUM);
                     }
                 }
 
-                boolean fHov = inBox(mx, my, 16, btnY, 136, 24);
-                boolean rHov = inBox(mx, my, 160, btnY, 104, 24);
-                boolean cHov = inBox(mx, my, PANEL_W - 106, btnY, 90, 24);
+                boolean fHov = inBox(mx, my, 18, btnY, 124, 22);
+                boolean rHov = inBox(mx, my, 148, btnY, 92, 22);
+                boolean cHov = inBox(mx, my, PANEL_W - 102, btnY, 84, 22);
 
-                RTConfigStudioWidgets.drawStudioButton(vg, 16, btnY, 136, 24, 7f, ru ? "Открыть папку" : "Open Folder", 10.5f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, 18, btnY, 124, 22, 6f, ru ? "Открыть папку" : "Open Folder", 10f, Fonts.SEMIBOLD,
                         true, fHov, RTConfigStudioWidgets.smoothHover("ss_folder", fHov), false, false);
-                RTConfigStudioWidgets.drawStudioButton(vg, 160, btnY, 104, 24, 7f, ru ? "Обновить" : "Refresh", 10.5f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, 148, btnY, 92, 22, 6f, ru ? "Обновить" : "Refresh", 10f, Fonts.SEMIBOLD,
                         true, rHov, RTConfigStudioWidgets.smoothHover("ss_ref", rHov), false, false);
-                RTConfigStudioWidgets.drawStudioButton(vg, PANEL_W - 106, btnY, 90, 24, 7f, ru ? "Закрыть" : "Close", 10.5f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, PANEL_W - 102, btnY, 84, 22, 6f, ru ? "Закрыть" : "Close", 10f, Fonts.SEMIBOLD,
                         true, cHov, RTConfigStudioWidgets.smoothHover("ss_close", cHov), true, false);
             }
 
             if (statusText != null && !statusText.isEmpty() && System.currentTimeMillis() - statusSetMs < 3500L) {
-                nvg.drawCenteredText(vg, statusText, PANEL_W * 0.5f, btnY + 12.5f, RTConfigTheme.accentLight(), 9.8f, Fonts.SEMIBOLD);
+                nvg.drawCenteredText(vg, statusText, PANEL_W * 0.5f, btnY + 11.5f, RTConfigTheme.accentLight(), 9.5f, Fonts.SEMIBOLD);
             }
         });
     }

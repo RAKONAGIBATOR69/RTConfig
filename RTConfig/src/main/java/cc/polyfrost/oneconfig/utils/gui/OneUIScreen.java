@@ -75,6 +75,11 @@ public abstract class OneUIScreen extends UScreen implements GuiPause, BlurScree
 
     @Override
     public final void onDrawScreen(@NotNull UMatrixStack matrixStack, int mouseX, int mouseY, float partialTicks) {
+        cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge bridge =
+                cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge.get();
+        if (bridge != null) {
+            bridge.renderOutOfWorldBackdrop();
+        }
         super.onDrawScreen(matrixStack, mouseX, mouseY, partialTicks);
         if (useMinecraftScale) inputHandler.scale(UResolution.getScaleFactor(), UResolution.getScaleFactor());
         NanoVGHelper.INSTANCE.setupAndDraw(useMinecraftScale, vg -> draw(vg, partialTicks, inputHandler));

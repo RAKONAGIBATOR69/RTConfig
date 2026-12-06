@@ -29,9 +29,12 @@ package cc.polyfrost.oneconfig.internal.mixin;
 import cc.polyfrost.oneconfig.events.EventManager;
 import cc.polyfrost.oneconfig.events.event.*;
 import cc.polyfrost.oneconfig.internal.OneConfig;
+import cc.polyfrost.oneconfig.internal.RTConfigVisualManager;
 import cc.polyfrost.oneconfig.internal.config.RTConfigOptimizationConfig;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigChunkAnimator;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigLoadingRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.Timer;
 import org.objectweb.asm.Opcodes;
@@ -112,6 +115,8 @@ public class MinecraftMixin {
 
     @Inject(method = "runTick", at = @At("TAIL"))
     private void onClientTickEnd(CallbackInfo ci) {
+        Minecraft mc = (Minecraft) (Object) this;
+        RTConfigChunkAnimator.tick(mc != null ? mc.theWorld : null);
         EventManager.INSTANCE.post(new TickEvent(Stage.END));
     }
 
@@ -309,6 +314,21 @@ public class MinecraftMixin {
     private void rtconfig$onDrawSplashScreen(TextureManager textureManagerInstance, CallbackInfo ci) {
         if (RTConfigLoadingRenderer.renderSplash((Minecraft) (Object) this)) {
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "resize", at = @At("TAIL"), require = 0)
+    private void rtconfig$onResize(int width, int height, CallbackInfo ci) {
+        RTConfigVisualManager.INSTANCE.onDisplayResized();
+    }
+
+    @Inject(method = "toggleFullscreen", at = @At("TAIL"), require = 0)
+    private void rtconfig$onToggleFullscreen(CallbackInfo ci) {
+        RTConfigVisualManager.INSTANCE.onDisplayResized();
+        Minecraft mc = (Minecraft) (Object) this;
+        if (mc != null && mc.currentScreen != null) {
+            ScaledResolution sr = new ScaledResolution(mc);
+            mc.currentScreen.onResize(mc, sr.getScaledWidth(), sr.getScaledHeight());
         }
     }
     //#endif

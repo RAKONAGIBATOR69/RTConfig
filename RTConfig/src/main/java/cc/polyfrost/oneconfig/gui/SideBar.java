@@ -56,6 +56,7 @@ import static cc.polyfrost.oneconfig.gui.elements.BasicButton.SIZE_36;
 public class SideBar {
     private final List<BasicButton> newButtons = new ArrayList<>();
     private final List<BasicButton> oldButtons = new ArrayList<>();
+    private final BasicButton chatTabButton = new BasicButton(192, SIZE_36, "Chat & Tab", SVGs.FADERS_HORIZONTAL_BOLD, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY);
     private final BasicButton hudButton = new BasicButton(192, SIZE_36, "Edit HUD", SVGs.LAYOUT_ALT, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY);
     private final BasicButton closeButton = new BasicButton(192, SIZE_36, "Close", SVGs.X_CLOSE, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY_DESTRUCTIVE);
     private final ShadersPage shadersPage;
@@ -92,6 +93,10 @@ public class SideBar {
 
         wirePageActions();
 
+        chatTabButton.setClickAction(() -> {
+            OptionPage page = cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig.getInstance().mod.defaultPage;
+            OneConfigGui.INSTANCE.openPage(new ModConfigPage(page, false, null));
+        });
         hudButton.setClickAction(() -> GuiUtils.displayScreen(new HudGui()));
         closeButton.setClickAction(GuiUtils::closeScreen);
         for (BasicButton button : newButtons) {
@@ -215,6 +220,7 @@ public class SideBar {
         }
         sidebarY = 0;
 
+        chatTabButton.draw(vg, x + 16, y + 660, inputHandler);
         hudButton.draw(vg, x + 16, y + 704, inputHandler);
         closeButton.draw(vg, x + 16, y + 748, inputHandler);
     }

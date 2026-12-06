@@ -742,22 +742,16 @@ public final class RTConfigInventoryRenderer {
         float bx, by, bw, bh, br;
         if (style == 1) {
             bw = xSize;
-            bh = 22f;
+            bh = 20f;
             bx = guiLeft;
             by = Math.max(4f, guiTop - topClearance - bh - 4f);
-            br = Math.min(10f, Math.max(4f, RTConfigVisualsConfig.inventoryCornerRadius));
-        } else if (style == 2) {
-            bw = 110f;
-            bh = 20f;
-            bx = guiLeft + (xSize - bw) * 0.5f;
-            by = Math.max(4f, guiTop - topClearance - bh - 6f);
-            br = 10f;
+            br = Math.min(8f, Math.max(4f, RTConfigVisualsConfig.inventoryCornerRadius));
         } else {
-            bw = 124f;
-            bh = 21f;
+            bw = 96f;
+            bh = 18f;
             bx = guiLeft + (xSize - bw) * 0.5f;
-            by = Math.max(4f, guiTop - topClearance - bh - 6f);
-            br = 10.5f;
+            by = Math.max(4f, guiTop - topClearance - bh - 5f);
+            br = 6f;
         }
 
         lastHeaderGui = gui;
@@ -771,43 +765,126 @@ public final class RTConfigInventoryRenderer {
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            int bgTop = RTConfigTheme.withAlpha(RTConfigTheme.bgSidebar(), style == 2 ? (hovered ? 165 : 75) : 225);
-            int bgBot = RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), style == 2 ? (hovered ? 165 : 75) : 225);
-            int border = hovered
-                    ? RTConfigTheme.withAlpha(accent, 165)
-                    : RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.controlBorder(), accent, 0.16f), style == 2 ? 75 : 125);
-
             if (style == 1) {
-                nvg.drawRoundedRectVaried(vg, bx, by, bw, bh, bgTop, br, br, 4f, 4f);
-                nvg.drawHollowRoundRect(vg, bx, by, bw, bh, border, 6f, 0.85f);
-            } else {
-                nvg.drawGradientRoundedRect(vg, bx, by, bw, bh, bgTop, bgBot, br, NanoVGHelper.GradientDirection.DOWN);
-                nvg.drawHollowRoundRect(vg, bx, by, bw, bh, border, br, 0.85f);
+                int barBg = hovered ? 0x9C12141A : 0x78101216;
+                int border = hovered ? RTConfigTheme.withAlpha(accent, 140) : 0x24FFFFFF;
+                nvg.drawRoundedRectVaried(vg, bx, by, bw, bh, barBg, br, br, 3f, 3f);
+                nvg.drawHollowRoundRect(vg, bx, by, bw, bh, border, br, 0.8f);
+            } else if (hovered || style == 0) {
+                // Badlion-style subtle translucent minimal pill/wordmark above inventory
+                int pillBg = hovered ? 0x8C101218 : (style == 2 ? 0x280C0E12 : 0x580C0E14);
+                nvg.drawRoundedRect(vg, bx, by, bw, bh, pillBg, br);
+                if (hovered) {
+                    nvg.drawHollowRoundRect(vg, bx, by, bw, bh, 0x38FFFFFF, br, 0.75f);
+                }
             }
 
-            float iconSize = 12.5f;
-            float iconX = style == 1 ? bx + 9f : bx + 10f;
+            float iconSize = 10.5f;
+            float gearSpace = hovered ? 14f : 0f;
+            float wordW = nvg.getTextWidth(vg, "RTConfig", 10.5f, Fonts.SEMIBOLD);
+            float contentW = iconSize + 5f + wordW + gearSpace;
+            float startX = style == 1 ? (bx + 9f) : (bx + (bw - contentW) * 0.5f);
             float iconY = by + (bh - iconSize) * 0.5f;
-            nvg.drawSvg(vg, SVGs.ONECONFIG_HEAD_DARK, iconX, iconY, iconSize, iconSize, RTConfigTheme.withAlpha(accent, 215));
 
-            float textX = iconX + iconSize + 6f;
-            float textY = by + bh * 0.5f + 0.5f;
-            int titleColor = style == 2 && RTConfigTheme.luminance(RTConfigTheme.bgMain()) > 0.5f
-                    ? 0xFFFFFFFF
-                    : RTConfigTheme.text90();
-            nvg.drawText(vg, "RTConfig", textX, textY, titleColor, 11f, Fonts.SEMIBOLD);
+            nvg.drawSvg(vg, SVGs.ONECONFIG_HEAD_DARK, startX, iconY, iconSize, iconSize,
+                    hovered ? accent : 0xE6FFFFFF);
+            nvg.drawText(vg, "RTConfig", startX + iconSize + 5f, by + bh * 0.5f + 0.4f,
+                    hovered ? 0xFFFFFFFF : 0xE2F0F4F8, 10.5f, Fonts.SEMIBOLD);
 
-            float gearSize = 10.5f;
-            float gearBtnX = bx + bw - 21f;
-            float gearBtnY = by + (bh - 15f) * 0.5f;
-            if (hovered) {
-                nvg.drawRoundedRect(vg, gearBtnX, gearBtnY, 15f, 15f, RTConfigTheme.withAlpha(accent, 42), 5f);
+            if (hovered || style == 1) {
+                float gearSize = 9.5f;
+                float gx = style == 1 ? (bx + bw - 16f) : (startX + iconSize + 5f + wordW + 5f);
+                nvg.drawSvg(vg, SVGs.GEAR_SIX_FILL, gx, by + (bh - gearSize) * 0.5f, gearSize, gearSize,
+                        hovered ? accent : 0xAAFFFFFF);
             }
-            nvg.drawLine(vg, gearBtnX - 4f, by + 5f, gearBtnX - 4f, by + bh - 5f, 0.85f, RTConfigTheme.withAlpha(RTConfigTheme.divider(), 130));
-            nvg.drawSvg(vg, SVGs.GEAR_SIX_FILL, gearBtnX + 2.25f, by + (bh - gearSize) * 0.5f, gearSize, gearSize,
-                    hovered ? accent : RTConfigTheme.text75());
         });
         restoreMinecraftGuiState();
+    }
+
+    /**
+     * Renders customized hover highlights over hovered 16x16 inventory slots in place of vanilla's flat translucent white rect.
+     */
+    public static boolean handleSlotHoverHighlight(GuiContainer gui, int x, int y) {
+        if (!isActiveFor(gui)) return false;
+        int preset = RTConfigVisualsConfig.inventorySlotHoverPreset;
+        if (preset <= 0) return false;
+
+        int hoverColor;
+        if (preset == 6) {
+            hoverColor = RTConfigTheme.rainbowColor(0f, 225);
+        } else if (RTConfigVisualsConfig.inventorySlotHoverFollowTheme || RTConfigVisualsConfig.inventorySlotHoverColor == null) {
+            hoverColor = RTConfigTheme.ensureAlpha(getEffectiveAccent(RTConfigVisualsConfig.inventoryStylePreset), 220);
+        } else {
+            hoverColor = RTConfigVisualsConfig.inventorySlotHoverColor.getRGB();
+        }
+        int alpha = Math.max(40, (hoverColor >>> 24) & 0xFF);
+        int solid = RTConfigTheme.ensureAlpha(hoverColor, 255);
+        float slotR = RTConfigVisualsConfig.inventorySlotStyle == SLOT_VANILLA ? 0f : 3f;
+
+        GlStateManager.colorMask(true, true, true, true);
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            switch (preset) {
+                case 1: { // Classic White Frame
+                    int fill = RTConfigTheme.withAlpha(0xFFFFFFFF, Math.min(alpha, 55));
+                    int frame = RTConfigTheme.withAlpha(0xFFFFFFFF, Math.max(185, alpha));
+                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
+                    nvg.drawHollowRoundRect(vg, x + 0.35f, y + 0.35f, 15.3f, 15.3f, frame, slotR, 1.1f);
+                    break;
+                }
+                case 2: { // Soft Tint Fill
+                    int fill = RTConfigTheme.withAlpha(solid, Math.min(130, Math.round(alpha * 0.45f)));
+                    int border = RTConfigTheme.withAlpha(solid, Math.min(180, Math.round(alpha * 0.65f)));
+                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
+                    nvg.drawHollowRoundRect(vg, x + 0.25f, y + 0.25f, 15.5f, 15.5f, border, slotR, 0.7f);
+                    break;
+                }
+                case 4: { // Corner Brackets
+                    int fill = RTConfigTheme.withAlpha(solid, 28);
+                    int tick = RTConfigTheme.withAlpha(solid, Math.max(200, alpha));
+                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
+                    float len = 4.2f;
+                    float w = 1.25f;
+                    nvg.drawRect(vg, x, y, len, w, tick);
+                    nvg.drawRect(vg, x, y, w, len, tick);
+                    nvg.drawRect(vg, x + 16f - len, y, len, w, tick);
+                    nvg.drawRect(vg, x + 16f - w, y, w, len, tick);
+                    nvg.drawRect(vg, x, y + 16f - w, len, w, tick);
+                    nvg.drawRect(vg, x, y + 16f - len, w, len, tick);
+                    nvg.drawRect(vg, x + 16f - len, y + 16f - w, len, w, tick);
+                    nvg.drawRect(vg, x + 16f - w, y + 16f - len, w, len, tick);
+                    break;
+                }
+                case 5: { // Neon Underline
+                    int fill = RTConfigTheme.withAlpha(solid, 26);
+                    int bar = RTConfigTheme.withAlpha(solid, Math.max(220, alpha));
+                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
+                    nvg.drawRoundedRect(vg, x + 1.5f, y + 13.7f, 13f, 1.8f, bar, 0.9f);
+                    break;
+                }
+                case 6: { // Full RGB
+                    int c1 = RTConfigTheme.rainbowColor(0f, 235);
+                    int c2 = RTConfigTheme.rainbowColor(140f, 235);
+                    int fill = RTConfigTheme.withAlpha(c1, 48);
+                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
+                    nvg.drawDropShadow(vg, x, y, 16f, 16f, 4f, 0f, slotR, RTConfigTheme.withAlpha(c2, 110));
+                    nvg.drawHollowRoundRect(vg, x + 0.25f, y + 0.25f, 15.5f, 15.5f, c1, slotR, 1.15f);
+                    break;
+                }
+                case 3: // Accent Outline & Glow
+                default: {
+                    int fill = RTConfigTheme.withAlpha(solid, Math.max(32, Math.round(alpha * 0.22f)));
+                    int rim = RTConfigTheme.withAlpha(solid, Math.max(195, alpha));
+                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
+                    nvg.drawDropShadow(vg, x, y, 16f, 16f, 3.5f, 0f, slotR, RTConfigTheme.withAlpha(solid, 90));
+                    nvg.drawHollowRoundRect(vg, x + 0.3f, y + 0.3f, 15.4f, 15.4f, rim, slotR, 1.05f);
+                    break;
+                }
+            }
+        });
+        restoreMinecraftGuiState();
+        GlStateManager.colorMask(true, true, true, false);
+        return true;
     }
 
     /**

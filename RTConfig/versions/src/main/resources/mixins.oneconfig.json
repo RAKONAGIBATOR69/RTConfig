@@ -28,6 +28,7 @@
     "GuiOptionSliderMixin",
     "GuiOverlayDebugMixin",
     "GuiPlayerTabOverlayMixin",
+    "GuiScreenAccessor",
     "GuiSlotMixin",
     "GuiTextFieldMixin",
     "InventoryEffectRendererMixin",

@@ -3,8 +3,9 @@ package cc.polyfrost.oneconfig.internal.gui;
 import cc.polyfrost.oneconfig.internal.config.RTConfigMainMenuConfig;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenWorking;
@@ -15,26 +16,31 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.shader.Framebuffer;
+import net.minecraftforge.client.event.GuiScreenEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Pure-GL Better Loading Screen renderer for RTConfig 1.8.9:
- * - Replaces early Mojang splash (safe before NanoVG or FontRenderer initialization)
- * - Adds sleek animated progress bar & PvP/client tip banner on GuiConnecting / GuiDownloadTerrain / GuiScreenWorking
+ * Better Loading Screen renderer for RTConfig 1.8.9:
+ * - Pure-GL early Mojang splash (safe before NanoVG or FontRenderer initialization)
+ * - NanoVG bottom glass card with status label, animated accent bar & rotating tips on GuiConnecting / GuiDownloadTerrain / GuiScreenWorking
  */
 public final class RTConfigLoadingRenderer {
+    public static final RTConfigLoadingRenderer INSTANCE = new RTConfigLoadingRenderer();
+
     private static final String[] TIPS_EN = {
             "Tip: Press Right Shift to open RTConfig Client Dashboard.",
             "Tip: Hold Middle Mouse Button on any module to customize its icon.",
             "Tip: Use Edit HUD in Interface to drag & resize Chat, Tab, and Scoreboard.",
-            "Tip: Create unlimited hotkeys in Custom Macros (+) inside Tweaks.",
+            "Tip: Use ChatMacros in Tweaks for GL / GG & custom chat keybinds.",
             "Tip: Crosshair Studio supports up to 120x120 grids and 16 animated frames."
     };
     private static final String[] TIPS_RU = {
             "Совет: Нажмите Right Shift для открытия панели RTConfig.",
             "Совет: Нажмите СКМ по модулю, чтобы поставить свою иконку.",
             "Совет: В редакторе HUD можно двигать и масштабировать Чат, Таб и Скорборд.",
-            "Совет: В разделе Макросы (+) можно создать любые бинды на команды.",
+            "Совет: В разделе ChatMacros доступны стоковые GL/GG и свои бинды сообщений.",
             "Совет: Студия прицела поддерживает сетки до 120x120 и до 16 кадров анимации."
     };
 
@@ -123,67 +129,113 @@ public final class RTConfigLoadingRenderer {
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public void onDrawScreenPost(GuiScreenEvent.DrawScreenEvent.Post event) {
+        if (event != null) {
+            onGuiDrawPost(event.gui);
+        }
+    }
+
     public static void onGuiDrawPost(GuiScreen screen) {
         if (screen == null || !RTConfigMainMenuConfig.isBetterLoadingActive()) return;
         if (!(screen instanceof GuiConnecting || screen instanceof GuiDownloadTerrain || screen instanceof GuiScreenWorking)) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || mc.fontRendererObj == null) return;
+        if (mc == null) return;
+
+        final boolean showTip = RTConfigMainMenuConfig.betterLoadingShowTips;
+        final boolean showBar = RTConfigMainMenuConfig.betterLoadingAccentBar;
 
         ScaledResolution sr = new ScaledResolution(mc);
-        int w = sr.getScaledWidth();
-        int h = sr.getScaledHeight();
-        float cx = w * 0.5f;
+        final float w = Math.max(1f, sr.getScaledWidth());
+        final float h = Math.max(1f, sr.getScaledHeight());
+        final float cx = w * 0.5f;
 
-        int accent = RTConfigTheme.accent();
-        int bgCard = RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 220);
-        int border = RTConfigTheme.withAlpha(accent, 175);
+        final int accent = RTConfigTheme.accent();
+        final int accentLight = RTConfigTheme.accentLight();
+        final int bgTop = RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgCard(), 0xFF0A090E, 0.35f), 226);
+        final int bgBot = RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgMain(), 0xFF050408, 0.45f), 236);
+        final int border = RTConfigTheme.withAlpha(accent, 145);
 
-        boolean showTip = RTConfigMainMenuConfig.betterLoadingShowTips;
-        boolean showBar = RTConfigMainMenuConfig.betterLoadingAccentBar;
-        if (!showTip && !showBar) return;
-
-        float cardW = Math.min(340f, w - 32f);
-        float cardH = showTip ? 38f : 18f;
-        float cardX = cx - cardW * 0.5f;
-        float cardY = h - cardH - 18f;
-
-        GlStateManager.pushMatrix();
-        GlStateManager.enableBlend();
-        GlStateManager.disableTexture2D();
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-
-        drawSolid(cardX, cardY, cardX + cardW, cardY + cardH, bgCard);
-        drawSolid(cardX, cardY, cardX + cardW, cardY + 1.2f, border);
-        drawSolid(cardX, cardY + cardH - 1.2f, cardX + cardW, cardY + cardH, border);
-
-        if (showBar) {
-            float trackW = cardW - 24f;
-            float trackX = cardX + 12f;
-            float trackY = cardY + (showTip ? 26f : 7f);
-            drawSolid(trackX, trackY, trackX + trackW, trackY + 3.5f, 0x28FFFFFF);
-
-            double phase = (System.currentTimeMillis() % 1400L) / 1400.0;
-            float pulseW = Math.max(36f, trackW * 0.30f);
-            float travel = trackW - pulseW;
-            float px = trackX + (float) (0.5 - 0.5 * Math.cos(phase * Math.PI * 2.0)) * travel;
-            drawSolid(px, trackY, px + pulseW, trackY + 3.5f, RTConfigTheme.withAlpha(accent, 245));
+        final boolean ru = RTConfigI18n.isRussian();
+        final String statusText;
+        if (screen instanceof GuiConnecting) {
+            String ip = RTConfigMainMenuConfig.lastServerIp != null ? RTConfigMainMenuConfig.lastServerIp.trim() : "";
+            statusText = ru
+                    ? (ip.isEmpty() ? "Подключение к серверу..." : ("Подключение к " + ip + "..."))
+                    : (ip.isEmpty() ? "Connecting to server..." : ("Connecting to " + ip + "..."));
+        } else if (screen instanceof GuiDownloadTerrain) {
+            statusText = ru ? "Загрузка мира..." : "Downloading terrain...";
+        } else {
+            statusText = ru ? "Подготовка мира..." : "Loading world...";
         }
 
-        GlStateManager.enableTexture2D();
-        if (showTip) {
-            String[] pool = RTConfigI18n.isRussian() ? TIPS_RU : TIPS_EN;
-            int idx = (int) ((System.currentTimeMillis() / 5500L) % pool.length);
-            String tip = pool[idx];
-            FontRenderer fr = mc.fontRendererObj;
-            String trimmed = fr.trimStringToWidth(tip, (int) (cardW - 20f));
-            int tw = fr.getStringWidth(trimmed);
-            fr.drawStringWithShadow(trimmed, cx - tw * 0.5f, cardY + 10f, 0xFFE8ECF4);
-        }
+        final String[] pool = ru ? TIPS_RU : TIPS_EN;
+        final int idx = (int) ((System.currentTimeMillis() / 5500L) % pool.length);
+        final String rawTip = pool[idx];
 
-        GlStateManager.color(1f, 1f, 1f, 1f);
-        GlStateManager.popMatrix();
+        final float cardW = Math.min(360f, Math.max(180f, w - 32f));
+        final float cardH = showTip ? (showBar ? 50f : 40f) : (showBar ? 30f : 24f);
+        final float cardX = cx - cardW * 0.5f;
+        final float cardY = h - cardH - 18f;
+        final float radius = 8f;
+
+        try {
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+                nvg.drawDropShadow(vg, cardX, cardY + 1f, cardW, cardH, 12f, 1.5f, radius);
+                nvg.drawGradientRoundedRect(vg, cardX, cardY, cardW, cardH, bgTop, bgBot, radius, NanoVGHelper.GradientDirection.DOWN);
+                nvg.drawHollowRoundRect(vg, cardX, cardY, cardW, cardH, border, radius, 1.0f);
+
+                // Status header with pulsing accent dot
+                float dotPulse = (float) (0.55 + 0.45 * Math.sin(System.currentTimeMillis() / 220.0));
+                float statusY = cardY + 12.5f;
+                nvg.drawCircle(vg, cardX + 14f, statusY, 3.5f, RTConfigTheme.withAlpha(accent, Math.round(70f * dotPulse)));
+                nvg.drawCircle(vg, cardX + 14f, statusY, 2.0f, RTConfigTheme.withAlpha(accentLight, Math.round(210f + 45f * dotPulse)));
+
+                String fitStatus = fitText(nvg, vg, statusText, cardW - 36f, 8.8f, Fonts.SEMIBOLD);
+                nvg.drawText(vg, fitStatus, cardX + 22f, statusY + 0.5f, 0xFFF2F5FA, 8.8f, Fonts.SEMIBOLD);
+
+                if (showTip) {
+                    String tip = fitText(nvg, vg, rawTip, cardW - 26f, 8.2f, Fonts.REGULAR);
+                    nvg.drawText(vg, tip, cardX + 13f, cardY + 27.5f, 0xFFB8C0D0, 8.2f, Fonts.REGULAR);
+                }
+
+                if (showBar) {
+                    float trackW = cardW - 26f;
+                    float trackX = cardX + 13f;
+                    float trackY = cardY + cardH - 10.5f;
+                    float trackH = 3.5f;
+                    nvg.drawRoundedRect(vg, trackX, trackY, trackW, trackH, 0x26FFFFFF, trackH * 0.5f);
+
+                    double phase = (System.currentTimeMillis() % 1400L) / 1400.0;
+                    float pulseW = Math.max(42f, trackW * 0.30f);
+                    float travel = Math.max(0f, trackW - pulseW);
+                    float px = trackX + (float) (0.5 - 0.5 * Math.cos(phase * Math.PI * 2.0)) * travel;
+                    nvg.drawGradientRoundedRect(vg, px, trackY, pulseW, trackH,
+                            RTConfigTheme.withAlpha(accent, 245), RTConfigTheme.withAlpha(accentLight, 255),
+                            trackH * 0.5f, NanoVGHelper.GradientDirection.RIGHT);
+                }
+            });
+        } catch (Throwable ignored) {
+        } finally {
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.enableAlpha();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+        }
+    }
+
+    private static String fitText(NanoVGHelper nvg, long vg, String text, float maxW, float size, cc.polyfrost.oneconfig.renderer.font.Font font) {
+        if (text == null || text.isEmpty()) return "";
+        if (nvg.getTextWidth(vg, text, size, font) <= maxW) return text;
+        int len = text.length();
+        while (len > 1 && nvg.getTextWidth(vg, text.substring(0, len) + "...", size, font) > maxW) {
+            len--;
+        }
+        return text.substring(0, Math.max(1, len)) + "...";
     }
 
     private static void drawSolid(float left, float top, float right, float bottom, int argb) {

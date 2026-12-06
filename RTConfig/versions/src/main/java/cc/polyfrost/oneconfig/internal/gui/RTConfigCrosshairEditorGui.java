@@ -57,6 +57,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     private int activeSlider = 0; // 1 = scale, 2 = fps
     private String statusText = "";
     private long statusExpiresMs = 0L;
+    private final RTConfigStudioWidgets.StudioColorPickerState colorPicker = new RTConfigStudioWidgets.StudioColorPickerState();
 
     private static final int MAX_UNDO = 40;
     private final Deque<UndoState> undoStack = new ArrayDeque<>();
@@ -113,11 +114,6 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
         }
         this.gridSize = newSize;
         this.frames = resized;
-        if (newSize >= 60 && RTConfigVisualsConfig.crosshairPixelScale > 0.6f) {
-            RTConfigVisualsConfig.crosshairPixelScale = newSize >= 120 ? 0.25f : 0.45f;
-        } else if (newSize == 30 && RTConfigVisualsConfig.crosshairPixelScale > 1.0f) {
-            RTConfigVisualsConfig.crosshairPixelScale = 0.65f;
-        }
         saveToConfig();
     }
 
@@ -347,6 +343,10 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == 1) {
+            if (colorPicker.open) {
+                colorPicker.close();
+                return;
+            }
             closePainter();
             return;
         }
@@ -484,26 +484,33 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
                 nvg.drawHollowRoundRect(vg, boxX + hx * cellPx, boxY + hy * cellPx, hSize, hSize, accent, 0.8f, 1.1f);
             }
 
-            // Multi-Color Palette Row (Dynamic DEF + 9 color swatches + Eraser) = 11 slots
+            // Multi-Color Unified Palette Row (Dynamic DEF + 9 swatches + Custom (+) + Eraser)
             int palY = boxY + BOX_AREA + 10;
-            int swGap = 3;
-            int swW = 19;
+            int[] palette = RTConfigStudioWidgets.getUnifiedPalette(9);
             // Slot 0: Dynamic/Global Color
             boolean selDyn = !eraserTool && useDynamicBrush;
             int dynCol = RTConfigVisualsConfig.crosshairColor != null ? RTConfigVisualsConfig.crosshairColor.getRGB() : 0xFFFFFFFF;
-            nvg.drawRoundedRect(vg, left + 12, palY, swW + 4, 18f, RTConfigTheme.withAlpha(dynCol, 220), 4.5f);
-            nvg.drawCenteredText(vg, "D", left + 12 + (swW + 4) * 0.5f, palY + 9.5f, 0xFF101014, 9f, Fonts.SEMIBOLD);
-            nvg.drawHollowRoundRect(vg, left + 12, palY, swW + 4, 18f, selDyn ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 4.5f, selDyn ? 1.8f : 1.0f);
+            nvg.drawRoundedRect(vg, left + 12, palY, 22f, 18f, RTConfigTheme.withAlpha(dynCol, 220), 4.5f);
+            nvg.drawCenteredText(vg, "D", left + 12 + 11f, palY + 9.5f, 0xFF101014, 9f, Fonts.SEMIBOLD);
+            nvg.drawHollowRoundRect(vg, left + 12, palY, 22f, 18f, selDyn ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 4.5f, selDyn ? 1.8f : 1.0f);
 
-            for (int i = 0; i < PALETTE.length; i++) {
-                float sx = left + 38 + i * (swW + swGap);
-                boolean sel = !eraserTool && !useDynamicBrush && brushColor == PALETTE[i];
-                nvg.drawRoundedRect(vg, sx, palY, swW, 18f, PALETTE[i], 4.5f);
+            int swW = 18;
+            int swGap = 2;
+            for (int i = 0; i < palette.length; i++) {
+                float sx = left + 37 + i * (swW + swGap);
+                boolean sel = !eraserTool && !useDynamicBrush && brushColor == palette[i];
+                nvg.drawRoundedRect(vg, sx, palY, swW, 18f, palette[i], 4.5f);
                 nvg.drawHollowRoundRect(vg, sx, palY, swW, 18f, sel ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 4.5f, sel ? 1.8f : 1.0f);
             }
 
+            // Custom Color (+) picker button
+            float addX = left + 37 + 9 * (swW + swGap) + 1;
+            boolean addHov = inBox(mx, my, addX, palY, 18f, 18f);
+            RTConfigStudioWidgets.drawStudioButton(vg, addX, palY, 18f, 18f, 4.5f, "+", 10.5f, Fonts.SEMIBOLD,
+                    true, addHov, RTConfigStudioWidgets.smoothHover("xh_addc", addHov), colorPicker.open, false);
+
             // Eraser chip at end of palette
-            float erX = left + 38 + PALETTE.length * (swW + swGap);
+            float erX = addX + 20f;
             boolean erHov = inBox(mx, my, erX, palY, 18f, 18f);
             RTConfigStudioWidgets.drawStudioButton(vg, erX, palY, 18f, 18f, 4.5f, "E", 9f, Fonts.SEMIBOLD,
                     true, erHov, RTConfigStudioWidgets.smoothHover("xh_er", erHov), eraserTool, !eraserTool);
@@ -526,8 +533,8 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
             if (!statusText.isEmpty() && System.currentTimeMillis() < statusExpiresMs) {
                 nvg.drawText(vg, statusText, left + 12, ucpY + 28, RTConfigTheme.accentLight(), 9.2f, Fonts.MEDIUM);
             } else {
-                nvg.drawText(vg, ru ? "D: цвет инверсии/глобальный  •  Ctrl+Z: отмена" : "D: Dynamic global/invert  •  Ctrl+Z: Undo",
-                        left + 12, ucpY + 28, RTConfigTheme.text50(), 8.9f, Fonts.REGULAR);
+                nvg.drawText(vg, ru ? "D: инверсия/цвет  •  +: свой цвет  •  Ctrl+Z: отм." : "D: Dynamic  •  +: Custom Color  •  Ctrl+Z: Undo",
+                        left + 12, ucpY + 28, RTConfigTheme.text50(), 8.8f, Fonts.REGULAR);
             }
 
             // Right Column
@@ -550,9 +557,11 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
                     rx + 9, prevY + 12, 0xFFEAEAEA, 10f, Fonts.SEMIBOLD);
 
             int[][] prevGrid = frames[previewFrameIdx];
-            float pScale = Math.max(0.25f, Math.min(1.6f, RTConfigVisualsConfig.crosshairPixelScale));
-            float pCenterX = rx + rw * 0.5f - (gridSize * pScale) * 0.5f;
-            float pCenterY = prevY + prevH * 0.5f - (gridSize * pScale) * 0.5f + 4f;
+            float userScale = Math.max(0.25f, Math.min(2.0f, RTConfigVisualsConfig.crosshairPixelScale));
+            float totalPreviewSpan = 15.0f * userScale;
+            float pScale = totalPreviewSpan / (float) gridSize;
+            float pCenterX = rx + rw * 0.5f - totalPreviewSpan * 0.5f;
+            float pCenterY = prevY + prevH * 0.5f - totalPreviewSpan * 0.5f + 4f;
             for (int y = 0; y < gridSize; y++) {
                 for (int x = 0; x < gridSize; x++) {
                     int pxVal = prevGrid[y][x];
@@ -568,7 +577,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
                     } else {
                         col = pxVal;
                     }
-                    nvg.drawRect(vg, px, py, Math.max(1f, pScale), Math.max(1f, pScale), col);
+                    nvg.drawRect(vg, px, py, pScale, pScale, col);
                 }
             }
 
@@ -669,6 +678,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
                         ru ? "Включите 'Кадры: 8' или '16' справа для покадровой анимации" : "Cycle 'Frames' button above to animate up to 16 frames",
                         left + 12, tlY + 12, RTConfigTheme.text50(), 9.4f, Fonts.REGULAR);
             }
+            colorPicker.draw(vg, mx, my, true);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -703,6 +713,16 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
         final int left = 0;
         final int top = 0;
 
+        if (colorPicker.open) {
+            Integer chosen = colorPicker.mouseClicked(mx, my, mouseButton, true);
+            if (chosen != null) {
+                brushColor = chosen;
+                useDynamicBrush = false;
+                eraserTool = false;
+            }
+            return;
+        }
+
         if (mouseButton == 0) {
             if (inBox(mx, my, left + PANEL_W - 156, top + 18, 36, 18)) {
                 RTConfigVisualsConfig.getInstance().enabled = true;
@@ -715,25 +735,31 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
                 return;
             }
 
-            // Palette swatches
+            // Unified Palette swatches
             int palY = top + 62 + BOX_AREA + 10;
-            int swGap = 3;
-            int swW = 19;
-            if (inBox(mx, my, left + 12, palY, swW + 4, 18f)) {
+            int[] palette = RTConfigStudioWidgets.getUnifiedPalette(9);
+            int swW = 18;
+            int swGap = 2;
+            if (inBox(mx, my, left + 12, palY, 22f, 18f)) {
                 useDynamicBrush = true;
                 eraserTool = false;
                 return;
             }
-            for (int i = 0; i < PALETTE.length; i++) {
-                float sx = left + 38 + i * (swW + swGap);
+            for (int i = 0; i < palette.length; i++) {
+                float sx = left + 37 + i * (swW + swGap);
                 if (inBox(mx, my, sx, palY, swW, 18f)) {
                     useDynamicBrush = false;
                     eraserTool = false;
-                    brushColor = PALETTE[i];
+                    brushColor = palette[i];
                     return;
                 }
             }
-            float erX = left + 38 + PALETTE.length * (swW + swGap);
+            float addX = left + 37 + 9 * (swW + swGap) + 1;
+            if (inBox(mx, my, addX, palY, 18f, 18f)) {
+                colorPicker.openAt(brushColor, addX, palY, PANEL_W, PANEL_H, true);
+                return;
+            }
+            float erX = addX + 20f;
             if (inBox(mx, my, erX, palY, 18f, 18f)) {
                 eraserTool = !eraserTool;
                 return;
@@ -883,6 +909,9 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
         int mx = localX(mouseX);
         int my = localY(mouseY);
+        if (colorPicker.mouseClickMove(mx, my, true)) {
+            return;
+        }
         if (activeSlider != 0 && clickedMouseButton == 0) {
             applySlider(mx);
             return;
@@ -895,6 +924,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     @Override
     protected void mouseReleased(int mouseX, int mouseY, int state) {
         super.mouseReleased(mouseX, mouseY, state);
+        colorPicker.mouseReleased();
         if (activeSlider != 0) {
             activeSlider = 0;
             RTConfigVisualsConfig.getInstance().save();
@@ -976,12 +1006,29 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
         clearPixels();
         int[][] p = frames[selectedFrame];
         double c = (gridSize - 1) / 2.0;
-        double rad = Math.max(3.0, gridSize * 0.22);
+        double rad = Math.max(3.0, gridSize * 0.24);
+        double halfThickness = gridSize >= 60 ? 1.15 : 0.72;
+        boolean dynInv = useDynamicBrush && RTConfigVisualsConfig.crosshairVanillaInvert;
         int col = activeBrushValue();
+        int baseArgb = useDynamicBrush
+                ? (RTConfigVisualsConfig.crosshairColor != null ? RTConfigVisualsConfig.crosshairColor.getRGB() : 0xFFFFFFFF)
+                : brushColor;
+        int baseAlpha = (baseArgb >>> 24) & 0xFF;
+        if (baseAlpha <= 0) baseAlpha = 255;
+
         for (int y = 0; y < gridSize; y++) {
             for (int x = 0; x < gridSize; x++) {
                 double dist = Math.sqrt((x - c) * (x - c) + (y - c) * (y - c));
-                if (Math.abs(dist - rad) <= 0.65) p[y][x] = col;
+                double cov = Math.max(0.0, Math.min(1.0, 1.0 - (Math.abs(dist - rad) / halfThickness)));
+                if (cov <= 0.08) continue;
+                if (dynInv) {
+                    if (cov >= 0.45) {
+                        p[y][x] = RTConfigVisualsConfig.CROSSHAIR_PIXEL_DEFAULT;
+                    }
+                } else {
+                    int aaAlpha = Math.max(18, Math.min(255, (int) Math.round(cov * baseAlpha)));
+                    p[y][x] = (aaAlpha << 24) | (baseArgb & 0x00FFFFFF);
+                }
             }
         }
     }

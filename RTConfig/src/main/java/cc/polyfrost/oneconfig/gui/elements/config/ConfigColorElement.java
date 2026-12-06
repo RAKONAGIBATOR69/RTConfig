@@ -34,6 +34,7 @@ import cc.polyfrost.oneconfig.gui.elements.BasicElement;
 import cc.polyfrost.oneconfig.gui.elements.ColorSelector;
 import cc.polyfrost.oneconfig.internal.assets.Images;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
+import cc.polyfrost.oneconfig.internal.theme.RTConfigPalette;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
@@ -74,6 +75,28 @@ public class ConfigColorElement extends BasicOption {
             return;
         }
         nanoVGHelper.drawText(vg, RTConfigI18n.tr(name), x, y + 16, nameColor, 14f, Fonts.MEDIUM);
+
+        int[] quickPalette = RTConfigPalette.getQuickSwatches(8);
+        float swatchStartX = x1 + 236f;
+        float swatchY = y + 7f;
+        int currentArgb = color.getRGB();
+        for (int i = 0; i < quickPalette.length; i++) {
+            int swArgb = quickPalette[i];
+            if (!allowAlpha) {
+                swArgb |= 0xFF000000;
+            }
+            float sx = swatchStartX + i * 21f;
+            boolean hoveredSw = isEnabled() && inputHandler.isAreaHovered(sx, swatchY, 18f, 18f);
+            boolean activeSw = allowAlpha
+                    ? (currentArgb == swArgb && color.getDataBit() == -1)
+                    : ((currentArgb & 0x00FFFFFF) == (swArgb & 0x00FFFFFF) && color.getDataBit() == -1);
+            nanoVGHelper.drawRoundedRect(vg, sx, swatchY, 18f, 18f, swArgb, 5f);
+            int borderCol = activeSw ? 0xFFFFFFFF : (hoveredSw ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder());
+            nanoVGHelper.drawHollowRoundRect(vg, sx - 0.5f, swatchY - 0.5f, 19f, 19f, borderCol, 5.2f, activeSw ? 1.8f : 1.0f);
+            if (hoveredSw && inputHandler.isClicked()) {
+                setColor(new OneColor(swArgb));
+            }
+        }
 
         element.update(x1 + 416, y, inputHandler);
         nanoVGHelper.drawHollowRoundRect(vg, x1 + 415, y - 1, 64, 32, RTConfigTheme.controlBorder(), 12f, 2f);

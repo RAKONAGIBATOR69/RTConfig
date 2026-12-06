@@ -32,6 +32,7 @@ import cc.polyfrost.oneconfig.gui.elements.text.TextInputField;
 import cc.polyfrost.oneconfig.internal.assets.Colors;
 import cc.polyfrost.oneconfig.internal.assets.Images;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
+import cc.polyfrost.oneconfig.internal.theme.RTConfigPalette;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
 import cc.polyfrost.oneconfig.libs.universal.UMouse;
@@ -165,6 +166,9 @@ public class ColorSelector {
         if (faveBtn.isClicked()) {
             favoriteColors.remove(5);
             favoriteColors.add(0, new ColorBox(color.clone()));
+            if (color.getAlpha() > 0 && color.getDataBit() == -1) {
+                RTConfigPalette.addCustomColor(color.getRGB());
+            }
         }
 
         recentBtn.draw(vg, x + 12, y + 348, inputHandler);
@@ -232,6 +236,9 @@ public class ColorSelector {
             i++;
         }
         assignRecentColor(color.clone());
+        if (color != null && color.getAlpha() > 0 && color.getDataBit() == -1) {
+            RTConfigPalette.addCustomColor(color.getRGB());
+        }
         OneConfigConfig.getInstance().save();
     }
 

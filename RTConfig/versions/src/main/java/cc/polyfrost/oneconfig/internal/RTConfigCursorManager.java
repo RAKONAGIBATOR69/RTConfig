@@ -5,6 +5,7 @@ import cc.polyfrost.oneconfig.events.event.PreShutdownEvent;
 import cc.polyfrost.oneconfig.events.event.RenderEvent;
 import cc.polyfrost.oneconfig.events.event.Stage;
 import cc.polyfrost.oneconfig.internal.config.RTConfigCursorConfig;
+import cc.polyfrost.oneconfig.internal.renderer.RTConfigGifDecoder;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.libs.eventbus.Subscribe;
 import cc.polyfrost.oneconfig.libs.universal.UResolution;
@@ -13,7 +14,15 @@ import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraftforge.client.event.GuiScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.input.Cursor;
 import org.lwjgl.input.Mouse;
@@ -34,8 +43,9 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Runtime Custom Cursor Manager for RTConfig 1.8.9:
- * - Safely hides the LWJGL native OS cursor only inside GUIs (always restores on gameplay/exit)
- * - Renders crisp NanoVG vector presets, 16x16 drawn RGBA cursor art, or uploaded PNG images
+ * - Safely hides the LWJGL native OS cursor ONLY after custom cursor rendering succeeds cleanly
+ * - Draws on Forge DrawScreenEvent.Post (inside active GUI FBO) with deduplicated RenderEvent.END fallback
+ * - Renders crisp NanoVG vector presets, 16x16 drawn RGBA cursor art, uploaded PNGs, or pure-GL fallback
  * - Smooth spring click feedback + subtle ripple
  */
 public class RTConfigCursorManager {
@@ -54,6 +64,7 @@ public class RTConfigCursorManager {
     private Cursor emptyNativeCursor;
     private boolean emptyCursorInitAttempted = false;
     private boolean nativeCursorHidden = false;
+    private boolean renderedThisFrame = false;
 
     private CursorArtData artData;
     private float clickPulse = 0f;
@@ -67,6 +78,7 @@ public class RTConfigCursorManager {
 
     public void init() {
         EventManager.INSTANCE.register(this);
+        MinecraftForge.EVENT_BUS.register(this);
         getArtData();
     }
 
@@ -143,7 +155,13 @@ public class RTConfigCursorManager {
         if (src == null || !src.isFile()) return false;
         try {
             BufferedImage img = ImageIO.read(src);
-            if (img == null || img.getWidth() <= 0 || img.getHeight() <= 0) return false;
+            if (img == null || img.getWidth() <= 0 || img.getHeight() <= 0) {
+                RTConfigGifDecoder.DecodedMedia media = RTConfigGifDecoder.decodeFile(src, 256);
+                if (media == null || media.frames == null || media.frames.isEmpty()) return false;
+                RTConfigGifDecoder.DecodedFrame f = media.frames.get(0);
+                img = new BufferedImage(f.width, f.height, BufferedImage.TYPE_INT_ARGB);
+                img.setRGB(0, 0, f.width, f.height, f.argbPixels, 0, f.width);
+            }
             ImageIO.write(img, "PNG", getCustomPngFile());
             AssetHelper.INSTANCE.invalidateDynamicImage(DYN_PNG_KEY);
             return true;
@@ -223,27 +241,53 @@ public class RTConfigCursorManager {
         updateNativeCursorState(false);
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public void onDrawScreenPost(GuiScreenEvent.DrawScreenEvent.Post event) {
+        if (renderedThisFrame) return;
+        renderedThisFrame = renderCustomCursorFrame();
+    }
+
     @Subscribe
     private void onRenderEvent(RenderEvent event) {
-        if (event == null || event.stage != Stage.END) return;
+        if (event == null) return;
+        if (event.stage == Stage.START) {
+            renderedThisFrame = false;
+            return;
+        }
+        if (event.stage != Stage.END) return;
+        if (!renderedThisFrame) {
+            renderedThisFrame = renderCustomCursorFrame();
+        }
+    }
+
+    private boolean renderCustomCursorFrame() {
         try {
             Minecraft mc = Minecraft.getMinecraft();
             boolean guiOpen = mc != null && mc.currentScreen != null;
             boolean mouseReady = Mouse.isCreated();
             boolean grabbed = mouseReady && Mouse.isGrabbed();
             boolean active = RTConfigCursorConfig.isActive();
+            boolean visible = Display.isCreated() && Display.isVisible();
 
-            float winW = Math.max(1f, UResolution.getWindowWidth());
-            float winH = Math.max(1f, UResolution.getWindowHeight());
-            float rawMx = mouseReady ? Mouse.getX() : -1f;
-            float rawMy = mouseReady ? (winH - Mouse.getY()) : -1f;
-            boolean insideWindow = mouseReady && (Mouse.isInsideWindow()
-                    || (rawMx >= 0f && rawMx <= winW && rawMy >= 0f && rawMy <= winH));
+            if (!active || !guiOpen || grabbed || !mouseReady || !visible) {
+                updateNativeCursorState(false);
+                return false;
+            }
 
-            ensureEmptyNativeCursor();
-            boolean canDrawCustom = active && guiOpen && !grabbed && insideWindow && Display.isVisible();
-            updateNativeCursorState(canDrawCustom && emptyNativeCursor != null);
-            if (!canDrawCustom) return;
+            float dispW = Math.max(1f, Display.getWidth());
+            float dispH = Math.max(1f, Display.getHeight());
+            float winW = Math.max(1f, (float) UResolution.getWindowWidth());
+            float winH = Math.max(1f, (float) UResolution.getWindowHeight());
+
+            float mousePxX = (Mouse.getX() / dispW) * winW;
+            float mousePxY = winH - (Mouse.getY() / dispH) * winH;
+
+            boolean insideWindow = Mouse.isInsideWindow()
+                    || (mousePxX >= -2f && mousePxX <= winW + 2f && mousePxY >= -2f && mousePxY <= winH + 2f);
+            if (!insideWindow) {
+                updateNativeCursorState(false);
+                return false;
+            }
 
             long now = System.currentTimeMillis();
             float dt = lastFrameMs == 0L ? 0.016f : Math.min(0.08f, Math.max(0.001f, (now - lastFrameMs) / 1000.0f));
@@ -265,25 +309,94 @@ public class RTConfigCursorManager {
                 rippleAlpha = 0f;
             }
 
-            final float mx = Math.max(0f, Math.min(winW, rawMx));
-            final float my = Math.max(0f, Math.min(winH, rawMy));
-            float autoScale = Math.max(0.85f, Math.min(1.65f, winH / 720.0f));
-            final float renderScale = Math.max(0.5f, RTConfigCursorConfig.cursorScale) * autoScale;
+            ScaledResolution sr = new ScaledResolution(mc);
+            float scaledW = Math.max(1f, sr.getScaledWidth());
+            float scaledH = Math.max(1f, sr.getScaledHeight());
+            final float guiMx = Math.max(0f, Math.min(scaledW, (Mouse.getX() / dispW) * scaledW));
+            final float guiMy = Math.max(0f, Math.min(scaledH, scaledH - (Mouse.getY() / dispH) * scaledH));
+            final float guiScale = Math.max(0.5f, RTConfigCursorConfig.cursorScale) * 0.85f;
 
-            GL11.glPushAttrib(GL11.GL_SCISSOR_BIT | GL11.GL_VIEWPORT_BIT);
+            boolean renderedOk = false;
+            GL11.glPushAttrib(GL11.GL_SCISSOR_BIT | GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
             try {
+                GlStateManager.colorMask(true, true, true, true);
+                GlStateManager.disableDepth();
+                GlStateManager.disableLighting();
+                GlStateManager.disableCull();
+                GlStateManager.enableBlend();
+                GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
                 GL11.glDisable(GL11.GL_SCISSOR_TEST);
-                GL11.glViewport(0, 0, Math.round(winW), Math.round(winH));
-                NanoVGHelper.INSTANCE.setupAndDraw(false, vg -> {
+
+                NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                     NanoVG.nvgResetScissor(vg);
                     NanoVG.nvgResetTransform(vg);
-                    renderCursorAt(vg, mx, my, renderScale, RTConfigCursorConfig.cursorPreset, clickPulse, rippleAlpha, rippleRadius);
+                    renderCursorAt(vg, guiMx, guiMy, guiScale, RTConfigCursorConfig.cursorPreset, clickPulse, rippleAlpha, rippleRadius);
                 });
+                renderedOk = true;
+            } catch (Throwable nvgErr) {
+                // Fallback to direct GL vector cursor so the user never loses their pointer
+                renderedOk = drawGlFallbackCursor(guiMx, guiMy, guiScale);
             } finally {
                 GL11.glPopAttrib();
             }
+
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager.color(1f, 1f, 1f, 1f);
+
+            ensureEmptyNativeCursor();
+            updateNativeCursorState(renderedOk && emptyNativeCursor != null);
+            return renderedOk;
         } catch (Throwable ignored) {
+            updateNativeCursorState(false);
+            return false;
+        }
+    }
+
+    private boolean drawGlFallbackCursor(float mx, float my, float s) {
+        try {
+            int accent = RTConfigCursorConfig.followThemeAccent
+                    ? RTConfigTheme.accent()
+                    : (RTConfigCursorConfig.outlineColor != null ? RTConfigCursorConfig.outlineColor.getRGB() : RTConfigTheme.accent());
+            int fill = RTConfigCursorConfig.primaryColor != null ? RTConfigCursorConfig.primaryColor.getRGB() : 0xFFFFFFFF;
+
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(mx, my, 450f);
+            GlStateManager.scale(s, s, 1f);
+            GlStateManager.disableTexture2D();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+
+            Tessellator tess = Tessellator.getInstance();
+            WorldRenderer wr = tess.getWorldRenderer();
+
+            float aR = ((accent >> 16) & 0xFF) / 255f;
+            float aG = ((accent >> 8) & 0xFF) / 255f;
+            float aB = (accent & 0xFF) / 255f;
+            GlStateManager.color(aR, aG, aB, 1f);
+            wr.begin(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION);
+            wr.pos(-0.8, -0.8, 0).endVertex();
+            wr.pos(-0.8, 17.5, 0).endVertex();
+            wr.pos(13.2, 12.2, 0).endVertex();
+            tess.draw();
+
+            float fR = ((fill >> 16) & 0xFF) / 255f;
+            float fG = ((fill >> 8) & 0xFF) / 255f;
+            float fB = (fill & 0xFF) / 255f;
+            GlStateManager.color(fR, fG, fB, 1f);
+            wr.begin(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION);
+            wr.pos(0.4, 0.8, 0).endVertex();
+            wr.pos(0.4, 15.2, 0).endVertex();
+            wr.pos(11.0, 11.2, 0).endVertex();
+            tess.draw();
+
+            GlStateManager.enableTexture2D();
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            GlStateManager.popMatrix();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -492,10 +605,14 @@ public class RTConfigCursorManager {
 
     private static void setNvgColor(long vg, int argb, boolean fill) {
         NVGColor col = NanoVGHelper.INSTANCE.color(vg, argb);
-        if (fill) {
-            NanoVG.nvgFillColor(vg, col);
-        } else {
-            NanoVG.nvgStrokeColor(vg, col);
+        try {
+            if (fill) {
+                NanoVG.nvgFillColor(vg, col);
+            } else {
+                NanoVG.nvgStrokeColor(vg, col);
+            }
+        } finally {
+            col.free();
         }
     }
 

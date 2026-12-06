@@ -30,18 +30,13 @@ public class RTConfigIconEditorGui extends GuiScreen {
     private static final int PANEL_W = 488;
     private static final int PANEL_H = 318;
 
-    private static final int[] PALETTE = {
-            0xFFE11D2E, 0xFFFF6B6B, 0xFFFF9F1C, 0xFFFFD166,
-            0xFF2EC4B6, 0xFF3A86FF, 0xFF8338EC, 0xFFFF006E,
-            0xFFFFFFFF, 0xFFB0A8B9, 0xFF3E3842, 0xFF141115
-    };
-
     private final GuiScreen parentScreen;
     private final String modName;
     private final int[][] pixels = new int[GRID][GRID];
-    private int selectedColorIdx = 0;
+    private int selectedColorArgb = 0xFFE11D2E;
     private int activePaintButton = -1;
     private String statusText = "";
+    private final RTConfigStudioWidgets.StudioColorPickerState colorPicker = new RTConfigStudioWidgets.StudioColorPickerState();
 
     public RTConfigIconEditorGui(GuiScreen parentScreen, String modName) {
         this.parentScreen = parentScreen;
@@ -148,6 +143,10 @@ public class RTConfigIconEditorGui extends GuiScreen {
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == 1) {
+            if (colorPicker.open) {
+                colorPicker.close();
+                return;
+            }
             this.mc.displayGuiScreen(parentScreen);
             return;
         }
@@ -230,17 +229,24 @@ public class RTConfigIconEditorGui extends GuiScreen {
             int rx = left + 252;
             int rw = 216;
 
-            // Color Palette + Mini 32x32 Preview
+            // Color Palette + '+' Custom Picker + Mini 32x32 Preview
             RTConfigStudioWidgets.drawStudioCard(vg, rx, top + 62, rw, 84, 10f, RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
-            nvg.drawText(vg, ru ? "Палитра цветов" : "Color Palette", rx + 10, top + 74, RTConfigTheme.text85(), 10.5f, Fonts.SEMIBOLD);
+            nvg.drawText(vg, ru ? "Палитра (пресеты + свои)" : "Palette (Presets + Custom)", rx + 10, top + 74, RTConfigTheme.text85(), 10.5f, Fonts.SEMIBOLD);
 
-            for (int i = 0; i < PALETTE.length; i++) {
+            int[] palette = RTConfigStudioWidgets.getUnifiedPalette(11);
+            for (int i = 0; i < palette.length; i++) {
                 float sx = rx + 10 + (i % 6) * 26f;
                 float sy = top + 86 + (i / 6) * 24f;
-                nvg.drawRoundedRect(vg, sx, sy, 22f, 19f, PALETTE[i], 4.5f);
+                boolean sel = selectedColorArgb == palette[i];
+                nvg.drawRoundedRect(vg, sx, sy, 22f, 19f, palette[i], 4.5f);
                 nvg.drawHollowRoundRect(vg, sx, sy, 22f, 19f,
-                        selectedColorIdx == i ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 4.5f, selectedColorIdx == i ? 1.8f : 1.0f);
+                        sel ? 0xFFFFFFFF : RTConfigTheme.controlBorder(), 4.5f, sel ? 1.8f : 1.0f);
             }
+            float addX = rx + 10 + 5 * 26f;
+            float addY = top + 86 + 24f;
+            boolean addHov = inBox(mx, my, addX, addY, 22f, 19f);
+            RTConfigStudioWidgets.drawStudioButton(vg, addX, addY, 22f, 19f, 4.5f, "+", 10.5f, Fonts.SEMIBOLD,
+                    true, addHov, RTConfigStudioWidgets.smoothHover("ic_addc", addHov), colorPicker.open, false);
 
             // Live 32x32 preview on right side of palette card
             float pvX = rx + rw - 44f;
@@ -281,6 +287,7 @@ public class RTConfigIconEditorGui extends GuiScreen {
             if (!statusText.isEmpty()) {
                 nvg.drawText(vg, statusText, rx, top + 258, RTConfigTheme.accentLight(), 10f, Fonts.MEDIUM);
             }
+            colorPicker.draw(vg, mx, my, true);
             nvg.resetTransform(vg);
         });
 
@@ -298,6 +305,14 @@ public class RTConfigIconEditorGui extends GuiScreen {
         int left = 0;
         int top = 0;
 
+        if (colorPicker.open) {
+            Integer chosen = colorPicker.mouseClicked(mx, my, mouseButton, true);
+            if (chosen != null) {
+                selectedColorArgb = chosen;
+            }
+            return;
+        }
+
         if (mouseButton == 0) {
             if (inBox(mx, my, left + PANEL_W - 102, top + 15, 86, 24)) {
                 this.mc.displayGuiScreen(parentScreen);
@@ -306,13 +321,20 @@ public class RTConfigIconEditorGui extends GuiScreen {
 
             int rx = left + 252;
             int rw = 216;
-            for (int i = 0; i < PALETTE.length; i++) {
+            int[] palette = RTConfigStudioWidgets.getUnifiedPalette(11);
+            for (int i = 0; i < palette.length; i++) {
                 float sx = rx + 10 + (i % 6) * 26f;
                 float sy = top + 86 + (i / 6) * 24f;
                 if (inBox(mx, my, sx, sy, 22f, 19f)) {
-                    selectedColorIdx = i;
+                    selectedColorArgb = palette[i];
                     return;
                 }
+            }
+            float addX = rx + 10 + 5 * 26f;
+            float addY = top + 86 + 24f;
+            if (inBox(mx, my, addX, addY, 22f, 19f)) {
+                colorPicker.openAt(selectedColorArgb, addX - 150f, addY, PANEL_W, PANEL_H, true);
+                return;
             }
 
             if (inBox(mx, my, rx, top + 158, rw, 24)) {
@@ -350,14 +372,20 @@ public class RTConfigIconEditorGui extends GuiScreen {
     @Override
     protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
         super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+        int mx = localX(mouseX);
+        int my = localY(mouseY);
+        if (colorPicker.mouseClickMove(mx, my, true)) {
+            return;
+        }
         if (activePaintButton == 0 || activePaintButton == 1) {
-            paintAt(localX(mouseX), localY(mouseY), activePaintButton == 0);
+            paintAt(mx, my, activePaintButton == 0);
         }
     }
 
     @Override
     protected void mouseReleased(int mouseX, int mouseY, int state) {
         super.mouseReleased(mouseX, mouseY, state);
+        colorPicker.mouseReleased();
         activePaintButton = -1;
     }
 
@@ -370,7 +398,7 @@ public class RTConfigIconEditorGui extends GuiScreen {
         if (mx < gridX || mx >= gridX + gridPx || my < gridY || my >= gridY + gridPx) return;
         int gx = (mx - gridX) / CELL_PX;
         int gy = (my - gridY) / CELL_PX;
-        pixels[gy][gx] = paint ? PALETTE[selectedColorIdx] : 0;
+        pixels[gy][gx] = paint ? selectedColorArgb : 0;
     }
 
     private static boolean inBox(int mx, int my, float x, float y, float w, float h) {
