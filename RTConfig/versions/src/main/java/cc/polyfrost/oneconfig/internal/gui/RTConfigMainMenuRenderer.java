@@ -628,10 +628,11 @@ public class RTConfigMainMenuRenderer {
         final String editLabel = ru ? "Настроить меню" : "Customize Menu";
 
         final boolean compact = (height < 360 || width < 520);
-        int brandAnchorX = Math.round(width * 0.055f / GRID_SIZE) * GRID_SIZE;
+        int anchorX = Math.round(width * 0.055f / GRID_SIZE) * GRID_SIZE;
         if (!list.isEmpty()) {
-            brandAnchorX = list.get(0).computeX(width);
+            anchorX = list.get(0).computeX(width);
         }
+        final int brandAnchorX = anchorX;
         final String themeName = RTConfigI18n.tr(RTConfigTheme.getActivePresetName());
         final String activeUser = RTConfigAccountManager.INSTANCE.getActiveUsername();
         final String activeType = RTConfigAccountManager.INSTANCE.getActiveAccountTypeLabel();

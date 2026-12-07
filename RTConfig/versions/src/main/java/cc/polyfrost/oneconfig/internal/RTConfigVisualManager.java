@@ -237,7 +237,7 @@ public class RTConfigVisualManager {
             GlStateManager.enableBlend();
             if (GLContext.getCapabilities().OpenGL14) {
                 GL14.glBlendColor(0.0F, 0.0F, 0.0F, alpha);
-                GlStateManager.tryBlendFuncSeparate(org.lwjgl.opengl.GL14.GL_CONSTANT_ALPHA, org.lwjgl.opengl.GL14.GL_ONE_MINUS_CONSTANT_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+                GlStateManager.tryBlendFuncSeparate(0x8003, 0x8004, GL11.GL_ONE, GL11.GL_ZERO);
             } else {
                 prevTexEnvMode = GL11.glGetTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE);
                 GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);

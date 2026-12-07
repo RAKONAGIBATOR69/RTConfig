@@ -866,8 +866,9 @@ public final class RTConfigInventoryRenderer {
                     int c1 = RTConfigTheme.rainbowColor(0f, 235);
                     int c2 = RTConfigTheme.rainbowColor(140f, 235);
                     int fill = RTConfigTheme.withAlpha(c1, 48);
+                    nvg.drawDropShadow(vg, x, y, 16f, 16f, 4f, 0f, slotR);
                     nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
-                    nvg.drawDropShadow(vg, x, y, 16f, 16f, 4f, 0f, slotR, RTConfigTheme.withAlpha(c2, 110));
+                    nvg.drawHollowRoundRect(vg, x - 0.6f, y - 0.6f, 17.2f, 17.2f, RTConfigTheme.withAlpha(c2, 110), slotR + 0.6f, 1.8f);
                     nvg.drawHollowRoundRect(vg, x + 0.25f, y + 0.25f, 15.5f, 15.5f, c1, slotR, 1.15f);
                     break;
                 }
@@ -875,8 +876,9 @@ public final class RTConfigInventoryRenderer {
                 default: {
                     int fill = RTConfigTheme.withAlpha(solid, Math.max(32, Math.round(alpha * 0.22f)));
                     int rim = RTConfigTheme.withAlpha(solid, Math.max(195, alpha));
+                    nvg.drawDropShadow(vg, x, y, 16f, 16f, 3.5f, 0f, slotR);
                     nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
-                    nvg.drawDropShadow(vg, x, y, 16f, 16f, 3.5f, 0f, slotR, RTConfigTheme.withAlpha(solid, 90));
+                    nvg.drawHollowRoundRect(vg, x - 0.5f, y - 0.5f, 17.0f, 17.0f, RTConfigTheme.withAlpha(solid, 90), slotR + 0.5f, 1.6f);
                     nvg.drawHollowRoundRect(vg, x + 0.3f, y + 0.3f, 15.4f, 15.4f, rim, slotR, 1.05f);
                     break;
                 }
