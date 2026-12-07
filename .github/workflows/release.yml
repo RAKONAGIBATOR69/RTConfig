@@ -118,20 +118,21 @@ jobs:
           files: ${{ steps.locate_jar.outputs.jar_file }}
           generate_release_notes: true
           body: |
-            ## RTConfig 1.8.9 (Forge)
+            ## RTConfig 1.8.9 (Forge) - v0.2.2-alpha238
 
-            Compiled mod JAR for Minecraft 1.8.9 Forge with all new features and bug fixes.
+            Compiled mod JAR for Minecraft 1.8.9 Forge with a comprehensive suite of new QoL features, PvP enhancements, studios, and arcade mini-games.
 
-            ### Included Features & Improvements:
-            - **CustomCrosshair**: Multi-color per-pixel studio palette (RGB/RGBA + eyedropper), resolutions `15x15`, `30x30`, `60x60`, `120x120`, animated `< N >` frame selector, fixed scale slider.
-            - **CustomInventory & Potions**: Minimalist translucent theme, fixed creative tabs & plate colors, non-overlapping potion effect cards.
-            - **CustomCursor**: Fixed `glColorMask`/clipping cursor visibility & high-DPI crispness.
-            - **In-Game Account Switcher**: Asynchronous offline/vault loading preventing GUI freezes, frosted dark scrim, clipboard paste support.
-            - **MotionBlur & Scrollers**: Scaled intensity blur & fixed max-bound scroller jump + crisp high-DPI icons & theme-reactive buttons.
-            - **Adaptive Studio Scaling**: Pixel-perfect fitting on all Minecraft GUI scales and window resolutions.
-            - **New & Completed Modules**:
-              - *Custom Scoreboard*: Theme-synced sidebar backdrop, accent top bar, hide red numbers, layout offset/scale.
-              - *Custom Hand / Viewmodel*: 3D first-person hand & item X/Y/Z, scale, Pitch/Yaw/Roll rotation, swing speed.
-              - *Chunk Animator*: Smooth easing entrance animations for newly loaded chunks.
-              - *Screenshot Viewer / Snapper*: In-game gallery grid, zoom lightbox, clipboard image copy, delete, F2 capture toast.
-              - *Better Loading Screen*: Themed Mojang startup splash, animated progress bar, world-load & server-connect tips.
+            ### New & Upgraded Features in v238:
+            - **Fast Buy (Bedwars)**: Hold-to-buy in Bedwars shops without clicking, with an exact block count cap to prevent overbuying and live counter overlay.
+            - **Hit Delay Fix**: Fixed the 1.8.9 10-tick `leftClickCounter` bug so missing a swing or hitting a block never delays your next hit on an enemy.
+            - **MouseTweaks**: Shift+LMB drag, scroll wheel quick-move, and Shift+RMB mass item transfers inside containers (client-side only).
+            - **CustomSkinLoader**: Visually override player skins by licensed Minecraft username or custom uploaded `.png` skin file (with auto-detection of Slim/Classic arms and 64x32 legacy skin conversion).
+            - **Mini-Game Arcade**: Built-in 60fps arcade (Snake, Block Dash, Aim Reflex) with automatic Bedwars waiting lobby detection, HUD countdown prompt, and auto-open/close on game start.
+            - **Custom Crosshair Studio**: Multi-color pixel art & 16-frame animation studio across `15x15`, `30x30`, `60x60`, and `120x120` resolutions.
+            - **Custom Inventory & Containers**: Theme-synced glass inventory panels, custom background image wallpapers (`.png`/`.jpg`/`.gif`), slot hover highlights, and top brand header.
+            - **Custom Scoreboard**: Theme-synced sidebar backdrop, accent top header bar, hide red numbers, and layout offset/scale.
+            - **Custom Hand / Viewmodel**: 3D first-person hand & item X/Y/Z position offset, scale, Pitch/Yaw/Roll rotation, and adjustable swing speed.
+            - **Chunk Animator**: Smooth easing entrance animations for newly loaded world chunks.
+            - **In-Game Screenshot Viewer & Gallery**: Zoom lightbox, clipboard image copy, delete action, and F2 capture toast notifications.
+            - **Better Loading Screen**: Themed splash screen, animated progress bar, and world-load / server-connect tips.
+            - **Account Switcher (IAS)**: Asynchronous offline & Microsoft OAuth session switching without restarting.
