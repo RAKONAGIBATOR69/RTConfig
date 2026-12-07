@@ -29,6 +29,7 @@ package cc.polyfrost.oneconfig.internal.mixin;
 import cc.polyfrost.oneconfig.events.EventManager;
 import cc.polyfrost.oneconfig.events.event.RawKeyEvent;
 import cc.polyfrost.oneconfig.events.event.RawMouseEvent;
+import cc.polyfrost.oneconfig.internal.RTConfigInventoryTweaks;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigInventoryRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuSkinRenderer;
 import net.minecraft.client.gui.GuiScreen;
@@ -99,6 +100,14 @@ public class GuiScreenMixin {
         GuiScreen self = (GuiScreen) (Object) this;
         if (!(self instanceof GuiContainer) && RTConfigMenuSkinRenderer.renderDirtBackground(self)) {
             ci.cancel();
+        }
+    }
+    @Inject(method = "handleMouseInput", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$onHandleContainerMouseInput(CallbackInfo ci) {
+        if ((Object) this instanceof GuiContainer) {
+            if (RTConfigInventoryTweaks.onHandleMouseInput((GuiContainer) (Object) this)) {
+                ci.cancel();
+            }
         }
     }
 }

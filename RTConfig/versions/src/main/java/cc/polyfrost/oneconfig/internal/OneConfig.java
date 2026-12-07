@@ -207,6 +207,8 @@ public class OneConfig {
             EventManager.INSTANCE.register(new HudCore());
             RTConfigTweaks.INSTANCE.init();
             RTConfigVisualManager.INSTANCE.init();
+            RTConfigSkinManager.INSTANCE.init();
+            RTConfigMinigameManager.INSTANCE.init();
             //#if FORGE==1
             MinecraftForge.EVENT_BUS.register(RTConfigOverlayRenderer.INSTANCE);
             MinecraftForge.EVENT_BUS.register(RTConfigWorldOverlayRenderer.INSTANCE);

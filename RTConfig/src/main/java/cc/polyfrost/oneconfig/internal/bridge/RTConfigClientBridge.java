@@ -255,6 +255,9 @@ public interface RTConfigClientBridge {
     default void openScreenshotGallery() {
     }
 
+    default void openMinigameArcade() {
+    }
+
     default void copyHudStyleFromFps() {
     }
 

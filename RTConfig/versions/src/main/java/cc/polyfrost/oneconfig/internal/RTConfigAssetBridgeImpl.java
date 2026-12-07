@@ -32,6 +32,7 @@ import cc.polyfrost.oneconfig.internal.gui.RTConfigLayoutGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMacroEditorGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuEditorGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuRenderer;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigMinigameGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigScreenshotGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigCursorEditorGui;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
@@ -1317,6 +1318,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigScreenshotGui(OneConfigGui.create())), 1);
     }
 
+    @Override
+    public void openMinigameArcade() {
+        new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigMinigameGui(OneConfigGui.create())), 1);
+    }
+
     // ==================== HUD Copy & Theme Presets ====================
     @Override
     public void copyHudStyleFromFps() {
@@ -1629,9 +1635,14 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("vis_inventory", "VISUAL", "Custom Inventory", "Theme-synced inventory & containers with RTConfig top bar.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled, true, false, ""));
             out.add(modEntry("vis_viewmodel", "VISUAL", "Custom Hand / Viewmodel", "3D hand & item X/Y/Z offset, scale, rotation & swing speed.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled, true, false, ""));
             out.add(modEntry("vis_chunkanim", "VISUAL", "Chunk Animator", "Smooth easing entrance animation for newly loaded chunks.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled, true, false, ""));
+            out.add(modEntry("vis_customskin", "VISUAL", "CustomSkinLoader", "Change your skin visually by licensed username or custom .png file.", SVGs.USERS_02.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.customSkinEnabled, true, false, ""));
         }
 
         if (all || "MISC".equalsIgnoreCase(section)) {
+            out.add(modEntry("misc_fastbuy", "MISC", "Fast Buy", "Hold-to-buy in Bedwars shops with an exact block count limit.", SVGs.BOX.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.fastBuyEnabled, true, true, ""));
+            out.add(modEntry("misc_hitdelay", "MISC", "Hit Delay Fix", "Fixes the 1.8.9 10-tick leftClickCounter hit delay after missing a swing (HitDelayFix).", SVGs.APERTURE_FILL.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.hitDelayFixEnabled, true, false, ""));
+            out.add(modEntry("misc_mousetweaks", "MISC", "MouseTweaks", "Shift+LMB drag, scroll wheel quick-move, and Shift+RMB mass transfer in containers.", SVGs.PICKER.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.mouseTweaksEnabled, true, false, ""));
+            out.add(modEntry("misc_minigame", "MISC", "Mini-Game Arcade", "Play Snake, Block Dash & Aim Reflex while Bedwars starts or anytime.", SVGs.BOX.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.minigameEnabled, true, true, "minigame"));
             out.add(modEntry("misc_macros", "MISC", "ChatMacros", "Bind chat messages or commands with keybinds, cooldowns, and stock GL / GG macros.", SVGs.NOTE_PENCIL_BOLD.filePath, "RTConfig Tweaks", tweaks.enabled, true, false, "macros"));
             out.add(modEntry("misc_autogg", "MISC", "Keybind Auto-GG", "Send GG instantly via Forge keybind.", SVGs.TEXT_INPUT.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoGgEnabled, true, true, ""));
             out.add(modEntry("misc_mentions", "MISC", "Mention Highlight", "Glow IGN/keyword mentions & toast alerts.", SVGs.WARNING.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled, true, false, ""));
@@ -1710,8 +1721,13 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "vis_inventory": return visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled;
             case "vis_viewmodel": return visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled;
             case "vis_chunkanim": return visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled;
+            case "vis_customskin": return visuals.enabled && RTConfigVisualsConfig.customSkinEnabled;
             case "vis_cursor": return cursor.enabled && RTConfigCursorConfig.customCursorEnabled;
 
+            case "misc_fastbuy": return tweaks.enabled && RTConfigTweaksConfig.fastBuyEnabled;
+            case "misc_hitdelay": return tweaks.enabled && RTConfigTweaksConfig.hitDelayFixEnabled;
+            case "misc_mousetweaks": return tweaks.enabled && RTConfigTweaksConfig.mouseTweaksEnabled;
+            case "misc_minigame": return tweaks.enabled && RTConfigTweaksConfig.minigameEnabled;
             case "misc_macros": return tweaks.enabled;
             case "misc_autogg": return tweaks.enabled && RTConfigTweaksConfig.autoGgEnabled;
             case "misc_mentions": return tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled;
@@ -1832,12 +1848,40 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigVisualsConfig.chunkAnimatorEnabled = !RTConfigVisualsConfig.chunkAnimatorEnabled;
                 visuals.save();
                 return RTConfigVisualsConfig.chunkAnimatorEnabled;
+            case "vis_customskin":
+                if (!visuals.enabled) visuals.enabled = true;
+                RTConfigVisualsConfig.customSkinEnabled = !RTConfigVisualsConfig.customSkinEnabled;
+                visuals.save();
+                if (RTConfigVisualsConfig.customSkinEnabled) {
+                    RTConfigSkinManager.INSTANCE.reloadFromConfig(false);
+                }
+                return RTConfigVisualsConfig.customSkinEnabled;
             case "vis_cursor":
                 if (!cursor.enabled) cursor.enabled = true;
                 RTConfigCursorConfig.customCursorEnabled = !RTConfigCursorConfig.customCursorEnabled;
                 cursor.save();
                 return RTConfigCursorConfig.customCursorEnabled;
 
+            case "misc_fastbuy":
+                if (!tweaks.enabled) tweaks.enabled = true;
+                RTConfigTweaksConfig.fastBuyEnabled = !RTConfigTweaksConfig.fastBuyEnabled;
+                tweaks.save();
+                return RTConfigTweaksConfig.fastBuyEnabled;
+            case "misc_hitdelay":
+                if (!tweaks.enabled) tweaks.enabled = true;
+                RTConfigTweaksConfig.hitDelayFixEnabled = !RTConfigTweaksConfig.hitDelayFixEnabled;
+                tweaks.save();
+                return RTConfigTweaksConfig.hitDelayFixEnabled;
+            case "misc_mousetweaks":
+                if (!tweaks.enabled) tweaks.enabled = true;
+                RTConfigTweaksConfig.mouseTweaksEnabled = !RTConfigTweaksConfig.mouseTweaksEnabled;
+                tweaks.save();
+                return RTConfigTweaksConfig.mouseTweaksEnabled;
+            case "misc_minigame":
+                if (!tweaks.enabled) tweaks.enabled = true;
+                RTConfigTweaksConfig.minigameEnabled = !RTConfigTweaksConfig.minigameEnabled;
+                tweaks.save();
+                return RTConfigTweaksConfig.minigameEnabled;
             case "misc_macros":
                 tweaks.enabled = !tweaks.enabled;
                 tweaks.save();
@@ -1886,6 +1930,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     private OneKeyBind getPrimaryBindForModule(String id) {
         if ("vis_zoom".equals(id)) return RTConfigVisualsConfig.zoomKeyBind;
         if ("vis_freelook".equals(id)) return RTConfigVisualsConfig.freeLookKeyBind;
+        if ("misc_fastbuy".equals(id)) return RTConfigTweaksConfig.fastBuyHoldBind;
+        if ("misc_minigame".equals(id)) return RTConfigTweaksConfig.minigameOpenKeyBind;
         if ("misc_autogg".equals(id)) return RTConfigTweaksConfig.autoGgKeyBind;
         if ("misc_screenshots".equals(id)) return RTConfigTweaksConfig.screenshotViewerKeyBind;
         if ("hud_chat".equals(id)) return RTConfigInterfaceConfig.chatPeekKeyBind;
@@ -1962,8 +2008,13 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "vis_inventory": return buildSingleCategoryPage(title, visuals, new String[]{"Custom Inventory"}, null);
             case "vis_viewmodel": return buildSingleCategoryPage(title, visuals, new String[]{"Viewmodel"}, null);
             case "vis_chunkanim": return buildSingleCategoryPage(title, visuals, new String[]{"Chunk Animator"}, null);
+            case "vis_customskin": return buildSingleCategoryPage(title, visuals, new String[]{"CustomSkinLoader"}, null);
             case "vis_cursor": return buildSingleCategoryPage(title, cursor, null, null);
 
+            case "misc_fastbuy": return buildSingleCategoryPage(title, tweaks, new String[]{"Fast Buy"}, null);
+            case "misc_hitdelay": return buildSingleCategoryPage(title, tweaks, new String[]{"Hit Delay Fix"}, null);
+            case "misc_mousetweaks": return buildSingleCategoryPage(title, tweaks, new String[]{"MouseTweaks"}, null);
+            case "misc_minigame": return buildSingleCategoryPage(title, tweaks, new String[]{"Mini-Game"}, null);
             case "misc_macros": return buildSingleCategoryPage(title, tweaks, new String[]{"ChatMacros", "Macro"}, new String[]{"ChatMacros", "Custom Macros"});
             case "misc_autogg": return buildSingleCategoryPage(title, tweaks, new String[]{"Macro"}, new String[]{"Quick Auto-GG"});
             case "misc_mentions": return buildSingleCategoryPage(title, tweaks, new String[]{"Chat & Alerts"}, null);
@@ -2039,6 +2090,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "cursor": openCursorEditor(); break;
             case "mainmenu": openMainMenuEditor(); break;
             case "screenshots": openScreenshotGallery(); break;
+            case "minigame": openMinigameArcade(); break;
             default: break;
         }
     }
@@ -2402,6 +2454,14 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigVisualsConfig.chunkAnimOffsetBlocks = 48f;
                 visuals.save();
                 break;
+            case "vis_customskin":
+                RTConfigVisualsConfig.customSkinSource = 0;
+                RTConfigVisualsConfig.customSkinUsername = "";
+                RTConfigVisualsConfig.customSkinArmModel = 0;
+                RTConfigVisualsConfig.customSkinScope = 0;
+                RTConfigSkinManager.INSTANCE.clearCustomSkin(false);
+                visuals.save();
+                break;
             case "vis_cursor":
                 RTConfigCursorConfig.customCursorEnabled = false;
                 RTConfigCursorConfig.cursorPreset = 0;
@@ -2415,6 +2475,54 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 cursor.save();
                 break;
 
+            case "misc_fastbuy":
+                RTConfigTweaksConfig.fastBuyEnabled = true;
+                RTConfigTweaksConfig.fastBuyHoldBind.clearKeys();
+                RTConfigTweaksConfig.fastBuyHoldBind.addKey(UKeyboard.KEY_LSHIFT);
+                RTConfigTweaksConfig.fastBuyHoldBind.addKey(0, true);
+                RTConfigTweaksConfig.fastBuyRequireShift = false;
+                RTConfigTweaksConfig.fastBuyShopDetection = 0;
+                RTConfigTweaksConfig.fastBuyClickMode = 0;
+                RTConfigTweaksConfig.fastBuyDelayMs = 75;
+                RTConfigTweaksConfig.fastBuyShowOverlay = true;
+                RTConfigTweaksConfig.fastBuyBlockLimitEnabled = true;
+                RTConfigTweaksConfig.fastBuyMaxBlocks = 64;
+                RTConfigTweaksConfig.fastBuyCountMode = 0;
+                RTConfigTweaksConfig.fastBuyPreventOvercap = true;
+                RTConfigTweaksConfig.fastBuyNonBlockLimit = 0;
+                tweaks.save();
+                break;
+            case "misc_hitdelay":
+                RTConfigTweaksConfig.hitDelayFixEnabled = true;
+                RTConfigTweaksConfig.hitDelayResetOnAirMiss = true;
+                RTConfigTweaksConfig.hitDelayResetOnBlockMiss = true;
+                RTConfigTweaksConfig.hitDelayClearBeforeAttack = true;
+                tweaks.save();
+                break;
+            case "misc_mousetweaks":
+                RTConfigTweaksConfig.mouseTweaksEnabled = true;
+                RTConfigTweaksConfig.mouseTweaksLmbDrag = true;
+                RTConfigTweaksConfig.mouseTweaksWheel = true;
+                RTConfigTweaksConfig.mouseTweaksWheelMode = 0;
+                RTConfigTweaksConfig.mouseTweaksWheelInvert = false;
+                RTConfigTweaksConfig.mouseTweaksShiftRmb = true;
+                RTConfigTweaksConfig.mouseTweaksRmbDrag = true;
+                RTConfigTweaksConfig.mouseTweaksMatchNbt = true;
+                RTConfigTweaksConfig.mouseTweaksAllowPlayerInv = true;
+                tweaks.save();
+                break;
+            case "misc_minigame":
+                RTConfigTweaksConfig.minigameEnabled = true;
+                RTConfigTweaksConfig.minigameOpenKeyBind.clearKeys();
+                RTConfigTweaksConfig.minigameOpenKeyBind.addKey(UKeyboard.KEY_K);
+                RTConfigTweaksConfig.minigameDefaultGame = 0;
+                RTConfigTweaksConfig.minigameSnakeWrapWalls = true;
+                RTConfigTweaksConfig.minigameLobbyDetect = true;
+                RTConfigTweaksConfig.minigameLobbyPrompt = true;
+                RTConfigTweaksConfig.minigameAutoOpenInLobby = false;
+                RTConfigTweaksConfig.minigameAutoCloseOnStart = true;
+                tweaks.save();
+                break;
             case "misc_macros":
                 tweaks.enabled = true;
                 tweaks.save();

@@ -9,6 +9,7 @@
   },
   "verbose": true,
   "client": [
+    "AbstractClientPlayerMixin",
     "ChunkRenderContainerMixin",
     "EffectRendererMixin",
     "EntityLivingBaseMixin",
@@ -36,6 +37,7 @@
     "ItemRendererMixin",
     "MinecraftMixin",
     "NetworkManagerMixin",
+    "NetworkPlayerInfoMixin",
     "OptifineConfigMixin",
     "RedactionNameHighlightMixin",
     "RenderChunkMixin",

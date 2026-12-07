@@ -3,6 +3,7 @@ package cc.polyfrost.oneconfig.internal.config;
 import cc.polyfrost.oneconfig.config.Config;
 import cc.polyfrost.oneconfig.config.annotations.Button;
 import cc.polyfrost.oneconfig.config.annotations.Color;
+import cc.polyfrost.oneconfig.config.annotations.Dropdown;
 import cc.polyfrost.oneconfig.config.annotations.KeyBind;
 import cc.polyfrost.oneconfig.config.annotations.Slider;
 import cc.polyfrost.oneconfig.config.annotations.Switch;
@@ -22,9 +23,16 @@ import cc.polyfrost.oneconfig.utils.Notifications;
  * - Keybind Auto-GG (Forge-native input listener) & ChatMacros
  * - In-chat 10s keyword/IGN highlight + fade, toast alerts & CPS peak alerts
  * - Screenshot Viewer & capture clipboard helper
+ * - Bedwars Fast Buy (with exact block limit), Hit Delay Fix, and MouseTweaks
  */
 public class RTConfigTweaksConfig extends Config {
     private static RTConfigTweaksConfig INSTANCE;
+
+    public static OneKeyBind createDefaultFastBuyBind() {
+        OneKeyBind bind = new OneKeyBind(UKeyboard.KEY_LSHIFT);
+        bind.addKey(0, true);
+        return bind;
+    }
 
     // ==================== ChatMacros ====================
     @Button(
@@ -186,6 +194,302 @@ public class RTConfigTweaksConfig extends Config {
         RTConfigAssetBridgeImpl.INSTANCE.openScreenshotGallery();
     }
 
+    // ==================== Fast Buy (Bedwars Shop) ====================
+    @Switch(
+            name = "Enable Fast Buy",
+            description = "Hold a customizable keybind (default Shift + LMB) over a Bedwars shop slot to purchase repeatedly without clicking.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy"
+    )
+    public static boolean fastBuyEnabled = true;
+
+    @KeyBind(
+            name = "Fast Buy Hold Bind",
+            description = "Hold this key or mouse combo over a shop item to continuously purchase it.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy",
+            size = 2
+    )
+    public static OneKeyBind fastBuyHoldBind = createDefaultFastBuyBind();
+
+    @Switch(
+            name = "Require Shift Key",
+            description = "Also require holding Shift when using a custom single-button bind without Shift.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy"
+    )
+    public static boolean fastBuyRequireShift = false;
+
+    @Dropdown(
+            name = "Shop Detection",
+            description = "Choose whether Fast Buy triggers only in detected Bedwars shops or in any chest container.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy",
+            options = {"Smart Shop Detection", "Any Chest GUI"}
+    )
+    public static int fastBuyShopDetection = 0;
+
+    @Dropdown(
+            name = "Shop Click Packet",
+            description = "Click mode sent when Fast Buy purchases an item from the shop.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy",
+            options = {"Left Click (Normal)", "Shift + Left Click"}
+    )
+    public static int fastBuyClickMode = 0;
+
+    @Slider(
+            name = "Purchase Delay (ms)",
+            min = 25f,
+            max = 350f,
+            step = 5,
+            description = "Delay in milliseconds between consecutive automatic purchases while holding the bind.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy"
+    )
+    public static int fastBuyDelayMs = 75;
+
+    @Switch(
+            name = "Show Shop Cap Overlay",
+            description = "Show a compact counter above chest shops displaying your current blocks vs target limit.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy"
+    )
+    public static boolean fastBuyShowOverlay = true;
+
+    @Switch(
+            name = "Enable Exact Block Limit",
+            description = "Stop purchasing blocks once your inventory (including in-flight packets) reaches the exact target limit.",
+            category = "Fast Buy",
+            subcategory = "Block Limit (Exact Count)"
+    )
+    public static boolean fastBuyBlockLimitEnabled = true;
+
+    @Slider(
+            name = "Target Max Blocks",
+            min = 1f,
+            max = 256f,
+            step = 1,
+            description = "Exact target number of blocks to buy (e.g., 64 for 1 stack, 32, or 48).",
+            category = "Fast Buy",
+            subcategory = "Block Limit (Exact Count)"
+    )
+    public static int fastBuyMaxBlocks = 64;
+
+    @Dropdown(
+            name = "Block Count Mode",
+            description = "Count only blocks of the same Bedwars family (wool, clay, glass, planks) or all building blocks.",
+            category = "Fast Buy",
+            subcategory = "Block Limit (Exact Count)",
+            options = {"Same Block Type", "All Building Blocks"}
+    )
+    public static int fastBuyCountMode = 0;
+
+    @Switch(
+            name = "Prevent Overbuying",
+            description = "Stop before purchasing if adding the next bundle would exceed your Target Max Blocks limit.",
+            category = "Fast Buy",
+            subcategory = "Block Limit (Exact Count)"
+    )
+    public static boolean fastBuyPreventOvercap = true;
+
+    @Slider(
+            name = "Non-Block Item Cap (0 = Off)",
+            min = 0f,
+            max = 64f,
+            step = 1,
+            description = "Optional maximum count for non-block items (0 = unlimited).",
+            category = "Fast Buy",
+            subcategory = "Block Limit (Exact Count)"
+    )
+    public static int fastBuyNonBlockLimit = 0;
+
+    // ==================== Hit Delay Fix (1.8.9) ====================
+    @Switch(
+            name = "Enable Hit Delay Fix",
+            description = "Fixes the 1.8.9 leftClickCounter bug so missing an attack never causes a 10-tick delay on the next hit.",
+            category = "Hit Delay Fix",
+            subcategory = "Hit Delay Fix"
+    )
+    public static boolean hitDelayFixEnabled = true;
+
+    @Switch(
+            name = "Reset on Air Miss",
+            description = "Reset leftClickCounter to 0 immediately after swinging at air (MISS).",
+            category = "Hit Delay Fix",
+            subcategory = "Hit Delay Fix"
+    )
+    public static boolean hitDelayResetOnAirMiss = true;
+
+    @Switch(
+            name = "Reset on Block Miss",
+            description = "Reset leftClickCounter to 0 when hitting a block so switching to an enemy registers immediately.",
+            category = "Hit Delay Fix",
+            subcategory = "Hit Delay Fix"
+    )
+    public static boolean hitDelayResetOnBlockMiss = true;
+
+    @Switch(
+            name = "Clear Delay Before Attack",
+            description = "Clear any remaining leftClickCounter before processing clickMouse so rapid clicks never get dropped.",
+            category = "Hit Delay Fix",
+            subcategory = "Hit Delay Fix"
+    )
+    public static boolean hitDelayClearBeforeAttack = true;
+
+    // ==================== MouseTweaks (Inventory Only) ====================
+    @Switch(
+            name = "Enable MouseTweaks",
+            description = "Client-side inventory container QoL tweaks without altering combat or PvP mouse handling.",
+            category = "MouseTweaks",
+            subcategory = "MouseTweaks"
+    )
+    public static boolean mouseTweaksEnabled = true;
+
+    @Switch(
+            name = "Shift + LMB Drag",
+            description = "Hold Shift and Left Click while dragging across slots to quick-move each hovered stack.",
+            category = "MouseTweaks",
+            subcategory = "MouseTweaks"
+    )
+    public static boolean mouseTweaksLmbDrag = true;
+
+    @Switch(
+            name = "Scroll Wheel Quick Move",
+            description = "Hover over an inventory or chest slot and scroll the mouse wheel to quickly move items.",
+            category = "MouseTweaks",
+            subcategory = "MouseTweaks"
+    )
+    public static boolean mouseTweaksWheel = true;
+
+    @Dropdown(
+            name = "Wheel Transfer Mode",
+            description = "Choose how scrolling moves items when hovering a slot.",
+            category = "MouseTweaks",
+            subcategory = "MouseTweaks",
+            options = {"Quick-Move Stack (Any Scroll)", "Directional Push / Pull (Stack)", "1 Item per Scroll"}
+    )
+    public static int mouseTweaksWheelMode = 0;
+
+    @Switch(
+            name = "Invert Scroll Direction",
+            description = "Reverse the mouse wheel push/pull direction.",
+            category = "MouseTweaks",
+            subcategory = "MouseTweaks"
+    )
+    public static boolean mouseTweaksWheelInvert = false;
+
+    @Switch(
+            name = "Shift + RMB Mass Transfer",
+            description = "Hold Shift and Right Click an item to transfer all matching stacks from that inventory section.",
+            category = "MouseTweaks",
+            subcategory = "MouseTweaks"
+    )
+    public static boolean mouseTweaksShiftRmb = true;
+
+    @Switch(
+            name = "Shift + RMB Drag",
+            description = "Hold Shift and Right Click while dragging across slots to quick-move each hovered item.",
+            category = "MouseTweaks",
+            subcategory = "MouseTweaks"
+    )
+    public static boolean mouseTweaksRmbDrag = true;
+
+    @Switch(
+            name = "Match Item NBT / Enchants",
+            description = "Require matching NBT tags and enchantments when mass-transferring stacks with Shift + RMB.",
+            category = "MouseTweaks",
+            subcategory = "MouseTweaks"
+    )
+    public static boolean mouseTweaksMatchNbt = true;
+
+    @Switch(
+            name = "Work Inside Player Inventory",
+            description = "Allow MouseTweaks between your hotbar and main inventory when no chest is open.",
+            category = "MouseTweaks",
+            subcategory = "MouseTweaks"
+    )
+    public static boolean mouseTweaksAllowPlayerInv = true;
+
+    // ==================== Mini-Game (Bedwars Waiting / Arcade) ====================
+    @Switch(
+            name = "Enable Mini-Game",
+            description = "Play built-in arcade mini-games (Snake, Block Dash, Aim Reflex) while waiting for Bedwars to start or anytime.",
+            category = "Mini-Game",
+            subcategory = "Mini-Game"
+    )
+    public static boolean minigameEnabled = true;
+
+    @KeyBind(
+            name = "Open Mini-Game Keybind",
+            description = "Press this keybind in-game to open or close the RTConfig Mini-Game Arcade.",
+            category = "Mini-Game",
+            subcategory = "Mini-Game",
+            size = 2
+    )
+    public static OneKeyBind minigameOpenKeyBind = new OneKeyBind(UKeyboard.KEY_K);
+
+    @Dropdown(
+            name = "Default Mini-Game",
+            description = "Select which mini-game opens first in the arcade window.",
+            category = "Mini-Game",
+            subcategory = "Mini-Game",
+            options = {"Snake", "Block Dash", "Aim Reflex"}
+    )
+    public static int minigameDefaultGame = 0;
+
+    @Switch(
+            name = "Snake Wrap Walls",
+            description = "Pass through arena borders instead of crashing when playing Snake.",
+            category = "Mini-Game",
+            subcategory = "Mini-Game"
+    )
+    public static boolean minigameSnakeWrapWalls = true;
+
+    @Switch(
+            name = "Detect Bedwars Waiting Lobby",
+            description = "Automatically detect when a Bedwars pre-game waiting lobby or countdown is active.",
+            category = "Mini-Game",
+            subcategory = "Bedwars Lobby Integration"
+    )
+    public static boolean minigameLobbyDetect = true;
+
+    @Switch(
+            name = "Show Lobby Quick Prompt",
+            description = "Show a compact HUD pill with your mini-game keybind while waiting for Bedwars to start.",
+            category = "Mini-Game",
+            subcategory = "Bedwars Lobby Integration"
+    )
+    public static boolean minigameLobbyPrompt = true;
+
+    @Switch(
+            name = "Auto-Open in Waiting Lobby",
+            description = "Automatically launch the mini-game window when entering a Bedwars waiting lobby.",
+            category = "Mini-Game",
+            subcategory = "Bedwars Lobby Integration"
+    )
+    public static boolean minigameAutoOpenInLobby = false;
+
+    @Switch(
+            name = "Auto-Close When Game Starts",
+            description = "Automatically close the mini-game screen the moment Bedwars begins so you never stand AFK.",
+            category = "Mini-Game",
+            subcategory = "Bedwars Lobby Integration"
+    )
+    public static boolean minigameAutoCloseOnStart = true;
+
+    @Button(
+            name = "Launch Mini-Game Now",
+            description = "Open the RTConfig Mini-Game Arcade immediately.",
+            text = "Play Mini-Game",
+            category = "Mini-Game",
+            subcategory = "Mini-Game",
+            size = 2
+    )
+    public void launchMinigameBtn() {
+        RTConfigAssetBridgeImpl.INSTANCE.openMinigameArcade();
+    }
+
     public RTConfigTweaksConfig() {
         super(new Mod("RTConfig Tweaks", ModType.UTIL_QOL, SVGs.KEYSTROKE.filePath), "rtconfig_tweaks.json");
         initialize();
@@ -197,10 +501,59 @@ public class RTConfigTweaksConfig extends Config {
 
         addDependency("screenshotCopyOnCapture", "screenshotHelperEnabled");
 
+        addDependency("fastBuyHoldBind", "fastBuyEnabled");
+        addDependency("fastBuyRequireShift", "fastBuyEnabled");
+        addDependency("fastBuyShopDetection", "fastBuyEnabled");
+        addDependency("fastBuyClickMode", "fastBuyEnabled");
+        addDependency("fastBuyDelayMs", "fastBuyEnabled");
+        addDependency("fastBuyShowOverlay", "fastBuyEnabled");
+        addDependency("fastBuyBlockLimitEnabled", "fastBuyEnabled");
+        addDependency("fastBuyMaxBlocks", "fastBuyBlockLimitEnabled");
+        addDependency("fastBuyCountMode", "fastBuyBlockLimitEnabled");
+        addDependency("fastBuyPreventOvercap", "fastBuyBlockLimitEnabled");
+        addDependency("fastBuyNonBlockLimit", "fastBuyEnabled");
+
+        addDependency("hitDelayResetOnAirMiss", "hitDelayFixEnabled");
+        addDependency("hitDelayResetOnBlockMiss", "hitDelayFixEnabled");
+        addDependency("hitDelayClearBeforeAttack", "hitDelayFixEnabled");
+
+        addDependency("mouseTweaksLmbDrag", "mouseTweaksEnabled");
+        addDependency("mouseTweaksWheel", "mouseTweaksEnabled");
+        addDependency("mouseTweaksWheelMode", "mouseTweaksWheel");
+        addDependency("mouseTweaksWheelInvert", "mouseTweaksWheel");
+        addDependency("mouseTweaksShiftRmb", "mouseTweaksEnabled");
+        addDependency("mouseTweaksRmbDrag", "mouseTweaksEnabled");
+        addDependency("mouseTweaksMatchNbt", "mouseTweaksEnabled");
+        addDependency("mouseTweaksAllowPlayerInv", "mouseTweaksEnabled");
+
+        addDependency("minigameOpenKeyBind", "minigameEnabled");
+        addDependency("minigameDefaultGame", "minigameEnabled");
+        addDependency("minigameSnakeWrapWalls", "minigameEnabled");
+        addDependency("minigameLobbyDetect", "minigameEnabled");
+        addDependency("minigameLobbyPrompt", () -> minigameEnabled && minigameLobbyDetect);
+        addDependency("minigameAutoOpenInLobby", () -> minigameEnabled && minigameLobbyDetect);
+        addDependency("minigameAutoCloseOnStart", () -> minigameEnabled && minigameLobbyDetect);
+
         INSTANCE = this;
     }
 
     public static RTConfigTweaksConfig getInstance() {
         return INSTANCE == null ? (INSTANCE = new RTConfigTweaksConfig()) : INSTANCE;
+    }
+
+    public static boolean isFastBuyActive() {
+        return getInstance().enabled && fastBuyEnabled;
+    }
+
+    public static boolean isHitDelayFixActive() {
+        return getInstance().enabled && hitDelayFixEnabled;
+    }
+
+    public static boolean isMouseTweaksActive() {
+        return getInstance().enabled && mouseTweaksEnabled;
+    }
+
+    public static boolean isMinigameActive() {
+        return getInstance().enabled && minigameEnabled;
     }
 }

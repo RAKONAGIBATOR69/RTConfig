@@ -31,11 +31,15 @@ import cc.polyfrost.oneconfig.events.event.*;
 import cc.polyfrost.oneconfig.internal.OneConfig;
 import cc.polyfrost.oneconfig.internal.RTConfigVisualManager;
 import cc.polyfrost.oneconfig.internal.config.RTConfigOptimizationConfig;
+import cc.polyfrost.oneconfig.internal.config.RTConfigTweaksConfig;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigChunkAnimator;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigLoadingRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.texture.TextureManager;
+//#if MC<=10809
+import net.minecraft.util.MovingObjectPosition;
+//#endif
 import net.minecraft.util.Timer;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -310,6 +314,34 @@ public class MinecraftMixin {
     }
 
     //#if MC<=10809
+    @Shadow
+    private int leftClickCounter;
+
+    @Shadow
+    public MovingObjectPosition objectMouseOver;
+
+    @Inject(method = "clickMouse", at = @At("HEAD"), require = 0)
+    private void rtconfig$hitDelayFixHead(CallbackInfo ci) {
+        if (RTConfigTweaksConfig.isHitDelayFixActive() && RTConfigTweaksConfig.hitDelayClearBeforeAttack) {
+            this.leftClickCounter = 0;
+        }
+    }
+
+    @Inject(method = "clickMouse", at = @At("RETURN"), require = 0)
+    private void rtconfig$hitDelayFixReturn(CallbackInfo ci) {
+        if (RTConfigTweaksConfig.isHitDelayFixActive()) {
+            boolean isAirMiss = this.objectMouseOver == null
+                    || this.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.MISS;
+            boolean isBlockHit = this.objectMouseOver != null
+                    && this.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK;
+            if ((isAirMiss && RTConfigTweaksConfig.hitDelayResetOnAirMiss)
+                    || (isBlockHit && RTConfigTweaksConfig.hitDelayResetOnBlockMiss)
+                    || (!isAirMiss && !isBlockHit)) {
+                this.leftClickCounter = 0;
+            }
+        }
+    }
+
     @Inject(method = "drawSplashScreen", at = @At("HEAD"), cancellable = true, require = 0)
     private void rtconfig$onDrawSplashScreen(TextureManager textureManagerInstance, CallbackInfo ci) {
         if (RTConfigLoadingRenderer.renderSplash((Minecraft) (Object) this)) {

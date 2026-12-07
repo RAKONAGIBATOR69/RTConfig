@@ -1,6 +1,7 @@
 package cc.polyfrost.oneconfig.internal.mixin;
 
 //#if MC<=11202
+import cc.polyfrost.oneconfig.internal.RTConfigInventoryTweaks;
 import cc.polyfrost.oneconfig.internal.gui.IRtGuiContainerAccess;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigInventoryRenderer;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -90,6 +91,7 @@ public class GuiContainerMixin implements IRtGuiContainerAccess {
         GuiContainer self = (GuiContainer) (Object) this;
         RTConfigInventoryRenderer.setForegroundPass(false);
         RTConfigInventoryRenderer.renderTopBrandOverlay(self, mouseX, mouseY);
+        RTConfigInventoryTweaks.onContainerDraw(self, mouseX, mouseY);
         RTConfigInventoryRenderer.endContainerFrame(self);
     }
 
@@ -98,7 +100,29 @@ public class GuiContainerMixin implements IRtGuiContainerAccess {
         GuiContainer self = (GuiContainer) (Object) this;
         if (RTConfigInventoryRenderer.handleMouseClick(self, mouseX, mouseY, mouseButton)) {
             ci.cancel();
+            return;
         }
+        if (RTConfigInventoryTweaks.onMouseClicked(self, mouseX, mouseY, mouseButton)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "mouseClickMove", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$onMouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick, CallbackInfo ci) {
+        GuiContainer self = (GuiContainer) (Object) this;
+        if (RTConfigInventoryTweaks.onMouseClickMove(self, mouseX, mouseY, clickedMouseButton, timeSinceLastClick)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "mouseReleased", at = @At("HEAD"), require = 0)
+    private void rtconfig$onMouseReleased(int mouseX, int mouseY, int state, CallbackInfo ci) {
+        RTConfigInventoryTweaks.onMouseReleased((GuiContainer) (Object) this, mouseX, mouseY, state);
+    }
+
+    @Inject(method = "onGuiClosed", at = @At("HEAD"), require = 0)
+    private void rtconfig$onGuiClosed(CallbackInfo ci) {
+        RTConfigInventoryTweaks.resetAllState();
     }
 }
 //#endif

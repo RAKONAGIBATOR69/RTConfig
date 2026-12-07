@@ -7,12 +7,14 @@ import cc.polyfrost.oneconfig.config.annotations.Dropdown;
 import cc.polyfrost.oneconfig.config.annotations.KeyBind;
 import cc.polyfrost.oneconfig.config.annotations.Slider;
 import cc.polyfrost.oneconfig.config.annotations.Switch;
+import cc.polyfrost.oneconfig.config.annotations.Text;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.core.OneKeyBind;
 import cc.polyfrost.oneconfig.config.data.Mod;
 import cc.polyfrost.oneconfig.config.data.ModType;
 import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
+import cc.polyfrost.oneconfig.internal.RTConfigSkinManager;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigBlockPatternGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigCrosshairEditorGui;
@@ -960,6 +962,93 @@ public class RTConfigVisualsConfig extends Config {
     )
     public static float chunkAnimOffsetBlocks = 48f;
 
+    // ==================== 12. CustomSkinLoader ====================
+    @Switch(
+            name = "Enable CustomSkinLoader",
+            description = "Visually change your Minecraft skin by licensed username or a custom .png skin file (client-side).",
+            category = "CustomSkinLoader",
+            subcategory = "Skin Changer"
+    )
+    public static boolean customSkinEnabled = false;
+
+    @Dropdown(
+            name = "Skin Source",
+            description = "Load skin from a licensed Minecraft username or from a local .png skin file.",
+            category = "CustomSkinLoader",
+            subcategory = "Skin Changer",
+            options = {"Licensed Username", "Custom PNG File"}
+    )
+    public static int customSkinSource = 0;
+
+    @Text(
+            name = "Licensed Username",
+            placeholder = "Notch",
+            description = "Minecraft nickname of any licensed account to apply its skin visually.",
+            category = "CustomSkinLoader",
+            subcategory = "Skin Changer"
+    )
+    public static String customSkinUsername = "";
+
+    @Button(
+            name = "Apply Username Skin",
+            description = "Download and apply the skin for the entered Minecraft username immediately.",
+            text = "Apply Skin",
+            category = "CustomSkinLoader",
+            subcategory = "Skin Changer",
+            size = 1
+    )
+    public void applyUsernameSkinBtn() {
+        enabled = true;
+        customSkinEnabled = true;
+        customSkinSource = 0;
+        save();
+        RTConfigSkinManager.INSTANCE.applyUsernameSkinAsync(customSkinUsername, true);
+    }
+
+    @Button(
+            name = "Upload Custom Skin (.png)",
+            description = "Choose a local 64x64 or 64x32 skin .png image from your computer.",
+            text = "Choose PNG",
+            category = "CustomSkinLoader",
+            subcategory = "Skin Changer",
+            size = 1
+    )
+    public void pickCustomSkinFileBtn() {
+        RTConfigSkinManager.INSTANCE.pickLocalSkinFile();
+    }
+
+    @Dropdown(
+            name = "Arm Model",
+            description = "Select Classic (Steve 4px), Slim (Alex 3px), or Auto-detect from skin metadata.",
+            category = "CustomSkinLoader",
+            subcategory = "Model & Scope",
+            options = {"Auto (Detect)", "Classic (Steve)", "Slim (Alex)"}
+    )
+    public static int customSkinArmModel = 0;
+
+    @Dropdown(
+            name = "Apply Skin To",
+            description = "Apply the custom skin only to yourself or override all visible players.",
+            category = "CustomSkinLoader",
+            subcategory = "Model & Scope",
+            options = {"Self Only", "All Players"}
+    )
+    public static int customSkinScope = 0;
+
+    @Button(
+            name = "Reset / Clear Custom Skin",
+            description = "Disable the custom skin override and restore the original player skin.",
+            text = "Reset Skin",
+            category = "CustomSkinLoader",
+            subcategory = "Model & Scope",
+            size = 2
+    )
+    public void clearCustomSkinBtn() {
+        RTConfigSkinManager.INSTANCE.clearCustomSkin(true);
+    }
+
+    public static String customSkinFilePath = "";
+
     public RTConfigVisualsConfig() {
         super(new Mod("RTConfig Visuals", ModType.PVP, SVGs.APERTURE_FILL.filePath), "rtconfig_visuals.json");
         initialize();
@@ -1051,6 +1140,13 @@ public class RTConfigVisualsConfig extends Config {
         addDependency("chunkAnimEasing", "chunkAnimatorEnabled");
         addDependency("chunkAnimDurationMs", "chunkAnimatorEnabled");
         addDependency("chunkAnimOffsetBlocks", "chunkAnimatorEnabled");
+
+        addDependency("customSkinSource", "customSkinEnabled");
+        addDependency("customSkinUsername", "customSkinEnabled");
+        addDependency("applyUsernameSkinBtn", "customSkinEnabled");
+        addDependency("pickCustomSkinFileBtn", "customSkinEnabled");
+        addDependency("customSkinArmModel", "customSkinEnabled");
+        addDependency("customSkinScope", "customSkinEnabled");
 
         INSTANCE = this;
     }
