@@ -1976,6 +1976,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         }
     }
 
+    @Override
+    public OptionPage getChatTabPage() {
+        return RTConfigInterfaceConfig.getInstance().mod.defaultPage;
+    }
+
     private OptionPage buildSingleHudPage(String title, Config parentConfig, Hud targetHud, String categoryKey) {
         OptionPage out = new OptionPage(title, parentConfig.mod);
         OptionCategory single = new OptionCategory();

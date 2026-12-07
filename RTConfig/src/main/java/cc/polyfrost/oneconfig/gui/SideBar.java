@@ -28,14 +28,13 @@ package cc.polyfrost.oneconfig.gui;
 
 import cc.polyfrost.oneconfig.config.elements.OptionPage;
 import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
-import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
+import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
 
 
 import cc.polyfrost.oneconfig.gui.animations.Animation;
 import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
 import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
 import cc.polyfrost.oneconfig.gui.elements.BasicButton;
-import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
 import cc.polyfrost.oneconfig.gui.pages.ModsPage;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
@@ -99,8 +98,11 @@ public class SideBar {
         wirePageActions();
 
         chatTabButton.setClickAction(() -> {
-            OptionPage page = cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig.getInstance().mod.defaultPage;
-            OneConfigGui.INSTANCE.openPage(new ModConfigPage(page, false, null));
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
+            OptionPage page = bridge != null ? bridge.getChatTabPage() : null;
+            if (page != null) {
+                OneConfigGui.INSTANCE.openPage(new ModConfigPage(page, false, null));
+            }
         });
         hudButton.setClickAction(() -> GuiUtils.displayScreen(new HudGui()));
         closeButton.setClickAction(GuiUtils::closeScreen);

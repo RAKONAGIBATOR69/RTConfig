@@ -3,6 +3,7 @@
 /node_modules/
 /dist/
 /public/
+/src/
 /server.ts
 /package.json
 /bun.lock

@@ -407,6 +407,10 @@ public interface RTConfigClientBridge {
         return null;
     }
 
+    default cc.polyfrost.oneconfig.config.elements.OptionPage getChatTabPage() {
+        return null;
+    }
+
     default void runClientModuleStudio(String studioActionId) {
     }
 
