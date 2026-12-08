@@ -410,7 +410,7 @@ public final class RTConfigMinigameNetwork {
             MinecraftServer server = MinecraftServer.getServer();
             if (server == null || server.getConfigurationManager() == null) return null;
             @SuppressWarnings("unchecked")
-            List<EntityPlayerMP> players = server.getConfigurationManager().getPlayerList();
+            List<EntityPlayerMP> players = server.getConfigurationManager().playerEntityList;
             if (players == null) return null;
             for (EntityPlayerMP target : players) {
                 if (target != null && target.getName() != null && target.getName().equalsIgnoreCase(msg.targetPlayer)) {
