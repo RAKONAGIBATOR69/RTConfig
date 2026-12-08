@@ -118,14 +118,14 @@ jobs:
           files: ${{ steps.locate_jar.outputs.jar_file }}
           generate_release_notes: true
           body: |
-            ## RTConfig 1.8.9 (Forge) - v0.2.2-alpha238
+            ## RTConfig 1.8.9 (Forge) - v0.2.2-alpha239
 
-            Compiled mod JAR for Minecraft 1.8.9 Forge with a comprehensive suite of new QoL features, PvP enhancements, studios, and arcade mini-games.
+            Compiled mod JAR for Minecraft 1.8.9 Forge with major performance optimizations, server micro-stutter fixes, client ping reduction, OptiFine shader compatibility, and modern Mojangles font support.
 
-            ### Key Fixes & New Features in v238:
-            - **Custom Inventory & 3D Player Model Fixes**: Fixed cursor slot hover highlight offset (`guiLeft + slot.xDisplayPosition`), added smooth cursor glide & pulse animation, and fixed OpenGL depth testing/culling (`GL_DEPTH_TEST`, `GL_LEQUAL`, soft ambient lighting) with smooth 3D hover rotation in inventory.
-            - **Custom Menu Sliders, Text Wrapping & Sound Sliders Fix**: Suppressed vanilla slider knob overlap inside NanoVG menus, added smooth slider thumb transitions, automatic font scaling & 2-line word wrapping for long labels, and fixed mouse click/drag detection on vanilla Sound Options sliders (`GuiScreenOptionsSounds`).
-            - **Potion Status Indicator Modes & Live Preview**: Choose between `Potion Icon`, `Colored Dot`, `Effect Letter`, `Text Format` (with presets & custom text), or a custom uploaded `.png` badge—with a live real-time **Potion Status Preview** card inside the module settings.
-            - **CustomSkinLoader (Prism Launcher UI + Capes)**: Added an interactive Prism Launcher-style Skin & Cape Manager GUI with live rotatable 3D/2D player + cape preview, saved profile cards with head thumbnails, username & local `.png` uploaders, and Mojang / OptiFine / custom `.png` cape support.
-            - **Mini-Game Arcade Overhaul**: Renamed `Block Dash` to **Flappy Bird**, added **Tetris** (Hold, Next 3, Ghost, DAS) and **Ping-Pong** (Bot AI, 2P Local, and Forge Multiplayer with invites & ball interpolation) alongside **Snake**, procedural `.png` sprites/textures, Color Theme customizer, Leaderboard, and Minecraft SFX.
-            - **Also Included**: Bedwars Fast Buy, Hit Delay Fix, MouseTweaks, Custom Crosshair Studio, Custom Scoreboard, Viewmodel, Chunk Animator, Screenshot Viewer, Better Loading Screen, and Account Switcher.
+            ### What's New & Fixed in v239:
+            - **Modern Mojangles Font (RU + EN)**: Added built-in modern Minecraft (1.13–1.21 style) Mojangles font option with full Russian Cyrillic (`А–Я`, `Ё`, `а–я`, `ё`) and English ASCII support, string width calculation, and sharp/smooth GL rendering modes.
+            - **Server Micro-Stutter Fix & Client Ping Optimization**: Added Netty TCP NoDelay socket optimization, packet queue stabilization, and server tick thread contention reduction to eliminate multiplayer latency jitter.
+            - **Low-Spec PC Performance Mode & Async Wallpaper Loading**: Asynchronous background thread decoding for wallpapers/GIFs and Low-Spec mode to prevent 0 FPS drops and menu freezes on weaker hardware.
+            - **OptiFine Shaders & Custom GL Program Compatibility**: Robust GL state saving, program unbinding, and shader-safe pipeline integration across NanoVG overlays, custom inventories, and 3D world overlays.
+            - **Custom Main Menu Enhancements**: Added config switches to hide the Account Switcher (IAS) and Customize Menu buttons, animated brand title header, and resolved purple-black checkerboard (`missingno`) texture bugs for uploaded wallpapers.
+            - **Also Included**: Bedwars Fast Buy, Hit Delay Fix, MouseTweaks, Custom Crosshair Studio, Custom Scoreboard, Viewmodel, Chunk Animator, Screenshot Viewer, Better Loading Screen, and Mini-Game Arcade.

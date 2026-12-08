@@ -118,20 +118,16 @@ jobs:
           files: ${{ steps.locate_jar.outputs.jar_file }}
           generate_release_notes: true
           body: |
-            ## RTConfig 1.8.9 (Forge)
+            ## RTConfig 1.8.9 (Forge) - v0.2.2-alpha239
 
-            Compiled mod JAR for Minecraft 1.8.9 Forge with all new features and bug fixes.
+            Compiled mod JAR for Minecraft 1.8.9 Forge with major performance optimizations, server micro-stutter fixes, client ping reduction, OptiFine shader compatibility, and modern Mojangles font support.
 
-            ### Included Features & Improvements:
-            - **CustomCrosshair**: Multi-color per-pixel studio palette (RGB/RGBA + eyedropper), resolutions `15x15`, `30x30`, `60x60`, `120x120`, animated `< N >` frame selector, fixed scale slider.
-            - **CustomInventory & Potions**: Minimalist translucent theme, fixed creative tabs & plate colors, non-overlapping potion effect cards.
-            - **CustomCursor**: Fixed `glColorMask`/clipping cursor visibility & high-DPI crispness.
-            - **In-Game Account Switcher**: Asynchronous offline/vault loading preventing GUI freezes, frosted dark scrim, clipboard paste support.
-            - **MotionBlur & Scrollers**: Scaled intensity blur & fixed max-bound scroller jump + crisp high-DPI icons & theme-reactive buttons.
-            - **Adaptive Studio Scaling**: Pixel-perfect fitting on all Minecraft GUI scales and window resolutions.
-            - **New & Completed Modules**:
-              - *Custom Scoreboard*: Theme-synced sidebar backdrop, accent top bar, hide red numbers, layout offset/scale.
-              - *Custom Hand / Viewmodel*: 3D first-person hand & item X/Y/Z, scale, Pitch/Yaw/Roll rotation, swing speed.
-              - *Chunk Animator*: Smooth easing entrance animations for newly loaded chunks.
+            ### What's New & Fixed in v239:
+            - **Modern Mojangles Font (RU + EN)**: Added built-in modern Minecraft (1.13–1.21 style) Mojangles font option with full Russian Cyrillic (`А–Я`, `Ё`, `а–я`, `ё`) and English ASCII support, string width calculation, and sharp/smooth GL rendering modes.
+            - **Server Micro-Stutter Fix & Client Ping Optimization**: Added Netty TCP NoDelay socket optimization, packet queue stabilization, and server tick thread contention reduction to eliminate multiplayer latency jitter.
+            - **Low-Spec PC Performance Mode & Async Wallpaper Loading**: Asynchronous background thread decoding for wallpapers/GIFs and Low-Spec mode to prevent 0 FPS drops and menu freezes on weaker hardware.
+            - **OptiFine Shaders & Custom GL Program Compatibility**: Robust GL state saving, program unbinding, and shader-safe pipeline integration across NanoVG overlays, custom inventories, and 3D world overlays.
+            - **Custom Main Menu Enhancements**: Added config switches to hide the Account Switcher (IAS) and Customize Menu buttons, animated brand title header, and resolved purple-black checkerboard (`missingno`) texture bugs for uploaded wallpapers.
+            - **Also Included**: Bedwars Fast Buy, Hit Delay Fix, MouseTweaks, Custom Crosshair Studio, Custom Scoreboard, Viewmodel, Chunk Animator, Screenshot Viewer, Better Loading Screen, and Mini-Game Arcade.
               - *Screenshot Viewer / Snapper*: In-game gallery grid, zoom lightbox, clipboard image copy, delete, F2 capture toast.
               - *Better Loading Screen*: Themed Mojang startup splash, animated progress bar, world-load & server-connect tips.
