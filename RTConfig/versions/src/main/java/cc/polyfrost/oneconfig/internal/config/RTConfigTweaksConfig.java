@@ -440,7 +440,7 @@ public class RTConfigTweaksConfig extends Config {
 
     @Switch(
             name = "Arcade Sound Effects",
-            description = "Play tactile Minecraft sound effects on jumps, line clears, hits, and scores.",
+            description = "Play Minecraft sound effects on jumps, line clears, hits, and scores.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
     )
@@ -448,7 +448,7 @@ public class RTConfigTweaksConfig extends Config {
 
     @Switch(
             name = "Tetris Ghost Piece",
-            description = "Show a translucent landing outline at the bottom for the active Tetris piece.",
+            description = "Show a landing outline at the bottom for the active Tetris piece.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
     )
@@ -456,7 +456,7 @@ public class RTConfigTweaksConfig extends Config {
 
     @Dropdown(
             name = "Ping-Pong Bot Difficulty",
-            description = "AI reaction speed and precision when playing Ping-Pong against the Bot.",
+            description = "Bot reaction speed and precision in Ping-Pong.",
             category = "Mini-Game",
             subcategory = "Mini-Game",
             options = {"Easy", "Medium", "Hard"}
@@ -465,7 +465,7 @@ public class RTConfigTweaksConfig extends Config {
 
     @Switch(
             name = "Snake Wrap Walls",
-            description = "Pass through arena borders instead of crashing when playing Snake.",
+            description = "Wrap through arena borders instead of crashing in Snake.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
     )
@@ -473,10 +473,10 @@ public class RTConfigTweaksConfig extends Config {
 
     @Dropdown(
             name = "Arcade Color Theme",
-            description = "Choose a color theme preset for mini-game boards and elements, or Custom.",
+            description = "Choose a color preset for mini-games, or use Custom colors.",
             category = "Mini-Game",
             subcategory = "Appearance & Theme",
-            options = {"RTConfig Theme", "Cyber Neon", "Retro GameBoy", "Crimson Arena", "Sunset Arcade", "Custom"}
+            options = {"RTConfig Theme", "Neon", "GameBoy", "Crimson", "Sunset", "Custom"}
     )
     public static int minigameThemePreset = 0;
 

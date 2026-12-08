@@ -74,16 +74,16 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Crosshair Grid Size",
-            description = "Choose canvas resolution for drawing your crosshair (15x15, 30x30, 60x60, or 120x120).",
+            description = "Canvas size for drawing your crosshair (15x15, 30x30, 60x60, or 120x120).",
             category = "Crosshair",
             subcategory = "Crosshair",
-            options = {"15x15 (Vanilla)", "30x30 (HD)", "60x60 (Ultra)", "120x120 (Pro)"}
+            options = {"15x15 (Vanilla)", "30x30 (HD)", "60x60 (Large)", "120x120 (Extra)"}
     )
     public static int crosshairGridSizeMode = 0;
 
     @Dropdown(
             name = "Animation Frames",
-            description = "Use a single static crosshair or cycle through 8 or 16 drawn frames.",
+            description = "Use a static crosshair or cycle through 8 or 16 frames.",
             category = "Crosshair",
             subcategory = "Crosshair",
             options = {"Static (1 Frame)", "8 Frames", "16 Frames"}
@@ -92,7 +92,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Slider(
             name = "Animation FPS",
-            description = "Playback speed in frames per second for 8-frame or 16-frame crosshairs.",
+            description = "Playback speed in frames per second for animated crosshairs.",
             category = "Crosshair",
             subcategory = "Crosshair",
             min = 1f,
@@ -103,7 +103,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "Vanilla Color Inversion",
-            description = "Blend crosshair using Minecraft's classic inverted color shader so it stays visible on any block.",
+            description = "Use Minecraft's color inversion so the crosshair stays readable on any block.",
             category = "Crosshair",
             subcategory = "Crosshair"
     )
@@ -111,7 +111,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Color(
             name = "Crosshair Color",
-            description = "Default color used for dynamic pixels when Vanilla Color Inversion is turned off.",
+            description = "Color used for pixels when Vanilla Color Inversion is off.",
             category = "Crosshair",
             subcategory = "Crosshair",
             allowAlpha = true
@@ -120,7 +120,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "Outline",
-            description = "Draw a crisp 1px dark outline around colored crosshair pixels.",
+            description = "Draw a 1px dark outline around colored crosshair pixels.",
             category = "Crosshair",
             subcategory = "Crosshair"
     )
@@ -128,7 +128,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Slider(
             name = "Crosshair Pixel Scale",
-            description = "1.0x matches default Minecraft pixel density (0.5x recommended for 30x30, 0.25x for 60x60/120x120 HD).",
+            description = "1.0x matches vanilla pixel size (0.5x recommended for 30x30, 0.25x for 60x60/120x120).",
             category = "Crosshair",
             subcategory = "Crosshair",
             min = 0.25f,
@@ -327,7 +327,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "Disable Hurt Camera Shake",
-            description = "Removes disorienting camera tilt when taking damage.",
+            description = "Removes camera tilt when taking damage.",
             category = "PvP View & Smooth Zoom",
             subcategory = "Visibility"
     )
@@ -636,25 +636,25 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Inventory Style Preset",
-            description = "Choose the visual theme for inventory panels (RTConfig Theme syncs live with your active UI palette).",
+            description = "Visual theme for inventory panels (RTConfig Theme follows your active palette).",
             category = "Custom Inventory",
             subcategory = "Style & Appearance",
-            options = {"RTConfig Theme", "Liquid Glass", "Frosted Glass", "Obsidian Dark", "Neon Accent", "Fully Transparent", "Vanilla", "Full RGB"}
+            options = {"RTConfig Theme", "Liquid Glass", "Frosted Glass", "Dark", "Neon Accent", "Transparent", "Vanilla", "Full RGB"}
     )
     public static int inventoryStylePreset = 0;
 
     @Dropdown(
             name = "Slot Style",
-            description = "Visual style for item slots inside the inventory and containers.",
+            description = "Visual style for item slots inside inventory and containers.",
             category = "Custom Inventory",
             subcategory = "Style & Appearance",
-            options = {"Modern Dark", "Frosted Rounded", "Accent Outline", "Minimal Grid", "Vanilla"}
+            options = {"Dark Rounded", "Frosted Rounded", "Accent Outline", "Grid", "Vanilla"}
     )
     public static int inventorySlotStyle = 0;
 
     @Dropdown(
             name = "Styled Containers Scope",
-            description = "Apply custom styling only to your player inventory or across all containers (chests, crafting, furnaces).",
+            description = "Apply custom styling only to your player inventory or to all containers (chests, crafting, furnaces).",
             category = "Custom Inventory",
             subcategory = "Style & Appearance",
             options = {"Player Inventory Only", "All Containers (Chests, etc.)"}
@@ -663,7 +663,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Slider(
             name = "Panel Opacity (%)",
-            description = "Adjust transparency of the custom inventory panel.",
+            description = "Opacity of the custom inventory panel.",
             category = "Custom Inventory",
             subcategory = "Style & Appearance",
             min = 25f,
@@ -674,7 +674,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Slider(
             name = "Corner Radius (px)",
-            description = "Roundness of the inventory container corners.",
+            description = "Roundness of inventory window corners.",
             category = "Custom Inventory",
             subcategory = "Style & Appearance",
             min = 0f,
@@ -685,7 +685,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "Custom Tint / Border Color",
-            description = "Override the active RTConfig theme accent with a custom color for inventory highlights and borders.",
+            description = "Use a custom color instead of the active theme accent for inventory highlights and borders.",
             category = "Custom Inventory",
             subcategory = "Style & Appearance"
     )
@@ -693,7 +693,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Color(
             name = "Inventory Accent / Tint",
-            description = "Custom RGBA color used for inventory borders, glows, and slot accents.",
+            description = "Custom RGBA color used for inventory borders and slot accents.",
             category = "Custom Inventory",
             subcategory = "Style & Appearance",
             allowAlpha = true
@@ -702,7 +702,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "Darken Screen Backdrop",
-            description = "Apply a smooth themed dim behind the open inventory instead of the harsh vanilla gradient.",
+            description = "Dim the screen behind the open inventory.",
             category = "Custom Inventory",
             subcategory = "Style & Appearance"
     )
@@ -710,7 +710,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Slider(
             name = "Screen Dim Opacity (%)",
-            description = "Controls how dark the world looks behind the open inventory.",
+            description = "How dark the background appears behind the open inventory.",
             category = "Custom Inventory",
             subcategory = "Style & Appearance",
             min = 0f,
@@ -721,7 +721,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "Adaptive Container Labels",
-            description = "Automatically adapt dark gray labels (Crafting, Chest, Inventory) to stay crisp on dark or light themes.",
+            description = "Adjust container title text (Crafting, Chest, Inventory) to stay readable on dark or light panels.",
             category = "Custom Inventory",
             subcategory = "Style & Appearance"
     )
@@ -729,7 +729,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Slot Hover Highlight",
-            description = "Customize the hover highlight drawn on the inventory slot under your cursor.",
+            description = "Highlight style drawn on the inventory slot under your cursor.",
             category = "Custom Inventory",
             subcategory = "Slot Hover Highlight",
             options = {"Vanilla Translucent", "Classic White Frame", "Soft Tint Fill", "Accent Outline & Glow", "Corner Brackets", "Neon Underline", "Full RGB"}
@@ -738,7 +738,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "Hover Follows Theme Accent",
-            description = "Match slot hover highlights with your active RTConfig theme accent color.",
+            description = "Use the active RTConfig theme accent for slot hover highlights.",
             category = "Custom Inventory",
             subcategory = "Slot Hover Highlight"
     )
@@ -755,7 +755,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "RTConfig Top Brand Header",
-            description = "Show the Badlion-style RTConfig logo and name bar above the inventory with a quick settings button.",
+            description = "Show the RTConfig logo bar above the inventory with a quick settings button.",
             category = "Custom Inventory",
             subcategory = "Top Header (RTConfig)"
     )
@@ -763,10 +763,10 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Top Header Style",
-            description = "Choose how the RTConfig brand bar is displayed above your inventory.",
+            description = "Choose how the RTConfig header bar is displayed above the inventory.",
             category = "Custom Inventory",
             subcategory = "Top Header (RTConfig)",
-            options = {"Sleek Pill", "Attached Header", "Minimal Floating"}
+            options = {"Top Pill", "Attached Header", "Compact Pill"}
     )
     public static int inventoryHeaderStyle = 0;
 

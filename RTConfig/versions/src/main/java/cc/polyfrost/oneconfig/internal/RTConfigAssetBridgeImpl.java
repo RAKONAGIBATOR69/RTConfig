@@ -1613,35 +1613,36 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         List<ClientModuleEntry> out = new ArrayList<>();
 
         if (all || "HUD".equalsIgnoreCase(section)) {
-            out.add(modEntry("hud_fps", "HUD", "FPS Counter", "Real-time frames per second counter.", SVGs.GAUGE_FILL.filePath, "RTConfig HUDs", huds.fpsHud.isEnabled(), true, false, ""));
-            out.add(modEntry("hud_cps", "HUD", "CPS Counter", "Left and right click-per-second meter.", SVGs.KEYSTROKE.filePath, "RTConfig HUDs", huds.cpsHud.isEnabled(), true, false, ""));
-            out.add(modEntry("hud_ping", "HUD", "Ping Counter", "Live server latency readout in ms.", SVGs.GAUGE_FILL.filePath, "RTConfig HUDs", huds.pingHud.isEnabled(), true, false, ""));
-            out.add(modEntry("hud_coords", "HUD", "Coordinates", "Compact XYZ block coordinates.", SVGs.PICKER.filePath, "RTConfig HUDs", huds.coordsHud.isEnabled(), true, false, ""));
-            out.add(modEntry("hud_speed", "HUD", "Speed (b/s)", "Horizontal or full 3D speed in blocks/sec.", SVGs.ARROWS_CLOCKWISE_BOLD.filePath, "RTConfig HUDs", huds.speedHud.isEnabled(), true, false, ""));
-            out.add(modEntry("hud_session", "HUD", "Session Timer", "Session duration, server & total hours.", SVGs.HISTORY.filePath, "RTConfig HUDs", huds.sessionHud.isEnabled(), true, false, ""));
-            out.add(modEntry("hud_potion", "HUD", "Potion Status", "Active potion effects with timers and expiration alert.", SVGs.APERTURE_FILL.filePath, "RTConfig HUDs", huds.potionHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_fps", "HUD", "FPS Counter", "Frames per second counter.", SVGs.GAUGE_FILL.filePath, "RTConfig HUDs", huds.fpsHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_cps", "HUD", "CPS Counter", "Left and right click counter.", SVGs.KEYSTROKE.filePath, "RTConfig HUDs", huds.cpsHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_ping", "HUD", "Ping Counter", "Server ping in milliseconds.", SVGs.GAUGE_FILL.filePath, "RTConfig HUDs", huds.pingHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_coords", "HUD", "Coordinates", "XYZ block coordinates.", SVGs.PICKER.filePath, "RTConfig HUDs", huds.coordsHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_speed", "HUD", "Speed (b/s)", "Horizontal or 3D movement speed in b/s.", SVGs.ARROWS_CLOCKWISE_BOLD.filePath, "RTConfig HUDs", huds.speedHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_session", "HUD", "Session Timer", "Session duration, server, and total playtime.", SVGs.HISTORY.filePath, "RTConfig HUDs", huds.sessionHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_potion", "HUD", "Potion Status", "Active potion effects with timers and warnings.", SVGs.APERTURE_FILL.filePath, "RTConfig HUDs", huds.potionHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_bwresources", "HUD", "Bedwars Resources", "Track Iron, Gold, Diamond & Emerald counts in your inventory.", SVGs.BOX.filePath, "RTConfig HUDs", huds.bwResourcesHud.isEnabled(), true, false, ""));
-            out.add(modEntry("hud_chat", "HUD", "Animated Chat & Peek", "Smooth chat slide, backdrop, copy & peek.", SVGs.TEXT_INPUT.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.animatedChat, true, true, "anim_chat"));
-            out.add(modEntry("hud_tab", "HUD", "Animated Tab & Ping", "Tab animations, numeric ping & custom glow.", SVGs.USERS_02.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.animatedTab, true, false, "anim_tab"));
-            out.add(modEntry("hud_scoreboard", "HUD", "Custom Scoreboard", "Theme-synced sidebar backdrop, opacity & hide red numbers.", SVGs.LAYOUT_ALT.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.scoreboardCustomEnabled, true, false, "layout"));
-            out.add(modEntry("hud_layout", "HUD", "Vanilla HUD Layout", "Drag & resize Chat, Tab, Scoreboard & Hotbar.", SVGs.LAYOUT_ALT.filePath, "RTConfig Interface", iface.enabled, true, false, "layout"));
+            out.add(modEntry("hud_chat", "HUD", "Animated Chat & Peek", "Chat open animation, custom background, copy, and peek.", SVGs.TEXT_INPUT.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.animatedChat, true, true, "anim_chat"));
+            out.add(modEntry("hud_tab", "HUD", "Animated Tab & Ping", "Tab animations, numeric ping, and text outlines.", SVGs.USERS_02.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.animatedTab, true, false, "anim_tab"));
+            out.add(modEntry("hud_scoreboard", "HUD", "Custom Scoreboard", "Custom scoreboard backdrop, opacity, and hide red numbers.", SVGs.LAYOUT_ALT.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.scoreboardCustomEnabled, true, false, "layout"));
+            out.add(modEntry("hud_layout", "HUD", "Vanilla HUD Layout", "Move and resize Chat, Tab, Scoreboard, and Hotbar.", SVGs.LAYOUT_ALT.filePath, "RTConfig Interface", iface.enabled, true, false, "layout"));
         }
 
         if (all || "VISUAL".equalsIgnoreCase(section)) {
-            out.add(modEntry("vis_crosshair", "VISUAL", "Custom Crosshair", "Pixel-art & 16-frame animated crosshair painter.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.customCrosshairEnabled, true, false, "crosshair"));
+            out.add(modEntry("vis_crosshair", "VISUAL", "Custom Crosshair", "Pixel-art & 16-frame animated crosshair editor.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.customCrosshairEnabled, true, false, "crosshair"));
             out.add(modEntry("vis_hitcolor", "VISUAL", "Custom Hit Color", "Custom tint color & alpha on entity damage.", SVGs.PAINT_BRUSH_BROAD_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.customHitColorEnabled, true, false, ""));
-            out.add(modEntry("vis_timeweather", "VISUAL", "Time & Weather", "Flicker-free client world time & weather.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.timeChangerEnabled, true, false, ""));
-            out.add(modEntry("vis_zoom", "VISUAL", "Smooth FOV Zoom", "Optical FOV zoom with scroll-wheel control.", SVGs.MAGNIFYING_GLASS_BOLD.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.zoomEnabled, true, true, ""));
+            out.add(modEntry("vis_timeweather", "VISUAL", "Time & Weather", "Client-side world time and weather without flicker.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.timeChangerEnabled, true, false, ""));
+            out.add(modEntry("vis_zoom", "VISUAL", "Smooth FOV Zoom", "Smooth FOV zoom with scroll-wheel control.", SVGs.MAGNIFYING_GLASS_BOLD.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.zoomEnabled, true, true, ""));
             out.add(modEntry("vis_motionblur", "VISUAL", "Motion Blur", "World-only accumulation FBO motion blur.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.motionBlurEnabled, true, false, ""));
-            out.add(modEntry("vis_fullbright", "VISUAL", "Fullbright & HurtCam", "Night gamma boost & no hurt camera shake.", SVGs.EYE.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.fullbrightEnabled, true, false, ""));
-            out.add(modEntry("vis_freelook", "VISUAL", "FreeLook (360°)", "Orbit 360-degree camera in Hold or Toggle mode.", SVGs.EYE.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.freeLookEnabled, true, true, ""));
-            out.add(modEntry("vis_blockoverlay", "VISUAL", "Block Overlay", "Shader-safe block highlight & blinking pattern.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.blockOverlayEnabled, true, false, "blockpattern"));
+            out.add(modEntry("vis_fullbright", "VISUAL", "Fullbright & HurtCam", "Fullbright gamma boost and disable hurt camera shake.", SVGs.EYE.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.fullbrightEnabled, true, false, ""));
+            out.add(modEntry("vis_freelook", "VISUAL", "FreeLook (360°)", "Free 360-degree camera in Hold or Toggle mode.", SVGs.EYE.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.freeLookEnabled, true, true, ""));
+            out.add(modEntry("vis_blockoverlay", "VISUAL", "Block Overlay", "Shader-safe block highlight and blinking pattern.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.blockOverlayEnabled, true, false, "blockpattern"));
             out.add(modEntry("vis_entityoverlay", "VISUAL", "Entity Reach Overlay", "Highlight players/mobs within melee reach.", SVGs.USERS_02.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.entityOverlayEnabled, true, false, ""));
             out.add(modEntry("vis_killeffects", "VISUAL", "3D Kill Effects", "Cube Shatter, Lightning & Soul Vortex FX.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.killEffectsEnabled, true, false, ""));
-            out.add(modEntry("vis_inventory", "VISUAL", "Custom Inventory", "Theme-synced inventory & containers with RTConfig top bar.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled, true, false, ""));
+            out.add(modEntry("vis_inventory", "VISUAL", "Custom Inventory", "Custom inventory & container theme with top logo bar.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled, true, false, ""));
             out.add(modEntry("vis_viewmodel", "VISUAL", "Custom Hand / Viewmodel", "3D hand & item X/Y/Z offset, scale, rotation & swing speed.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled, true, false, ""));
-            out.add(modEntry("vis_chunkanim", "VISUAL", "Chunk Animator", "Smooth easing entrance animation for newly loaded chunks.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled, true, false, ""));
-            out.add(modEntry("vis_customskin", "VISUAL", "CustomSkinLoader", "Prism-style Skin & Cape Manager: change your skin and cape via username or PNG.", SVGs.USERS_02.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.customSkinEnabled, true, false, "skinmenu"));
+            out.add(modEntry("vis_chunkanim", "VISUAL", "Chunk Animator", "Slide animation for newly loaded chunks.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled, true, false, ""));
+            out.add(modEntry("vis_mcfont", "VISUAL", "Mojangles Font (RU + EN)", "Switch game text to the modern Mojangles font (RU + EN).", SVGs.TEXT_INPUT.filePath, "RTConfig Interface", iface.enabled && RTConfigInterfaceConfig.customGameFontEnabled, true, false, ""));
+            out.add(modEntry("vis_customskin", "VISUAL", "CustomSkinLoader", "Skin & Cape Manager: change your skin and cape via username or PNG.", SVGs.USERS_02.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.customSkinEnabled, true, false, "skinmenu"));
         }
 
         if (all || "MISC".equalsIgnoreCase(section)) {
@@ -1651,12 +1652,12 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("misc_minigame", "MISC", "Mini-Game Arcade", "Play Tetris, Ping-Pong (Bot & MP), Flappy Bird & Snake with themes and SFX.", SVGs.BOX.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.minigameEnabled, true, true, "minigame"));
             out.add(modEntry("misc_macros", "MISC", "ChatMacros", "Bind chat messages or commands with keybinds, cooldowns, and stock GL / GG macros.", SVGs.NOTE_PENCIL_BOLD.filePath, "RTConfig Tweaks", tweaks.enabled, true, false, "macros"));
             out.add(modEntry("misc_autogg", "MISC", "Keybind Auto-GG", "Send GG instantly via Forge keybind.", SVGs.TEXT_INPUT.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoGgEnabled, true, true, ""));
-            out.add(modEntry("misc_mentions", "MISC", "Mention Highlight", "Glow IGN/keyword mentions & toast alerts.", SVGs.WARNING.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled, true, false, ""));
+            out.add(modEntry("misc_mentions", "MISC", "Mention Highlight", "Highlight IGN/keyword mentions & show alerts.", SVGs.WARNING.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled, true, false, ""));
             out.add(modEntry("misc_cpsalert", "MISC", "CPS Peak Alert", "Notify when hitting your peak CPS target.", SVGs.GAUGE_FILL.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.cpsPeakToastEnabled, true, false, ""));
             out.add(modEntry("misc_screenshots", "MISC", "Screenshot Viewer", "In-game screenshot gallery, zoom, delete & clipboard copy.", SVGs.APERTURE_FILL.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.screenshotHelperEnabled, true, true, "screenshots"));
             out.add(modEntry("misc_optimizer", "MISC", "FPS & Render Optimizer", "Low Fire, No Vignette/Portal, FPS Cap & RAM.", SVGs.GAUGE_FILL.filePath, "RTConfig Optimizer", opt.enabled, true, false, ""));
-            out.add(modEntry("misc_mainmenu", "MISC", "Custom Main Menu", "Grid-snapped Main Menu studio & wallpaper.", SVGs.LAYOUT_ALT.filePath, "RTConfig Main Menu", menu.enabled && RTConfigMainMenuConfig.customMenuEnabled, true, false, "mainmenu"));
-            out.add(modEntry("misc_loading", "MISC", "Better Loading Screen", "Themed splash screen, world-load progress bar & tips.", SVGs.APERTURE_FILL.filePath, "RTConfig Main Menu", menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled, true, false, ""));
+            out.add(modEntry("misc_mainmenu", "MISC", "Custom Main Menu", "Customizable Main Menu layout, buttons, and wallpaper.", SVGs.LAYOUT_ALT.filePath, "RTConfig Main Menu", menu.enabled && RTConfigMainMenuConfig.customMenuEnabled, true, false, "mainmenu"));
+            out.add(modEntry("misc_loading", "MISC", "Better Loading Screen", "Custom splash screen, world-load progress bar & tips.", SVGs.APERTURE_FILL.filePath, "RTConfig Main Menu", menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled, true, false, ""));
             out.add(modEntry("vis_cursor", "MISC", "Custom Cursor", "Vector/image GUI cursor & click ripples.", SVGs.PICKER.filePath, "Custom Cursor", cursor.enabled && RTConfigCursorConfig.customCursorEnabled, true, false, "cursor"));
         }
 
@@ -1727,6 +1728,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "vis_inventory": return visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled;
             case "vis_viewmodel": return visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled;
             case "vis_chunkanim": return visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled;
+            case "vis_mcfont": return iface.enabled && RTConfigInterfaceConfig.customGameFontEnabled;
             case "vis_customskin": return visuals.enabled && RTConfigVisualsConfig.customSkinEnabled;
             case "vis_cursor": return cursor.enabled && RTConfigCursorConfig.customCursorEnabled;
 
@@ -1854,6 +1856,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigVisualsConfig.chunkAnimatorEnabled = !RTConfigVisualsConfig.chunkAnimatorEnabled;
                 visuals.save();
                 return RTConfigVisualsConfig.chunkAnimatorEnabled;
+            case "vis_mcfont":
+                if (!iface.enabled) iface.enabled = true;
+                RTConfigInterfaceConfig.customGameFontEnabled = !RTConfigInterfaceConfig.customGameFontEnabled;
+                iface.save();
+                return RTConfigInterfaceConfig.customGameFontEnabled;
             case "vis_customskin":
                 if (!visuals.enabled) visuals.enabled = true;
                 RTConfigVisualsConfig.customSkinEnabled = !RTConfigVisualsConfig.customSkinEnabled;
@@ -2014,6 +2021,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "vis_inventory": return buildSingleCategoryPage(title, visuals, new String[]{"Custom Inventory"}, null);
             case "vis_viewmodel": return buildSingleCategoryPage(title, visuals, new String[]{"Viewmodel"}, null);
             case "vis_chunkanim": return buildSingleCategoryPage(title, visuals, new String[]{"Chunk Animator"}, null);
+            case "vis_mcfont": return buildSingleCategoryPage(title, iface, new String[]{"Minecraft Font"}, null);
             case "vis_customskin": return buildSingleCategoryPage(title, visuals, new String[]{"CustomSkinLoader"}, null);
             case "vis_cursor": return buildSingleCategoryPage(title, cursor, null, null);
 
@@ -2461,6 +2469,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigVisualsConfig.chunkAnimOffsetBlocks = 48f;
                 visuals.save();
                 break;
+            case "vis_mcfont":
+                RTConfigInterfaceConfig.customGameFontEnabled = false;
+                RTConfigInterfaceConfig.minecraftFontMode = 0;
+                iface.save();
+                break;
             case "vis_customskin":
                 RTConfigVisualsConfig.customSkinSource = 0;
                 RTConfigVisualsConfig.customSkinUsername = "";
@@ -2586,9 +2599,12 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "misc_mainmenu":
                 menu.enabled = true;
                 RTConfigMainMenuConfig.customMenuEnabled = true;
+                RTConfigMainMenuConfig.hideAccountSwitcher = false;
+                RTConfigMainMenuConfig.hideCustomizeButton = false;
                 RTConfigMainMenuConfig.universalMenusEnabled = true;
                 RTConfigMainMenuConfig.menuAnimationsEnabled = true;
                 RTConfigMainMenuConfig.menuBackdropTint = 55;
+                RTConfigMainMenuConfig.backgroundPreset = 0;
                 RTConfigMainMenuConfig.panoramaEnabled = true;
                 RTConfigMainMenuConfig.panoramaStyle = 0;
                 RTConfigMainMenuConfig.panoramaSpeed = 1.0f;

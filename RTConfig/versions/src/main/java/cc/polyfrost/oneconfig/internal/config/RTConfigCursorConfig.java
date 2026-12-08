@@ -33,14 +33,14 @@ public class RTConfigCursorConfig extends Config {
 
     @Switch(
             name = "Enable Custom Cursor",
-            description = "Replace the system mouse cursor inside Minecraft menus with a crisp custom or drawn cursor.",
+            description = "Replace the system cursor inside Minecraft menus with a custom or drawn cursor.",
             category = "Cursor"
     )
     public static boolean customCursorEnabled = false;
 
     @Button(
             name = "Open Cursor Studio",
-            description = "Draw your own 16x16 RGBA pixel cursor, set its click hotspot, pick a preset, or upload a PNG.",
+            description = "Draw a 16x16 pixel cursor, set its click point, pick a preset, or upload a PNG.",
             text = "Cursor Studio",
             category = "Cursor",
             size = 2
@@ -51,14 +51,14 @@ public class RTConfigCursorConfig extends Config {
 
     @Dropdown(
             name = "Cursor Style",
-            description = "Choose a crisp built-in vector cursor, your 16x16 drawn cursor, or an uploaded PNG.",
+            description = "Choose a built-in vector cursor, your 16x16 drawn cursor, or a PNG.",
             category = "Cursor",
             options = {
                     "Vector Arrow",
                     "Classic Pixel",
-                    "Minimal Ring",
-                    "Precision Cross",
-                    "Neon Blade",
+                    "Ring",
+                    "Cross",
+                    "Blade",
                     "Custom Drawn (16x16)",
                     "Custom PNG"
             }
@@ -67,7 +67,7 @@ public class RTConfigCursorConfig extends Config {
 
     @Slider(
             name = "Cursor Scale",
-            description = "Adjust the overall size of the custom cursor in all menus.",
+            description = "Overall size of the custom cursor in menus.",
             category = "Cursor",
             min = 0.5f,
             max = 2.5f
@@ -76,21 +76,21 @@ public class RTConfigCursorConfig extends Config {
 
     @Switch(
             name = "Click Pulse Animation",
-            description = "Subtle spring scale & accent click ripple when pressing mouse buttons.",
+            description = "Play a click scale and ring animation when pressing mouse buttons.",
             category = "Cursor"
     )
     public static boolean clickAnimation = true;
 
     @Switch(
             name = "Cursor Drop Shadow & Glow",
-            description = "Render a soft ambient shadow behind the custom cursor.",
+            description = "Draw a shadow behind the custom cursor.",
             category = "Cursor"
     )
     public static boolean cursorShadow = true;
 
     @Switch(
             name = "Follow Active Theme Accent",
-            description = "Automatically tint vector cursor outline & glow with the active RTConfig theme accent.",
+            description = "Color the cursor outline using the active RTConfig theme accent.",
             category = "Colors",
             subcategory = "Vector & Tint"
     )

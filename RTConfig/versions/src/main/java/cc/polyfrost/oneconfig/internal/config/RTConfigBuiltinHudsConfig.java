@@ -51,7 +51,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     @Button(
             name = "Copy FPS Style to Other HUDs",
-            description = "Clone FPS HUD colors, border, corner radius, scale & brackets to CPS, Ping, XYZ, Speed, Session, Potion & Resources.",
+            description = "Copy FPS HUD colors, border, corner radius, scale, and brackets to all other built-in HUDs.",
             text = "Copy FPS Style",
             category = "HUD Style & Copy",
             subcategory = "Quick Copy",
@@ -63,16 +63,16 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     @Dropdown(
             name = "HUD Theme Preset",
-            description = "Choose a preset style to apply across all built-in HUD counters at once.",
+            description = "Choose a style preset to apply to all built-in HUDs.",
             category = "HUD Style & Copy",
             subcategory = "Theme Presets",
-            options = {"RTConfig Crimson", "Frosted Minimal", "Neon Accent", "Clean No-Box", "Left Accent Bar", "Minecraft Cobblestone", "Full RGB", "Fully Transparent"}
+            options = {"Crimson", "Frosted", "Neon Accent", "No Background", "Left Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
     )
     public static int hudThemePreset = 0;
 
     @Button(
             name = "Apply Theme to All HUDs",
-            description = "Apply the selected theme preset across FPS, CPS, Ping, XYZ, Speed, Session, Potion Status & Bedwars Resources.",
+            description = "Apply the selected preset to all built-in HUD widgets.",
             text = "Apply Theme",
             category = "HUD Style & Copy",
             subcategory = "Theme Presets",

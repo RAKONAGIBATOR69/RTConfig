@@ -2,6 +2,7 @@ package cc.polyfrost.oneconfig.internal.mixin;
 
 import cc.polyfrost.oneconfig.internal.gui.IRtFontAccess;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigInventoryRenderer;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigMojanglesFont;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigOverlayRenderer;
 import net.minecraft.client.gui.FontRenderer;
 import org.lwjgl.opengl.GL11;
@@ -14,15 +15,17 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Fixes unreadable / corrupted glyphs when Chat or Tab is scaled below 1.0x in 1.8.9:
- * - Enables GL_LINEAR filtering on the bound glyph atlas outside glBegin/glEnd
- * - Softens thick 1px drop-shadows that blur Cyrillic & small text under downscaling
- * - Restores GL_NEAREST cleanly only when linear filtering was actually applied
+ * - Switches Minecraft FontRenderer to modern Mojangles (RU + EN) when enabled
+ * - Enables GL_LINEAR filtering on downscaled Chat/Tab text
+ * - Adapts dark gray container labels when custom inventory is active
  */
 @Mixin(FontRenderer.class)
 public class FontRendererMixin implements IRtFontAccess {
     @Shadow
     protected float posX;
+
+    @Shadow
+    protected float posY;
 
     @Unique
     private boolean rtconfig$texFiltered = false;
@@ -55,6 +58,30 @@ public class FontRendererMixin implements IRtFontAccess {
             return false;
         }
         return dropShadow;
+    }
+
+    @Inject(method = "renderChar(CZ)F", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$renderMojanglesChar(char ch, boolean italic, CallbackInfoReturnable<Float> cir) {
+        if (RTConfigMojanglesFont.isActive() && RTConfigMojanglesFont.hasGlyph(ch)) {
+            float adv = RTConfigMojanglesFont.renderChar(ch, italic, this.posX, this.posY);
+            if (adv >= 0.0f) {
+                cir.setReturnValue(adv);
+            }
+        }
+    }
+
+    @Inject(method = "getCharWidth(C)I", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$getMojanglesCharWidth(char ch, CallbackInfoReturnable<Integer> cir) {
+        if (RTConfigMojanglesFont.isActive() && RTConfigMojanglesFont.hasGlyph(ch)) {
+            cir.setReturnValue(RTConfigMojanglesFont.getCharAdvanceInt(ch));
+        }
+    }
+
+    @Inject(method = "getCharWidthFloat(C)F", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    private void rtconfig$getMojanglesCharWidthFloat(char ch, CallbackInfoReturnable<Float> cir) {
+        if (RTConfigMojanglesFont.isActive() && RTConfigMojanglesFont.hasGlyph(ch)) {
+            cir.setReturnValue(RTConfigMojanglesFont.getCharAdvanceFloat(ch));
+        }
     }
 
     @Inject(

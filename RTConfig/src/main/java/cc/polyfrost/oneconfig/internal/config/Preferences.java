@@ -93,7 +93,7 @@ public class Preferences extends InternalConfig {
             name = "UI Sound Feedback",
             category = "Behavior",
             subcategory = "GUI Settings",
-            description = "Play subtle click and navigation feedback sounds across RTConfig menus and studios"
+            description = "Play click and toggle sounds in RTConfig menus."
     )
     public static boolean uiSoundFeedback = true;
 
@@ -101,7 +101,7 @@ public class Preferences extends InternalConfig {
             name = "UI Sound Volume (%)",
             category = "Behavior",
             subcategory = "GUI Settings",
-            description = "Volume level for RTConfig UI click and toggle sounds",
+            description = "Volume for RTConfig UI sounds.",
             min = 10f,
             max = 100f
     )
@@ -111,7 +111,7 @@ public class Preferences extends InternalConfig {
             name = "HUD Safe Zone",
             category = "Behavior",
             subcategory = "HUD Safe Zone",
-            description = "Keep dragged HUD widgets inside a protective screen-edge margin in Edit HUD and Layout Studio"
+            description = "Keep dragged HUD elements inside screen-edge margins in Edit HUD."
     )
     public static boolean hudSafeZoneEnabled = true;
 
@@ -119,7 +119,7 @@ public class Preferences extends InternalConfig {
             name = "Safe Zone Margin (px)",
             category = "Behavior",
             subcategory = "HUD Safe Zone",
-            description = "Protective inset in pixels from all four screen edges when positioning HUDs",
+            description = "Minimum distance in pixels from screen edges when moving HUDs.",
             min = 4f,
             max = 32f
     )

@@ -64,7 +64,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Enable Animated Chat",
-            description = "Disabled by default. Enable to smoothly animate chat opening and incoming messages.",
+            description = "Animate chat opening and incoming messages.",
             category = "Animated Chat",
             subcategory = "Animated Chat"
     )
@@ -83,7 +83,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Dropdown(
             name = "Chat Easing",
-            description = "Smoothness curve used for chat animation.",
+            description = "Easing curve used for chat animation.",
             category = "Animated Chat",
             subcategory = "Animated Chat",
             options = {"Ease Out Expo", "Ease Out Quad", "Ease Out Cubic", "Ease Out Back", "Linear"}
@@ -92,7 +92,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Dropdown(
             name = "Chat Open Direction",
-            description = "Direction the chat glides from when opening.",
+            description = "Direction the chat slides from when opening.",
             category = "Animated Chat",
             subcategory = "Animated Chat",
             options = {"Bottom -> Up", "Left -> Right", "Top -> Down", "Center Pop"}
@@ -112,7 +112,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Fade Chat Alpha",
-            description = "Smoothly fade chat opacity while opening.",
+            description = "Fade chat opacity while opening.",
             category = "Animated Chat",
             subcategory = "Animated Chat"
     )
@@ -120,7 +120,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Chat Scale Pop",
-            description = "Add subtle zoom scale effect when opening chat.",
+            description = "Scale chat up slightly when opening.",
             category = "Animated Chat",
             subcategory = "Animated Chat"
     )
@@ -171,7 +171,7 @@ public class RTConfigInterfaceConfig extends Config {
             description = "Fixes broken/unreadable Cyrillic and Latin letters when scaling Chat or Tab below 1.0x.",
             category = "Animated Chat",
             subcategory = "Chat Style & Font",
-            options = {"Auto Smooth Fix (Recommended)", "Crisp Unicode Font + Smooth GL", "Vanilla (Unfiltered)"}
+            options = {"Auto Smooth Fix (Recommended)", "Unicode Font + Smooth GL", "Vanilla (Unfiltered)"}
     )
     public static int chatTabFontMode = 0;
 
@@ -381,10 +381,10 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Dropdown(
             name = "Tab Font Outline",
-            description = "Choose text edge style for Tab names: None, Shadow, 4-Way Crisp Outline, or Neon Glow.",
+            description = "Choose text edge style for Tab names: None, Shadow, 4-Way Outline, or Neon Glow.",
             category = "Animated Tab",
             subcategory = "Tab Style",
-            options = {"Vanilla Shadow", "No Shadow", "4-Way Crisp Outline", "Neon Glow"}
+            options = {"Vanilla Shadow", "No Shadow", "4-Way Outline", "Neon Glow"}
     )
     public static int tabFontOutlineMode = 0;
 
@@ -433,7 +433,7 @@ public class RTConfigInterfaceConfig extends Config {
     // ==================== Custom Scoreboard ====================
     @Switch(
             name = "Enable Custom Scoreboard",
-            description = "Replace the vanilla sidebar scoreboard with a sleek theme-synced backdrop and cleaner formatting.",
+            description = "Restyle the sidebar scoreboard with a custom background and cleaner formatting.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
     )
@@ -450,7 +450,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Slider(
             name = "Scoreboard Opacity (%)",
-            description = "Adjust backdrop intensity for custom scoreboard styles.",
+            description = "Background opacity for custom scoreboard styles.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style",
             min = 10f,
@@ -461,7 +461,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Hide Red Numbers",
-            description = "Hide the default red score numbers on the right side of the scoreboard.",
+            description = "Hide the red score numbers on the right side of the scoreboard.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
     )
@@ -469,7 +469,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Scoreboard Text Shadow",
-            description = "Render crisp drop shadow behind scoreboard text.",
+            description = "Render drop shadow behind scoreboard text.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
     )
@@ -477,16 +477,34 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Scoreboard Accent Header",
-            description = "Draw a thin active theme accent stripe along the top of the scoreboard card.",
+            description = "Draw a thin accent bar along the top of the scoreboard.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
     )
     public static boolean scoreboardAccentHeader = true;
 
+    // ==================== Minecraft Font (Mojangles 1.13 - 1.21) ====================
+    @Switch(
+            name = "Modern Mojangles Font (RU + EN)",
+            description = "Use the modern Minecraft (1.13 - 1.21) Mojangles font in-game with Russian and English support.",
+            category = "Minecraft Font",
+            subcategory = "Minecraft Font"
+    )
+    public static boolean customGameFontEnabled = false;
+
+    @Dropdown(
+            name = "Mojangles Style",
+            description = "Choose sharp pixel edges or linear smoothing for Mojangles.",
+            category = "Minecraft Font",
+            subcategory = "Minecraft Font",
+            options = {"Mojangles (Sharp)", "Mojangles (Smooth)"}
+    )
+    public static int minecraftFontMode = 0;
+
     // ==================== Vanilla HUD Layout ====================
     @Switch(
             name = "Hide HUD",
-            description = "Temporarily hide all OneConfig & RTConfig HUD modules in-game while keeping HUD editor intact.",
+            description = "Temporarily hide all HUD modules in-game without affecting the HUD editor.",
             category = "HUD Layout",
             subcategory = "Layout Editor",
             size = 2
@@ -608,6 +626,7 @@ public class RTConfigInterfaceConfig extends Config {
         addDependency("scoreboardHideRedNumbers", "scoreboardCustomEnabled");
         addDependency("scoreboardTextShadow", "scoreboardCustomEnabled");
         addDependency("scoreboardAccentHeader", "scoreboardCustomEnabled");
+        addDependency("minecraftFontMode", "customGameFontEnabled");
         INSTANCE = this;
     }
 

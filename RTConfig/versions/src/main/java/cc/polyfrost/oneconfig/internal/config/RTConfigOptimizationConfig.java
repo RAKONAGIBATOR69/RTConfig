@@ -20,7 +20,7 @@ public class RTConfigOptimizationConfig extends Config {
 
     @Switch(
             name = "Enable Optimization Suite",
-            description = "Master switch for all Badlion-style FPS optimizations.",
+            description = "Master switch for FPS and render optimizations.",
             category = "Performance",
             subcategory = "FPS & Entities"
     )

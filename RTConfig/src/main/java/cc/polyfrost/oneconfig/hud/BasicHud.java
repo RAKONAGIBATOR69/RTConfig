@@ -50,7 +50,7 @@ public abstract class BasicHud extends Hud {
 
     @Dropdown(
             name = "HUD Card Style",
-            options = {"Classic Solid", "Frosted Glass", "Dark Gradient", "Neon Glow", "Left Accent Bar", "Minecraft Cobblestone", "Full RGB", "Fully Transparent"}
+            options = {"Classic Solid", "Frosted Glass", "Dark Gradient", "Neon Glow", "Left Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
     )
     public int cardStyle = 1;
 

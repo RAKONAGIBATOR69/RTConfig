@@ -42,7 +42,7 @@ public final class RTConfigTheme {
     public static final ThemePreset[] PRESETS = new ThemePreset[]{
             new ThemePreset(
                     "Red-Black",
-                    "Minimal crimson dark",
+                    "Dark crimson",
                     0xFFE11D2E,
                     0xFF100C0F,
                     0xEB090709,
@@ -51,8 +51,8 @@ public final class RTConfigTheme {
                     0xFFFFFFFF
             ),
             new ThemePreset(
-                    "Obsidian Mono",
-                    "Pure charcoal & white",
+                    "Monochrome",
+                    "Dark gray & white",
                     0xFFE4E4E7,
                     0xFF0B0B0D,
                     0xEB070709,
@@ -61,8 +61,8 @@ public final class RTConfigTheme {
                     0xFFFAFAFA
             ),
             new ThemePreset(
-                    "Cobalt Minimal",
-                    "Crisp sapphire slate",
+                    "Cobalt",
+                    "Dark blue",
                     0xFF3B82F6,
                     0xFF0D1117,
                     0xEB090C11,
@@ -71,8 +71,8 @@ public final class RTConfigTheme {
                     0xFFF8FAFC
             ),
             new ThemePreset(
-                    "Amethyst Glass",
-                    "Soft violet frosted",
+                    "Amethyst",
+                    "Dark purple",
                     0xFFA855F7,
                     0xFF100C18,
                     0xEB0B0812,
@@ -81,8 +81,8 @@ public final class RTConfigTheme {
                     0xFFF6F2FF
             ),
             new ThemePreset(
-                    "Nordic Emerald",
-                    "Deep forest teal",
+                    "Emerald",
+                    "Dark green",
                     0xFF10B981,
                     0xFF09110E,
                     0xEB060C09,
@@ -91,8 +91,8 @@ public final class RTConfigTheme {
                     0xFFECFDF5
             ),
             new ThemePreset(
-                    "Daylight Crisp",
-                    "Clean light paper",
+                    "Light",
+                    "Light theme",
                     0xFFE11D48,
                     0xFFF3F4F6,
                     0xF2E7E9EE,
@@ -102,7 +102,7 @@ public final class RTConfigTheme {
             ),
             new ThemePreset(
                     "Full RGB",
-                    "Live full-spectrum RGB",
+                    "Animated RGB",
                     0xFFFF2A55,
                     0xFF0C0A10,
                     0xEB08060B,
@@ -111,8 +111,8 @@ public final class RTConfigTheme {
                     0xFFFFFFFF
             ),
             new ThemePreset(
-                    "Fully Transparent",
-                    "Clear crystal overlay",
+                    "Transparent",
+                    "Clear panels",
                     0xFFFFFFFF,
                     0x1408080C,
                     0x1808080C,

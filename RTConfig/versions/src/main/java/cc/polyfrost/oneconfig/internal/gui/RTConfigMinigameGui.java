@@ -1708,8 +1708,8 @@ public class RTConfigMinigameGui extends GuiScreen {
                 ARENA_X + 18f, ARENA_Y + 22f, RTConfigTheme.text100(), 12.2f, Fonts.SEMIBOLD);
 
         String[] names = ru
-                ? new String[]{"Тема RTConfig", "Кибер-Неон", "Retro GameBoy", "Багровая Арена", "Закат Аркада", "Своя тема"}
-                : new String[]{"RTConfig Theme", "Cyber Neon", "Retro GameBoy", "Crimson Arena", "Sunset Arcade", "Custom Colors"};
+                ? new String[]{"Тема RTConfig", "Неон", "GameBoy", "Багровый", "Закат", "Своя тема"}
+                : new String[]{"RTConfig Theme", "Neon", "GameBoy", "Crimson", "Sunset", "Custom"};
         int[] prevBg = {RTConfigTheme.bgCard(), 0xFF0C0918, 0xFF1A2818, 0xFF170B10, 0xFF151023, resolveThemeBg()};
         int[] prevAc = {RTConfigTheme.accent(), 0xFF00E8FF, 0xFF8BAC0F, 0xFFFF3A5C, 0xFFFF7A45, resolveThemeAccent()};
         int[] prevSc = {RTConfigTheme.accentLight(), 0xFFFF3EB5, 0xFFBBCF32, 0xFFFFBA38, 0xFFFFD148, resolveThemeSecondary()};

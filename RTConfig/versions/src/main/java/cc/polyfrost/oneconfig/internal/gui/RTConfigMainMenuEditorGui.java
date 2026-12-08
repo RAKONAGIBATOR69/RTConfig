@@ -267,6 +267,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                         path -> {
                             if (path != null && new File(path).isFile()) {
                                 RTConfigMainMenuConfig.backgroundPath = path;
+                                RTConfigMainMenuConfig.backgroundPreset = 0;
                                 RTConfigMainMenuConfig.customMenuEnabled = true;
                                 RTConfigMainMenuConfig.getInstance().save();
                                 RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
@@ -277,6 +278,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             }
             if (hitBtn(tbMouseX, tbMouseY, BTN_CLEAR)) {
                 RTConfigMainMenuConfig.backgroundPath = "";
+                RTConfigMainMenuConfig.backgroundPreset = 0;
                 RTConfigMainMenuConfig.getInstance().save();
                 RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
                 return;

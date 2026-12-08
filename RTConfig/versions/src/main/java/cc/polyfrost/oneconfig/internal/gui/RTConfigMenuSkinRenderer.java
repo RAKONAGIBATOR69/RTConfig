@@ -620,8 +620,9 @@ public final class RTConfigMenuSkinRenderer {
     }
 
     private static void restoreMinecraftGuiState(boolean wasScissor, int glX, int glY, int glW, int glH) {
-        GlStateManager.disableTexture2D();
+        GlStateManager.setActiveTexture(net.minecraft.client.renderer.OpenGlHelper.defaultTexUnit);
         GlStateManager.enableTexture2D();
+        GlStateManager.bindTexture(0);
         GlStateManager.disableBlend();
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);

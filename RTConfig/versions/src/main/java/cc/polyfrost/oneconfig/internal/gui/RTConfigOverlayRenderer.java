@@ -194,7 +194,7 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
         boolean needLinear = (RTConfigInterfaceConfig.chatTabFontMode == 1) || (elementScale < 0.99f);
         smoothFontContextActive = needLinear;
         smoothFontUnicodeSwapped = false;
-        if (RTConfigInterfaceConfig.chatTabFontMode == 1 && mc != null && mc.fontRendererObj != null) {
+        if (RTConfigInterfaceConfig.chatTabFontMode == 1 && !RTConfigMojanglesFont.isActive() && mc != null && mc.fontRendererObj != null) {
             smoothFontPrevUnicode = mc.fontRendererObj.getUnicodeFlag();
             if (!smoothFontPrevUnicode) {
                 mc.fontRendererObj.setUnicodeFlag(true);
