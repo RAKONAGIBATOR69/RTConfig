@@ -8,6 +8,7 @@ import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.config.RTConfigMainMenuConfig;
+import cc.polyfrost.oneconfig.internal.config.RTConfigOptimizationConfig;
 import cc.polyfrost.oneconfig.internal.gui.pages.ThemesPage;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.mixin.GuiScreenAccessor;
@@ -332,15 +333,18 @@ public class RTConfigMainMenuRenderer {
         boolean drewCustom = false;
         boolean drewPanorama = false;
 
-        ResourceLocation presetTex = getPresetTexture(RTConfigMainMenuConfig.backgroundPreset);
-        if (presetTex != null) {
-            drewCustom = drawResourceWallpaper(presetTex, width, height);
-        } else if (!path.isEmpty()) {
-            drewCustom = drawCustomWallpaper(path, width, height);
-        }
+        boolean lowSpec = RTConfigOptimizationConfig.getInstance().enabled && RTConfigOptimizationConfig.lowSpecModeEnabled;
+        if (!lowSpec) {
+            ResourceLocation presetTex = getPresetTexture(RTConfigMainMenuConfig.backgroundPreset);
+            if (presetTex != null) {
+                drewCustom = drawResourceWallpaper(presetTex, width, height);
+            } else if (!path.isEmpty()) {
+                drewCustom = drawCustomWallpaper(path, width, height);
+            }
 
-        if (!drewCustom && RTConfigMainMenuConfig.panoramaEnabled) {
-            drewPanorama = draw360Panorama(width, height, mouseX, mouseY);
+            if (!drewCustom && RTConfigMainMenuConfig.panoramaEnabled) {
+                drewPanorama = draw360Panorama(width, height, mouseX, mouseY);
+            }
         }
 
         if (!drewCustom && !drewPanorama) {
@@ -632,17 +636,33 @@ public class RTConfigMainMenuRenderer {
         }
         if (decodedMedia == null && !bgLoadAttempted) {
             bgLoadAttempted = true;
-            File f = new File(path);
-            if (f.isFile()) {
-                int maxDim = f.getName().toLowerCase(Locale.ENGLISH).endsWith(".gif") ? 960 : 1920;
-                decodedMedia = RTConfigGifDecoder.decodeFile(f, maxDim);
-                if (decodedMedia != null && !decodedMedia.frames.isEmpty()) {
-                    uploadFrameToCustomBgTexture(decodedMedia.frames.get(0));
-                    lastGifFrameMs = System.currentTimeMillis();
+            final String targetPath = path;
+            Thread loadThread = new Thread(() -> {
+                try {
+                    File f = new File(targetPath);
+                    if (f.isFile()) {
+                        int maxDim = f.getName().toLowerCase(Locale.ENGLISH).endsWith(".gif") ? 960 : 1920;
+                        RTConfigGifDecoder.DecodedMedia res = RTConfigGifDecoder.decodeFile(f, maxDim);
+                        if (res != null && !res.frames.isEmpty()) {
+                            synchronized (RTConfigMainMenuRenderer.this) {
+                                if (targetPath.equals(loadedBgPath)) {
+                                    decodedMedia = res;
+                                    lastGifFrameMs = System.currentTimeMillis();
+                                }
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
                 }
-            }
+            }, "RTConfig-Wallpaper-Loader");
+            loadThread.setDaemon(true);
+            loadThread.start();
         }
-        if (decodedMedia == null || customBgTexId == 0 || !GL11.glIsTexture(customBgTexId)) {
+        if (decodedMedia != null && !decodedMedia.frames.isEmpty() && customBgTexId == 0) {
+            uploadFrameToCustomBgTexture(decodedMedia.frames.get(0));
+            lastGifFrameMs = System.currentTimeMillis();
+        }
+        if (decodedMedia == null || customBgTexId == 0) {
             return false;
         }
 

@@ -458,6 +458,7 @@ public class RTConfigVisualManager {
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        RTConfigNetworkOptimizer.tickClient();
         if (!RTConfigOptimizationConfig.isActive() || !RTConfigOptimizationConfig.autoMemoryTrim) return;
 
         long now = System.currentTimeMillis();

@@ -173,6 +173,30 @@ public class RTConfigOptimizationConfig extends Config {
     )
     public static boolean autoMemoryTrim = false;
 
+    @Switch(
+            name = "Server Micro-Stutter Fix",
+            description = "Reduces network thread contention, packet queue spikes, and micro-freezes on multiplayer servers.",
+            category = "Performance",
+            subcategory = "Network & Latency"
+    )
+    public static boolean serverStutterFixEnabled = true;
+
+    @Switch(
+            name = "Client Ping & Packet Optimization",
+            description = "Enables TCP NoDelay on client network sockets, optimizes keep-alive spacing, and reduces latency jitter.",
+            category = "Performance",
+            subcategory = "Network & Latency"
+    )
+    public static boolean clientPingOptimizationEnabled = true;
+
+    @Switch(
+            name = "Low-Spec Performance Mode",
+            description = "Automatically disables heavy animated backgrounds, 360° panoramas, and high-cost FBO effects to maintain stable FPS on weak PCs.",
+            category = "Performance",
+            subcategory = "FPS & Entities"
+    )
+    public static boolean lowSpecModeEnabled = false;
+
     @Button(
             name = "Clear RAM & Run GC",
             description = "Trigger JVM garbage collection and clear temporary UI caches.",
@@ -210,6 +234,9 @@ public class RTConfigOptimizationConfig extends Config {
         addDependency("fireHeightOffset", () -> optimizationsEnabled && lowFireEnabled);
         addDependency("hideRainSnow", "optimizationsEnabled");
         addDependency("autoMemoryTrim", "optimizationsEnabled");
+        addDependency("serverStutterFixEnabled", "optimizationsEnabled");
+        addDependency("clientPingOptimizationEnabled", "optimizationsEnabled");
+        addDependency("lowSpecModeEnabled", "optimizationsEnabled");
         INSTANCE = this;
     }
 

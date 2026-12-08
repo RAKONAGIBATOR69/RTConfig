@@ -1350,6 +1350,13 @@ public final class RTConfigI18n {
         put("Custom inventory & container theme with top logo bar.", "Оформление инвентаря и контейнеров с верхней панелью.");
         put("Slide animation for newly loaded chunks.", "Анимация появления новых прогруженных чанков.");
         put("Skin & Cape Manager: change your skin and cape via username or PNG.", "Менеджер скинов и плащей: смена по нику или через PNG.");
+        put("Server Micro-Stutter Fix", "Фикс микрофризов сервера");
+        put("Reduces network thread contention, packet queue spikes, and micro-freezes on multiplayer servers.", "Уменьшает нагрузку сетевого потока и задержки пакетов на многопользовательских серверах.");
+        put("Client Ping & Packet Optimization", "Оптимизация пинга и пакетов");
+        put("Enables TCP NoDelay on client network sockets, optimizes keep-alive spacing, and reduces latency jitter.", "Включает TCP NoDelay для сетевых сокетов клиента, оптимизирует интервалы keep-alive и сглаживает джиттер.");
+        put("Low-Spec Performance Mode", "Режим для слабых ПК (Low-Spec)");
+        put("Automatically disables heavy animated backgrounds, 360° panoramas, and high-cost FBO effects to maintain stable FPS on weak PCs.", "Автоматически отключает тяжёлые анимации, 360° панорамы и FBO-эффекты для стабильного FPS на слабых компьютерах.");
+        put("Network & Latency", "Сеть и пинг");
     }
 
     private RTConfigI18n() {

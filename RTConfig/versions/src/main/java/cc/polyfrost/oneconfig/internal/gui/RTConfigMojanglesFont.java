@@ -130,7 +130,7 @@ public final class RTConfigMojanglesFont {
     }
 
     private static void ensureAtlas() {
-        if (atlasBuilt && atlasTexId != 0 && GL11.glIsTexture(atlasTexId)) {
+        if (atlasBuilt && atlasTexId != 0) {
             return;
         }
         atlasBuilt = true;
