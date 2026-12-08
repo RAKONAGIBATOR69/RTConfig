@@ -1376,7 +1376,7 @@ public class RTConfigMinigameGui extends GuiScreen {
             for (int c = 0; c < TETRIS_COLS; c++) {
                 int t = tetrisGrid[r][c];
                 if (t >= 0) {
-                    drawTetrisTile(vg, vg, t, bx + c * TETRIS_CELL, by + r * TETRIS_CELL, TETRIS_CELL, 1.0f);
+                    drawTetrisTile(nvg, vg, t, bx + c * TETRIS_CELL, by + r * TETRIS_CELL, TETRIS_CELL, 1.0f);
                 }
             }
         }
@@ -1400,7 +1400,7 @@ public class RTConfigMinigameGui extends GuiScreen {
         if (!tetrisGameOver) {
             int[][] shape = TETROMINOES[curType][curRot & 3];
             for (int[] b : shape) {
-                drawTetrisTile(vg, vg, curType, bx + (curX + b[0]) * TETRIS_CELL, by + (curY + b[1]) * TETRIS_CELL, TETRIS_CELL, 1.0f);
+                drawTetrisTile(nvg, vg, curType, bx + (curX + b[0]) * TETRIS_CELL, by + (curY + b[1]) * TETRIS_CELL, TETRIS_CELL, 1.0f);
             }
         }
 
