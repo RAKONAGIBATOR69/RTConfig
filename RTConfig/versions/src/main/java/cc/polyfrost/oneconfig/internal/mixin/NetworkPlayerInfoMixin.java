@@ -30,5 +30,16 @@ public class NetworkPlayerInfoMixin {
             cir.setReturnValue(RTConfigSkinManager.INSTANCE.resolveSkinType(self, cir.getReturnValue()));
         }
     }
+
+    @Inject(method = "getLocationCape", at = @At("RETURN"), cancellable = true, require = 0)
+    private void rtconfig$overrideNetworkLocationCape(CallbackInfoReturnable<ResourceLocation> cir) {
+        NetworkPlayerInfo self = (NetworkPlayerInfo) (Object) this;
+        if (RTConfigSkinManager.INSTANCE.shouldOverrideCape(self, null)) {
+            ResourceLocation resolved = RTConfigSkinManager.INSTANCE.resolveCapeLocation(self, cir.getReturnValue());
+            if (resolved != null) {
+                cir.setReturnValue(resolved);
+            }
+        }
+    }
     //#endif
 }

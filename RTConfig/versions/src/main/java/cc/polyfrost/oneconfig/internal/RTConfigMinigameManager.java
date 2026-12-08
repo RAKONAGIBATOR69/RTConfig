@@ -9,6 +9,7 @@ import cc.polyfrost.oneconfig.utils.Notifications;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
@@ -17,6 +18,7 @@ import net.minecraft.scoreboard.Score;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -47,11 +49,24 @@ public final class RTConfigMinigameManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Pattern COUNTDOWN_SEC_PATTERN = Pattern.compile("(\\d+)\\s*(?:s|sec|сек|с\\b)", Pattern.CASE_INSENSITIVE);
 
+    public static final class LeaderboardEntry {
+        public String game = "Tetris";
+        public int score = 0;
+        public String detail = "";
+        public long timestampMs = 0L;
+    }
+
     public static final class MinigameStats {
+        public int bestTetris = 0;
+        public int bestPongStreak = 0;
+        public int pongWins = 0;
+        public int pongLosses = 0;
+        public int bestFlappy = 0;
         public int bestSnake = 0;
         public int bestDash = 0;
         public int bestAim = 0;
         public int totalPlayed = 0;
+        public java.util.List<LeaderboardEntry> leaderboard = new java.util.ArrayList<>();
     }
 
     private MinigameStats stats = new MinigameStats();
@@ -76,6 +91,9 @@ public final class RTConfigMinigameManager {
     }
 
     public MinigameStats getStats() {
+        if (stats.leaderboard == null) {
+            stats.leaderboard = new java.util.ArrayList<>();
+        }
         return stats;
     }
 
@@ -87,19 +105,78 @@ public final class RTConfigMinigameManager {
         return lobbyStatusHint;
     }
 
+    public static void playSound(String soundName, float pitch) {
+        if (!RTConfigTweaksConfig.minigameSoundsEnabled) return;
+        try {
+            Minecraft mc = Minecraft.getMinecraft();
+            if (mc != null && mc.getSoundHandler() != null && soundName != null && !soundName.isEmpty()) {
+                mc.getSoundHandler().playSound(PositionedSoundRecord.create(new ResourceLocation(soundName), pitch));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public void recordGameScore(int gameMode, int score) {
+        recordGameScore(gameMode, score, "");
+    }
+
+    public synchronized void recordGameScore(int gameMode, int score, String detail) {
         stats.totalPlayed++;
-        boolean changed = true;
-        if (gameMode == 0 && score > stats.bestSnake) {
-            stats.bestSnake = score;
-        } else if (gameMode == 1 && score > stats.bestDash) {
-            stats.bestDash = score;
-        } else if (gameMode == 2 && score > stats.bestAim) {
-            stats.bestAim = score;
+        String gameName;
+        if (gameMode == 0) {
+            gameName = "Tetris";
+            if (score > stats.bestTetris) stats.bestTetris = score;
+        } else if (gameMode == 1) {
+            gameName = "Ping-Pong";
+            if (score > stats.bestPongStreak) stats.bestPongStreak = score;
+        } else if (gameMode == 2) {
+            gameName = "Flappy Bird";
+            if (score > stats.bestFlappy) stats.bestFlappy = score;
+            if (score > stats.bestDash) stats.bestDash = score;
+        } else {
+            gameName = "Snake";
+            if (score > stats.bestSnake) stats.bestSnake = score;
         }
-        if (changed) {
-            saveStats();
+
+        if (score > 0) {
+            if (stats.leaderboard == null) stats.leaderboard = new java.util.ArrayList<>();
+            LeaderboardEntry entry = new LeaderboardEntry();
+            entry.game = gameName;
+            entry.score = score;
+            entry.detail = detail == null ? "" : detail;
+            entry.timestampMs = System.currentTimeMillis();
+            stats.leaderboard.add(entry);
+            java.util.Collections.sort(stats.leaderboard, (a, b) -> Integer.compare(b.score, a.score));
+            while (stats.leaderboard.size() > 16) {
+                stats.leaderboard.remove(stats.leaderboard.size() - 1);
+            }
         }
+        saveStats();
+    }
+
+    public synchronized void recordPongMatch(boolean playerWon, int pointsScored, String vsLabel) {
+        stats.totalPlayed++;
+        if (playerWon) {
+            stats.pongWins++;
+            stats.bestPongStreak++;
+        } else {
+            stats.pongLosses++;
+            stats.bestPongStreak = 0;
+        }
+        if (pointsScored > 0) {
+            if (stats.leaderboard == null) stats.leaderboard = new java.util.ArrayList<>();
+            LeaderboardEntry entry = new LeaderboardEntry();
+            entry.game = "Ping-Pong";
+            entry.score = pointsScored;
+            entry.detail = (playerWon ? "WIN " : "LOSS ") + (vsLabel == null ? "" : vsLabel);
+            entry.timestampMs = System.currentTimeMillis();
+            stats.leaderboard.add(entry);
+            java.util.Collections.sort(stats.leaderboard, (a, b) -> Integer.compare(b.score, a.score));
+            while (stats.leaderboard.size() > 16) {
+                stats.leaderboard.remove(stats.leaderboard.size() - 1);
+            }
+        }
+        saveStats();
     }
 
     public void openMinigameGui() {

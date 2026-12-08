@@ -414,7 +414,7 @@ public class RTConfigTweaksConfig extends Config {
     // ==================== Mini-Game (Bedwars Waiting / Arcade) ====================
     @Switch(
             name = "Enable Mini-Game",
-            description = "Play built-in arcade mini-games (Snake, Block Dash, Aim Reflex) while waiting for Bedwars to start or anytime.",
+            description = "Play built-in arcade mini-games (Tetris, Ping-Pong, Flappy Bird, Snake) while waiting for Bedwars to start or anytime.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
     )
@@ -434,9 +434,34 @@ public class RTConfigTweaksConfig extends Config {
             description = "Select which mini-game opens first in the arcade window.",
             category = "Mini-Game",
             subcategory = "Mini-Game",
-            options = {"Snake", "Block Dash", "Aim Reflex"}
+            options = {"Tetris", "Ping-Pong", "Flappy Bird", "Snake"}
     )
     public static int minigameDefaultGame = 0;
+
+    @Switch(
+            name = "Arcade Sound Effects",
+            description = "Play tactile Minecraft sound effects on jumps, line clears, hits, and scores.",
+            category = "Mini-Game",
+            subcategory = "Mini-Game"
+    )
+    public static boolean minigameSoundsEnabled = true;
+
+    @Switch(
+            name = "Tetris Ghost Piece",
+            description = "Show a translucent landing outline at the bottom for the active Tetris piece.",
+            category = "Mini-Game",
+            subcategory = "Mini-Game"
+    )
+    public static boolean minigameTetrisGhost = true;
+
+    @Dropdown(
+            name = "Ping-Pong Bot Difficulty",
+            description = "AI reaction speed and precision when playing Ping-Pong against the Bot.",
+            category = "Mini-Game",
+            subcategory = "Mini-Game",
+            options = {"Easy", "Medium", "Hard"}
+    )
+    public static int minigamePongDifficulty = 1;
 
     @Switch(
             name = "Snake Wrap Walls",
@@ -445,6 +470,42 @@ public class RTConfigTweaksConfig extends Config {
             subcategory = "Mini-Game"
     )
     public static boolean minigameSnakeWrapWalls = true;
+
+    @Dropdown(
+            name = "Arcade Color Theme",
+            description = "Choose a color theme preset for mini-game boards and elements, or Custom.",
+            category = "Mini-Game",
+            subcategory = "Appearance & Theme",
+            options = {"RTConfig Theme", "Cyber Neon", "Retro GameBoy", "Crimson Arena", "Sunset Arcade", "Custom"}
+    )
+    public static int minigameThemePreset = 0;
+
+    @Color(
+            name = "Custom Arena Background",
+            description = "Board background color when Arcade Color Theme is set to Custom.",
+            category = "Mini-Game",
+            subcategory = "Appearance & Theme",
+            allowAlpha = false
+    )
+    public static OneColor minigameCustomBgColor = new OneColor(16, 17, 25, 255);
+
+    @Color(
+            name = "Custom Primary Element Color",
+            description = "Primary paddle, snake, and active accent color when Theme is Custom.",
+            category = "Mini-Game",
+            subcategory = "Appearance & Theme",
+            allowAlpha = false
+    )
+    public static OneColor minigameCustomAccentColor = new OneColor(124, 92, 255, 255);
+
+    @Color(
+            name = "Custom Secondary Highlight",
+            description = "Secondary ball, badge, and highlight color when Theme is Custom.",
+            category = "Mini-Game",
+            subcategory = "Appearance & Theme",
+            allowAlpha = false
+    )
+    public static OneColor minigameCustomSecondaryColor = new OneColor(56, 214, 245, 255);
 
     @Switch(
             name = "Detect Bedwars Waiting Lobby",
@@ -528,7 +589,14 @@ public class RTConfigTweaksConfig extends Config {
 
         addDependency("minigameOpenKeyBind", "minigameEnabled");
         addDependency("minigameDefaultGame", "minigameEnabled");
+        addDependency("minigameSoundsEnabled", "minigameEnabled");
+        addDependency("minigameTetrisGhost", "minigameEnabled");
+        addDependency("minigamePongDifficulty", "minigameEnabled");
         addDependency("minigameSnakeWrapWalls", "minigameEnabled");
+        addDependency("minigameThemePreset", "minigameEnabled");
+        addDependency("minigameCustomBgColor", () -> minigameEnabled && minigameThemePreset == 5);
+        addDependency("minigameCustomAccentColor", () -> minigameEnabled && minigameThemePreset == 5);
+        addDependency("minigameCustomSecondaryColor", () -> minigameEnabled && minigameThemePreset == 5);
         addDependency("minigameLobbyDetect", "minigameEnabled");
         addDependency("minigameLobbyPrompt", () -> minigameEnabled && minigameLobbyDetect);
         addDependency("minigameAutoOpenInLobby", () -> minigameEnabled && minigameLobbyDetect);

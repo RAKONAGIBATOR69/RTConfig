@@ -401,6 +401,60 @@ public class RTConfigBuiltinHudsConfig extends Config {
     }
 
     public static class PotionStatusHud extends TextHud {
+        @Dropdown(
+                name = "Indicator Style",
+                options = {"Potion Icon", "Colored Dot", "Effect Letter", "Text Format", "Custom Image"}
+        )
+        public int indicatorStyle = 0;
+
+        @Dropdown(
+                name = "Effect Text Format",
+                options = {"Name + Roman (Speed II)", "Name + Level (Speed 2)", "Short Tag (SPD II)", "Name Only"}
+        )
+        public int effectTextFormat = 0;
+
+        @Text(
+                name = "Custom Indicator Text",
+                placeholder = "EFX"
+        )
+        public String customBadgeText = "";
+
+        @Button(
+                name = "Custom Indicator Image (.png)",
+                text = "Choose PNG",
+                size = 1
+        )
+        public void pickCustomIndicatorImage() {
+            RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(
+                    RTConfigI18n.isRussian() ? "Выберите PNG-иконку эффекта" : "Select Potion Indicator PNG",
+                    new String[]{"png", "jpg", "jpeg"},
+                    path -> {
+                        if (path != null && new java.io.File(path).isFile()) {
+                            customIndicatorPath = path;
+                            indicatorStyle = 4;
+                            RTConfigBuiltinHudsConfig.getInstance().save();
+                            cc.polyfrost.oneconfig.renderer.asset.AssetHelper.INSTANCE.invalidateDynamicImage("rtconfig_potion_custom");
+                        }
+                    }
+            );
+        }
+
+        @Button(
+                name = "Clear Indicator Image",
+                text = "Clear",
+                size = 1
+        )
+        public void clearCustomIndicatorImage() {
+            customIndicatorPath = "";
+            if (indicatorStyle == 4) {
+                indicatorStyle = 0;
+            }
+            RTConfigBuiltinHudsConfig.getInstance().save();
+            cc.polyfrost.oneconfig.renderer.asset.AssetHelper.INSTANCE.invalidateDynamicImage("rtconfig_potion_custom");
+        }
+
+        public String customIndicatorPath = "";
+
         @Switch(
                 name = "Show Duration"
         )
@@ -431,9 +485,10 @@ public class RTConfigBuiltinHudsConfig extends Config {
         )
         public boolean showAmbient = true;
 
+        private static final ResourceLocation INVENTORY_TEX = new ResourceLocation("textures/gui/container/inventory.png");
         private transient final List<PotionRow> rows = new ArrayList<>();
         private transient final Map<Integer, Integer> maxDurationTicks = new HashMap<>();
-        private transient float measuredBaseWidth = 118f;
+        private transient float measuredBaseWidth = 122f;
 
         private static final class PotionRow {
             final String label;
@@ -441,13 +496,24 @@ public class RTConfigBuiltinHudsConfig extends Config {
             final int dotColor;
             final boolean expiring;
             final float progress;
+            final int iconIndex;
+            final String letterBadge;
+            final String tagBadge;
+            final Potion potionRef;
+            final PotionEffect rawEffect;
 
-            PotionRow(String label, String durationText, int dotColor, boolean expiring, float progress) {
+            PotionRow(String label, String durationText, int dotColor, boolean expiring, float progress,
+                      int iconIndex, String letterBadge, String tagBadge, Potion potionRef, PotionEffect rawEffect) {
                 this.label = label;
                 this.durationText = durationText;
                 this.dotColor = dotColor;
                 this.expiring = expiring;
                 this.progress = progress;
+                this.iconIndex = iconIndex;
+                this.letterBadge = letterBadge;
+                this.tagBadge = tagBadge;
+                this.potionRef = potionRef;
+                this.rawEffect = rawEffect;
             }
         }
 
@@ -455,14 +521,74 @@ public class RTConfigBuiltinHudsConfig extends Config {
             super(false, 12, 196, 1.0f, true, true, 6f, 8f, 6f, defaultHudBg(), true, 1.1f, defaultHudBorder());
         }
 
+        private float indicatorOffsetBase() {
+            if (indicatorStyle == 3) return compactMode ? 24f : 27f;
+            if (indicatorStyle == 0 || indicatorStyle == 4) return compactMode ? 16f : 18f;
+            if (indicatorStyle == 2) return compactMode ? 15f : 16.5f;
+            return 13f;
+        }
+
+        private String formatPotionLabel(String name, int amplifier) {
+            String shortTag = buildShortCode(name);
+            switch (effectTextFormat) {
+                case 1:
+                    return amplifier <= 0 ? (name + " 1") : (name + " " + (amplifier + 1));
+                case 2: {
+                    String amp = romanAmplifier(amplifier);
+                    return amp.isEmpty() ? shortTag : (shortTag + " " + amp);
+                }
+                case 3:
+                    return name;
+                case 0:
+                default: {
+                    String amp = romanAmplifier(amplifier);
+                    return amp.isEmpty() ? name : (name + " " + amp);
+                }
+            }
+        }
+
+        private String resolveLetterBadge(String rawName) {
+            if (customBadgeText != null && !customBadgeText.trim().isEmpty()) {
+                String clean = customBadgeText.trim();
+                return clean.substring(0, 1).toUpperCase(Locale.ROOT);
+            }
+            if (rawName != null && !rawName.trim().isEmpty()) {
+                return rawName.trim().substring(0, 1).toUpperCase(Locale.ROOT);
+            }
+            return "P";
+        }
+
+        private String resolveTagBadge(String rawName, int amplifier) {
+            if (customBadgeText != null && !customBadgeText.trim().isEmpty()) {
+                String clean = customBadgeText.trim().toUpperCase(Locale.ROOT);
+                return clean.length() > 4 ? clean.substring(0, 4) : clean;
+            }
+            String base = buildShortCode(rawName);
+            String amp = romanAmplifier(amplifier);
+            return amp.isEmpty() ? base : (base.length() > 2 ? base.substring(0, 2) : base) + amp;
+        }
+
+        private static String buildShortCode(String name) {
+            if (name == null || name.trim().isEmpty()) return "EFX";
+            String clean = name.trim().toUpperCase(Locale.ROOT).replaceAll("[^A-ZА-ЯЁ0-9]", "");
+            if (clean.length() <= 3) return clean.isEmpty() ? "EFX" : clean;
+            return clean.substring(0, 3);
+        }
+
         private void rebuildRows(boolean example) {
             if (rows == null) return;
             rows.clear();
             if (example) {
                 boolean ru = RTConfigI18n.isRussian();
-                rows.add(new PotionRow(ru ? "Скорость II" : "Speed II", "02:45", 0xFF5EEAD4, false, 0.78f));
-                rows.add(new PotionRow(ru ? "Сила I" : "Strength I", "01:18", 0xFFFB7185, false, 0.44f));
-                rows.add(new PotionRow(ru ? "Огнестойкость" : "Fire Resistance", "00:04", 0xFFFBBF24, true, 0.08f));
+                String sName = ru ? "Скорость" : "Speed";
+                String stName = ru ? "Сила" : "Strength";
+                String frName = ru ? "Огнестойкость" : "Fire Resistance";
+                rows.add(new PotionRow(formatPotionLabel(sName, 1), "02:45", 0xFF5EEAD4, false, 0.78f,
+                        0, resolveLetterBadge(sName), resolveTagBadge(sName, 1), Potion.moveSpeed, null));
+                rows.add(new PotionRow(formatPotionLabel(stName, 0), "01:18", 0xFFFB7185, false, 0.44f,
+                        4, resolveLetterBadge(stName), resolveTagBadge(stName, 0), Potion.damageBoost, null));
+                rows.add(new PotionRow(formatPotionLabel(frName, 0), "00:04", 0xFFFBBF24, true, 0.08f,
+                        12, resolveLetterBadge(frName), resolveTagBadge(frName, 0), Potion.fireResistance, null));
             } else {
                 Minecraft mc = Minecraft.getMinecraft();
                 if (mc != null && mc.thePlayer != null) {
@@ -476,8 +602,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
                             Potion potion = Potion.potionTypes[id];
                             if (potion == null) continue;
                             String name = I18n.format(potion.getName());
-                            String amp = romanAmplifier(effect.getAmplifier());
-                            String label = amp.isEmpty() ? name : (name + " " + amp);
+                            String label = formatPotionLabel(name, effect.getAmplifier());
                             boolean isMax = effect.getIsPotionDurationMax();
                             String dur = isMax ? "**:**" : Potion.getDurationString(effect);
                             int col = 0xFF000000 | (potion.getLiquidColor() & 0x00FFFFFF);
@@ -495,7 +620,9 @@ public class RTConfigBuiltinHudsConfig extends Config {
                                 maxDurationTicks.put(key, cap);
                                 frac = Math.max(0.03f, Math.min(1.0f, (float) remTicks / (float) cap));
                             }
-                            rows.add(new PotionRow(label, dur, col, expiring, frac));
+                            int iconIdx = potion.hasStatusIcon() ? potion.getStatusIconIndex() : -1;
+                            rows.add(new PotionRow(label, dur, col, expiring, frac, iconIdx,
+                                    resolveLetterBadge(name), resolveTagBadge(name, effect.getAmplifier()), potion, effect));
                         }
                     }
                 }
@@ -506,14 +633,15 @@ public class RTConfigBuiltinHudsConfig extends Config {
                 final float durFont = compactMode ? 9.0f : 9.8f;
                 final float pillPad = showDurationPill ? 10f : 2f;
                 final float gap = showDuration ? 14f : 4f;
-                final float[] best = new float[]{compactMode ? 92f : 108f};
+                final float indOffset = indicatorOffsetBase();
+                final float[] best = new float[]{compactMode ? 94f : 112f};
                 if (modernFont) {
                     NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
                         for (PotionRow r : rows) {
                             float lw = nvg.getTextWidth(vg, r.label, baseFont, Fonts.MEDIUM);
                             float dw = showDuration ? (nvg.getTextWidth(vg, r.durationText, durFont, Fonts.SEMIBOLD) + pillPad) : 0f;
-                            float total = 14f + lw + gap + dw;
+                            float total = indOffset + lw + gap + dw;
                             if (total > best[0]) best[0] = total;
                         }
                     });
@@ -521,7 +649,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
                     for (PotionRow r : rows) {
                         float lw = Platform.getGLPlatform().getStringWidth(r.label);
                         float dw = showDuration ? (Platform.getGLPlatform().getStringWidth(r.durationText) + pillPad) : 0f;
-                        float total = 14f + lw + gap + dw;
+                        float total = indOffset + lw + gap + dw;
                         if (total > best[0]) best[0] = total;
                     }
                 }
@@ -568,12 +696,13 @@ public class RTConfigBuiltinHudsConfig extends Config {
         @Override
         public void draw(UMatrixStack matrices, float x, float y, float scale, boolean example) {
             if (rows == null || rows.isEmpty()) return;
-            float rowH = rowBaseHeight() * scale;
-            float fontSize = (compactMode ? 9.5f : 10.5f) * scale;
-            float durFontSize = (compactMode ? 9.0f : 9.8f) * scale;
-            float boxW = getWidth(scale, example);
-            boolean flashRed = blinkExpiring && ((System.currentTimeMillis() / 320L) % 2L == 0L);
-            int baseRgb = color != null ? color.getRGB() : 0xFFF5F5F7;
+            final float rowH = rowBaseHeight() * scale;
+            final float fontSize = (compactMode ? 9.5f : 10.5f) * scale;
+            final float durFontSize = (compactMode ? 9.0f : 9.8f) * scale;
+            final float boxW = getWidth(scale, example);
+            final boolean flashRed = blinkExpiring && ((System.currentTimeMillis() / 320L) % 2L == 0L);
+            final int baseRgb = color != null ? color.getRGB() : 0xFFF5F5F7;
+            final float indOff = indicatorOffsetBase() * scale;
 
             NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                 NanoVGHelper nvg = NanoVGHelper.INSTANCE;
@@ -583,14 +712,47 @@ public class RTConfigBuiltinHudsConfig extends Config {
                     float textBlockH = showDurationBar ? (rowH - 3.5f * scale) : rowH;
                     float cy = ry + textBlockH * 0.5f;
 
-                    float orbX = x + 4.5f * scale;
-                    nvg.drawCircle(vg, orbX, cy, 4.4f * scale, RTConfigTheme.withAlpha(row.dotColor, 58));
-                    nvg.drawCircle(vg, orbX, cy, 3.0f * scale, row.dotColor);
-                    nvg.drawCircle(vg, orbX - 0.8f * scale, cy - 0.8f * scale, 1.0f * scale, 0x88FFFFFF);
+                    if (indicatorStyle == 2) { // Effect Letter Badge
+                        float bs = (compactMode ? 11f : 12.5f) * scale;
+                        float bx = x + 1f * scale;
+                        float by = cy - bs * 0.5f;
+                        nvg.drawRoundedRect(vg, bx, by, bs, bs, RTConfigTheme.withAlpha(row.dotColor, 54), 3.5f * scale);
+                        nvg.drawHollowRoundRect(vg, bx, by, bs, bs, RTConfigTheme.withAlpha(row.dotColor, 185), 3.5f * scale, 0.85f * scale);
+                        nvg.drawCenteredText(vg, row.letterBadge, bx + bs * 0.5f, cy + 0.5f * scale, 0xFFFFFFFF, (compactMode ? 7.5f : 8.5f) * scale, Fonts.BOLD);
+                    } else if (indicatorStyle == 3) { // Text Format Pill Badge
+                        float bw = (compactMode ? 20f : 23f) * scale;
+                        float bh = (compactMode ? 11f : 12.5f) * scale;
+                        float bx = x + 0.5f * scale;
+                        float by = cy - bh * 0.5f;
+                        nvg.drawRoundedRect(vg, bx, by, bw, bh, RTConfigTheme.withAlpha(row.dotColor, 48), 3.5f * scale);
+                        nvg.drawHollowRoundRect(vg, bx, by, bw, bh, RTConfigTheme.withAlpha(row.dotColor, 175), 3.5f * scale, 0.8f * scale);
+                        nvg.drawCenteredText(vg, row.tagBadge, bx + bw * 0.5f, cy + 0.4f * scale, RTConfigTheme.blend(row.dotColor, 0xFFFFFFFF, 0.45f), (compactMode ? 6.8f : 7.4f) * scale, Fonts.BOLD);
+                    } else if (indicatorStyle == 4 && customIndicatorPath != null && !customIndicatorPath.trim().isEmpty()) {
+                        float isz = (compactMode ? 11.5f : 13f) * scale;
+                        float ix = x + 1f * scale;
+                        float iy = cy - isz * 0.5f;
+                        boolean drew = nvg.drawFileImage(vg, "rtconfig_potion_custom", customIndicatorPath, ix, iy, isz, isz, 3f * scale, 1.0f, 128);
+                        if (!drew) {
+                            nvg.drawCircle(vg, x + 5f * scale, cy, 3.2f * scale, row.dotColor);
+                        }
+                    } else if (indicatorStyle == 0) { // Potion Icon soft plate (GL icon draws right after)
+                        float isz = (compactMode ? 12f : 13.5f) * scale;
+                        float ix = x + 0.8f * scale;
+                        float iy = cy - isz * 0.5f;
+                        nvg.drawRoundedRect(vg, ix, iy, isz, isz, RTConfigTheme.withAlpha(row.dotColor, 28), 3f * scale);
+                        if (row.iconIndex < 0) {
+                            nvg.drawCircle(vg, ix + isz * 0.5f, cy, 3.0f * scale, row.dotColor);
+                        }
+                    } else { // 1 = Colored Dot (and fallback)
+                        float orbX = x + 4.5f * scale;
+                        nvg.drawCircle(vg, orbX, cy, 4.4f * scale, RTConfigTheme.withAlpha(row.dotColor, 58));
+                        nvg.drawCircle(vg, orbX, cy, 3.0f * scale, row.dotColor);
+                        nvg.drawCircle(vg, orbX - 0.8f * scale, cy - 0.8f * scale, 1.0f * scale, 0x88FFFFFF);
+                    }
 
                     if (modernFont) {
                         int textCol = (row.expiring && flashRed) ? 0xFFFCA5A5 : baseRgb;
-                        drawModernText(nvg, vg, row.label, x + 13f * scale, cy + 0.5f * scale, textCol, fontSize, scale, Fonts.MEDIUM);
+                        drawModernText(nvg, vg, row.label, x + indOff, cy + 0.5f * scale, textCol, fontSize, scale, Fonts.MEDIUM);
 
                         if (showDuration) {
                             float dw = nvg.getTextWidth(vg, row.durationText, durFontSize, Fonts.SEMIBOLD);
@@ -630,8 +792,8 @@ public class RTConfigBuiltinHudsConfig extends Config {
                     }
 
                     if (showDurationBar) {
-                        float barX = x + 13f * scale;
-                        float barW = Math.max(12f * scale, boxW - 13f * scale);
+                        float barX = x + indOff;
+                        float barW = Math.max(12f * scale, boxW - indOff);
                         float barY = ry + rowH - 3.2f * scale;
                         float barH = 1.6f * scale;
                         nvg.drawRoundedRect(vg, barX, barY, barW, barH, 0x26FFFFFF, barH * 0.5f);
@@ -642,6 +804,41 @@ public class RTConfigBuiltinHudsConfig extends Config {
                 }
             });
 
+            // Draw Minecraft native 18x18 potion sprite cleanly when Indicator Style == 0 ("Potion Icon")
+            if (indicatorStyle == 0) {
+                Minecraft mc = Minecraft.getMinecraft();
+                if (mc != null && mc.getTextureManager() != null) {
+                    GlStateManager.pushMatrix();
+                    GlStateManager.enableTexture2D();
+                    GlStateManager.enableBlend();
+                    GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+                    GlStateManager.disableLighting();
+                    GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+                    for (int i = 0; i < rows.size(); i++) {
+                        PotionRow row = rows.get(i);
+                        if (row.iconIndex < 0) continue;
+                        float ry = y + i * rowH;
+                        float textBlockH = showDurationBar ? (rowH - 3.5f * scale) : rowH;
+                        float cy = ry + textBlockH * 0.5f;
+                        int isz = Math.max(8, Math.round((compactMode ? 11f : 12.5f) * scale));
+                        int ix = Math.round(x + 1.2f * scale);
+                        int iy = Math.round(cy - isz * 0.5f);
+                        mc.getTextureManager().bindTexture(INVENTORY_TEX);
+                        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+                        Gui.drawScaledCustomSizeModalRect(
+                                ix, iy,
+                                (row.iconIndex % 8) * 18,
+                                198 + (row.iconIndex / 8) * 18,
+                                18, 18,
+                                isz, isz,
+                                256.0F, 256.0F
+                        );
+                    }
+                    GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+                    GlStateManager.popMatrix();
+                }
+            }
+
             if (!modernFont) {
                 TextRenderer.TextType tt = TextRenderer.TextType.toType(textType);
                 for (int i = 0; i < rows.size(); i++) {
@@ -650,7 +847,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
                     float textBlockH = showDurationBar ? (rowH - 3.5f * scale) : rowH;
                     float textY = ry + (textBlockH - 8f * scale) * 0.5f;
                     int textCol = (row.expiring && flashRed) ? 0xFFFCA5A5 : baseRgb;
-                    TextRenderer.drawScaledString(row.label, x + 13f * scale, textY, textCol, tt, scale);
+                    TextRenderer.drawScaledString(row.label, x + indOff, textY, textCol, tt, scale);
                     if (showDuration) {
                         float dw = Platform.getGLPlatform().getStringWidth(row.durationText) * scale;
                         int durCol = row.expiring ? (flashRed ? 0xFFF87171 : 0xFFFBBF24) : RTConfigTheme.accentLight();

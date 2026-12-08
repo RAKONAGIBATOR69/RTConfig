@@ -23,6 +23,7 @@
     "GuiIngameAccessor",
     "GuiIngameForgeMixin",
     "GuiIngameMixin",
+    "GuiInventoryMixin",
     "GuiMainMenuMixin",
     "GuiMixin",
     "GuiNewChatMixin",

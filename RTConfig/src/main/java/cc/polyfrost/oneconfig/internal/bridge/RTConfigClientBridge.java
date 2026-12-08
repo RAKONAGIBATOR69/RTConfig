@@ -258,6 +258,9 @@ public interface RTConfigClientBridge {
     default void openMinigameArcade() {
     }
 
+    default void openSkinMenu() {
+    }
+
     default void copyHudStyleFromFps() {
     }
 
@@ -350,6 +353,36 @@ public interface RTConfigClientBridge {
         }
     }
 
+    final class PotionPreviewData {
+        public final boolean enabled;
+        public final int indicatorStyle;
+        public final int textFormat;
+        public final String customBadgeText;
+        public final String customImagePath;
+        public final boolean showDuration;
+        public final boolean showDurationBar;
+        public final boolean showDurationPill;
+        public final boolean blinkExpiring;
+        public final boolean compactMode;
+        public final int textColorRgb;
+
+        public PotionPreviewData(boolean enabled, int indicatorStyle, int textFormat, String customBadgeText,
+                                 String customImagePath, boolean showDuration, boolean showDurationBar,
+                                 boolean showDurationPill, boolean blinkExpiring, boolean compactMode, int textColorRgb) {
+            this.enabled = enabled;
+            this.indicatorStyle = indicatorStyle;
+            this.textFormat = textFormat;
+            this.customBadgeText = customBadgeText == null ? "" : customBadgeText;
+            this.customImagePath = customImagePath == null ? "" : customImagePath;
+            this.showDuration = showDuration;
+            this.showDurationBar = showDurationBar;
+            this.showDurationPill = showDurationPill;
+            this.blinkExpiring = blinkExpiring;
+            this.compactMode = compactMode;
+            this.textColorRgb = textColorRgb;
+        }
+    }
+
     default void showToast(String title, String message) {
     }
 
@@ -397,6 +430,10 @@ public interface RTConfigClientBridge {
     }
 
     default MotionBlurPreviewData getMotionBlurPreviewData() {
+        return null;
+    }
+
+    default PotionPreviewData getPotionPreviewData() {
         return null;
     }
 

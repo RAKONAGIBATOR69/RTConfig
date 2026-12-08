@@ -30,5 +30,16 @@ public abstract class AbstractClientPlayerMixin {
             cir.setReturnValue(RTConfigSkinManager.INSTANCE.resolvePlayerSkinType(self, cir.getReturnValue()));
         }
     }
+
+    @Inject(method = "getLocationCape", at = @At("RETURN"), cancellable = true, require = 0)
+    private void rtconfig$overrideLocationCape(CallbackInfoReturnable<ResourceLocation> cir) {
+        AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
+        if (RTConfigSkinManager.INSTANCE.shouldOverrideCape(null, self)) {
+            ResourceLocation resolved = RTConfigSkinManager.INSTANCE.resolvePlayerCapeLocation(self, cir.getReturnValue());
+            if (resolved != null) {
+                cir.setReturnValue(resolved);
+            }
+        }
+    }
     //#endif
 }

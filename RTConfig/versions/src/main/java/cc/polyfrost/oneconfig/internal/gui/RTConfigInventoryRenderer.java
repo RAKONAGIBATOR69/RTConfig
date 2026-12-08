@@ -21,15 +21,21 @@ import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.gui.inventory.GuiCrafting;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
+import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -73,6 +79,19 @@ public final class RTConfigInventoryRenderer {
     private static float lastHeaderH = 0f;
     private static long lastHeaderFrameMs = 0L;
 
+    // Smooth slot hover tracking
+    private static GuiContainer lastHoverGui = null;
+    private static float smoothSlotX = -1f;
+    private static float smoothSlotY = -1f;
+    private static long lastHoverStepMs = 0L;
+
+    // Smooth player preview hover spin state (used by GuiInventoryMixin)
+    private static boolean playerPreviewHovered = false;
+    private static float playerHoverSpinDeg = 0f;
+    private static float playerHoverTargetDeg = 0f;
+    private static long lastPlayerSpinMs = 0L;
+    private static final FloatBuffer SOFT_AMBIENT_BUF = BufferUtils.createFloatBuffer(4);
+
     private RTConfigInventoryRenderer() {
     }
 
@@ -99,6 +118,13 @@ public final class RTConfigInventoryRenderer {
     public static void beginContainerFrame(GuiContainer gui) {
         activeFrameContainer = gui;
         foregroundPass = false;
+        if (gui != lastHoverGui) {
+            lastHoverGui = gui;
+            smoothSlotX = -1f;
+            smoothSlotY = -1f;
+            playerPreviewHovered = false;
+            playerHoverSpinDeg = 0f;
+        }
     }
 
     public static void endContainerFrame(GuiContainer gui) {
@@ -802,12 +828,194 @@ public final class RTConfigInventoryRenderer {
     }
 
     /**
+     * Tracks hover over the player preview box in GuiInventory for smooth turntable rotation.
+     */
+    public static void updatePlayerPreviewHover(GuiContainer gui, int mouseX, int mouseY) {
+        if (!(gui instanceof IRtGuiContainerAccess) || !isActiveFor(gui)) {
+            playerPreviewHovered = false;
+            return;
+        }
+        IRtGuiContainerAccess acc = (IRtGuiContainerAccess) gui;
+        int gl = acc.rtconfig$getGuiLeft();
+        int gt = acc.rtconfig$getGuiTop();
+        playerPreviewHovered = (mouseX >= gl + 24 && mouseX <= gl + 78 && mouseY >= gt + 7 && mouseY <= gt + 79);
+
+        long now = System.currentTimeMillis();
+        float dt = lastPlayerSpinMs == 0L ? 0.016f : Math.min(0.05f, Math.max(0.001f, (now - lastPlayerSpinMs) / 1000.0f));
+        lastPlayerSpinMs = now;
+
+        if (playerPreviewHovered) {
+            // Smooth continuous gentle turn + tilt toward cursor while hovered
+            playerHoverTargetDeg += dt * 42f;
+            if (playerHoverTargetDeg > 360f) playerHoverTargetDeg -= 360f;
+            float diff = wrapAngle180(playerHoverTargetDeg - playerHoverSpinDeg);
+            playerHoverSpinDeg += diff * Math.min(1f, dt * 10f);
+        } else {
+            // Gently settle back to front-facing 0 deg
+            float diff = wrapAngle180(0f - playerHoverSpinDeg);
+            playerHoverSpinDeg += diff * Math.min(1f, dt * 8f);
+            playerHoverTargetDeg = playerHoverSpinDeg;
+        }
+    }
+
+    private static float wrapAngle180(float deg) {
+        float d = deg % 360f;
+        if (d >= 180f) d -= 360f;
+        if (d < -180f) d += 360f;
+        return d;
+    }
+
+    /**
+     * Renders the inventory player model with guaranteed Z-depth sorting (GL_DEPTH_TEST + GL_LEQUAL + depthMask),
+     * proper front/back culling, soft ambient lighting, and smooth hover rotation.
+     */
+    public static boolean renderInventoryPlayerModel(int posX, int posY, int scale, float mouseX, float mouseY, EntityLivingBase ent) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || ent == null) return false;
+        if (!(mc.currentScreen instanceof GuiContainer) || !isActiveFor((GuiContainer) mc.currentScreen)) {
+            return false;
+        }
+
+        GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+        try {
+            // Synchronize GlStateManager shadow flags AND raw OpenGL depth/culling state after NanoVG passes
+            GlStateManager.disableDepth();
+            GlStateManager.enableDepth();
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GlStateManager.depthFunc(GL11.GL_LEQUAL);
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            GlStateManager.depthMask(false);
+            GlStateManager.depthMask(true);
+            GL11.glDepthMask(true);
+
+            GlStateManager.disableCull();
+            GlStateManager.enableCull();
+            GL11.glEnable(GL11.GL_CULL_FACE);
+            GlStateManager.cullFace(GL11.GL_BACK);
+            GlStateManager.colorMask(true, true, true, true);
+            GlStateManager.disableBlend();
+            GlStateManager.enableAlpha();
+            GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
+
+            // Clear stale 2D/HUD depth values so player geometry strictly depth-sorts against itself
+            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+
+            GlStateManager.enableColorMaterial();
+            GlStateManager.pushMatrix();
+            GlStateManager.translate((float) posX, (float) posY, 60.0F);
+            GlStateManager.scale((float) (-scale), (float) scale, (float) scale);
+            GlStateManager.rotate(180.0F, 0.0F, 0.0F, 1.0F);
+
+            float prevYawOffset = ent.renderYawOffset;
+            float prevYaw = ent.rotationYaw;
+            float prevPitch = ent.rotationPitch;
+            float prevHeadYawOld = ent.prevRotationYawHead;
+            float prevHeadYaw = ent.rotationYawHead;
+
+            GlStateManager.rotate(135.0F, 0.0F, 1.0F, 0.0F);
+            RenderHelper.enableStandardItemLighting();
+
+            // Soft balanced ambient light so chest, face, and limbs never turn harsh black
+            SOFT_AMBIENT_BUF.clear();
+            SOFT_AMBIENT_BUF.put(0.46F).put(0.46F).put(0.50F).put(1.0F);
+            SOFT_AMBIENT_BUF.flip();
+            GL11.glLightModel(GL11.GL_LIGHT_MODEL_AMBIENT, SOFT_AMBIENT_BUF);
+
+            GlStateManager.rotate(-135.0F, 0.0F, 1.0F, 0.0F);
+
+            float lookPitch = -((float) Math.atan(mouseY / 40.0F)) * 20.0F;
+            float lookYaw = (float) Math.atan(mouseX / 40.0F);
+            GlStateManager.rotate(lookPitch, 1.0F, 0.0F, 0.0F);
+
+            if (Math.abs(playerHoverSpinDeg) > 0.05f) {
+                GlStateManager.rotate(playerHoverSpinDeg, 0.0F, 1.0F, 0.0F);
+            }
+
+            ent.renderYawOffset = lookYaw * 20.0F;
+            ent.rotationYaw = lookYaw * 40.0F;
+            ent.rotationPitch = -((float) Math.atan(mouseY / 40.0F)) * 20.0F;
+            ent.rotationYawHead = ent.rotationYaw;
+            ent.prevRotationYawHead = ent.rotationYaw;
+
+            GlStateManager.translate(0.0F, 0.0F, 0.0F);
+            RenderManager rendermanager = mc.getRenderManager();
+            rendermanager.setPlayerViewY(180.0F);
+            rendermanager.setRenderShadow(false);
+            rendermanager.doRenderEntity(ent, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F, false);
+            rendermanager.setRenderShadow(true);
+
+            ent.renderYawOffset = prevYawOffset;
+            ent.rotationYaw = prevYaw;
+            ent.rotationPitch = prevPitch;
+            ent.prevRotationYawHead = prevHeadYawOld;
+            ent.rotationYawHead = prevHeadYaw;
+
+            GlStateManager.popMatrix();
+            RenderHelper.disableStandardItemLighting();
+            GlStateManager.disableRescaleNormal();
+            GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+            GlStateManager.disableTexture2D();
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        } finally {
+            GL11.glPopAttrib();
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        }
+        return true;
+    }
+
+    /**
      * Renders customized hover highlights over hovered 16x16 inventory slots in place of vanilla's flat translucent white rect.
+     * Binds strictly to slot screen coordinates (guiLeft + slot.xDisplayPosition, guiTop + slot.yDisplayPosition)
+     * with smooth glide interpolation, gradient rim, and gentle pulsing glow.
      */
     public static boolean handleSlotHoverHighlight(GuiContainer gui, int x, int y) {
         if (!isActiveFor(gui)) return false;
         int preset = RTConfigVisualsConfig.inventorySlotHoverPreset;
         if (preset <= 0) return false;
+
+        int resolvedX = x;
+        int resolvedY = y;
+        if (gui instanceof IRtGuiContainerAccess) {
+            IRtGuiContainerAccess acc = (IRtGuiContainerAccess) gui;
+            int gl = acc.rtconfig$getGuiLeft();
+            int gt = acc.rtconfig$getGuiTop();
+            Container container = acc.rtconfig$getInventorySlots();
+            boolean matchedSlot = false;
+            if (container != null && container.inventorySlots != null) {
+                List<Slot> slots = container.inventorySlots;
+                for (int i = 0; i < slots.size(); i++) {
+                    Slot s = slots.get(i);
+                    if (s != null && s.xDisplayPosition == x && s.yDisplayPosition == y) {
+                        resolvedX = gl + s.xDisplayPosition;
+                        resolvedY = gt + s.yDisplayPosition;
+                        matchedSlot = true;
+                        break;
+                    }
+                }
+            }
+            if (!matchedSlot) {
+                resolvedX = gl + x;
+                resolvedY = gt + y;
+            }
+        }
+
+        // Smooth glide interpolation between nearby slots
+        long now = System.currentTimeMillis();
+        float dt = lastHoverStepMs == 0L ? 0.016f : Math.min(0.05f, Math.max(0.001f, (now - lastHoverStepMs) / 1000.0f));
+        lastHoverStepMs = now;
+        if (lastHoverGui != gui || smoothSlotX < 0f || smoothSlotY < 0f
+                || Math.abs(smoothSlotX - resolvedX) > 96f || Math.abs(smoothSlotY - resolvedY) > 96f) {
+            lastHoverGui = gui;
+            smoothSlotX = resolvedX;
+            smoothSlotY = resolvedY;
+        } else {
+            float lerp = 1.0f - (float) Math.exp(-dt * 24.0);
+            smoothSlotX += (resolvedX - smoothSlotX) * lerp;
+            smoothSlotY += (resolvedY - smoothSlotY) * lerp;
+        }
+        final float sx = smoothSlotX;
+        final float sy = smoothSlotY;
+        final float pulse = 0.84f + 0.16f * (float) Math.sin(now * 0.0065);
 
         int hoverColor;
         if (preset == 6) {
@@ -826,60 +1034,62 @@ public final class RTConfigInventoryRenderer {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             switch (preset) {
                 case 1: { // Classic White Frame
-                    int fill = RTConfigTheme.withAlpha(0xFFFFFFFF, Math.min(alpha, 55));
-                    int frame = RTConfigTheme.withAlpha(0xFFFFFFFF, Math.max(185, alpha));
-                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
-                    nvg.drawHollowRoundRect(vg, x + 0.35f, y + 0.35f, 15.3f, 15.3f, frame, slotR, 1.1f);
+                    int fill = RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(Math.min(alpha, 56) * pulse));
+                    int frame = RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(Math.max(190, alpha) * pulse));
+                    nvg.drawRoundedRect(vg, sx, sy, 16f, 16f, fill, slotR);
+                    nvg.drawHollowRoundRect(vg, sx + 0.35f, sy + 0.35f, 15.3f, 15.3f, frame, slotR, 1.15f);
                     break;
                 }
                 case 2: { // Soft Tint Fill
-                    int fill = RTConfigTheme.withAlpha(solid, Math.min(130, Math.round(alpha * 0.45f)));
-                    int border = RTConfigTheme.withAlpha(solid, Math.min(180, Math.round(alpha * 0.65f)));
-                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
-                    nvg.drawHollowRoundRect(vg, x + 0.25f, y + 0.25f, 15.5f, 15.5f, border, slotR, 0.7f);
+                    int fillTop = RTConfigTheme.withAlpha(solid, Math.round(Math.min(135, alpha * 0.48f) * pulse));
+                    int fillBot = RTConfigTheme.withAlpha(solid, Math.round(Math.min(95, alpha * 0.28f) * pulse));
+                    int border = RTConfigTheme.withAlpha(solid, Math.round(Math.min(195, alpha * 0.72f) * pulse));
+                    nvg.drawGradientRoundedRect(vg, sx, sy, 16f, 16f, fillTop, fillBot, slotR, NanoVGHelper.GradientDirection.DOWN);
+                    nvg.drawHollowRoundRect(vg, sx + 0.25f, sy + 0.25f, 15.5f, 15.5f, border, slotR, 0.8f);
                     break;
                 }
                 case 4: { // Corner Brackets
-                    int fill = RTConfigTheme.withAlpha(solid, 28);
-                    int tick = RTConfigTheme.withAlpha(solid, Math.max(200, alpha));
-                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
+                    int fill = RTConfigTheme.withAlpha(solid, Math.round(30 * pulse));
+                    int tick = RTConfigTheme.withAlpha(solid, Math.round(Math.max(205, alpha) * pulse));
+                    nvg.drawRoundedRect(vg, sx, sy, 16f, 16f, fill, slotR);
                     float len = 4.2f;
                     float w = 1.25f;
-                    nvg.drawRect(vg, x, y, len, w, tick);
-                    nvg.drawRect(vg, x, y, w, len, tick);
-                    nvg.drawRect(vg, x + 16f - len, y, len, w, tick);
-                    nvg.drawRect(vg, x + 16f - w, y, w, len, tick);
-                    nvg.drawRect(vg, x, y + 16f - w, len, w, tick);
-                    nvg.drawRect(vg, x, y + 16f - len, w, len, tick);
-                    nvg.drawRect(vg, x + 16f - len, y + 16f - w, len, w, tick);
-                    nvg.drawRect(vg, x + 16f - w, y + 16f - len, w, len, tick);
+                    nvg.drawRect(vg, sx, sy, len, w, tick);
+                    nvg.drawRect(vg, sx, sy, w, len, tick);
+                    nvg.drawRect(vg, sx + 16f - len, sy, len, w, tick);
+                    nvg.drawRect(vg, sx + 16f - w, sy, w, len, tick);
+                    nvg.drawRect(vg, sx, sy + 16f - w, len, w, tick);
+                    nvg.drawRect(vg, sx, sy + 16f - len, w, len, tick);
+                    nvg.drawRect(vg, sx + 16f - len, sy + 16f - w, len, w, tick);
+                    nvg.drawRect(vg, sx + 16f - w, sy + 16f - len, w, len, tick);
                     break;
                 }
                 case 5: { // Neon Underline
-                    int fill = RTConfigTheme.withAlpha(solid, 26);
-                    int bar = RTConfigTheme.withAlpha(solid, Math.max(220, alpha));
-                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
-                    nvg.drawRoundedRect(vg, x + 1.5f, y + 13.7f, 13f, 1.8f, bar, 0.9f);
+                    int fill = RTConfigTheme.withAlpha(solid, Math.round(28 * pulse));
+                    int bar = RTConfigTheme.withAlpha(solid, Math.round(Math.max(220, alpha) * pulse));
+                    nvg.drawRoundedRect(vg, sx, sy, 16f, 16f, fill, slotR);
+                    nvg.drawRoundedRect(vg, sx + 1.5f, sy + 13.7f, 13f, 1.8f, bar, 0.9f);
                     break;
                 }
                 case 6: { // Full RGB
-                    int c1 = RTConfigTheme.rainbowColor(0f, 235);
-                    int c2 = RTConfigTheme.rainbowColor(140f, 235);
-                    int fill = RTConfigTheme.withAlpha(c1, 48);
-                    nvg.drawDropShadow(vg, x, y, 16f, 16f, 4f, 0f, slotR);
-                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
-                    nvg.drawHollowRoundRect(vg, x - 0.6f, y - 0.6f, 17.2f, 17.2f, RTConfigTheme.withAlpha(c2, 110), slotR + 0.6f, 1.8f);
-                    nvg.drawHollowRoundRect(vg, x + 0.25f, y + 0.25f, 15.5f, 15.5f, c1, slotR, 1.15f);
+                    int c1 = RTConfigTheme.rainbowColor(0f, Math.round(235 * pulse));
+                    int c2 = RTConfigTheme.rainbowColor(140f, Math.round(235 * pulse));
+                    int fill = RTConfigTheme.withAlpha(c1, 46);
+                    nvg.drawDropShadow(vg, sx, sy, 16f, 16f, 4f, 0f, slotR);
+                    nvg.drawRoundedRect(vg, sx, sy, 16f, 16f, fill, slotR);
+                    nvg.drawHollowRoundRect(vg, sx - 0.6f, sy - 0.6f, 17.2f, 17.2f, RTConfigTheme.withAlpha(c2, 110), slotR + 0.6f, 1.8f);
+                    nvg.drawHollowRoundRect(vg, sx + 0.25f, sy + 0.25f, 15.5f, 15.5f, c1, slotR, 1.15f);
                     break;
                 }
                 case 3: // Accent Outline & Glow
                 default: {
-                    int fill = RTConfigTheme.withAlpha(solid, Math.max(32, Math.round(alpha * 0.22f)));
-                    int rim = RTConfigTheme.withAlpha(solid, Math.max(195, alpha));
-                    nvg.drawDropShadow(vg, x, y, 16f, 16f, 3.5f, 0f, slotR);
-                    nvg.drawRoundedRect(vg, x, y, 16f, 16f, fill, slotR);
-                    nvg.drawHollowRoundRect(vg, x - 0.5f, y - 0.5f, 17.0f, 17.0f, RTConfigTheme.withAlpha(solid, 90), slotR + 0.5f, 1.6f);
-                    nvg.drawHollowRoundRect(vg, x + 0.3f, y + 0.3f, 15.4f, 15.4f, rim, slotR, 1.05f);
+                    int fillTop = RTConfigTheme.withAlpha(solid, Math.round(Math.max(36, alpha * 0.24f) * pulse));
+                    int fillBot = RTConfigTheme.withAlpha(solid, Math.round(Math.max(16, alpha * 0.10f) * pulse));
+                    int rim = RTConfigTheme.withAlpha(solid, Math.round(Math.max(200, alpha) * pulse));
+                    nvg.drawDropShadow(vg, sx, sy, 16f, 16f, 3.5f, 0f, slotR);
+                    nvg.drawGradientRoundedRect(vg, sx, sy, 16f, 16f, fillTop, fillBot, slotR, NanoVGHelper.GradientDirection.DOWN);
+                    nvg.drawHollowRoundRect(vg, sx - 0.5f, sy - 0.5f, 17.0f, 17.0f, RTConfigTheme.withAlpha(solid, Math.round(92 * pulse)), slotR + 0.5f, 1.6f);
+                    nvg.drawHollowRoundRect(vg, sx + 0.3f, sy + 0.3f, 15.4f, 15.4f, rim, slotR, 1.05f);
                     break;
                 }
             }
@@ -1025,11 +1235,19 @@ public final class RTConfigInventoryRenderer {
     }
 
     private static void restoreMinecraftGuiState() {
+        GlStateManager.disableTexture2D();
         GlStateManager.enableTexture2D();
+        GlStateManager.disableBlend();
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager.disableAlpha();
         GlStateManager.enableAlpha();
+        GlStateManager.enableDepth();
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        GlStateManager.depthMask(true);
+        GlStateManager.enableCull();
         GlStateManager.disableLighting();
+        GlStateManager.colorMask(true, true, true, true);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 }

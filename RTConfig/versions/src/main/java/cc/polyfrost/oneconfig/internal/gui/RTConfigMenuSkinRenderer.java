@@ -13,8 +13,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiIngameMenu;
-import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiOptionSlider;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiScreenOptionsSounds;
 import net.minecraft.client.gui.GuiSleepMP;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -23,8 +24,13 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
+import java.lang.reflect.Field;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Universal Custom Menu Skin & Animation Engine for all Minecraft screens (1.8.9 Forge):
@@ -37,13 +43,85 @@ import java.util.WeakHashMap;
 public final class RTConfigMenuSkinRenderer {
 
     private static final WeakHashMap<GuiButton, Float> BUTTON_HOVERS = new WeakHashMap<>();
+    private static final WeakHashMap<GuiButton, Float> SLIDER_VALUES = new WeakHashMap<>();
+    private static final Map<Class<?>, Field> SLIDER_VALUE_FIELDS = new ConcurrentHashMap<>();
     private static final IntBuffer SCISSOR_BOX = BufferUtils.createIntBuffer(16);
+
+    public static volatile boolean suppressVanillaButtonTextureDraw = false;
 
     private static GuiScreen lastScreen = null;
     private static long screenOpenMs = 0L;
     private static long lastButtonTickMs = 0L;
 
     private RTConfigMenuSkinRenderer() {
+    }
+
+    public static boolean isSliderButton(GuiButton button, Minecraft mc) {
+        if (button == null) return false;
+        if (button instanceof IRtSliderAccess || button instanceof GuiOptionSlider) return true;
+        if (mc != null && mc.currentScreen instanceof GuiScreenOptionsSounds && button.id != 200) {
+            return true;
+        }
+        String clsName = button.getClass().getName();
+        return clsName.contains("GuiScreenOptionsSounds$") || clsName.endsWith("GuiSlider") || clsName.contains("Slider");
+    }
+
+    public static float resolveSliderFraction(GuiButton button, Minecraft mc) {
+        if (button == null) return 0f;
+        if (button instanceof IRtSliderAccess) {
+            return Math.max(0f, Math.min(1f, ((IRtSliderAccess) button).rtconfig$getSliderValue()));
+        }
+        try {
+            Class<?> cls = button.getClass();
+            Field cached = SLIDER_VALUE_FIELDS.get(cls);
+            if (cached == null) {
+                Field best = null;
+                for (Class<?> c = cls; c != null && c != GuiButton.class && c != Object.class; c = c.getSuperclass()) {
+                    for (Field f : c.getDeclaredFields()) {
+                        Class<?> t = f.getType();
+                        if (t == float.class || t == double.class) {
+                            f.setAccessible(true);
+                            String fn = f.getName();
+                            if ("sliderValue".equals(fn) || "volume".equals(fn) || "field_146156_o".equals(fn)) {
+                                best = f;
+                                break;
+                            }
+                            if (best == null) {
+                                best = f;
+                            }
+                        }
+                    }
+                    if (best != null && ("sliderValue".equals(best.getName()) || "volume".equals(best.getName()) || "field_146156_o".equals(best.getName()))) {
+                        break;
+                    }
+                }
+                if (best != null) {
+                    SLIDER_VALUE_FIELDS.put(cls, best);
+                    cached = best;
+                }
+            }
+            if (cached != null) {
+                float val = (cached.getType() == double.class)
+                        ? (float) cached.getDouble(button)
+                        : cached.getFloat(button);
+                if (!Float.isNaN(val) && !Float.isInfinite(val)) {
+                    return Math.max(0f, Math.min(1f, val));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // Fallback: parse percentage from displayString (e.g. "Master Volume: 75%")
+        String txt = button.displayString;
+        if (txt != null && txt.endsWith("%")) {
+            int colon = txt.lastIndexOf(':');
+            String tail = (colon >= 0 ? txt.substring(colon + 1) : txt).replace("%", "").trim();
+            try {
+                return Math.max(0f, Math.min(1f, Float.parseFloat(tail) / 100f));
+            } catch (Throwable ignored) {
+            }
+        }
+        return 0f;
     }
 
     public static void onScreenInit(GuiScreen screen) {
@@ -259,7 +337,18 @@ public final class RTConfigMenuSkinRenderer {
             }
 
             if (isSlider) {
-                float frac = Math.max(0f, Math.min(1f, sliderFraction));
+                float targetFrac = Math.max(0f, Math.min(1f, sliderFraction));
+                Float prevFracObj = SLIDER_VALUES.get(button);
+                float frac;
+                if (prevFracObj == null) {
+                    frac = targetFrac;
+                } else {
+                    float lerp = 1f - (float) Math.exp(-dt * 24.0);
+                    frac = prevFracObj + (targetFrac - prevFracObj) * lerp;
+                    if (Math.abs(targetFrac - frac) < 0.0015f) frac = targetFrac;
+                }
+                SLIDER_VALUES.put(button, frac);
+
                 int bgFill = RTConfigTheme.isTransparentTheme()
                         ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * 26f))
                         : RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), Math.round(alphaScale * 195f));
@@ -274,7 +363,7 @@ public final class RTConfigMenuSkinRenderer {
                 nvg.drawRoundedRect(vg, bx, by, bw, bh, fill, r);
                 nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, border, r, hovered ? 1.15f : 0.95f);
 
-                float padX = 6f;
+                float padX = 4f;
                 float trackW = Math.max(8f, bw - padX * 2f);
                 float trackH = Math.max(3.5f, bh - 6f);
                 float innerR = Math.max(2f, r - 2f);
@@ -282,11 +371,12 @@ public final class RTConfigMenuSkinRenderer {
 
                 nvg.drawRoundedRect(vg, bx + padX, by + 3f, trackW, trackH, RTConfigTheme.withAlpha(0xFF000000, 75), innerR);
                 if (frac > 0.005f) {
-                    int barCol = RTConfigTheme.withAlpha(accent, Math.round(alphaScale * (110f + hoverAnim * 65f)));
+                    int barCol = RTConfigTheme.withAlpha(accent, Math.round(alphaScale * (115f + hoverAnim * 65f)));
                     nvg.drawRoundedRect(vg, bx + padX, by + 3f, fillW, trackH, barCol, innerR);
                 }
-                float thumbX = bx + padX + (trackW - 4f) * frac;
-                nvg.drawRoundedRect(vg, thumbX, by + 2.5f, 4f, bh - 5f,
+                float thumbW = 4.2f + hoverAnim * 0.8f;
+                float thumbX = bx + padX + (trackW - thumbW) * frac;
+                nvg.drawRoundedRect(vg, thumbX, by + 2.5f, thumbW, bh - 5f,
                         RTConfigTheme.withAlpha(hovered ? 0xFFFFFFFF : RTConfigTheme.text90(), Math.round(alphaScale * 245f)), 2f);
             } else {
                 int restRaw = RTConfigTheme.buttonFill(false, false, false, !button.enabled, false, 0);
@@ -324,10 +414,11 @@ public final class RTConfigMenuSkinRenderer {
                         ? RTConfigTheme.withAlpha(parsed.customRgb, Math.round(alphaScale * (button.enabled ? 255f : 150f)))
                         : defaultTextCol;
 
-                float baseFontSize = bh <= 18f ? 9.5f : (bh <= 22f ? 10.5f : 11.2f);
+                float baseFontSize = bh <= 18f ? 9.2f : (bh <= 22f ? 10.0f : 10.8f);
                 float fontSize = baseFontSize * RTConfigTheme.buttonFontScale();
-                String textToDraw = fitTextToWidth(nvg, vg, parsed.cleanText, Math.max(12f, bw - 12f), fontSize);
-                nvg.drawCenteredText(vg, textToDraw, bx + bw * 0.5f, by + bh * 0.5f + 0.5f, finalCol, fontSize, Fonts.SEMIBOLD);
+                Scissor innerTextSc = ScissorHelper.INSTANCE.scissor(vg, bx + 3f, by + 1f, Math.max(4f, bw - 6f), Math.max(4f, bh - 2f));
+                drawWrappedButtonLabel(nvg, vg, parsed.cleanText, bx, by, bw, bh, finalCol, fontSize);
+                ScissorHelper.INSTANCE.resetScissor(vg, innerTextSc);
             }
 
             if (sc != null) {
@@ -441,6 +532,76 @@ public final class RTConfigMenuSkinRenderer {
         }
     }
 
+    private static void drawWrappedButtonLabel(NanoVGHelper nvg, long vg, String text,
+                                               float bx, float by, float bw, float bh, int color, float preferredSize) {
+        float maxW = Math.max(10f, bw - 12f);
+        float centerX = bx + bw * 0.5f;
+        float centerY = by + bh * 0.5f + 0.5f;
+
+        if (nvg.getTextWidth(vg, text, preferredSize, Fonts.SEMIBOLD) <= maxW) {
+            nvg.drawCenteredText(vg, text, centerX, centerY, color, preferredSize, Fonts.SEMIBOLD);
+            return;
+        }
+
+        // Try slightly smaller single-line font first so standard option strings stay on one crisp line
+        float shrunkSingle = Math.max(7.8f, preferredSize * 0.84f);
+        if (nvg.getTextWidth(vg, text, shrunkSingle, Fonts.SEMIBOLD) <= maxW) {
+            nvg.drawCenteredText(vg, text, centerX, centerY, color, shrunkSingle, Fonts.SEMIBOLD);
+            return;
+        }
+
+        // Word-wrap into up to 2 clean centered lines when a button label is long
+        if (bh >= 17f) {
+            float wrapSize = Math.max(7.2f, Math.min(8.4f, preferredSize * 0.78f));
+            List<String> lines = wrapTextLines(nvg, vg, text, maxW, wrapSize, 2);
+            if (lines.size() > 1) {
+                float lineStep = Math.min(wrapSize + 1.4f, (bh - 3f) / lines.size());
+                float startY = centerY - ((lines.size() - 1) * lineStep) * 0.5f;
+                for (int i = 0; i < lines.size(); i++) {
+                    String ln = fitTextToWidth(nvg, vg, lines.get(i), maxW, wrapSize);
+                    nvg.drawCenteredText(vg, ln, centerX, startY + i * lineStep, color, wrapSize, Fonts.SEMIBOLD);
+                }
+                return;
+            }
+        }
+
+        String fitted = fitTextToWidth(nvg, vg, text, maxW, shrunkSingle);
+        nvg.drawCenteredText(vg, fitted, centerX, centerY, color, shrunkSingle, Fonts.SEMIBOLD);
+    }
+
+    private static List<String> wrapTextLines(NanoVGHelper nvg, long vg, String text, float maxW, float size, int maxLines) {
+        List<String> out = new ArrayList<>();
+        if (text == null || text.isEmpty()) return out;
+        String[] words = text.trim().split("\\s+");
+        StringBuilder current = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i];
+            if (w.isEmpty()) continue;
+            if (current.length() == 0) {
+                current.append(w);
+            } else {
+                String candidate = current + " " + w;
+                if (nvg.getTextWidth(vg, candidate, size, Fonts.SEMIBOLD) <= maxW) {
+                    current.append(' ').append(w);
+                } else {
+                    out.add(current.toString());
+                    current.setLength(0);
+                    current.append(w);
+                    if (out.size() >= maxLines - 1) {
+                        for (int j = i + 1; j < words.length; j++) {
+                            current.append(' ').append(words[j]);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        if (current.length() > 0) {
+            out.add(current.toString());
+        }
+        return out;
+    }
+
     private static String fitTextToWidth(NanoVGHelper nvg, long vg, String text, float maxW, float size) {
         if (text.length() <= 3) return text;
         if (nvg.getTextWidth(vg, text, size, Fonts.SEMIBOLD) <= maxW) return text;
@@ -458,11 +619,19 @@ public final class RTConfigMenuSkinRenderer {
     }
 
     private static void restoreMinecraftGuiState(boolean wasScissor, int glX, int glY, int glW, int glH) {
+        GlStateManager.disableTexture2D();
         GlStateManager.enableTexture2D();
+        GlStateManager.disableBlend();
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager.disableAlpha();
         GlStateManager.enableAlpha();
+        GlStateManager.enableDepth();
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        GlStateManager.depthMask(true);
+        GlStateManager.enableCull();
         GlStateManager.disableLighting();
+        GlStateManager.colorMask(true, true, true, true);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         if (wasScissor) {
             GL11.glEnable(GL11.GL_SCISSOR_TEST);

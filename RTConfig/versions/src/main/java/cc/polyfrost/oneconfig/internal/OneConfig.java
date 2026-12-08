@@ -209,6 +209,7 @@ public class OneConfig {
             RTConfigVisualManager.INSTANCE.init();
             RTConfigSkinManager.INSTANCE.init();
             RTConfigMinigameManager.INSTANCE.init();
+            RTConfigMinigameNetwork.INSTANCE.init();
             //#if FORGE==1
             MinecraftForge.EVENT_BUS.register(RTConfigOverlayRenderer.INSTANCE);
             MinecraftForge.EVENT_BUS.register(RTConfigWorldOverlayRenderer.INSTANCE);

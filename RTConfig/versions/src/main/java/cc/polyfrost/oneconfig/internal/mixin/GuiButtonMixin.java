@@ -48,11 +48,16 @@ public abstract class GuiButtonMixin {
         this.hovered = mouseX >= this.xPosition && mouseY >= this.yPosition
                 && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
 
-        boolean isSlider = self instanceof IRtSliderAccess;
+        boolean isSlider = (self instanceof IRtSliderAccess) || RTConfigMenuSkinRenderer.isSliderButton(self, mc);
         if (isSlider) {
-            this.mouseDragged(mc, mouseX, mouseY);
+            RTConfigMenuSkinRenderer.suppressVanillaButtonTextureDraw = true;
+            try {
+                this.mouseDragged(mc, mouseX, mouseY);
+            } finally {
+                RTConfigMenuSkinRenderer.suppressVanillaButtonTextureDraw = false;
+            }
         }
-        float sliderVal = isSlider ? ((IRtSliderAccess) self).rtconfig$getSliderValue() : 0f;
+        float sliderVal = isSlider ? RTConfigMenuSkinRenderer.resolveSliderFraction(self, mc) : 0f;
 
         if (RTConfigMenuSkinRenderer.renderAnimatedButton(self, mc, mouseX, mouseY, this.hovered, isSlider, sliderVal)) {
             ci.cancel();

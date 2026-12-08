@@ -34,6 +34,7 @@ import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuEditorGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMinigameGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigScreenshotGui;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigSkinMenuGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigCursorEditorGui;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
@@ -1323,6 +1324,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigMinigameGui(OneConfigGui.create())), 1);
     }
 
+    @Override
+    public void openSkinMenu() {
+        new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigSkinMenuGui(OneConfigGui.create())), 1);
+    }
+
     // ==================== HUD Copy & Theme Presets ====================
     @Override
     public void copyHudStyleFromFps() {
@@ -1635,14 +1641,14 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("vis_inventory", "VISUAL", "Custom Inventory", "Theme-synced inventory & containers with RTConfig top bar.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled, true, false, ""));
             out.add(modEntry("vis_viewmodel", "VISUAL", "Custom Hand / Viewmodel", "3D hand & item X/Y/Z offset, scale, rotation & swing speed.", SVGs.BOX.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled, true, false, ""));
             out.add(modEntry("vis_chunkanim", "VISUAL", "Chunk Animator", "Smooth easing entrance animation for newly loaded chunks.", SVGs.APERTURE_FILL.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled, true, false, ""));
-            out.add(modEntry("vis_customskin", "VISUAL", "CustomSkinLoader", "Change your skin visually by licensed username or custom .png file.", SVGs.USERS_02.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.customSkinEnabled, true, false, ""));
+            out.add(modEntry("vis_customskin", "VISUAL", "CustomSkinLoader", "Prism-style Skin & Cape Manager: change your skin and cape via username or PNG.", SVGs.USERS_02.filePath, "RTConfig Visuals", visuals.enabled && RTConfigVisualsConfig.customSkinEnabled, true, false, "skinmenu"));
         }
 
         if (all || "MISC".equalsIgnoreCase(section)) {
             out.add(modEntry("misc_fastbuy", "MISC", "Fast Buy", "Hold-to-buy in Bedwars shops with an exact block count limit.", SVGs.BOX.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.fastBuyEnabled, true, true, ""));
             out.add(modEntry("misc_hitdelay", "MISC", "Hit Delay Fix", "Fixes the 1.8.9 10-tick leftClickCounter hit delay after missing a swing (HitDelayFix).", SVGs.APERTURE_FILL.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.hitDelayFixEnabled, true, false, ""));
             out.add(modEntry("misc_mousetweaks", "MISC", "MouseTweaks", "Shift+LMB drag, scroll wheel quick-move, and Shift+RMB mass transfer in containers.", SVGs.PICKER.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.mouseTweaksEnabled, true, false, ""));
-            out.add(modEntry("misc_minigame", "MISC", "Mini-Game Arcade", "Play Snake, Block Dash & Aim Reflex while Bedwars starts or anytime.", SVGs.BOX.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.minigameEnabled, true, true, "minigame"));
+            out.add(modEntry("misc_minigame", "MISC", "Mini-Game Arcade", "Play Tetris, Ping-Pong (Bot & MP), Flappy Bird & Snake with themes and SFX.", SVGs.BOX.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.minigameEnabled, true, true, "minigame"));
             out.add(modEntry("misc_macros", "MISC", "ChatMacros", "Bind chat messages or commands with keybinds, cooldowns, and stock GL / GG macros.", SVGs.NOTE_PENCIL_BOLD.filePath, "RTConfig Tweaks", tweaks.enabled, true, false, "macros"));
             out.add(modEntry("misc_autogg", "MISC", "Keybind Auto-GG", "Send GG instantly via Forge keybind.", SVGs.TEXT_INPUT.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoGgEnabled, true, true, ""));
             out.add(modEntry("misc_mentions", "MISC", "Mention Highlight", "Glow IGN/keyword mentions & toast alerts.", SVGs.WARNING.filePath, "RTConfig Tweaks", tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled, true, false, ""));
@@ -2091,6 +2097,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "mainmenu": openMainMenuEditor(); break;
             case "screenshots": openScreenshotGallery(); break;
             case "minigame": openMinigameArcade(); break;
+            case "skinmenu": openSkinMenu(); break;
             default: break;
         }
     }
@@ -2683,6 +2690,36 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     public MotionBlurPreviewData getMotionBlurPreviewData() {
         boolean on = RTConfigVisualsConfig.getInstance().enabled && RTConfigVisualsConfig.motionBlurEnabled;
         return new MotionBlurPreviewData(on, RTConfigVisualsConfig.motionBlurStrength);
+    }
+
+    @Override
+    public PotionPreviewData getPotionPreviewData() {
+        RTConfigBuiltinHudsConfig huds = RTConfigBuiltinHudsConfig.getInstance();
+        RTConfigBuiltinHudsConfig.PotionStatusHud p = huds != null ? huds.potionHud : null;
+        if (p == null) return null;
+        int col = 0xFFF5F5F7;
+        try {
+            java.lang.reflect.Field cf = cc.polyfrost.oneconfig.hud.TextHud.class.getDeclaredField("color");
+            cf.setAccessible(true);
+            Object val = cf.get(p);
+            if (val instanceof cc.polyfrost.oneconfig.config.core.OneColor) {
+                col = ((cc.polyfrost.oneconfig.config.core.OneColor) val).getRGB();
+            }
+        } catch (Throwable ignored) {
+        }
+        return new PotionPreviewData(
+                p.isEnabled(),
+                p.indicatorStyle,
+                p.effectTextFormat,
+                p.customBadgeText,
+                p.customIndicatorPath,
+                p.showDuration,
+                p.showDurationBar,
+                p.showDurationPill,
+                p.blinkExpiring,
+                p.compactMode,
+                col
+        );
     }
 
     @Override

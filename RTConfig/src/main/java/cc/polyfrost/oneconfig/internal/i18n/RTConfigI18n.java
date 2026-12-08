@@ -1177,8 +1177,24 @@ public final class RTConfigI18n {
         put("Work Inside Player Inventory", "Работать внутри инвентаря игрока");
         put("Allow MouseTweaks between your hotbar and main inventory when no chest is open.", "Разрешить перенос между хотбаром и инвентарём, когда не открыт сундук.");
 
-        // CustomSkinLoader
-        put("CustomSkinLoader", "CustomSkinLoader (Скин)");
+        // CustomSkinLoader & Capes
+        put("CustomSkinLoader", "CustomSkinLoader (Скины)");
+        put("Prism-style Skin & Cape Manager: change your skin and cape via username or PNG.", "Менеджер скинов и плащей в стиле Prism: выбор по нику, PNG и плащи.");
+        put("Skin & Cape Manager (Prism UI)", "Менеджер скинов и плащей (Prism)");
+        put("Open the interactive 3D Prism-style Skin & Cape Manager with saved profiles and PNG preview.", "Открывает интерактивный 3D-менеджер скинов и плащей с сохранёнными профилями.");
+        put("Open Skin Menu", "Открыть менеджер");
+        put("Capes & Model", "Плащи и модель");
+        put("Enable Custom Cape", "Включить свой плащ");
+        put("Apply a custom Mojang, OptiFine, or local .png cape alongside your skin.", "Устанавливает свой плащ из Mojang, OptiFine или локального .png файла.");
+        put("Cape Source", "Источник плаща");
+        put("Choose where to load your custom cape from.", "Выберите откуда загружать плащ для персонажа.");
+        put("None", "Нет");
+        put("Mojang Cape", "Плащ Mojang");
+        put("OptiFine Cape", "Плащ OptiFine");
+        put("Custom PNG File", "Свой PNG-файл");
+        put("Upload Custom Cape (.png)", "Загрузить свой плащ (.png)");
+        put("Choose a local 64x32 or HD cape .png image from your computer.", "Выбрать локальный .png файл плаща (64x32 или HD) с компьютера.");
+        put("Choose Cape PNG", "Выбрать плащ PNG");
         put("Change your skin visually by licensed username or custom .png file.", "Визуальная смена скина по лицензионному нику или из своего .png файла.");
         put("Skin Changer", "Смена скина");
         put("Model & Scope", "Модель и область");
@@ -1187,7 +1203,6 @@ public final class RTConfigI18n {
         put("Skin Source", "Источник скина");
         put("Load skin from a licensed Minecraft username or from a local .png skin file.", "Загружать скин с лицензионного аккаунта по нику или из локального .png файла.");
         put("Licensed Username", "Ник с лицензией");
-        put("Custom PNG File", "Свой PNG-файл");
         put("Minecraft nickname of any licensed account to apply its skin visually.", "Ник любого лицензионного игрока Minecraft, скин которого нужно поставить визуально.");
         put("Apply Username Skin", "Применить скин по нику");
         put("Download and apply the skin for the entered Minecraft username immediately.", "Скачивает и сразу применяет скин указанного лицензионного ника.");
@@ -1208,19 +1223,54 @@ public final class RTConfigI18n {
         put("Disable the custom skin override and restore the original player skin.", "Отключить замену и вернуть оригинальный скин игрока.");
         put("Reset Skin", "Сбросить");
 
+        // Potion Status Indicator Modes
+        put("Effect Indicator", "Обозначение эффекта");
+        put("How each potion effect badge is rendered next to its name and timer.", "Как отображается значок эффекта рядом с его названием и таймером.");
+        put("Potion Icon", "Иконка зелья");
+        put("Colored Dot", "Цветная точка");
+        put("Effect Letter", "Буква эффекта");
+        put("Text Format", "Текстовый формат");
+        put("Custom Image", "Своя картинка");
+        put("Text Format Style", "Формат текста значка");
+        put("Token format displayed when Effect Indicator is set to Text Format.", "Шаблон значка, отображаемый при выборе «Текстовый формат».");
+        put("Custom Indicator Text", "Свой текст значка");
+        put("Custom symbol or short label shown when Text Format is set to Custom Text.", "Свой символ или короткая подпись при выборе «Свой текст».");
+        put("Custom Indicator Image", "Своя картинка значка");
+        put("Upload Custom Indicator (.png)", "Загрузить свою картинку (.png)");
+        put("Choose a PNG image file to display next to every active potion effect.", "Выберите PNG-картинку для отображения рядом с каждым эффектом зелья.");
+        put("Clear Indicator Image", "Очистить картинку");
+        put("Remove the uploaded custom potion indicator image.", "Удаляет загруженную картинку обозначения эффекта.");
+        put("Live Potion Status Preview", "Живой предпросмотр Potion Status");
+
         // Mini-Game Arcade
         put("Mini-Game Arcade", "Мини-игра (Аркада)");
         put("Mini-Game", "Мини-игра");
-        put("Play Snake, Block Dash & Aim Reflex while Bedwars starts or anytime.", "Играйте в Змейку, Block Dash и Аим-тренажёр, пока запускается Bedwars или в любое время.");
+        put("Play Tetris, Ping-Pong (Bot & MP), Flappy Bird & Snake with themes and SFX.", "Играйте в Тетрис, Пинг-Понг (бот и мультиплеер), Flappy Bird и Змейку с темами и звуками.");
         put("Enable Mini-Game", "Включить мини-игру");
-        put("Play built-in arcade mini-games (Snake, Block Dash, Aim Reflex) while waiting for Bedwars to start or anytime.", "Встроенные мини-игры (Змейка, Block Dash, Аим-тренажёр) для ожидания запуска Bedwars и свободной игры.");
+        put("Play built-in arcade mini-games (Tetris, Ping-Pong, Flappy Bird, Snake) while waiting for Bedwars to start or anytime.", "Встроенные мини-игры (Тетрис, Пинг-Понг, Flappy Bird, Змейка) для ожидания запуска Bedwars и свободной игры.");
         put("Open Mini-Game Keybind", "Клавиша открытия мини-игры");
         put("Press this keybind in-game to open or close the RTConfig Mini-Game Arcade.", "Нажмите эту клавишу в игре, чтобы открыть или закрыть окно мини-игр.");
         put("Default Mini-Game", "Мини-игра по умолчанию");
         put("Select which mini-game opens first in the arcade window.", "Какая мини-игра открывается первой при запуске аркады.");
+        put("Tetris", "Тетрис");
+        put("Ping-Pong", "Пинг-Понг");
+        put("Flappy Bird", "Flappy Bird");
         put("Snake", "Змейка");
-        put("Block Dash", "Прыжок (Dash)");
-        put("Aim Reflex", "Аим-тренажёр");
+        put("Arcade Sound Effects", "Звуковые эффекты");
+        put("Play tactile Minecraft sound effects on jumps, line clears, hits, and scores.", "Воспроизводить звуковые эффекты при прыжках, очистке линий и голах.");
+        put("Tetris Ghost Piece", "Тень фигуры в Тетрисе");
+        put("Show a translucent landing outline at the bottom for the active Tetris piece.", "Показывать контур приземления текущей фигуры внизу поля.");
+        put("Ping-Pong Bot Difficulty", "Сложность бота (Пинг-Понг)");
+        put("AI reaction speed and precision when playing Ping-Pong against the Bot.", "Скорость реакции и точность бота в Пинг-Понге.");
+        put("Easy", "Лёгкая");
+        put("Medium", "Средняя");
+        put("Hard", "Сложная");
+        put("Arcade Color Theme", "Цветовая тема аркады");
+        put("Choose a color theme preset for mini-game boards and elements, or Custom.", "Выберите готовую цветовую палитру мини-игр или Свои цвета.");
+        put("Appearance & Theme", "Оформление и темы");
+        put("Custom Arena Background", "Свой цвет фона арены");
+        put("Custom Primary Element Color", "Основной цвет элементов");
+        put("Custom Secondary Highlight", "Цвет акцента и подсветки");
         put("Snake Wrap Walls", "Сквозь стены в Змейке");
         put("Pass through arena borders instead of crashing when playing Snake.", "Змейка проходит сквозь границы арены на другую сторону вместо проигрыша.");
         put("Bedwars Lobby Integration", "Интеграция с лобби Bedwars");

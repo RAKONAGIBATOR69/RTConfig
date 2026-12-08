@@ -94,7 +94,7 @@ public class ModConfigPage extends Page {
         ScissorHelper scissorHelper = ScissorHelper.INSTANCE;
         int optionY = y + (page.categories.size() == 1 ? (clientModuleId != null ? 54 : 16) : 64) + categoryY;
 
-        if ("vis_crosshair".equals(clientModuleId) || "vis_motionblur".equals(clientModuleId)) {
+        if ("vis_crosshair".equals(clientModuleId) || "vis_motionblur".equals(clientModuleId) || "hud_potion".equals(clientModuleId)) {
             optionY += drawModuleLivePreview(vg, x + 30, optionY, 996);
         }
 
@@ -116,7 +116,7 @@ public class ModConfigPage extends Page {
         if (bridge == null) return 0;
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
 
-        float h = 92f;
+        float h = "hud_potion".equals(clientModuleId) ? 104f : 92f;
         nvg.drawRoundedRect(vg, x, y, w, h, RTConfigTheme.bgCard(), 12f);
         nvg.drawHollowRoundRect(vg, x, y, w, h, RTConfigTheme.controlBorder(), 12f, 1f);
 
@@ -202,6 +202,107 @@ public class ModConfigPage extends Page {
             }
             nvg.drawRoundedRect(vg, headX, boxY, 28f, 28f, RTConfigTheme.accent(), 6f);
             nvg.drawHollowRoundRect(vg, headX, boxY, 28f, 28f, 0xFFFFFFFF, 6f, 1.1f);
+            return (int) h + 16;
+        }
+
+        if ("hud_potion".equals(clientModuleId)) {
+            RTConfigClientBridge.PotionPreviewData pd = bridge.getPotionPreviewData();
+            if (pd == null) return 0;
+
+            boolean ru = RTConfigI18n.isRussian();
+            String[] styleNames = ru
+                    ? new String[]{"Иконка эффекта", "Цветной кружок", "Буква эффекта", "Текстовый тег", "Своя картинка"}
+                    : new String[]{"Potion Icon", "Colored Dot", "Effect Letter", "Text Format", "Custom Image"};
+            int st = Math.max(0, Math.min(styleNames.length - 1, pd.indicatorStyle));
+            nvg.drawText(vg, RTConfigI18n.tr("Live Potion Status Preview"), x + 16f, y + 24f, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
+            nvg.drawText(vg, (ru ? "Обозначение: " : "Indicator: ") + styleNames[st], x + 16f, y + 46f, RTConfigTheme.accentLight(), 11.5f, Fonts.MEDIUM);
+            nvg.drawText(vg, ru ? "Изменения отображаются в реальном времени." : "Updates live as you change settings below.", x + 16f, y + 66f, RTConfigTheme.text60(), 11f, Fonts.REGULAR);
+
+            float pw = 316f;
+            float ph = h - 18f;
+            float px = x + w - pw - 16f;
+            float py = y + 9f;
+            nvg.drawRoundedRect(vg, px, py, pw, ph, RTConfigTheme.bgMain(), 9f);
+            nvg.drawHollowRoundRect(vg, px, py, pw, ph, RTConfigTheme.controlBorder(), 9f, 1f);
+
+            String[] baseNames = ru ? new String[]{"Скорость", "Сила", "Огнестойкость"} : new String[]{"Speed", "Strength", "Fire Resistance"};
+            String[] shortCodes = new String[]{"SPD", "STR", "FIR"};
+            String[] amps = new String[]{"II", "I", ""};
+            int[] numAmps = new int[]{2, 1, 1};
+            String[] durs = new String[]{"02:45", "01:18", "00:04"};
+            int[] cols = new int[]{0xFF5EEAD4, 0xFFFB7185, 0xFFFBBF24};
+            float[] progs = new float[]{0.78f, 0.44f, 0.09f};
+            boolean flashRed = pd.blinkExpiring && ((System.currentTimeMillis() / 320L) % 2L == 0L);
+
+            float padX = 14f;
+            float rowH = (ph - 12f) / 3f;
+            float indOff = pd.indicatorStyle == 3 ? 32f : 22f;
+            for (int i = 0; i < 3; i++) {
+                float ry = py + 6f + i * rowH;
+                float cy = ry + (pd.showDurationBar ? (rowH - 4f) : rowH) * 0.5f;
+                int potCol = cols[i];
+                boolean exp = (i == 2);
+
+                if (pd.indicatorStyle == 0) {
+                    nvg.drawRoundedRect(vg, px + padX, cy - 7f, 14f, 14f, RTConfigTheme.withAlpha(potCol, 42), 3.5f);
+                    nvg.drawHollowRoundRect(vg, px + padX, cy - 7f, 14f, 14f, RTConfigTheme.withAlpha(potCol, 185), 3.5f, 0.9f);
+                    // Stylized vector potion bottle flask
+                    nvg.drawRoundedRect(vg, px + padX + 5f, cy - 5f, 4f, 2f, 0xFFE5E7EB, 0.8f);
+                    nvg.drawCircle(vg, px + padX + 7f, cy + 1.5f, 4f, potCol);
+                } else if (pd.indicatorStyle == 2) {
+                    String ch = !pd.customBadgeText.trim().isEmpty()
+                            ? pd.customBadgeText.trim().substring(0, 1).toUpperCase(Locale.ROOT)
+                            : baseNames[i].substring(0, 1).toUpperCase(Locale.ROOT);
+                    nvg.drawRoundedRect(vg, px + padX, cy - 7f, 14f, 14f, RTConfigTheme.withAlpha(potCol, 55), 4f);
+                    nvg.drawHollowRoundRect(vg, px + padX, cy - 7f, 14f, 14f, potCol, 4f, 0.9f);
+                    nvg.drawCenteredText(vg, ch, px + padX + 7f, cy + 0.5f, 0xFFFFFFFF, 9f, Fonts.BOLD);
+                } else if (pd.indicatorStyle == 3) {
+                    String tag = !pd.customBadgeText.trim().isEmpty()
+                            ? pd.customBadgeText.trim().toUpperCase(Locale.ROOT)
+                            : (shortCodes[i].substring(0, 2) + amps[i]);
+                    nvg.drawRoundedRect(vg, px + padX, cy - 7f, 25f, 14f, RTConfigTheme.withAlpha(potCol, 50), 4f);
+                    nvg.drawHollowRoundRect(vg, px + padX, cy - 7f, 25f, 14f, potCol, 4f, 0.9f);
+                    nvg.drawCenteredText(vg, tag, px + padX + 12.5f, cy + 0.5f, 0xFFFFFFFF, 7.6f, Fonts.BOLD);
+                } else if (pd.indicatorStyle == 4 && !pd.customImagePath.isEmpty()) {
+                    if (!nvg.drawFileImage(vg, "rtconfig_potion_custom", pd.customImagePath, px + padX, cy - 7f, 14f, 14f, 3f, 1f, 128)) {
+                        nvg.drawCircle(vg, px + padX + 6f, cy, 4f, potCol);
+                    }
+                } else {
+                    nvg.drawCircle(vg, px + padX + 6f, cy, 5f, RTConfigTheme.withAlpha(potCol, 65));
+                    nvg.drawCircle(vg, px + padX + 6f, cy, 3.4f, potCol);
+                }
+
+                String rowLbl;
+                if (pd.textFormat == 1) rowLbl = baseNames[i] + " " + numAmps[i];
+                else if (pd.textFormat == 2) rowLbl = shortCodes[i] + (amps[i].isEmpty() ? "" : " " + amps[i]);
+                else if (pd.textFormat == 3) rowLbl = baseNames[i];
+                else rowLbl = baseNames[i] + (amps[i].isEmpty() ? "" : " " + amps[i]);
+
+                int txtCol = (exp && flashRed) ? 0xFFFCA5A5 : (pd.textColorRgb != 0 ? pd.textColorRgb : RTConfigTheme.text100());
+                nvg.drawText(vg, rowLbl, px + padX + indOff, cy + 0.5f, txtCol, 10.5f, Fonts.MEDIUM);
+
+                if (pd.showDuration) {
+                    float dw = nvg.getTextWidth(vg, durs[i], 10f, Fonts.SEMIBOLD);
+                    int dCol = exp ? (flashRed ? 0xFFF87171 : 0xFFFBBF24) : RTConfigTheme.accentLight();
+                    if (pd.showDurationPill) {
+                        float bw = dw + 10f;
+                        float bx = px + pw - padX - bw;
+                        nvg.drawRoundedRect(vg, bx, cy - 7f, bw, 14f, RTConfigTheme.withAlpha(exp ? dCol : potCol, 42), 4f);
+                        nvg.drawHollowRoundRect(vg, bx, cy - 7f, bw, 14f, RTConfigTheme.withAlpha(exp ? dCol : potCol, 145), 4f, 0.8f);
+                        nvg.drawCenteredText(vg, durs[i], bx + bw * 0.5f, cy + 0.5f, dCol, 9.8f, Fonts.SEMIBOLD);
+                    } else {
+                        nvg.drawText(vg, durs[i], px + pw - padX - dw, cy + 0.5f, dCol, 9.8f, Fonts.SEMIBOLD);
+                    }
+                }
+
+                if (pd.showDurationBar) {
+                    float bx = px + padX + indOff;
+                    float bw = pw - padX * 2f - indOff;
+                    float by = ry + rowH - 4f;
+                    nvg.drawRoundedRect(vg, bx, by, bw, 2f, 0x26FFFFFF, 1f);
+                    nvg.drawRoundedRect(vg, bx, by, Math.max(4f, bw * progs[i]), 2f, RTConfigTheme.withAlpha(exp && flashRed ? 0xFFEF4444 : potCol, 225), 1f);
+                }
+            }
             return (int) h + 16;
         }
 

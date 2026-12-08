@@ -1017,11 +1017,52 @@ public class RTConfigVisualsConfig extends Config {
         RTConfigSkinManager.INSTANCE.pickLocalSkinFile();
     }
 
+    @Button(
+            name = "Skin & Cape Manager (Prism UI)",
+            description = "Open the interactive 3D Prism-style Skin & Cape Manager with saved profiles and PNG preview.",
+            text = "Open Skin Menu",
+            category = "CustomSkinLoader",
+            subcategory = "Skin Changer",
+            size = 2
+    )
+    public void openSkinMenuBtn() {
+        RTConfigAssetBridgeImpl.INSTANCE.openSkinMenu();
+    }
+
+    @Switch(
+            name = "Enable Custom Cape",
+            description = "Apply a custom Mojang, OptiFine, or local .png cape alongside your skin.",
+            category = "CustomSkinLoader",
+            subcategory = "Capes & Model"
+    )
+    public static boolean customSkinCapeEnabled = false;
+
+    @Dropdown(
+            name = "Cape Source",
+            description = "Choose where to load your custom cape from.",
+            category = "CustomSkinLoader",
+            subcategory = "Capes & Model",
+            options = {"None", "Mojang Cape", "OptiFine Cape", "Custom PNG File"}
+    )
+    public static int customSkinCapeMode = 1;
+
+    @Button(
+            name = "Upload Custom Cape (.png)",
+            description = "Choose a local 64x32 or HD cape .png image from your computer.",
+            text = "Choose Cape PNG",
+            category = "CustomSkinLoader",
+            subcategory = "Capes & Model",
+            size = 1
+    )
+    public void pickCustomCapeFileBtn() {
+        RTConfigSkinManager.INSTANCE.pickLocalCapeFile();
+    }
+
     @Dropdown(
             name = "Arm Model",
             description = "Select Classic (Steve 4px), Slim (Alex 3px), or Auto-detect from skin metadata.",
             category = "CustomSkinLoader",
-            subcategory = "Model & Scope",
+            subcategory = "Capes & Model",
             options = {"Auto (Detect)", "Classic (Steve)", "Slim (Alex)"}
     )
     public static int customSkinArmModel = 0;
@@ -1030,7 +1071,7 @@ public class RTConfigVisualsConfig extends Config {
             name = "Apply Skin To",
             description = "Apply the custom skin only to yourself or override all visible players.",
             category = "CustomSkinLoader",
-            subcategory = "Model & Scope",
+            subcategory = "Capes & Model",
             options = {"Self Only", "All Players"}
     )
     public static int customSkinScope = 0;
@@ -1040,7 +1081,7 @@ public class RTConfigVisualsConfig extends Config {
             description = "Disable the custom skin override and restore the original player skin.",
             text = "Reset Skin",
             category = "CustomSkinLoader",
-            subcategory = "Model & Scope",
+            subcategory = "Capes & Model",
             size = 2
     )
     public void clearCustomSkinBtn() {
@@ -1048,6 +1089,7 @@ public class RTConfigVisualsConfig extends Config {
     }
 
     public static String customSkinFilePath = "";
+    public static String customSkinCapePath = "";
 
     public RTConfigVisualsConfig() {
         super(new Mod("RTConfig Visuals", ModType.PVP, SVGs.APERTURE_FILL.filePath), "rtconfig_visuals.json");
@@ -1147,6 +1189,8 @@ public class RTConfigVisualsConfig extends Config {
         addDependency("pickCustomSkinFileBtn", "customSkinEnabled");
         addDependency("customSkinArmModel", "customSkinEnabled");
         addDependency("customSkinScope", "customSkinEnabled");
+        addDependency("customSkinCapeMode", "customSkinCapeEnabled");
+        addDependency("pickCustomCapeFileBtn", () -> customSkinCapeEnabled && customSkinCapeMode == 3);
 
         INSTANCE = this;
     }
