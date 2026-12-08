@@ -82,6 +82,25 @@ public final class RTConfigMojanglesFont {
         return g != null ? g.advance : 0.0f;
     }
 
+    public static int getStringWidth(String text) {
+        if (text == null || text.isEmpty()) return 0;
+        int width = 0;
+        boolean skipNext = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (skipNext) {
+                skipNext = false;
+                continue;
+            }
+            if (c == '\u00a7' && i + 1 < text.length()) {
+                skipNext = true;
+                continue;
+            }
+            width += getCharAdvanceInt(c);
+        }
+        return width;
+    }
+
     public static float renderChar(char ch, boolean italic, float posX, float posY) {
         if (ch == ' ') {
             return 4.0f;

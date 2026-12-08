@@ -77,10 +77,10 @@ public class FontRendererMixin implements IRtFontAccess {
         }
     }
 
-    @Inject(method = "getCharWidthFloat(C)F", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-    private void rtconfig$getMojanglesCharWidthFloat(char ch, CallbackInfoReturnable<Float> cir) {
-        if (RTConfigMojanglesFont.isActive() && RTConfigMojanglesFont.hasGlyph(ch)) {
-            cir.setReturnValue(RTConfigMojanglesFont.getCharAdvanceFloat(ch));
+    @Inject(method = "getStringWidth(Ljava/lang/String;)I", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$getMojanglesStringWidth(String text, CallbackInfoReturnable<Integer> cir) {
+        if (RTConfigMojanglesFont.isActive() && text != null) {
+            cir.setReturnValue(RTConfigMojanglesFont.getStringWidth(text));
         }
     }
 

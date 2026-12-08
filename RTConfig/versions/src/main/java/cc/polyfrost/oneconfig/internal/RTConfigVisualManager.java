@@ -5,6 +5,7 @@ import cc.polyfrost.oneconfig.events.event.ReceivePacketEvent;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.RTConfigOptimizationConfig;
 import cc.polyfrost.oneconfig.internal.config.RTConfigVisualsConfig;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigOverlayRenderer;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.libs.eventbus.Subscribe;
