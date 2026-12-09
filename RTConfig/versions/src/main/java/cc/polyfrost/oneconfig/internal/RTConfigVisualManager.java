@@ -65,9 +65,11 @@ public class RTConfigVisualManager {
     private float freeLookYaw = 0.0f;
     private float freeLookPitch = 0.0f;
 
-    // Fullbright restore tracking
+    // Fullbright & entity shadows restore tracking
     private boolean fullbrightApplied = false;
     private float savedGamma = 1.0f;
+    private boolean shadowsDisabledApplied = false;
+    private boolean savedEntityShadows = true;
 
     // Auto memory trim timer
     private long lastMemoryTrimMs = 0L;
@@ -159,7 +161,8 @@ public class RTConfigVisualManager {
                 && mc != null
                 && mc.theWorld != null
                 && mc.currentScreen == null
-                && OpenGlHelper.isFramebufferEnabled();
+                && OpenGlHelper.isFramebufferEnabled()
+                && !cc.polyfrost.oneconfig.internal.gui.RTConfigShaderCompat.isShaderActive();
 
         if (!active) {
             motionHasPrev = false;
@@ -453,6 +456,19 @@ public class RTConfigVisualManager {
         } else if (fullbrightApplied) {
             mc.gameSettings.gammaSetting = savedGamma;
             fullbrightApplied = false;
+        }
+
+        boolean wantNoShadows = RTConfigOptimizationConfig.isActive()
+                && (RTConfigOptimizationConfig.disableEntityShadows || RTConfigOptimizationConfig.lowSpecModeEnabled);
+        if (wantNoShadows) {
+            if (!shadowsDisabledApplied) {
+                savedEntityShadows = mc.gameSettings.entityShadows;
+                shadowsDisabledApplied = true;
+            }
+            mc.gameSettings.entityShadows = false;
+        } else if (shadowsDisabledApplied) {
+            mc.gameSettings.entityShadows = savedEntityShadows;
+            shadowsDisabledApplied = false;
         }
     }
 

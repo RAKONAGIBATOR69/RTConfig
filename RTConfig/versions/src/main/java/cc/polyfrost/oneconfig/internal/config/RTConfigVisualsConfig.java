@@ -964,8 +964,8 @@ public class RTConfigVisualsConfig extends Config {
 
     // ==================== 12. CustomSkinLoader ====================
     @Switch(
-            name = "Enable CustomSkinLoader",
-            description = "Visually change your Minecraft skin by licensed username or a custom .png skin file (client-side).",
+            name = "Enable Skin & Cape Changer",
+            description = "Override your in-game Minecraft skin and cape via licensed nickname or local PNG (client-side).",
             category = "CustomSkinLoader",
             subcategory = "Skin Changer"
     )
@@ -973,7 +973,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Skin Source",
-            description = "Load skin from a licensed Minecraft username or from a local .png skin file.",
+            description = "Choose between fetching a skin from a licensed username or a local PNG file.",
             category = "CustomSkinLoader",
             subcategory = "Skin Changer",
             options = {"Licensed Username", "Custom PNG File"}
@@ -983,7 +983,7 @@ public class RTConfigVisualsConfig extends Config {
     @Text(
             name = "Licensed Username",
             placeholder = "Notch",
-            description = "Minecraft nickname of any licensed account to apply its skin visually.",
+            description = "Licensed Minecraft nickname whose skin you want to display visually.",
             category = "CustomSkinLoader",
             subcategory = "Skin Changer"
     )
@@ -991,7 +991,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Button(
             name = "Apply Username Skin",
-            description = "Download and apply the skin for the entered Minecraft username immediately.",
+            description = "Fetch and equip the skin for the entered Minecraft nickname immediately.",
             text = "Apply Skin",
             category = "CustomSkinLoader",
             subcategory = "Skin Changer",
@@ -1007,7 +1007,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Button(
             name = "Upload Custom Skin (.png)",
-            description = "Choose a local 64x64 or 64x32 skin .png image from your computer.",
+            description = "Pick a local 64x64 or 64x32 skin .png texture from your computer.",
             text = "Choose PNG",
             category = "CustomSkinLoader",
             subcategory = "Skin Changer",
@@ -1019,7 +1019,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Button(
             name = "Skin & Cape Manager (Prism UI)",
-            description = "Open the interactive 3D Prism-style Skin & Cape Manager with saved profiles and PNG preview.",
+            description = "Open the interactive Prism-style Skin & Cape Manager with saved profiles and Elytra preview.",
             text = "Open Skin Menu",
             category = "CustomSkinLoader",
             subcategory = "Skin Changer",
@@ -1031,7 +1031,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "Enable Custom Cape",
-            description = "Apply a custom Mojang, OptiFine, or local .png cape alongside your skin.",
+            description = "Equip a built-in, Mojang, OptiFine, or local .png cape alongside your skin.",
             category = "CustomSkinLoader",
             subcategory = "Capes & Model"
     )
@@ -1039,16 +1039,16 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Cape Source",
-            description = "Choose where to load your custom cape from.",
+            description = "Select a built-in Minecraft cape, remote account cape, or custom local PNG.",
             category = "CustomSkinLoader",
             subcategory = "Capes & Model",
-            options = {"None", "Mojang Cape", "OptiFine Cape", "Custom PNG File"}
+            options = {"None", "Mojang", "OptiFine", "Custom PNG", "Copper", "Migrator", "Vanilla", "Cherry"}
     )
     public static int customSkinCapeMode = 1;
 
     @Button(
             name = "Upload Custom Cape (.png)",
-            description = "Choose a local 64x32 or HD cape .png image from your computer.",
+            description = "Pick a local 64x32 or HD cape .png texture from your computer.",
             text = "Choose Cape PNG",
             category = "CustomSkinLoader",
             subcategory = "Capes & Model",
@@ -1060,7 +1060,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Arm Model",
-            description = "Select Classic (Steve 4px), Slim (Alex 3px), or Auto-detect from skin metadata.",
+            description = "Select Classic (Steve 4px), Slim (Alex 3px), or Auto-detect from the skin texture.",
             category = "CustomSkinLoader",
             subcategory = "Capes & Model",
             options = {"Auto (Detect)", "Classic (Steve)", "Slim (Alex)"}
@@ -1069,7 +1069,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Apply Skin To",
-            description = "Apply the custom skin only to yourself or override all visible players.",
+            description = "Apply your selected skin only to yourself or across all visible players.",
             category = "CustomSkinLoader",
             subcategory = "Capes & Model",
             options = {"Self Only", "All Players"}
@@ -1078,7 +1078,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Button(
             name = "Reset / Clear Custom Skin",
-            description = "Disable the custom skin override and restore the original player skin.",
+            description = "Remove active skin overrides and restore the default account skin.",
             text = "Reset Skin",
             category = "CustomSkinLoader",
             subcategory = "Capes & Model",

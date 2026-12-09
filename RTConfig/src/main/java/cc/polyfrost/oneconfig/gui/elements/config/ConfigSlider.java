@@ -171,28 +171,47 @@ public class ConfigSlider extends BasicOption implements IFocusable {
         lastX = x;
         xCoordinate = (int) (xCoordinate * progress + animationStart * (1 - progress));
 
-        // Ease-out the radius when the steps are in view
-        float radius = 4;
+        // Ease-out the radius when step ticks appear
+        float radius = 3f;
         if (step > 0) {
-            radius *= 1 - (Math.min(stepPercent, STEP_HEIGHT_HOVER / STEP_HEIGHT_TOTAL) * STEP_HEIGHT_TOTAL / STEP_HEIGHT_HOVER);
+            radius *= 1f - (Math.min(stepPercent, STEP_HEIGHT_HOVER / STEP_HEIGHT_TOTAL) * STEP_HEIGHT_TOTAL / STEP_HEIGHT_HOVER);
         }
 
+        float trackX = x + 352f;
+        float trackW = 512f;
+        float trackCy = y + 16f;
+        float fillW = Math.max(0f, Math.min(trackW, xCoordinate - trackX));
+
         nanoVGHelper.drawText(vg, RTConfigI18n.tr(name), x, y + 17, nameColor, 14f, Fonts.MEDIUM);
-        nanoVGHelper.drawRoundedRect(vg, x + 352, y + 13, 512, 4, RTConfigTheme.controlBorder(), radius);
-        nanoVGHelper.drawRoundedRect(vg, x + 352, y + 13 - 1, xCoordinate - x - 352, 6, RTConfigTheme.accent(), 4f);
+        nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - 3f, trackW, 6f, RTConfigTheme.bgInput(), Math.max(1.5f, radius));
+        nanoVGHelper.drawHollowRoundRect(vg, trackX, trackCy - 3f, trackW, 6f, RTConfigTheme.divider(), Math.max(1.5f, radius), 0.85f);
+
+        if (fillW > 2f) {
+            nanoVGHelper.drawGradientRoundedRect(vg, trackX, trackCy - 3f, fillW, 6f,
+                    RTConfigTheme.accentDark(), RTConfigTheme.accent(), 3f, NanoVGHelper.GradientDirection.RIGHT);
+        }
 
         if (step > 0 && stepPercent > 0.05f) {
-            float stepOffset = stepPercent * 16;
-            for (float i = x + 354; i <= x + 864; i += 512 / ((max - min) / step)) {
-                int color = xCoordinate > i - 2 ? RTConfigTheme.accent() : RTConfigTheme.controlBorder();
-                nanoVGHelper.drawRoundedRect(vg, i - 2, y + 16 - 1 - (stepOffset / 2f), 4, stepOffset, color, 2f);
+            float stepOffset = Math.max(4f, stepPercent * 12f);
+            float stepInterval = trackW / ((max - min) / step);
+            if (stepInterval >= 6f) {
+                for (float i = trackX + 2f; i <= trackX + trackW; i += stepInterval) {
+                    int color = xCoordinate > i - 2 ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
+                    nanoVGHelper.drawRoundedRect(vg, i - 1.5f, trackCy - (stepOffset * 0.5f), 3f, stepOffset, color, 1.5f);
+                }
             }
         }
 
-        nanoVGHelper.drawRoundedRect(vg, xCoordinate - 12, y + 4, 24, 24, RTConfigTheme.text100(), 12f);
-        if (targetPercent > 0.02f) {
-            nanoVGHelper.drawRoundedRect(vg, xCoordinate - (TOUCH_TARGET_HOVER / 2 * targetPercent), y + 16 - (TOUCH_TARGET_HOVER / 2 * targetPercent), TOUCH_TARGET_HOVER * targetPercent, TOUCH_TARGET_HOVER * targetPercent, RTConfigTheme.accent(), 12f);
+        if (dragging || hovered || targetPercent > 0.02f) {
+            float haloR = 11.5f + targetPercent * 2.5f;
+            nanoVGHelper.drawCircle(vg, xCoordinate, trackCy, haloR,
+                    RTConfigTheme.withAlpha(RTConfigTheme.accent(), dragging ? 64 : 36));
         }
+        nanoVGHelper.drawCircle(vg, xCoordinate, trackCy, 9f, RTConfigTheme.text100());
+        nanoVGHelper.drawHollowRoundRect(vg, xCoordinate - 9f, trackCy - 9f, 18f, 18f,
+                (dragging || hovered) ? RTConfigTheme.accent() : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 180), 9f, 1.15f);
+        float innerRadius = 3.2f + targetPercent * 2.8f;
+        nanoVGHelper.drawCircle(vg, xCoordinate, trackCy, innerRadius, RTConfigTheme.accent());
 
         inputField.draw(vg, x + 892, y, inputHandler);
         nanoVGHelper.setAlpha(vg, 1f);

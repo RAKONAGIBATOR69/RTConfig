@@ -28,11 +28,27 @@ public class FontRendererMixin implements IRtFontAccess {
     protected float posY;
 
     @Unique
-    private boolean rtconfig$texFiltered = false;
+    private boolean rtconfig$smoothString = false;
+
+    @Unique
+    private boolean rtconfig$defaultTexLinear = false;
+
+    @Unique
+    private final boolean[] rtconfig$unicodePageLinear = new boolean[256];
 
     @Override
     public float rtconfig$getPosX() {
         return this.posX;
+    }
+
+    @Inject(method = "drawString(Ljava/lang/String;FFIZ)I", at = @At("HEAD"), require = 0)
+    private void rtconfig$onDrawStringHead(String text, float x, float y, int color, boolean dropShadow, CallbackInfoReturnable<Integer> cir) {
+        this.rtconfig$smoothString = RTConfigOverlayRenderer.isSmoothFontActive();
+    }
+
+    @Inject(method = "drawString(Ljava/lang/String;FFIZ)I", at = @At("RETURN"), require = 0)
+    private void rtconfig$onDrawStringReturn(String text, float x, float y, int color, boolean dropShadow, CallbackInfoReturnable<Integer> cir) {
+        this.rtconfig$smoothString = false;
     }
 
     @ModifyVariable(
@@ -90,19 +106,12 @@ public class FontRendererMixin implements IRtFontAccess {
             require = 0
     )
     private void rtconfig$beforeDefaultGlyphDraw(int ch, boolean italic, CallbackInfoReturnable<Float> cir) {
-        if (RTConfigOverlayRenderer.isSmoothFontActive()) {
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            rtconfig$texFiltered = true;
-        }
-    }
-
-    @Inject(method = "renderDefaultChar(IZ)F", at = @At("RETURN"), require = 0)
-    private void rtconfig$afterDefaultGlyphDraw(int ch, boolean italic, CallbackInfoReturnable<Float> cir) {
-        if (rtconfig$texFiltered) {
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            rtconfig$texFiltered = false;
+        boolean wantLinear = this.rtconfig$smoothString;
+        if (wantLinear != this.rtconfig$defaultTexLinear) {
+            int filter = wantLinear ? GL11.GL_LINEAR : GL11.GL_NEAREST;
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, filter);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, filter);
+            this.rtconfig$defaultTexLinear = wantLinear;
         }
     }
 
@@ -112,19 +121,13 @@ public class FontRendererMixin implements IRtFontAccess {
             require = 0
     )
     private void rtconfig$beforeUnicodeGlyphDraw(char ch, boolean italic, CallbackInfoReturnable<Float> cir) {
-        if (RTConfigOverlayRenderer.isSmoothFontActive()) {
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            rtconfig$texFiltered = true;
-        }
-    }
-
-    @Inject(method = "renderUnicodeChar(CZ)F", at = @At("RETURN"), require = 0)
-    private void rtconfig$afterUnicodeGlyphDraw(char ch, boolean italic, CallbackInfoReturnable<Float> cir) {
-        if (rtconfig$texFiltered) {
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            rtconfig$texFiltered = false;
+        int page = (ch >> 8) & 0xFF;
+        boolean wantLinear = this.rtconfig$smoothString;
+        if (wantLinear != this.rtconfig$unicodePageLinear[page]) {
+            int filter = wantLinear ? GL11.GL_LINEAR : GL11.GL_NEAREST;
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, filter);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, filter);
+            this.rtconfig$unicodePageLinear[page] = wantLinear;
         }
     }
 }

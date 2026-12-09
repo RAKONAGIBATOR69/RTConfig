@@ -59,14 +59,36 @@ public class Slider extends BasicElement {
             inputHandler.stopBlockingInput();
         }
 
-        if(mode == HORIZONTAL) {
-            nanoVGHelper.drawRoundedRect(vg, x, y + 2, width, height - 4, RTConfigTheme.controlBorder(), 3f);
-            nanoVGHelper.drawRoundedRect(vg, x, y + 2, width * value, height - 4, RTConfigTheme.accent(), 3f);
-            nanoVGHelper.drawRoundedRect(vg, currentDragPoint - dragPointerSize / 2, y - 8 + 6, 12, 12, RTConfigTheme.text100(), 12f);
+        if (mode == HORIZONTAL) {
+            float cy = y + height * 0.5f;
+            float fillW = Math.max(0f, Math.min(width, width * value));
+            nanoVGHelper.drawRoundedRect(vg, x, cy - 3f, width, 6f, RTConfigTheme.bgInput(), 3f);
+            nanoVGHelper.drawHollowRoundRect(vg, x, cy - 3f, width, 6f, RTConfigTheme.divider(), 3f, 0.8f);
+            if (fillW > 2f) {
+                nanoVGHelper.drawGradientRoundedRect(vg, x, cy - 3f, fillW, 6f,
+                        RTConfigTheme.accentDark(), RTConfigTheme.accent(), 3f, NanoVGHelper.GradientDirection.RIGHT);
+            }
+            float knobCx = currentDragPoint + dragPointerSize * 0.5f;
+            if (dragging || hovered) {
+                nanoVGHelper.drawCircle(vg, knobCx, cy, dragging ? 10f : 8.5f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), dragging ? 72 : 44));
+            }
+            nanoVGHelper.drawCircle(vg, knobCx, cy, 6.5f, RTConfigTheme.text100());
+            nanoVGHelper.drawCircle(vg, knobCx, cy, 3.0f, RTConfigTheme.accent());
         } else {
-            nanoVGHelper.drawRoundedRect(vg, x + 2, y, width - 4, height, RTConfigTheme.controlBorder(), 3f);
-            nanoVGHelper.drawRoundedRect(vg, x + 2, y + height - height * value, width - 4, height * value, RTConfigTheme.accent(), 3f);
-            nanoVGHelper.drawRoundedRect(vg, x - 8 + 6, currentDragPoint - dragPointerSize / 2, 12, 12, RTConfigTheme.text100(), 12f);
+            float cx = x + width * 0.5f;
+            float fillH = Math.max(0f, Math.min(height, height * value));
+            nanoVGHelper.drawRoundedRect(vg, cx - 3f, y, 6f, height, RTConfigTheme.bgInput(), 3f);
+            nanoVGHelper.drawHollowRoundRect(vg, cx - 3f, y, 6f, height, RTConfigTheme.divider(), 3f, 0.8f);
+            if (fillH > 2f) {
+                nanoVGHelper.drawGradientRoundedRect(vg, cx - 3f, y + height - fillH, 6f, fillH,
+                        RTConfigTheme.accent(), RTConfigTheme.accentDark(), 3f, NanoVGHelper.GradientDirection.DOWN);
+            }
+            float knobCy = currentDragPoint + dragPointerSize * 0.5f;
+            if (dragging || hovered) {
+                nanoVGHelper.drawCircle(vg, cx, knobCy, dragging ? 10f : 8.5f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), dragging ? 72 : 44));
+            }
+            nanoVGHelper.drawCircle(vg, cx, knobCy, 6.5f, RTConfigTheme.text100());
+            nanoVGHelper.drawCircle(vg, cx, knobCy, 3.0f, RTConfigTheme.accent());
         }
         nanoVGHelper.setAlpha(vg, 1f);
         if (dragging) {

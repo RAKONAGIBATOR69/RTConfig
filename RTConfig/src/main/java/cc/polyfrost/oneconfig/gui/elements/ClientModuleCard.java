@@ -224,21 +224,28 @@ public class ClientModuleCard extends BasicElement {
         nvg.drawCircle(vg, x + width - 26f, y + 25f, 1.45f, moreCol);
         nvg.drawCircle(vg, x + width - 21.5f, y + 25f, 1.45f, moreCol);
 
-        // Title & description (with tight right scissor before action buttons)
+        // Title (auto-scaled to fit cleanly beside top-right action icons) & 2-line wrapped description
         String cleanTitle = RTConfigI18n.tr(entry.name);
-        float titleMaxW = hasStudio ? (width - 168) : (width - 140);
-        Scissor titleScissor = scissor.scissor(vg, x + 66, y + 12, titleMaxW, 48);
-        nvg.drawText(vg, cleanTitle, x + 66, y + 27, RTConfigTheme.text100(), 15f, Fonts.SEMIBOLD);
+        float titleMaxW = hasStudio ? (width - 168f) : (width - 140f);
+        float titleFontSize = 14.5f;
+        while (titleFontSize > 11.8f && nvg.getTextWidth(vg, cleanTitle, titleFontSize, Fonts.SEMIBOLD) > titleMaxW) {
+            titleFontSize -= 0.5f;
+        }
+        String fittedTitle = fitTextWidth(nvg, vg, cleanTitle, titleMaxW, titleFontSize, Fonts.SEMIBOLD);
+        nvg.drawText(vg, fittedTitle, x + 66f, y + 24.5f, RTConfigTheme.text100(), titleFontSize, Fonts.SEMIBOLD);
+
         String desc = RTConfigI18n.tr(entry.description);
-        nvg.drawText(vg, desc, x + 66, y + 46, RTConfigTheme.text60(), 11.5f, Fonts.REGULAR);
-        scissor.resetScissor(vg, titleScissor);
+        float descMaxW = width - 80f; // Clears bottom of top-right buttons cleanly
+        Scissor descScissor = scissor.scissor(vg, x + 65f, y + 34f, descMaxW + 4f, 52f);
+        drawWrappedDescLines(nvg, vg, desc, x + 66f, y + 41.5f, descMaxW, 11.0f, 13.0f, 2, RTConfigTheme.text60());
+        scissor.resetScissor(vg, descScissor);
 
         if (searchSubMatch) {
             String subLbl = RTConfigI18n.tr("Match in settings");
-            float subW = Math.min(width - 80, nvg.getTextWidth(vg, subLbl, 9.5f, Fonts.SEMIBOLD) + 14f);
-            nvg.drawRoundedRect(vg, x + 66, y + 63, subW, 18, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 36), 5f);
-            nvg.drawHollowRoundRect(vg, x + 66, y + 63, subW, 18, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 145), 5f, 0.9f);
-            nvg.drawText(vg, subLbl, x + 73, y + 72.5f, RTConfigTheme.accentLight(), 9.5f, Fonts.SEMIBOLD);
+            float subW = Math.min(width - 80f, nvg.getTextWidth(vg, subLbl, 9.2f, Fonts.SEMIBOLD) + 14f);
+            nvg.drawRoundedRect(vg, x + 66f, y + 69f, subW, 17f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 36), 5f);
+            nvg.drawHollowRoundRect(vg, x + 66f, y + 69f, subW, 17f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 145), 5f, 0.9f);
+            nvg.drawText(vg, subLbl, x + 73f, y + 78f, RTConfigTheme.accentLight(), 9.2f, Fonts.SEMIBOLD);
         }
 
         // Keybind conflict floating pill inside card body when bind pill is hovered
@@ -248,7 +255,7 @@ public class ClientModuleCard extends BasicElement {
             float warnW = Math.min(width - 28f, nvg.getTextWidth(vg, warnMsg, 9.5f, Fonts.SEMIBOLD) + 16f);
             float warnX = x + width - 14f - warnW;
             float warnY = y + height - 67f;
-            nvg.drawRoundedRect(vg, warnX, warnY, warnW, 18f, 0xEA2B1B06, 6f);
+            nvg.drawRoundedRect(vg, warnX, warnY, warnW, 18f, 0xF21E1408, 6f);
             nvg.drawHollowRoundRect(vg, warnX, warnY, warnW, 18f, 0xFFF59E0B, 6f, 1.0f);
             Scissor wScissor = scissor.scissor(vg, warnX + 4, warnY, warnW - 8, 18f);
             nvg.drawText(vg, warnMsg, warnX + 8f, warnY + 9.5f, 0xFFFCD34D, 9.5f, Fonts.SEMIBOLD);
@@ -353,5 +360,50 @@ public class ClientModuleCard extends BasicElement {
         if (this.active == next) return;
         this.active = next;
         this.toggleAnim = new EaseOutExpo(180, next ? 0f : 1f, next ? 1f : 0f, false);
+    }
+
+    private static String fitTextWidth(NanoVGHelper nvg, long vg, String text, float maxW, float size, cc.polyfrost.oneconfig.renderer.font.Font font) {
+        if (text == null || text.isEmpty()) return "";
+        if (nvg.getTextWidth(vg, text, size, font) <= maxW) return text;
+        String trimmed = text;
+        while (trimmed.length() > 3 && nvg.getTextWidth(vg, trimmed + "...", size, font) > maxW) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed + "...";
+    }
+
+    private static void drawWrappedDescLines(NanoVGHelper nvg, long vg, String text, float x, float y,
+                                             float maxW, float fontSize, float lineStep, int maxLines, int color) {
+        if (text == null || text.isEmpty()) return;
+        String[] words = text.trim().split("\\s+");
+        StringBuilder cur = new StringBuilder();
+        int lineIdx = 0;
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i];
+            if (w.isEmpty()) continue;
+            if (cur.length() == 0) {
+                cur.append(w);
+            } else {
+                String candidate = cur + " " + w;
+                if (nvg.getTextWidth(vg, candidate, fontSize, Fonts.REGULAR) <= maxW) {
+                    cur.append(' ').append(w);
+                } else {
+                    if (lineIdx >= maxLines - 1) {
+                        for (int j = i; j < words.length; j++) {
+                            cur.append(' ').append(words[j]);
+                        }
+                        break;
+                    }
+                    nvg.drawText(vg, cur.toString(), x, y + lineIdx * lineStep, color, fontSize, Fonts.REGULAR);
+                    lineIdx++;
+                    cur.setLength(0);
+                    cur.append(w);
+                }
+            }
+        }
+        if (cur.length() > 0 && lineIdx < maxLines) {
+            String finalLine = fitTextWidth(nvg, vg, cur.toString(), maxW, fontSize, Fonts.REGULAR);
+            nvg.drawText(vg, finalLine, x, y + lineIdx * lineStep, color, fontSize, Fonts.REGULAR);
+        }
     }
 }

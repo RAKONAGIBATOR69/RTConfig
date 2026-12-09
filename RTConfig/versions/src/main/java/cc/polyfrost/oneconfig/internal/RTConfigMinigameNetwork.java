@@ -22,12 +22,16 @@ import net.minecraftforge.fml.relauncher.Side;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Forge SimpleNetworkWrapper ("rtcfgpong") multiplayer transport for Ping-Pong:
- * - Supports online player discovery, match invitations, accept/decline, paddle & ball state sync
- * - Provides smooth client-side interpolation for 20Hz packet updates at 60fps rendering
- * - Cleans up sessions safely on server disconnect or opponent exit
+ * - Verifies RTConfig peers via OP_HELLO_REQ / OP_HELLO_ACK presence handshake so only confirmed
+ *   RTConfig users appear in the Online MP Invite List.
+ * - Supports match invitations, accept/decline, paddle & ball state sync with smooth interpolation.
+ * - Cleans up sessions and peer cache safely on server disconnect or opponent exit.
  */
 public final class RTConfigMinigameNetwork {
     public static final RTConfigMinigameNetwork INSTANCE = new RTConfigMinigameNetwork();
@@ -38,9 +42,17 @@ public final class RTConfigMinigameNetwork {
     public static final byte OP_PADDLE = 4;
     public static final byte OP_STATE = 5;
     public static final byte OP_LEAVE = 6;
+    public static final byte OP_HELLO_REQ = 7;
+    public static final byte OP_HELLO_ACK = 8;
+
+    private static final long PEER_TTL_MS = 90_000L;
 
     private SimpleNetworkWrapper channel;
     private boolean initialized = false;
+
+    // Confirmed RTConfig peers (lowercase name -> lastSeenMs)
+    private final Map<String, Long> verifiedPeers = new ConcurrentHashMap<>();
+    private volatile long lastPresencePingMs = 0L;
 
     // Session state
     private volatile boolean mpActive = false;
@@ -80,6 +92,8 @@ public final class RTConfigMinigameNetwork {
 
     @SubscribeEvent
     public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        verifiedPeers.clear();
+        lastPresencePingMs = 0L;
         resetSession();
     }
 
@@ -97,11 +111,24 @@ public final class RTConfigMinigameNetwork {
         mpMatchOver = false;
     }
 
+    public void requestPeerDiscovery(boolean force) {
+        long now = System.currentTimeMillis();
+        if (!force && (now - lastPresencePingMs < 4000L)) return;
+        lastPresencePingMs = now;
+        sendPacket(PongRelayPacket.simple("*", OP_HELLO_REQ));
+    }
+
+    /**
+     * Returns online players on the same server who have responded to the RTConfig handshake.
+     */
     public List<String> getOnlineOtherPlayers() {
+        requestPeerDiscovery(false);
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.thePlayer == null) return Collections.emptyList();
         NetHandlerPlayClient handler = mc.getNetHandler();
         if (handler == null) return Collections.emptyList();
+
+        long now = System.currentTimeMillis();
         String self = mc.thePlayer.getName();
         List<String> out = new ArrayList<>();
         for (NetworkPlayerInfo info : handler.getPlayerInfoMap()) {
@@ -109,7 +136,8 @@ public final class RTConfigMinigameNetwork {
             String name = info.getGameProfile().getName();
             if (name == null || name.isEmpty()) continue;
             if (self != null && self.equalsIgnoreCase(name)) continue;
-            if (!out.contains(name)) {
+            Long seenAt = verifiedPeers.get(name.toLowerCase(Locale.ENGLISH));
+            if (seenAt != null && (now - seenAt) <= PEER_TTL_MS && !out.contains(name)) {
                 out.add(name);
             }
         }
@@ -205,7 +233,19 @@ public final class RTConfigMinigameNetwork {
         if (pkt == null) return;
         long now = System.currentTimeMillis();
         String sender = pkt.senderName == null ? "" : pkt.senderName.trim();
+        if (!sender.isEmpty()) {
+            verifiedPeers.put(sender.toLowerCase(Locale.ENGLISH), now);
+        }
+
         switch (pkt.opType) {
+            case OP_HELLO_REQ:
+                if (!sender.isEmpty()) {
+                    sendPacket(PongRelayPacket.simple(sender, OP_HELLO_ACK));
+                }
+                break;
+            case OP_HELLO_ACK:
+                // Peer recorded above in verifiedPeers
+                break;
             case OP_INVITE:
                 if (!sender.isEmpty()) {
                     incomingInviter = sender;
@@ -412,6 +452,18 @@ public final class RTConfigMinigameNetwork {
             @SuppressWarnings("unchecked")
             List<EntityPlayerMP> players = server.getConfigurationManager().playerEntityList;
             if (players == null) return null;
+
+            if ("*".equals(msg.targetPlayer)) {
+                if (RTConfigMinigameNetwork.INSTANCE.channel != null) {
+                    for (EntityPlayerMP target : players) {
+                        if (target != null && target != sender) {
+                            RTConfigMinigameNetwork.INSTANCE.channel.sendTo(msg, target);
+                        }
+                    }
+                }
+                return null;
+            }
+
             for (EntityPlayerMP target : players) {
                 if (target != null && target.getName() != null && target.getName().equalsIgnoreCase(msg.targetPlayer)) {
                     if (RTConfigMinigameNetwork.INSTANCE.channel != null) {

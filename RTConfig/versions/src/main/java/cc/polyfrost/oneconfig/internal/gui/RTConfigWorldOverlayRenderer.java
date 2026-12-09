@@ -110,6 +110,7 @@ public class RTConfigWorldOverlayRenderer {
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         GlStateManager.color(1f, 1f, 1f, 1f);
         GlStateManager.popAttrib();
+        RTConfigShaderCompat.syncGlStateAfterAttribPop();
         GlStateManager.popMatrix();
     }
 

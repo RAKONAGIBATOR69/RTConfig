@@ -25,6 +25,9 @@ public class EffectRendererMixin {
             return;
         }
         int cap = Math.max(50, RTConfigOptimizationConfig.maxParticles);
+        if (RTConfigOptimizationConfig.lowSpecModeEnabled) {
+            cap = Math.max(50, Math.min(cap, cap / 2));
+        }
         if (this.fxLayers == null) return;
         int total = 0;
         for (int i = 0; i < this.fxLayers.length; i++) {

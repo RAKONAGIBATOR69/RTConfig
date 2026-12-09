@@ -51,8 +51,8 @@ public class ThemesPage extends Page {
             true
     };
 
-    private static final String[] RES_LABELS = {"Compact", "Standard", "Wide"};
-    private static final String[] CORNER_LABELS = {"4px", "7px", "Pill"};
+    private static final String[] RES_LABELS = {"Compact", "Balanced", "Airy"};
+    private static final String[] CORNER_LABELS = {"Sharp", "Smooth", "Pill"};
 
     private final BasicElement[] presetButtons = new BasicElement[RTConfigTheme.PRESETS.length];
     private final BasicElement[] colorSwatches = new BasicElement[6];
@@ -70,7 +70,7 @@ public class ThemesPage extends Page {
         super("Themes");
         RTConfigThemeConfig.getInstance();
         for (int i = 0; i < presetButtons.length; i++) {
-            presetButtons[i] = new BasicElement(244, 56, false);
+            presetButtons[i] = new BasicElement(244, 58, false);
         }
         for (int i = 0; i < colorSwatches.length; i++) {
             colorSwatches[i] = new BasicElement(48, 24, false);
@@ -94,18 +94,19 @@ public class ThemesPage extends Page {
         int fullW = 1000;
         int curY = y + 18;
 
-        // 1. Minimalist Header Strip (52px)
-        nvg.drawRoundedRect(vg, padX, curY, fullW, 52, RTConfigTheme.bgCard(), 12f);
-        nvg.drawHollowRoundRect(vg, padX + 0.5f, curY + 0.5f, fullW - 1f, 51, RTConfigTheme.controlBorder(), 12f, 1f);
+        // 1. Minimalist Glass Header Strip (54px)
+        int headerTop = RTConfigTheme.blend(RTConfigTheme.bgCard(), RTConfigTheme.accent(), 0.08f);
+        nvg.drawGradientRoundedRect(vg, padX, curY, fullW, 54, headerTop, RTConfigTheme.bgCard(), 12f, NanoVGHelper.GradientDirection.RIGHT);
+        nvg.drawHollowRoundRect(vg, padX + 0.5f, curY + 0.5f, fullW - 1f, 53, RTConfigTheme.controlBorder(), 12f, 1f);
+        nvg.drawRoundedRect(vg, padX + 14, curY + 13, 4f, 28, RTConfigTheme.accent(), 2f);
 
         String activeName = RTConfigThemeConfig.presetIndex >= 0 && RTConfigThemeConfig.presetIndex < RTConfigTheme.PRESETS.length
                 ? RTConfigI18n.tr(RTConfigTheme.PRESETS[RTConfigThemeConfig.presetIndex].name)
                 : RTConfigI18n.tr("Custom Palette");
-        nvg.drawCircle(vg, padX + 20, curY + 26, 6f, RTConfigTheme.accent());
-        nvg.drawText(vg, RTConfigI18n.tr("Style & Buttons"), padX + 36, curY + 19, RTConfigTheme.text100(), 16f, Fonts.SEMIBOLD);
-        nvg.drawText(vg, activeName + "  •  " + RTConfigTheme.toHex(RTConfigTheme.accent()), padX + 36, curY + 37, RTConfigTheme.text60(), 11.5f, Fonts.REGULAR);
-        resetButton.draw(vg, padX + fullW - 144, curY + 10, inputHandler);
-        curY += 66;
+        nvg.drawText(vg, RTConfigI18n.tr("Style & Buttons"), padX + 28, curY + 20, RTConfigTheme.text100(), 16f, Fonts.SEMIBOLD);
+        nvg.drawText(vg, activeName + "  •  " + RTConfigTheme.toHex(RTConfigTheme.accent()), padX + 28, curY + 38, RTConfigTheme.text60(), 11.5f, Fonts.REGULAR);
+        resetButton.draw(vg, padX + fullW - 144, curY + 11, inputHandler);
+        curY += 68;
 
         // 2. Compact 4x2 Style Presets Grid
         nvg.drawText(vg, RTConfigI18n.tr("Color Presets"), padX, curY + 8, RTConfigTheme.text85(), 14f, Fonts.SEMIBOLD);
@@ -115,10 +116,10 @@ public class ThemesPage extends Page {
             int col = i % 4;
             int row = i / 4;
             int cardX = padX + col * 252;
-            int cardY = curY + row * 64;
+            int cardY = curY + row * 66;
             drawPresetCard(nvg, vg, i, cardX, cardY, inputHandler);
         }
-        curY += ((RTConfigTheme.PRESETS.length + 3) / 4) * 64 + 12;
+        curY += ((RTConfigTheme.PRESETS.length + 3) / 4) * 66 + 12;
 
         // 3. Dedicated Button Settings Card (1-Color, Button Color, Resolution, Corners, Preview)
         nvg.drawText(vg, RTConfigI18n.tr("Button Settings"), padX, curY + 8, RTConfigTheme.text85(), 14f, Fonts.SEMIBOLD);
@@ -126,6 +127,7 @@ public class ThemesPage extends Page {
 
         int btnCardH = 128;
         nvg.drawRoundedRect(vg, padX, curY, fullW, btnCardH, RTConfigTheme.bgCard(), 12f);
+        nvg.drawGradientRoundedRect(vg, padX + 1, curY + 1, fullW - 2, 18, RTConfigTheme.withAlpha(0xFFFFFFFF, 10), 0x00FFFFFF, 11f, NanoVGHelper.GradientDirection.DOWN);
         nvg.drawHollowRoundRect(vg, padX + 0.5f, curY + 0.5f, fullW - 1f, btnCardH - 1f, RTConfigTheme.controlBorder(), 12f, 1f);
 
         // Row 1 inside Button Card: 1-Color toggle & Button RGBA picker
@@ -139,6 +141,7 @@ public class ThemesPage extends Page {
         int swBg = singleOn ? (toggleHov ? RTConfigTheme.accentHover() : RTConfigTheme.accent())
                 : (toggleHov ? RTConfigTheme.controlHover() : RTConfigTheme.controlNormal());
         nvg.drawRoundedRect(vg, padX + 356, r1Y + 6, 38, 20, swBg, 10f);
+        nvg.drawHollowRoundRect(vg, padX + 356, r1Y + 6, 38, 20, singleOn ? RTConfigTheme.accent() : RTConfigTheme.controlBorder(), 10f, 1f);
         nvg.drawCircle(vg, singleOn ? (padX + 384) : (padX + 366), r1Y + 16, 7f, 0xFFFFFFFF);
         if (singleColorToggle.isClicked()) {
             RTConfigThemeConfig.buttonSingleColor = !RTConfigThemeConfig.buttonSingleColor;
@@ -204,6 +207,7 @@ public class ThemesPage extends Page {
 
         int gridH = 16 + 3 * 46;
         nvg.drawRoundedRect(vg, padX, curY, fullW, gridH, RTConfigTheme.bgCard(), 12f);
+        nvg.drawGradientRoundedRect(vg, padX + 1, curY + 1, fullW - 2, 16, RTConfigTheme.withAlpha(0xFFFFFFFF, 10), 0x00FFFFFF, 11f, NanoVGHelper.GradientDirection.DOWN);
         nvg.drawHollowRoundRect(vg, padX + 0.5f, curY + 0.5f, fullW - 1f, gridH - 1f, RTConfigTheme.controlBorder(), 12f, 1f);
 
         for (int i = 0; i < colorSwatches.length; i++) {
@@ -255,33 +259,39 @@ public class ThemesPage extends Page {
                 : (hovered ? RTConfigTheme.controlHover() : RTConfigTheme.bgCard());
         int border = selected ? accentCol : (hovered ? RTConfigTheme.controlBorder() : RTConfigTheme.divider());
 
-        nvg.drawRoundedRect(vg, x, y, 244, 56, bg, 10f);
-        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, 243, 55, border, 10f, selected ? 1.6f : 1f);
+        nvg.drawRoundedRect(vg, x, y, 244, 58, bg, 11f);
+        if (selected || hovered) {
+            nvg.drawGradientRoundedRect(vg, x + 1, y + 1, 242, 16,
+                    RTConfigTheme.withAlpha(accentCol, selected ? 28 : 14), 0x00FFFFFF, 10f, NanoVGHelper.GradientDirection.DOWN);
+        }
+        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, 243, 57, border, 11f, selected ? 1.6f : 1f);
 
-        // Compact swatch preview
-        int swatchX = x + 12;
-        int swatchY = y + 12;
+        // Two-tone mini window preview swatch
+        int swatchX = x + 11;
+        int swatchY = y + 11;
         if (index == RTConfigTheme.PRESET_FULL_RGB) {
             for (int seg = 0; seg < 4; seg++) {
                 int col = RTConfigTheme.rainbowColor(seg * 60f, 255);
-                nvg.drawRoundedRect(vg, swatchX + seg * 7f, swatchY, 8f, 32f, col, seg == 0 || seg == 3 ? 3f : 0f);
+                nvg.drawRoundedRect(vg, swatchX + seg * 7.5f, swatchY, 8.5f, 36f, col, seg == 0 || seg == 3 ? 4f : 0f);
             }
-            nvg.drawHollowRoundRect(vg, swatchX, swatchY, 29f, 32f, 0x66FFFFFF, 4f, 1f);
+            nvg.drawHollowRoundRect(vg, swatchX, swatchY, 31f, 36f, 0x66FFFFFF, 5f, 1f);
         } else if (index == RTConfigTheme.PRESET_TRANSPARENT) {
-            nvg.drawRoundImage(vg, Images.ALPHA_GRID.filePath, swatchX, swatchY, 28, 32, 5f, getClass());
-            nvg.drawRoundedRect(vg, swatchX, swatchY, 28, 32, 0x26FFFFFF, 5f);
-            nvg.drawHollowRoundRect(vg, swatchX, swatchY, 28, 32, 0x88FFFFFF, 5f, 1f);
+            nvg.drawRoundImage(vg, Images.ALPHA_GRID.filePath, swatchX, swatchY, 31, 36, 5f, getClass());
+            nvg.drawRoundedRect(vg, swatchX, swatchY, 31, 36, 0x26FFFFFF, 5f);
+            nvg.drawHollowRoundRect(vg, swatchX, swatchY, 31, 36, 0x88FFFFFF, 5f, 1f);
         } else {
-            nvg.drawRoundedRect(vg, swatchX, swatchY, 28, 32, RTConfigTheme.ensureAlpha(preset.background, 255), 5f);
-            nvg.drawRoundedRect(vg, swatchX + 6, swatchY + 18, 16, 8, RTConfigTheme.ensureAlpha(preset.accent, 255), 3f);
-            nvg.drawHollowRoundRect(vg, swatchX, swatchY, 28, 32, RTConfigTheme.controlBorder(), 5f, 1f);
+            nvg.drawRoundedRect(vg, swatchX, swatchY, 31, 36, RTConfigTheme.ensureAlpha(preset.background, 255), 5f);
+            nvg.drawRoundedRect(vg, swatchX + 3, swatchY + 3, 9, 30, RTConfigTheme.ensureAlpha(preset.surface, 255), 2.5f);
+            nvg.drawRoundedRect(vg, swatchX + 14, swatchY + 21, 13, 8, RTConfigTheme.ensureAlpha(preset.accent, 255), 3f);
+            nvg.drawHollowRoundRect(vg, swatchX, swatchY, 31, 36, RTConfigTheme.ensureAlpha(preset.border, 220), 5f, 1f);
         }
 
-        nvg.drawText(vg, RTConfigI18n.tr(preset.name), x + 50, y + 21, RTConfigTheme.text100(), 13f, Fonts.SEMIBOLD);
-        nvg.drawText(vg, RTConfigI18n.tr(preset.subtitle), x + 50, y + 39, RTConfigTheme.text60(), 10.5f, Fonts.REGULAR);
+        nvg.drawText(vg, RTConfigI18n.tr(preset.name), x + 51, y + 22, RTConfigTheme.text100(), 13f, Fonts.SEMIBOLD);
+        nvg.drawText(vg, RTConfigI18n.tr(preset.subtitle), x + 51, y + 40, RTConfigTheme.text60(), 10.5f, Fonts.REGULAR);
 
         if (selected) {
-            nvg.drawCircle(vg, x + 228, y + 16, 4.5f, accentCol);
+            nvg.drawCircle(vg, x + 228, y + 17, 5.5f, RTConfigTheme.withAlpha(accentCol, 55));
+            nvg.drawCircle(vg, x + 228, y + 17, 3.5f, accentCol);
         }
 
         if (el.isClicked()) {
@@ -294,7 +304,7 @@ public class ThemesPage extends Page {
                                    String label, boolean selected, InputHandler inputHandler) {
         el.update(x, y, inputHandler);
         boolean hov = el.isHovered();
-        int fill = selected ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), 46)
+        int fill = selected ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), 52)
                 : (hov ? RTConfigTheme.controlHover() : RTConfigTheme.bgInput());
         int border = selected ? RTConfigTheme.accent()
                 : (hov ? RTConfigTheme.controlBorder() : RTConfigTheme.divider());

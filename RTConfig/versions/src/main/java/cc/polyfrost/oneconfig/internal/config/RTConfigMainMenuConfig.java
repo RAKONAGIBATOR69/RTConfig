@@ -22,30 +22,30 @@ public class RTConfigMainMenuConfig extends Config {
     private static RTConfigMainMenuConfig INSTANCE;
 
     @Switch(
-            name = "Enable Custom Main Menu",
-            description = "Replace the vanilla main menu with customizable buttons and backgrounds.",
+            name = "Custom Main Menu",
+            description = "Replace the vanilla title screen with the customizable Pulse layout and dynamic backdrops.",
             category = "Main Menu"
     )
     public static boolean customMenuEnabled = true;
 
     @Switch(
-            name = "Hide Account Switcher Button",
-            description = "Hide the account switcher (IAS) pill in the top-right corner of the main menu.",
+            name = "Hide Account Switcher",
+            description = "Hide the quick account switcher badge in the top-right corner.",
             category = "Main Menu"
     )
     public static boolean hideAccountSwitcher = false;
 
     @Switch(
-            name = "Hide Customize Menu Button",
-            description = "Hide the Customize Menu button in the bottom-right corner of the main menu.",
+            name = "Hide Studio Button",
+            description = "Hide the Layout Studio shortcut button in the bottom-right corner.",
             category = "Main Menu"
     )
     public static boolean hideCustomizeButton = false;
 
     @Button(
-            name = "Edit Main Menu Layout",
-            description = "Move, resize, or hide buttons directly on the main menu.",
-            text = "Open Layout Studio",
+            name = "Pulse Layout Studio",
+            description = "Drag, resize, align, or hide title screen buttons inside the minimal Pulse Studio.",
+            text = "Open Studio",
             category = "Main Menu",
             size = 2
     )
@@ -54,9 +54,9 @@ public class RTConfigMainMenuConfig extends Config {
     }
 
     @Button(
-            name = "Open Account Switcher (IAS)",
-            description = "Manage offline and Microsoft accounts and switch sessions without restarting.",
-            text = "Open Accounts",
+            name = "Account Switcher (IAS)",
+            description = "Switch between offline and Microsoft accounts instantly without restarting.",
+            text = "Manage Accounts",
             category = "Main Menu",
             size = 2
     )
@@ -79,8 +79,8 @@ public class RTConfigMainMenuConfig extends Config {
     public static boolean menuAnimationsEnabled = true;
 
     @Slider(
-            name = "Submenu Backdrop Dim (%)",
-            description = "Background darkening behind Singleplayer, Multiplayer, Options, and Pause menus.",
+            name = "Menu Backdrop Dim (%)",
+            description = "Darkness tint applied behind Singleplayer, Multiplayer, Options, and Pause menus.",
             category = "Universal Menus",
             min = 10f,
             max = 90f,
@@ -89,38 +89,38 @@ public class RTConfigMainMenuConfig extends Config {
     public static int menuBackdropTint = 55;
 
     @Dropdown(
-            name = "Background Preset",
-            description = "Choose a built-in background preset for the main menu.",
+            name = "Backdrop Preset",
+            description = "Select a built-in shader-style gradient or 360° panorama backdrop.",
             category = "Background",
             options = {
-                "Default (Panorama / Gradient)",
-                "Nether Vines",
-                "Crimson Lava",
-                "Amethyst Cave",
-                "Warped Forest",
-                "Match Active Theme"
+                "Default (Panorama / Studio)",
+                "Emerald Vines",
+                "Volcanic Crimson",
+                "Crystal Amethyst",
+                "Abyssal Warped",
+                "Sync Active Theme"
             }
     )
     public static int backgroundPreset = 0;
 
     @Switch(
-            name = "360° Moving Panorama",
-            description = "Use a rotating 3D 360-degree panorama as the menu background.",
+            name = "360° Rotating Panorama",
+            description = "Render a smooth 360-degree panorama skybox behind the title screen.",
             category = "Background"
     )
     public static boolean panoramaEnabled = true;
 
     @Dropdown(
-            name = "Panorama Style",
-            description = "Choose between the vanilla/resource pack 360° skybox and the built-in 360° Nether panorama.",
+            name = "Panorama World",
+            description = "Switch between your Resource Pack 360° panorama and the built-in Crimson panorama.",
             category = "Background",
-            options = {"Vanilla / ResourcePack 360°", "360° Nether Panorama"}
+            options = {"Vanilla / Pack 360°", "Crimson Nether 360°"}
     )
     public static int panoramaStyle = 0;
 
     @Slider(
             name = "Panorama Rotation Speed",
-            description = "Horizontal rotation speed for the 360° panorama.",
+            description = "Orbit speed for the 360° title screen panorama.",
             category = "Background",
             min = 0.2f,
             max = 3.0f
@@ -128,19 +128,21 @@ public class RTConfigMainMenuConfig extends Config {
     public static float panoramaSpeed = 1.0f;
 
     @Button(
-            name = "Choose Background Image / GIF",
-            description = "Pick a static image (.png/.jpg) or animated .gif for your menu background.",
-            text = "Choose Media",
+            name = "Custom Wallpaper (Image / GIF)",
+            description = "Choose any local .png, .jpg, or animated .gif wallpaper for your main menu.",
+            text = "Select Wallpaper",
             category = "Background",
             size = 1
     )
     public void pickBackground() {
         RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(
                 RTConfigI18n.isRussian() ? "Выберите фон главного меню (PNG/JPG/GIF)" : "Select Main Menu Background (PNG/JPG/GIF)",
-                new String[]{"png", "jpg", "jpeg", "gif"},
+                new String[]{"png", "jpg", "jpeg", "gif", "bmp", "tga"},
                 path -> {
-                    if (path != null && new File(path).isFile()) {
-                        backgroundPath = path;
+                    String clean = path == null ? "" : path.trim().replace("\"", "");
+                    if (!clean.isEmpty() && new File(clean).isFile()) {
+                        customMenuEnabled = true;
+                        backgroundPath = clean;
                         backgroundPreset = 0;
                         save();
                         RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
@@ -152,9 +154,9 @@ public class RTConfigMainMenuConfig extends Config {
     }
 
     @Button(
-            name = "Clear Background",
-            description = "Reset custom wallpaper back to the 360° panorama or gradient.",
-            text = "Clear",
+            name = "Reset Wallpaper",
+            description = "Clear your custom image/GIF wallpaper and return to the 360° panorama.",
+            text = "Reset",
             category = "Background",
             size = 1
     )
@@ -166,8 +168,8 @@ public class RTConfigMainMenuConfig extends Config {
     }
 
     @Slider(
-            name = "Background Darkening (%)",
-            description = "Overlay darkening above your main menu background.",
+            name = "Wallpaper Darkening (%)",
+            description = "Subtle dark vignette layered over your title screen wallpaper for crisp legibility.",
             category = "Background",
             min = 0f,
             max = 85f,

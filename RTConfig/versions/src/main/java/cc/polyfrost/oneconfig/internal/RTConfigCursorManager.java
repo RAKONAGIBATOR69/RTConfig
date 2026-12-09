@@ -338,6 +338,7 @@ public class RTConfigCursorManager {
                 renderedOk = drawGlFallbackCursor(guiMx, guiMy, guiScale);
             } finally {
                 GL11.glPopAttrib();
+                cc.polyfrost.oneconfig.internal.gui.RTConfigShaderCompat.syncGlStateAfterAttribPop();
             }
 
             GlStateManager.enableTexture2D();

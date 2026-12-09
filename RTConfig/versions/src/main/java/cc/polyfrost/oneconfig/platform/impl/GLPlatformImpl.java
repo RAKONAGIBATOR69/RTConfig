@@ -105,4 +105,19 @@ public class GLPlatformImpl implements GLPlatform {
     public int getStringWidth(String text) {
         return UMinecraft.getFontRenderer().getStringWidth(text);
     }
+
+    @Override
+    public void beginShaderSafeGui() {
+        cc.polyfrost.oneconfig.internal.gui.RTConfigShaderCompat.beginShaderSafeGui();
+    }
+
+    @Override
+    public void endShaderSafeGui() {
+        cc.polyfrost.oneconfig.internal.gui.RTConfigShaderCompat.endShaderSafeGui();
+    }
+
+    @Override
+    public void syncGlStateAfterAttribPop() {
+        cc.polyfrost.oneconfig.internal.gui.RTConfigShaderCompat.syncGlStateAfterAttribPop();
+    }
 }

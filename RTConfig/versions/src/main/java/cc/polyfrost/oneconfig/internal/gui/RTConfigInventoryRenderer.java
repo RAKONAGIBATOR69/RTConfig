@@ -999,22 +999,14 @@ public final class RTConfigInventoryRenderer {
             }
         }
 
-        // Smooth glide interpolation between nearby slots
+        // Instantaneous 0ms slot tracking (no interpolation lag)
         long now = System.currentTimeMillis();
-        float dt = lastHoverStepMs == 0L ? 0.016f : Math.min(0.05f, Math.max(0.001f, (now - lastHoverStepMs) / 1000.0f));
         lastHoverStepMs = now;
-        if (lastHoverGui != gui || smoothSlotX < 0f || smoothSlotY < 0f
-                || Math.abs(smoothSlotX - resolvedX) > 96f || Math.abs(smoothSlotY - resolvedY) > 96f) {
-            lastHoverGui = gui;
-            smoothSlotX = resolvedX;
-            smoothSlotY = resolvedY;
-        } else {
-            float lerp = 1.0f - (float) Math.exp(-dt * 24.0);
-            smoothSlotX += (resolvedX - smoothSlotX) * lerp;
-            smoothSlotY += (resolvedY - smoothSlotY) * lerp;
-        }
-        final float sx = smoothSlotX;
-        final float sy = smoothSlotY;
+        lastHoverGui = gui;
+        smoothSlotX = resolvedX;
+        smoothSlotY = resolvedY;
+        final float sx = resolvedX;
+        final float sy = resolvedY;
         final float pulse = 0.84f + 0.16f * (float) Math.sin(now * 0.0065);
 
         int hoverColor;

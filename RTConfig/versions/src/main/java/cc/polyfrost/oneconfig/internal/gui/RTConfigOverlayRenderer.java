@@ -627,29 +627,37 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
                 String line = l < wrapped.size() ? wrapped.get(l) : "";
                 longestW = Math.max(longestW, fr.getStringWidth(line));
             }
-            float cardW = Math.max(132f, Math.min(188f, longestW + 24f));
-            float cardH = 21f + lineCount * 10f;
+            float cardW = Math.max(138f, Math.min(196f, longestW + 28f));
+            float cardH = 23f + lineCount * 10f;
 
             float x = screenW - 10f - cardW * slide + (1f - slide) * 14f;
             float top = curBottomY - cardH;
 
-            RTConfigStudioWidgets.drawRoundedRect(x, top, cardW, cardH, 6f, RTConfigTheme.withAlpha(bgMain, (int) (208 * slide)));
-            RTConfigStudioWidgets.drawHollowRoundedRect(x, top, cardW, cardH, 6f, 0.8f, RTConfigTheme.withAlpha(border, (int) (160 * slide)));
-            // Minimal thin 2px accent indicator
-            RTConfigStudioWidgets.drawRoundedRect(x + 5f, top + 6f, 2f, cardH - 13f, 1f, RTConfigTheme.withAlpha(accent, (int) (235 * slide)));
+            int cardTopCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(bgMain, accent, 0.08f), (int) (222 * slide));
+            RTConfigStudioWidgets.drawRoundedRect(x, top, cardW, cardH, 7f, cardTopCol);
+            RTConfigStudioWidgets.drawHollowRoundedRect(x, top, cardW, cardH, 7f, 0.9f,
+                    RTConfigTheme.withAlpha(RTConfigTheme.blend(border, accent, 0.25f), (int) (185 * slide)));
+            // Soft top sheen highlight
+            RTConfigStudioWidgets.drawRoundedRect(x + 8f, top + 0.8f, cardW - 16f, 1f, 0.5f,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, (int) (28 * slide)));
+            // Sleek left accent indicator capsule
+            RTConfigStudioWidgets.drawRoundedRect(x + 5.5f, top + 6f, 2.2f, cardH - 13f, 1.1f, RTConfigTheme.withAlpha(accent, (int) (245 * slide)));
 
-            // Subtle 1px progress track at bottom
+            // Progress track + accent fill
             float frac = 1f - Math.max(0f, Math.min(1f, (float) elapsed / (float) toast.durationMs));
-            float barW = cardW - 14f;
+            float barW = cardW - 16f;
+            RTConfigStudioWidgets.drawRoundedRect(x + 8f, top + cardH - 3.0f, barW, 1.5f, 0.75f,
+                    RTConfigTheme.withAlpha(border, (int) (90 * slide)));
             if (barW * frac >= 1.5f) {
-                RTConfigStudioWidgets.drawRoundedRect(x + 7f, top + cardH - 2.6f, barW * frac, 1.2f, 0.6f, RTConfigTheme.withAlpha(accent, (int) (170 * slide)));
+                RTConfigStudioWidgets.drawRoundedRect(x + 8f, top + cardH - 3.0f, barW * frac, 1.5f, 0.75f,
+                        RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), (int) (210 * slide)));
             }
 
             int alphaInt = Math.max(24, (int) (255 * slide)) << 24;
-            fr.drawStringWithShadow(titleTr, x + 12f, top + 5.5f, 0x00F4F6FA | alphaInt);
+            fr.drawStringWithShadow(titleTr, x + 13f, top + 6f, 0x00F4F6FA | alphaInt);
             for (int l = 0; l < lineCount; l++) {
                 String line = l < wrapped.size() ? wrapped.get(l) : "";
-                fr.drawStringWithShadow(line, x + 12f, top + 16f + l * 10f, 0x00B8B4C2 | alphaInt);
+                fr.drawStringWithShadow(line, x + 13f, top + 16.5f + l * 10f, 0x00C0BCCB | alphaInt);
             }
 
             curBottomY -= (cardH + 5f);

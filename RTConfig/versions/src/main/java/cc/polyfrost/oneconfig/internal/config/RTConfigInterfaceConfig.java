@@ -139,17 +139,17 @@ public class RTConfigInterfaceConfig extends Config {
 
     // ==================== Chat Style, Backgrounds, Copy & Font Fix ====================
     @Dropdown(
-            name = "Chat Background Style",
-            description = "Remove vanilla gray chat box or apply Liquid Glass, Frosted Glass, Dark, Neon, or Full RGB backdrop.",
+            name = "Chat Backdrop Style",
+            description = "Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.",
             category = "Animated Chat",
             subcategory = "Chat Style & Font",
-            options = {"Vanilla", "None (Clear)", "Liquid Glass", "Frosted Glass", "RTConfig Dark", "Neon Accent", "Full RGB"}
+            options = {"Vanilla", "Clean (None)", "Liquid Glass", "Frosted Glass", "Obsidian Dark", "Neon Accent", "Prismatic RGB"}
     )
     public static int chatBackgroundStyle = 0;
 
     @Slider(
-            name = "Chat Background Opacity (%)",
-            description = "Adjust backdrop intensity for custom Chat styles.",
+            name = "Chat Backdrop Opacity (%)",
+            description = "Control transparency of custom Chat backdrop styles.",
             category = "Animated Chat",
             subcategory = "Chat Style & Font",
             min = 10f,
@@ -159,19 +159,19 @@ public class RTConfigInterfaceConfig extends Config {
     public static int chatBgOpacity = 65;
 
     @Switch(
-            name = "Double-Click to Copy Message",
-            description = "Double-click any chat message to copy its clean text to clipboard.",
+            name = "Double-Click to Copy Line",
+            description = "Double-click any message in open chat to copy its plain text directly to clipboard.",
             category = "Animated Chat",
             subcategory = "Chat Style & Font"
     )
     public static boolean chatDoubleClickCopy = true;
 
     @Dropdown(
-            name = "Readable Scaled Font (Chat & Tab)",
-            description = "Fixes broken/unreadable Cyrillic and Latin letters when scaling Chat or Tab below 1.0x.",
+            name = "Scaled Font Clarity (Chat & Tab)",
+            description = "Eliminate blurry or jagged Cyrillic and Latin glyphs when downscaling Chat or Tab below 1.0x.",
             category = "Animated Chat",
             subcategory = "Chat Style & Font",
-            options = {"Auto Smooth Fix (Recommended)", "Unicode Font + Smooth GL", "Vanilla (Unfiltered)"}
+            options = {"Auto Smooth Filter (Recommended)", "Unicode Smooth GL", "Vanilla Unfiltered"}
     )
     public static int chatTabFontMode = 0;
 
@@ -326,17 +326,17 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean tabScalePop = true;
 
     @Dropdown(
-            name = "Tab Background Style",
-            description = "Remove vanilla gray Tab box or apply Liquid Glass, Frosted Glass, Dark, Neon, or Full RGB backdrop.",
+            name = "Tab Backdrop Style",
+            description = "Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.",
             category = "Animated Tab",
             subcategory = "Tab Style",
-            options = {"Vanilla", "None (Clear)", "Liquid Glass", "Frosted Glass", "RTConfig Dark", "Neon Accent", "Full RGB"}
+            options = {"Vanilla", "Clean (None)", "Liquid Glass", "Frosted Glass", "Obsidian Dark", "Neon Accent", "Prismatic RGB"}
     )
     public static int tabBackgroundStyle = 0;
 
     @Slider(
-            name = "Tab Background Opacity (%)",
-            description = "Adjust backdrop intensity for custom Tab styles.",
+            name = "Tab Backdrop Opacity (%)",
+            description = "Control transparency of custom Tab backdrop styles.",
             category = "Animated Tab",
             subcategory = "Tab Style",
             min = 10f,
@@ -440,17 +440,17 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean scoreboardCustomEnabled = false;
 
     @Dropdown(
-            name = "Scoreboard Background Style",
-            description = "Choose Vanilla, transparent Clear, Liquid Glass, Frosted Glass, RTConfig Dark, Neon, or Full RGB.",
+            name = "Scoreboard Backdrop Style",
+            description = "Apply Clean Transparent, Liquid Glass, Frosted Glass, Obsidian, Neon, or Prismatic RGB to the sidebar.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style",
-            options = {"Vanilla", "None (Clear)", "Liquid Glass", "Frosted Glass", "RTConfig Dark", "Neon Accent", "Full RGB"}
+            options = {"Vanilla", "Clean (None)", "Liquid Glass", "Frosted Glass", "Obsidian Dark", "Neon Accent", "Prismatic RGB"}
     )
     public static int scoreboardBgStyle = 4;
 
     @Slider(
             name = "Scoreboard Opacity (%)",
-            description = "Background opacity for custom scoreboard styles.",
+            description = "Adjust backdrop intensity for custom scoreboard styles.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style",
             min = 10f,
@@ -461,7 +461,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Hide Red Numbers",
-            description = "Hide the red score numbers on the right side of the scoreboard.",
+            description = "Remove the red score column along the right edge of the scoreboard.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
     )
@@ -469,7 +469,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Scoreboard Text Shadow",
-            description = "Render drop shadow behind scoreboard text.",
+            description = "Render crisp drop shadow behind sidebar lines.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
     )
@@ -477,7 +477,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Scoreboard Accent Header",
-            description = "Draw a thin accent bar along the top of the scoreboard.",
+            description = "Highlight the top edge of the scoreboard with your theme accent bar.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
     )
@@ -486,18 +486,18 @@ public class RTConfigInterfaceConfig extends Config {
     // ==================== Minecraft Font (Mojangles 1.13 - 1.21) ====================
     @Switch(
             name = "Modern Mojangles Font (RU + EN)",
-            description = "Use the modern Minecraft (1.13 - 1.21) Mojangles font in-game with Russian and English support.",
+            description = "Enable crisp modern Minecraft 1.21 Mojangles typography in-game with full Russian & English glyphs.",
             category = "Minecraft Font",
             subcategory = "Minecraft Font"
     )
     public static boolean customGameFontEnabled = false;
 
     @Dropdown(
-            name = "Mojangles Style",
-            description = "Choose sharp pixel edges or linear smoothing for Mojangles.",
+            name = "Mojangles Filtering",
+            description = "Select pixel-crisp Nearest filtering or smooth anti-aliased scaling for Mojangles.",
             category = "Minecraft Font",
             subcategory = "Minecraft Font",
-            options = {"Mojangles (Sharp)", "Mojangles (Smooth)"}
+            options = {"Pixel Crisp", "Smooth Filtered"}
     )
     public static int minecraftFontMode = 0;
 

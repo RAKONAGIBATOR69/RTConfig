@@ -116,21 +116,13 @@ jobs:
           prerelease: ${{ github.event.inputs.prerelease || false }}
           draft: false
           files: ${{ steps.locate_jar.outputs.jar_file }}
-          generate_release_notes: true
+          generate_release_notes: false
           body: |
-            ## RTConfig 1.8.9 (Forge) - v0.2.2-alpha239
+            ## RTConfig 1.8.9 (Forge) — ${{ steps.meta.outputs.tag_name }}
 
-            Compiled mod JAR for Minecraft 1.8.9 Forge with major performance optimizations, server micro-stutter fixes, client ping reduction, OptiFine shader compatibility, and modern Mojangles font support.
-
-            ### What's New & Fixed in v239:
-            - **Modern Mojangles Font (RU + EN)**: Added built-in modern Minecraft (1.13–1.21 style) Mojangles font option with full Russian Cyrillic (`А–Я`, `Ё`, `а–я`, `ё`) and English ASCII support, string width calculation, and sharp/smooth GL rendering modes.
-            - **Server Micro-Stutter Fix & Client Ping Optimization**: Added Netty TCP NoDelay socket optimization, packet queue stabilization, and server tick thread contention reduction to eliminate multiplayer latency jitter.
-            - **Low-Spec PC Performance Mode & Async Wallpaper Loading**: Asynchronous background thread decoding for wallpapers/GIFs and Low-Spec mode to prevent 0 FPS drops and menu freezes on weaker hardware.
-            - **OptiFine Shaders & Custom GL Program Compatibility**: Robust GL state saving, program unbinding, and shader-safe pipeline integration across NanoVG overlays, custom inventories, and 3D world overlays.
-            - **Custom Main Menu Enhancements**: Added config switches to hide the Account Switcher (IAS) and Customize Menu buttons, animated brand title header, and resolved purple-black checkerboard (`missingno`) texture bugs for uploaded wallpapers.
-            - **Also Included**: Bedwars Fast Buy, Hit Delay Fix, MouseTweaks, Custom Crosshair Studio, Custom Scoreboard, Viewmodel, Chunk Animator, Screenshot Viewer, Better Loading Screen, and Mini-Game Arcade.
-              - *Custom Scoreboard*: Theme-synced sidebar backdrop, accent top bar, hide red numbers, layout offset/scale.
-              - *Custom Hand / Viewmodel*: 3D first-person hand & item X/Y/Z, scale, Pitch/Yaw/Roll rotation, swing speed.
-              - *Chunk Animator*: Smooth easing entrance animations for newly loaded chunks.
-              - *Screenshot Viewer / Snapper*: In-game gallery grid, zoom lightbox, clipboard image copy, delete, F2 capture toast.
-              - *Better Loading Screen*: Themed Mojang startup splash, animated progress bar, world-load & server-connect tips.
+            ### What's New in v240
+            - **Pulse-Style Main Menu Studio & Wallpaper Fix**: Minimalist floating-glass Layout Studio with drag/wheel resizing, magnetic alignment guides (`L / C / Dock`), uniform width normalization, and fixed fullscreen/custom wallpaper loading (PNG/JPG/animated GIF).
+            - **Global UI Redesign & Wrapped HUD Cards**: Refined theme presets (`Crimson Nocturne`, `Obsidian Mono`, `Azure Cobalt`, `Velvet Amethyst`, `Jade Emerald`, `Alabaster Light`, `Prismatic RGB`, `Crystal Glass`), sleeker Minecraft sliders/widgets, unified notifications & tooltips, and multiline description wrapping inside HUD cards.
+            - **Prism-Style Skin & Cape Manager**: Split-pane library UI with 4-column front+back profile sprite cards, interactive checkerboard 3D/2D model preview, `Classic / Slim / Auto` model selector, Elytra preview toggle, and built-in capes (`Mojang`, `OptiFine`, `Copper`, `Migrator`, `Vanilla`, `Cherry`, plus custom PNG).
+            - **Arcade Console Carousel & Multiplayer Fixes**: Smooth horizontal game carousel (`Tetris`, `Ping-Pong`, `Flappy Bird`, `Snake`) removing the legacy Aim Trainer, vector-rendered layered Flappy Bird graphics, and verified RTConfig peer discovery handshake for Online Ping-Pong.
+            - **OptiFine Shaders, Screenshot Pre-Queue, Inventory & Font Performance**: Off-GL pre-queued async screenshot thumbnails, shader/translucent-glass safety guards, instant zero-lag inventory slot hover highlighting, Mojangles bold glyph metrics & width LUTs, plus Entity Shadows & Distant Item culling.

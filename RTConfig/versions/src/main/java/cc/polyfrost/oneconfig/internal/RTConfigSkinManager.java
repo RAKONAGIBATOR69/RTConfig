@@ -80,6 +80,8 @@ public final class RTConfigSkinManager {
     private final AtomicLong requestSeq = new AtomicLong(0L);
     private final AtomicLong capeSeq = new AtomicLong(0L);
     private final CopyOnWriteArrayList<SkinProfile> profiles = new CopyOnWriteArrayList<>();
+    private final java.util.Map<String, BufferedImage> profileSkinImages = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Set<String> pendingSkinLoads = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
 
     private volatile ResourceLocation activeSkinLocation = null;
     private volatile BufferedImage activeSkinImage = null;
@@ -177,12 +179,61 @@ public final class RTConfigSkinManager {
         reloadCapeFromConfig(false);
     }
 
+    public BufferedImage getProfileSkinImage(SkinProfile prof) {
+        if (prof == null || prof.id == null) return null;
+        if (prof.id.equals(activeProfileId) && activeSkinImage != null) {
+            profileSkinImages.put(prof.id, activeSkinImage);
+            return activeSkinImage;
+        }
+        BufferedImage cached = profileSkinImages.get(prof.id);
+        if (cached != null) return cached;
+        if (pendingSkinLoads.add(prof.id)) {
+            executor.submit(() -> {
+                try {
+                    BufferedImage loaded = null;
+                    if (prof.sourceType == 1 && prof.skinPath != null && !prof.skinPath.isEmpty()) {
+                        File f = new File(prof.skinPath);
+                        if (f.isFile()) loaded = ImageIO.read(f);
+                    } else if (prof.username != null && !prof.username.isEmpty()) {
+                        File f = getCachePngFile(prof.username);
+                        if (f.isFile()) loaded = ImageIO.read(f);
+                    }
+                    if (isValidSkinImage(loaded)) {
+                        profileSkinImages.put(prof.id, normalizeSkinImage(loaded));
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    pendingSkinLoads.remove(prof.id);
+                }
+            });
+        }
+        return null;
+    }
+
+    public BufferedImage getCapeImageForMode(int mode) {
+        if (mode >= 4 && mode <= 7) {
+            return getOrCreateBuiltInCape(mode);
+        }
+        if (mode == RTConfigVisualsConfig.customSkinCapeMode && activeCapeImage != null) {
+            return activeCapeImage;
+        }
+        return activeCapeImage;
+    }
+
     public void reloadCapeFromConfig(boolean showToast) {
         if (!RTConfigVisualsConfig.customSkinCapeEnabled || RTConfigVisualsConfig.customSkinCapeMode == 0) {
             clearCapeTextureOnly();
             return;
         }
         int mode = RTConfigVisualsConfig.customSkinCapeMode;
+        if (mode >= 4 && mode <= 7) {
+            long token = capeSeq.incrementAndGet();
+            BufferedImage built = getOrCreateBuiltInCape(mode);
+            if (built != null) {
+                uploadCapeOnMainThread(token, built, showToast);
+            }
+            return;
+        }
         if (mode == 3) {
             String path = RTConfigVisualsConfig.customSkinCapePath;
             if (path != null && !path.trim().isEmpty()) {
@@ -548,6 +599,10 @@ public final class RTConfigSkinManager {
 
         if (profile.capeMode == 0) {
             clearCapeTextureOnly();
+        } else if (profile.capeMode >= 4 && profile.capeMode <= 7) {
+            long token = capeSeq.incrementAndGet();
+            BufferedImage built = getOrCreateBuiltInCape(profile.capeMode);
+            if (built != null) uploadCapeOnMainThread(token, built, false);
         } else if (profile.capeMode == 3 && profile.capePath != null && !profile.capePath.trim().isEmpty()) {
             loadLocalCapeAsync(profile.capePath, false);
         } else {
@@ -561,10 +616,25 @@ public final class RTConfigSkinManager {
         }
     }
 
+    public void updateActiveProfileArmAndCape(int armModel, int capeMode) {
+        SkinProfile active = findProfileById(activeProfileId);
+        if (active != null) {
+            updateProfileSettings(active, armModel, capeMode);
+        } else {
+            lastSwitchMs = System.currentTimeMillis();
+            RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
+            RTConfigVisualsConfig.customSkinArmModel = Math.max(0, Math.min(2, armModel));
+            RTConfigVisualsConfig.customSkinCapeMode = Math.max(0, Math.min(7, capeMode));
+            RTConfigVisualsConfig.customSkinCapeEnabled = capeMode > 0;
+            cfg.save();
+            reloadCapeFromConfig(false);
+        }
+    }
+
     public void updateProfileSettings(SkinProfile profile, int armModel, int capeMode) {
         if (profile == null) return;
         profile.armModel = Math.max(0, Math.min(2, armModel));
-        profile.capeMode = Math.max(0, Math.min(3, capeMode));
+        profile.capeMode = Math.max(0, Math.min(7, capeMode));
         profile.updatedAt = System.currentTimeMillis();
         saveProfiles();
         if (profile.id != null && profile.id.equals(activeProfileId)) {
@@ -1156,6 +1226,139 @@ public final class RTConfigSkinManager {
         File dir = new File(getCacheDir(), "capes");
         if (!dir.exists()) dir.mkdirs();
         return dir;
+    }
+
+    private final BufferedImage[] builtInCapes = new BufferedImage[8];
+
+    public synchronized BufferedImage getOrCreateBuiltInCape(int mode) {
+        if (mode < 4 || mode > 7) return null;
+        if (builtInCapes[mode] != null) return builtInCapes[mode];
+        BufferedImage img = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);
+        if (mode == 4) {
+            // Copper Cape (Oxidized terracotta top -> patina teal bottom arch, matching Minecraft Copper Cape)
+            int[] front = new int[10 * 16];
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 10; x++) {
+                    // Diagonal patina split + copper arch motif
+                    float diag = (x * 0.72f + (15 - y) * 1.05f);
+                    boolean isRim = (x == 0 || x == 9 || y == 0 || y == 15);
+                    boolean topArch = (x >= 2 && x <= 7 && y >= 1 && y <= 5) && !((x == 2 || x == 7) && y == 1);
+                    boolean botArch = (x >= 2 && x <= 7 && y >= 10 && y <= 15) && !((x == 2 || x == 7) && y == 10);
+                    int n = ((x * 7 + y * 13) % 5) - 2;
+                    int col;
+                    if (diag > 12.2f) {
+                        // Copper terracotta side
+                        col = topArch ? adjustColor(0xFF9C513D, n * 6) : (isRim ? adjustColor(0xFFB3684E, n * 5) : adjustColor(0xFFC4795E, n * 8));
+                    } else if (diag > 10.2f) {
+                        // Transitional weathered turquoise-tan edge
+                        col = adjustColor(0xFF839B84, n * 10);
+                    } else {
+                        // Oxidized Copper Teal side
+                        col = botArch ? adjustColor(0xFF3E6F64, n * 6) : (isRim ? adjustColor(0xFF4F9283, n * 6) : adjustColor(0xFF5CA895, n * 8));
+                    }
+                    front[y * 10 + x] = col;
+                }
+            }
+            paintCapeFacesAndElytra(img, front, 0xFF8A4938, 0xFF3A675D);
+        } else if (mode == 5) {
+            // Migrator Cape (Deep crimson banner with bold golden crown/chevron border)
+            int[] front = new int[10 * 16];
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 10; x++) {
+                    boolean goldBorder = (x == 0 || x == 9 || y == 0 || y == 15);
+                    boolean goldStripe = (x == 4 || x == 5) && (y >= 3 && y <= 12)
+                            || (y == 5 || y == 6) && (x >= 2 && x <= 7);
+                    int n = ((x * 11 + y * 5) % 4) - 2;
+                    int col = goldBorder ? adjustColor(0xFFE5AD2A, n * 6)
+                            : (goldStripe ? adjustColor(0xFFF3C447, n * 6) : adjustColor(0xFF8C1D24, n * 7));
+                    front[y * 10 + x] = col;
+                }
+            }
+            paintCapeFacesAndElytra(img, front, 0xFF6B141A, 0xFFD0971E);
+        } else if (mode == 6) {
+            // Vanilla Cape (Pixel grass meadow -> rich soil -> deepslate base)
+            int[] front = new int[10 * 16];
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 10; x++) {
+                    int n = ((x * 9 + y * 17) % 5) - 2;
+                    int overhang = 3 + ((x * 3 + 1) % 2);
+                    int col;
+                    if (y < overhang) {
+                        col = adjustColor(0xFF5EAA3E, n * 8);
+                    } else if (y < 10) {
+                        col = adjustColor(0xFF7B5438, n * 9);
+                    } else {
+                        col = adjustColor(0xFF5A5E66, n * 8);
+                    }
+                    front[y * 10 + x] = col;
+                }
+            }
+            paintCapeFacesAndElytra(img, front, 0xFF4D8A33, 0xFF4B4E54);
+        } else {
+            // Cherry Blossom Cape (Soft sky gradient + dark cherry branch & pink blossoms)
+            int[] front = new int[10 * 16];
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 10; x++) {
+                    int n = ((x * 7 + y * 11) % 4) - 2;
+                    boolean branch = (x == 2 && y >= 6 && y <= 14) || (y == 8 && x >= 2 && x <= 6);
+                    boolean petal = ((x >= 3 && x <= 8 && y >= 2 && y <= 6) && ((x + y) % 3 != 0))
+                            || (x == 1 && y >= 4 && y <= 6) || (x == 7 && y == 11);
+                    int col;
+                    if (petal) {
+                        col = adjustColor(0xFFF69CC0, n * 8);
+                    } else if (branch) {
+                        col = adjustColor(0xFF472C2B, n * 5);
+                    } else {
+                        col = y < 8 ? adjustColor(0xFFFED8E7, n * 4) : adjustColor(0xFFF3B7D0, n * 5);
+                    }
+                    front[y * 10 + x] = col;
+                }
+            }
+            paintCapeFacesAndElytra(img, front, 0xFFEA9CBF, 0xFF472C2B);
+        }
+        builtInCapes[mode] = img;
+        return img;
+    }
+
+    private static void paintCapeFacesAndElytra(BufferedImage img, int[] front10x16, int edgeTop, int edgeBottom) {
+        // Fill base 64x32 transparent then paint standard Mojang Cape UVs
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 10; x++) {
+                int c = front10x16[y * 10 + x];
+                img.setRGB(1 + x, 1 + y, c);         // Front face (1..10, 1..16)
+                img.setRGB(12 + (9 - x), 1 + y, adjustColor(c, -14)); // Back face (12..21, 1..16)
+            }
+            // Side edges (0 and 11)
+            img.setRGB(0, 1 + y, front10x16[y * 10]);
+            img.setRGB(11, 1 + y, front10x16[y * 10 + 9]);
+        }
+        for (int x = 1; x <= 10; x++) {
+            img.setRGB(x, 0, edgeTop);
+            img.setRGB(x + 10, 0, edgeBottom);
+        }
+        // Elytra wing UV region at x=22..45, y=0..21 (clean folded/sculpted wing mapping derived from front cape pixels)
+        for (int ey = 0; ey < 22; ey++) {
+            for (int ex = 0; ex < 12; ex++) {
+                boolean wingShape = true;
+                if (ex < 2 && ey < 3) wingShape = false;
+                if (ex > 9 && ey > 18) wingShape = false;
+                if (ey == 0 && (ex < 3 || ex > 8)) wingShape = false;
+                if (!wingShape) continue;
+                int sx = Math.min(9, (ex * 10) / 12);
+                int sy = Math.min(15, (ey * 16) / 22);
+                int baseCol = front10x16[sy * 10 + sx];
+                int shaded = (ex == 0 || ex == 11 || ey == 21) ? adjustColor(baseCol, -24) : baseCol;
+                img.setRGB(24 + ex, ey, shaded);
+            }
+        }
+    }
+
+    private static int adjustColor(int argb, int delta) {
+        int a = (argb >>> 24) & 0xFF;
+        int r = Math.max(0, Math.min(255, ((argb >>> 16) & 0xFF) + delta));
+        int g = Math.max(0, Math.min(255, ((argb >>> 8) & 0xFF) + delta));
+        int b = Math.max(0, Math.min(255, (argb & 0xFF) + delta));
+        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     private static String sanitizeKey(String raw) {

@@ -159,7 +159,7 @@ public class ModCard extends BasicElement {
         nvg.drawCircle(vg, x + width - 26f, y + 25f, 1.45f, moreCol);
         nvg.drawCircle(vg, x + width - 21.5f, y + 25f, 1.45f, moreCol);
 
-        // Title & subtitle
+        // Title & subtitle (auto-fit font size so long mod names never clip awkwardly)
         String cleanName = RTConfigI18n.tr(modData.name.replaceAll("§.", ""));
         String subtitle;
         if (modData instanceof ForgeCompat.ForgeCompatMod) {
@@ -169,10 +169,14 @@ public class ModCard extends BasicElement {
         } else {
             subtitle = RTConfigI18n.tr("OneConfig Mod");
         }
-        Scissor titleScissor = scissor.scissor(vg, x + 66, y + 12, width - 140, 48);
-        nvg.drawText(vg, cleanName, x + 66, y + 27, RTConfigTheme.text100(), 15f, Fonts.SEMIBOLD);
-        nvg.drawText(vg, subtitle, x + 66, y + 46, RTConfigTheme.text60(), 11.5f, Fonts.REGULAR);
-        scissor.resetScissor(vg, titleScissor);
+        float titleMaxW = width - 140f;
+        float titleFontSize = 14.5f;
+        while (titleFontSize > 11.8f && nvg.getTextWidth(vg, cleanName, titleFontSize, Fonts.SEMIBOLD) > titleMaxW) {
+            titleFontSize -= 0.5f;
+        }
+        String fittedName = fitTitleWidth(nvg, vg, cleanName, titleMaxW, titleFontSize);
+        nvg.drawText(vg, fittedName, x + 66f, y + 25f, RTConfigTheme.text100(), titleFontSize, Fonts.SEMIBOLD);
+        nvg.drawText(vg, subtitle, x + 66f, y + 44f, RTConfigTheme.text60(), 11.2f, Fonts.REGULAR);
 
         // Divider above footer controls
         nvg.drawLine(vg, x + 12, y + height - 44, x + width - 12, y + height - 44, 1f, RTConfigTheme.divider());
@@ -404,5 +408,15 @@ public class ModCard extends BasicElement {
 
     public boolean isFavorite() {
         return favorite;
+    }
+
+    private static String fitTitleWidth(NanoVGHelper nvg, long vg, String text, float maxW, float size) {
+        if (text == null || text.isEmpty()) return "";
+        if (nvg.getTextWidth(vg, text, size, Fonts.SEMIBOLD) <= maxW) return text;
+        String cut = text;
+        while (cut.length() > 3 && nvg.getTextWidth(vg, cut + "...", size, Fonts.SEMIBOLD) > maxW) {
+            cut = cut.substring(0, cut.length() - 1);
+        }
+        return cut + "...";
     }
 }

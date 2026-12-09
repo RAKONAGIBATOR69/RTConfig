@@ -430,8 +430,8 @@ public class RTConfigTweaksConfig extends Config {
     public static OneKeyBind minigameOpenKeyBind = new OneKeyBind(UKeyboard.KEY_K);
 
     @Dropdown(
-            name = "Default Mini-Game",
-            description = "Select which mini-game opens first in the arcade window.",
+            name = "Default Arcade Game",
+            description = "Choose which mini-game focuses first inside the horizontal console carousel.",
             category = "Mini-Game",
             subcategory = "Mini-Game",
             options = {"Tetris", "Ping-Pong", "Flappy Bird", "Snake"}
@@ -440,43 +440,43 @@ public class RTConfigTweaksConfig extends Config {
 
     @Switch(
             name = "Arcade Sound Effects",
-            description = "Play Minecraft sound effects on jumps, line clears, hits, and scores.",
+            description = "Play tactile Minecraft audio cues on line clears, bounces, jumps, and scores.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
     )
     public static boolean minigameSoundsEnabled = true;
 
     @Switch(
-            name = "Tetris Ghost Piece",
-            description = "Show a landing outline at the bottom for the active Tetris piece.",
+            name = "Tetris Landing Outline",
+            description = "Project a ghost outline at the bottom showing where the current Tetromino will lock.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
     )
     public static boolean minigameTetrisGhost = true;
 
     @Dropdown(
-            name = "Ping-Pong Bot Difficulty",
-            description = "Bot reaction speed and precision in Ping-Pong.",
+            name = "Ping-Pong AI Difficulty",
+            description = "Adjust bot reaction speed and prediction accuracy in solo Ping-Pong.",
             category = "Mini-Game",
             subcategory = "Mini-Game",
-            options = {"Easy", "Medium", "Hard"}
+            options = {"Casual", "Balanced", "Pro"}
     )
     public static int minigamePongDifficulty = 1;
 
     @Switch(
-            name = "Snake Wrap Walls",
-            description = "Wrap through arena borders instead of crashing in Snake.",
+            name = "Snake Portal Borders",
+            description = "Allow the snake to wrap cleanly across opposite arena walls instead of crashing.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
     )
     public static boolean minigameSnakeWrapWalls = true;
 
     @Dropdown(
-            name = "Arcade Color Theme",
-            description = "Choose a color preset for mini-games, or use Custom colors.",
+            name = "Arcade Palette",
+            description = "Pick an arcade color theme or customize the board colors below.",
             category = "Mini-Game",
             subcategory = "Appearance & Theme",
-            options = {"RTConfig Theme", "Neon", "GameBoy", "Crimson", "Sunset", "Custom"}
+            options = {"Active Theme", "Cyber Neon", "Retro Handheld", "Crimson Nocturne", "Amber Dusk", "Custom"}
     )
     public static int minigameThemePreset = 0;
 

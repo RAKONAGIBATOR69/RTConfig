@@ -376,6 +376,7 @@ public final class AssetHelperImpl implements AssetHelper {
         final java.util.List<Integer> frameDelaysMs;
         int currentFrame = 0;
         long lastFrameSwitchMs = System.currentTimeMillis();
+        long lastUsedMs = System.currentTimeMillis();
 
         DynamicMediaEntry(String filePath, long lastModified, int nvgId, int width, int height,
                           java.util.List<ByteBuffer> frameBuffers, java.util.List<Integer> frameDelaysMs) {
@@ -420,6 +421,30 @@ public final class AssetHelperImpl implements AssetHelper {
     private final java.util.Set<String> inFlightDecodes = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private final java.util.Set<String> invalidatedDynamicKeys = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
+    private static int unbindUnpackPboSafe() {
+        try {
+            if (org.lwjgl.opengl.GLContext.getCapabilities().OpenGL21) {
+                int prev = GL11.glGetInteger(0x88EF); // GL_PIXEL_UNPACK_BUFFER_BINDING
+                if (prev != 0) {
+                    org.lwjgl.opengl.GL15.glBindBuffer(0x88EC, 0); // GL_PIXEL_UNPACK_BUFFER
+                }
+                return prev;
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    private static void restoreUnpackPboSafe(int prevPbo) {
+        if (prevPbo == 0) return;
+        try {
+            if (org.lwjgl.opengl.GLContext.getCapabilities().OpenGL21) {
+                org.lwjgl.opengl.GL15.glBindBuffer(0x88EC, prevPbo);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static int createNvgImageSafe(long vg, int width, int height, ByteBuffer rgba) {
         int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         int prevTex2D = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -427,17 +452,19 @@ public final class AssetHelperImpl implements AssetHelper {
         int prevSkipPix = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
         int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
         int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+        int prevPbo = unbindUnpackPboSafe();
         try {
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
             rgba.rewind();
             // Do NOT use NVG_IMAGE_GENERATE_MIPMAPS on NPOT local screenshots/media (breaks on GL2 drivers)
             return NanoVG.nvgCreateImageRGBA(vg, width, height, 0, rgba);
         } finally {
+            restoreUnpackPboSafe(prevPbo);
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRowLen);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPix);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
@@ -454,15 +481,17 @@ public final class AssetHelperImpl implements AssetHelper {
         int prevSkipPix = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
         int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
         int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+        int prevPbo = unbindUnpackPboSafe();
         try {
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
             rgba.rewind();
             NanoVG.nvgUpdateImage(vg, imageId, rgba);
         } finally {
+            restoreUnpackPboSafe(prevPbo);
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRowLen);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPix);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
@@ -472,13 +501,96 @@ public final class AssetHelperImpl implements AssetHelper {
         }
     }
 
+    private void scheduleDecodeIfNeeded(String cacheKey, java.io.File file, long mtime, int maxDim) {
+        String jobKey = cacheKey + "|" + file.getAbsolutePath() + "|" + mtime + "|" + maxDim;
+        if (inFlightDecodes.add(jobKey)) {
+            final String path = file.getAbsolutePath();
+            asyncMediaExecutor.submit(() -> {
+                try {
+                    RTConfigGifDecoder.DecodedMedia decoded = RTConfigGifDecoder.decodeFile(file, maxDim);
+                    decodedMediaQueue.put(cacheKey, new PendingDecodedMedia(path, mtime, maxDim, decoded));
+                } catch (Throwable t) {
+                    decodedMediaQueue.put(cacheKey, new PendingDecodedMedia(path, mtime, maxDim, null));
+                } finally {
+                    inFlightDecodes.remove(jobKey);
+                }
+            });
+        }
+    }
+
+    @Override
+    public synchronized void prequeueFileMedia(String cacheKey, String filePath, int maxDim) {
+        if (cacheKey == null || filePath == null || filePath.trim().isEmpty()) return;
+        java.io.File file = new java.io.File(filePath);
+        if (!file.isFile() || file.length() <= 0L) return;
+        long mtime = file.lastModified();
+        String abs = file.getAbsolutePath();
+        String failKey = cacheKey + "|" + abs + "|" + mtime;
+
+        if (!invalidatedDynamicKeys.contains(cacheKey)) {
+            Long failedAt = failedDynamicMedia.get(failKey);
+            if (failedAt != null && System.currentTimeMillis() - failedAt.longValue() < 2500L) {
+                return;
+            }
+            DynamicMediaEntry existing = dynamicMediaMap.get(cacheKey);
+            if (existing != null && abs.equals(existing.filePath) && existing.lastModified == mtime && existing.nvgId > 0) {
+                existing.lastUsedMs = System.currentTimeMillis();
+                return;
+            }
+            PendingDecodedMedia ready = decodedMediaQueue.get(cacheKey);
+            if (ready != null && abs.equals(ready.filePath) && ready.lastModified == mtime && ready.maxDim == maxDim) {
+                return;
+            }
+        }
+        scheduleDecodeIfNeeded(cacheKey, file, mtime, maxDim);
+    }
+
+    @Override
+    public synchronized void flushPendingFileMedia(long vg) {
+        if (vg <= 0) return;
+        if (!decodedMediaQueue.isEmpty()) {
+            java.util.Iterator<Map.Entry<String, PendingDecodedMedia>> it = decodedMediaQueue.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<String, PendingDecodedMedia> entry = it.next();
+                String cacheKey = entry.getKey();
+                PendingDecodedMedia ready = entry.getValue();
+                it.remove();
+                if (ready == null) continue;
+                invalidatedDynamicKeys.remove(cacheKey);
+                String failKey = cacheKey + "|" + ready.filePath + "|" + ready.lastModified;
+                removeDynamicImage(vg, cacheKey);
+                RTConfigGifDecoder.DecodedMedia media = ready.media;
+                if (media == null || media.frames.isEmpty() || media.width <= 0 || media.height <= 0) {
+                    failedDynamicMedia.put(failKey, System.currentTimeMillis());
+                    continue;
+                }
+                uploadDecodedMedia(vg, cacheKey, ready.filePath, ready.lastModified, failKey, media);
+            }
+        }
+        // Evict stale dynamic textures if cache grows above 48 entries to conserve VRAM
+        if (dynamicMediaMap.size() > 48) {
+            String oldestKey = null;
+            long oldestTs = Long.MAX_VALUE;
+            for (Map.Entry<String, DynamicMediaEntry> e : dynamicMediaMap.entrySet()) {
+                if (e.getValue() != null && e.getValue().lastUsedMs < oldestTs) {
+                    oldestTs = e.getValue().lastUsedMs;
+                    oldestKey = e.getKey();
+                }
+            }
+            if (oldestKey != null) {
+                removeDynamicImage(vg, oldestKey);
+            }
+        }
+    }
+
     @Override
     public synchronized boolean loadFileMedia(long vg, String cacheKey, String filePath, int maxDim) {
         if (vg <= 0 || cacheKey == null || filePath == null || filePath.trim().isEmpty()) return false;
         java.io.File file = new java.io.File(filePath);
         if (!file.isFile() || file.length() <= 0L) return false;
+        String abs = file.getAbsolutePath();
         long mtime = file.lastModified();
-        String failKey = cacheKey + "|" + filePath + "|" + mtime;
+        String failKey = cacheKey + "|" + abs + "|" + mtime;
 
         boolean forceReload = invalidatedDynamicKeys.remove(cacheKey);
         if (forceReload) {
@@ -487,7 +599,6 @@ public final class AssetHelperImpl implements AssetHelper {
         } else {
             Long failedAt = failedDynamicMedia.get(failKey);
             if (failedAt != null) {
-                // Retry automatically after 2.5 seconds rather than permanent poison
                 if (System.currentTimeMillis() - failedAt.longValue() < 2500L) {
                     return false;
                 }
@@ -497,38 +608,25 @@ public final class AssetHelperImpl implements AssetHelper {
 
         DynamicMediaEntry existing = dynamicMediaMap.get(cacheKey);
         if (existing != null) {
-            if (!forceReload && filePath.equals(existing.filePath) && existing.lastModified == mtime) {
+            if (!forceReload && (abs.equals(existing.filePath) || filePath.equals(existing.filePath)) && existing.lastModified == mtime) {
+                existing.lastUsedMs = System.currentTimeMillis();
                 return existing.nvgId > 0;
             }
             removeDynamicImage(vg, cacheKey);
         }
 
-        // Check if background decoder already finished decoding this image
         PendingDecodedMedia ready = decodedMediaQueue.get(cacheKey);
-        if (ready != null && filePath.equals(ready.filePath) && ready.lastModified == mtime && ready.maxDim == maxDim) {
+        if (ready != null && (abs.equals(ready.filePath) || filePath.equals(ready.filePath)) && ready.lastModified == mtime && ready.maxDim == maxDim) {
             decodedMediaQueue.remove(cacheKey);
             RTConfigGifDecoder.DecodedMedia media = ready.media;
             if (media == null || media.frames.isEmpty() || media.width <= 0 || media.height <= 0) {
                 failedDynamicMedia.put(failKey, System.currentTimeMillis());
                 return false;
             }
-            return uploadDecodedMedia(vg, cacheKey, filePath, mtime, failKey, media);
+            return uploadDecodedMedia(vg, cacheKey, abs, mtime, failKey, media);
         }
 
-        // Trigger async background decode once for thumbnails/previews so UI thread never stalls
-        String jobKey = cacheKey + "|" + filePath + "|" + mtime + "|" + maxDim;
-        if (inFlightDecodes.add(jobKey)) {
-            asyncMediaExecutor.submit(() -> {
-                try {
-                    RTConfigGifDecoder.DecodedMedia decoded = RTConfigGifDecoder.decodeFile(file, maxDim);
-                    decodedMediaQueue.put(cacheKey, new PendingDecodedMedia(filePath, mtime, maxDim, decoded));
-                } catch (Throwable t) {
-                    decodedMediaQueue.put(cacheKey, new PendingDecodedMedia(filePath, mtime, maxDim, null));
-                } finally {
-                    inFlightDecodes.remove(jobKey);
-                }
-            });
-        }
+        scheduleDecodeIfNeeded(cacheKey, file, mtime, maxDim);
         return false;
     }
 
@@ -571,6 +669,7 @@ public final class AssetHelperImpl implements AssetHelper {
         if (vg <= 0 || cacheKey == null) return -1;
         DynamicMediaEntry entry = dynamicMediaMap.get(cacheKey);
         if (entry == null) return -1;
+        entry.lastUsedMs = System.currentTimeMillis();
         if (entry.frameBuffers.size() > 1) {
             long now = System.currentTimeMillis();
             int delay = entry.frameDelaysMs.get(entry.currentFrame);

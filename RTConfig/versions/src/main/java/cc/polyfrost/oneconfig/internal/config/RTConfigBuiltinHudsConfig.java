@@ -50,9 +50,9 @@ public class RTConfigBuiltinHudsConfig extends Config {
     private static RTConfigBuiltinHudsConfig INSTANCE;
 
     @Button(
-            name = "Copy FPS Style to Other HUDs",
-            description = "Copy FPS HUD colors, border, corner radius, scale, and brackets to all other built-in HUDs.",
-            text = "Copy FPS Style",
+            name = "Sync Style From FPS HUD",
+            description = "Copy the colors, border, radius, scale, and brackets from your FPS counter to every other built-in HUD.",
+            text = "Sync All HUDs",
             category = "HUD Style & Copy",
             subcategory = "Quick Copy",
             size = 2
@@ -62,18 +62,18 @@ public class RTConfigBuiltinHudsConfig extends Config {
     }
 
     @Dropdown(
-            name = "HUD Theme Preset",
-            description = "Choose a style preset to apply to all built-in HUDs.",
+            name = "Global HUD Preset",
+            description = "Apply a cohesive visual style to all built-in HUD counters at once.",
             category = "HUD Style & Copy",
             subcategory = "Theme Presets",
-            options = {"Crimson", "Frosted", "Neon Accent", "No Background", "Left Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
+            options = {"Crimson Nocturne", "Frosted Glass", "Neon Accent", "Clean Minimal", "Left Accent Bar", "Classic Stone", "Prismatic RGB", "Clear Glass"}
     )
     public static int hudThemePreset = 0;
 
     @Button(
-            name = "Apply Theme to All HUDs",
-            description = "Apply the selected preset to all built-in HUD widgets.",
-            text = "Apply Theme",
+            name = "Apply Preset to All HUDs",
+            description = "Instantly apply the selected visual preset across all built-in HUD elements.",
+            text = "Apply Preset",
             category = "HUD Style & Copy",
             subcategory = "Theme Presets",
             size = 2

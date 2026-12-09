@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityArmorStand;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.player.EntityPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -37,15 +38,31 @@ public class RenderManagerMixin {
             return;
         }
 
+        double dx = entityIn.posX - camX;
+        double dy = entityIn.posY - camY;
+        double dz = entityIn.posZ - camZ;
+        double distSq = dx * dx + dy * dy + dz * dz;
+
+        if (RTConfigOptimizationConfig.itemDistanceCulling && entityIn instanceof EntityItem) {
+            double itemDist = RTConfigOptimizationConfig.lowSpecModeEnabled ? 16.0 : 24.0;
+            if (RTConfigOptimizationConfig.entityDistanceCulling) {
+                itemDist = Math.min(itemDist, Math.max(16.0, RTConfigOptimizationConfig.maxEntityRenderDistance));
+            }
+            if (distSq > (itemDist * itemDist)) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+
         if (RTConfigOptimizationConfig.entityDistanceCulling) {
             if (entityIn instanceof EntityPlayer && !RTConfigOptimizationConfig.cullPlayers) {
                 return;
             }
             double maxDist = Math.max(16.0, RTConfigOptimizationConfig.maxEntityRenderDistance);
-            double dx = entityIn.posX - camX;
-            double dy = entityIn.posY - camY;
-            double dz = entityIn.posZ - camZ;
-            if ((dx * dx + dy * dy + dz * dz) > (maxDist * maxDist)) {
+            if (RTConfigOptimizationConfig.lowSpecModeEnabled) {
+                maxDist = Math.min(maxDist, 32.0);
+            }
+            if (distSq > (maxDist * maxDist)) {
                 cir.setReturnValue(false);
             }
         }

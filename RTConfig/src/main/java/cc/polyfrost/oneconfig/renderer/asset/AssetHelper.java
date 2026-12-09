@@ -205,4 +205,16 @@ public interface AssetHelper {
      * Marks a dynamic media cache key for reload on the next NanoVG frame (safe to call off-NVG).
      */
     void invalidateDynamicImage(String cacheKey);
+
+    /**
+     * Pre-schedules background decode for a local image/GIF before NanoVG setupAndDraw begins.
+     */
+    default void prequeueFileMedia(String cacheKey, String filePath, int maxDim) {
+    }
+
+    /**
+     * Uploads any decoded local images/GIFs onto the NanoVG context BEFORE nvgBeginFrame runs.
+     */
+    default void flushPendingFileMedia(long vg) {
+    }
 }

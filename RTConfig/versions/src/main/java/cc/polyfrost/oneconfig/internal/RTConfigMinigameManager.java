@@ -64,7 +64,6 @@ public final class RTConfigMinigameManager {
         public int bestFlappy = 0;
         public int bestSnake = 0;
         public int bestDash = 0;
-        public int bestAim = 0;
         public int totalPlayed = 0;
         public java.util.List<LeaderboardEntry> leaderboard = new java.util.ArrayList<>();
     }

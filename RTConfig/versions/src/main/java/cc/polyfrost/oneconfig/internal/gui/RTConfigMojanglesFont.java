@@ -8,8 +8,6 @@ import org.lwjgl.opengl.GL12;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Modern Mojangles (Minecraft 1.13 - 1.21) pixel font renderer with full English (ASCII)
@@ -46,7 +44,10 @@ public final class RTConfigMojanglesFont {
         }
     }
 
-    private static final Map<Character, Glyph> GLYPHS = new HashMap<>(256);
+    private static final Glyph[] GLYPH_LUT = new Glyph[65536];
+    private static final boolean[] HAS_GLYPH_LUT = new boolean[65536];
+    private static final int[] ADVANCE_INT_LUT = new int[65536];
+    private static final float[] ADVANCE_FLT_LUT = new float[65536];
     private static final String[][] RAW_ROWS = new String[256][GLYPH_ROWS];
     private static int nextSlot = 0;
 
@@ -67,36 +68,41 @@ public final class RTConfigMojanglesFont {
     }
 
     public static boolean hasGlyph(char ch) {
-        return ch == ' ' || GLYPHS.containsKey(ch);
+        return HAS_GLYPH_LUT[ch];
     }
 
     public static int getCharAdvanceInt(char ch) {
-        if (ch == ' ') return 4;
-        Glyph g = GLYPHS.get(ch);
-        return g != null ? Math.round(g.advance) : 0;
+        return ADVANCE_INT_LUT[ch];
     }
 
     public static float getCharAdvanceFloat(char ch) {
-        if (ch == ' ') return 4.0f;
-        Glyph g = GLYPHS.get(ch);
-        return g != null ? g.advance : 0.0f;
+        return ADVANCE_FLT_LUT[ch];
     }
 
     public static int getStringWidth(String text) {
         if (text == null || text.isEmpty()) return 0;
         int width = 0;
-        boolean skipNext = false;
-        for (int i = 0; i < text.length(); i++) {
+        boolean bold = false;
+        int len = text.length();
+        for (int i = 0; i < len; i++) {
             char c = text.charAt(i);
-            if (skipNext) {
-                skipNext = false;
+            if (c == '\u00a7' && i + 1 < len) {
+                char code = Character.toLowerCase(text.charAt(++i));
+                if ((code >= '0' && code <= '9') || (code >= 'a' && code <= 'f') || code == 'r') {
+                    bold = false;
+                } else if (code == 'l') {
+                    bold = true;
+                }
                 continue;
             }
-            if (c == '\u00a7' && i + 1 < text.length()) {
-                skipNext = true;
-                continue;
+            int adv = ADVANCE_INT_LUT[c];
+            if (adv == 0) {
+                adv = 6;
             }
-            width += getCharAdvanceInt(c);
+            width += adv;
+            if (bold && adv > 0) {
+                width += 1;
+            }
         }
         return width;
     }
@@ -105,7 +111,7 @@ public final class RTConfigMojanglesFont {
         if (ch == ' ') {
             return 4.0f;
         }
-        Glyph g = GLYPHS.get(ch);
+        Glyph g = GLYPH_LUT[ch];
         if (g == null) {
             return -1.0f;
         }
@@ -263,10 +269,17 @@ public final class RTConfigMojanglesFont {
         if (nextSlot >= 256 || width <= 0) return;
         int slot = nextSlot++;
         RAW_ROWS[slot] = rows;
-        GLYPHS.put(ch, new Glyph(slot, width, advance));
+        Glyph g = new Glyph(slot, width, advance);
+        GLYPH_LUT[ch] = g;
+        HAS_GLYPH_LUT[ch] = true;
+        ADVANCE_INT_LUT[ch] = Math.round(advance);
+        ADVANCE_FLT_LUT[ch] = advance;
     }
 
     private static void initGlyphs() {
+        HAS_GLYPH_LUT[' '] = true;
+        ADVANCE_INT_LUT[' '] = 4;
+        ADVANCE_FLT_LUT[' '] = 4.0f;
         // ASCII Punctuation & Symbols (Mojangles 1.13+)
         add8('!', "#", "#", "#", "#", "#", ".", "#");
         add8('"', "#.#", "#.#", "#.#");

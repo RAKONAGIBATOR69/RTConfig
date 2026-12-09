@@ -350,35 +350,64 @@ public final class RTConfigMenuSkinRenderer {
                 }
                 SLIDER_VALUES.put(button, frac);
 
-                int bgFill = RTConfigTheme.isTransparentTheme()
-                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * 26f))
-                        : RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), Math.round(alphaScale * 195f));
-                int hovBg = RTConfigTheme.isTransparentTheme()
-                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * 44f))
-                        : RTConfigTheme.withAlpha(RTConfigTheme.blend(bgFill, accent, 0.14f), Math.round(alphaScale * 218f));
-                int fill = button.enabled ? RTConfigTheme.blend(bgFill, hovBg, hoverAnim) : RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), Math.round(alphaScale * 140f));
+                int bgTop = RTConfigTheme.isTransparentTheme()
+                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (hovered ? 44f : 28f)))
+                        : RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgCard(), RTConfigTheme.accent(), hovered ? 0.14f : 0.05f), Math.round(alphaScale * 212f));
+                int bgBot = RTConfigTheme.isTransparentTheme()
+                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (hovered ? 32f : 18f)))
+                        : RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), Math.round(alphaScale * 218f));
+                int disabledFill = RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), Math.round(alphaScale * 145f));
                 int border = button.enabled
-                        ? RTConfigTheme.blend(RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 185), accent, 0.25f + hoverAnim * 0.65f)
+                        ? RTConfigTheme.blend(RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 190), accent, 0.28f + hoverAnim * 0.65f)
                         : RTConfigTheme.withAlpha(RTConfigTheme.divider(), 120);
 
-                nvg.drawRoundedRect(vg, bx, by, bw, bh, fill, r);
+                if (button.enabled) {
+                    nvg.drawGradientRoundedRect(vg, bx, by, bw, bh, bgTop, bgBot, r, NanoVGHelper.GradientDirection.DOWN);
+                    if (!RTConfigTheme.isTransparentTheme()) {
+                        nvg.drawGradientRoundedRect(vg, bx + 1f, by + 1f, bw - 2f, Math.min(7f, bh * 0.36f),
+                                RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * 16f)),
+                                0x00FFFFFF, Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.DOWN);
+                    }
+                } else {
+                    nvg.drawRoundedRect(vg, bx, by, bw, bh, disabledFill, r);
+                }
                 nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, border, r, hovered ? 1.15f : 0.95f);
 
-                float padX = 4f;
-                float trackW = Math.max(8f, bw - padX * 2f);
-                float trackH = Math.max(3.5f, bh - 6f);
-                float innerR = Math.max(2f, r - 2f);
-                float fillW = Math.max(trackH, trackW * frac);
-
-                nvg.drawRoundedRect(vg, bx + padX, by + 3f, trackW, trackH, RTConfigTheme.withAlpha(0xFF000000, 75), innerR);
-                if (frac > 0.005f) {
-                    int barCol = RTConfigTheme.withAlpha(accent, Math.round(alphaScale * (115f + hoverAnim * 65f)));
-                    nvg.drawRoundedRect(vg, bx + padX, by + 3f, fillW, trackH, barCol, innerR);
+                // Soft ambient wash across filled portion of the slider control
+                float padX = 8f;
+                float trackW = Math.max(12f, bw - padX * 2f);
+                if (frac > 0.006f) {
+                    float washW = Math.max(4f, (bw - 2f) * frac);
+                    nvg.drawGradientRoundedRect(vg, bx + 1f, by + 1f, washW, bh - 2f,
+                            RTConfigTheme.withAlpha(accent, Math.round(alphaScale * (20f + hoverAnim * 18f))),
+                            RTConfigTheme.withAlpha(accent, Math.round(alphaScale * (8f + hoverAnim * 10f))),
+                            Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.RIGHT);
                 }
-                float thumbW = 4.2f + hoverAnim * 0.8f;
-                float thumbX = bx + padX + (trackW - thumbW) * frac;
-                nvg.drawRoundedRect(vg, thumbX, by + 2.5f, thumbW, bh - 5f,
-                        RTConfigTheme.withAlpha(hovered ? 0xFFFFFFFF : RTConfigTheme.text90(), Math.round(alphaScale * 245f)), 2f);
+
+                // Crisp modern slider groove along the bottom third so text stays 100% legible
+                float trackH = 3.2f;
+                float trackY = by + bh - 5.2f;
+                nvg.drawRoundedRect(vg, bx + padX, trackY, trackW, trackH, RTConfigTheme.withAlpha(0xFF000000, 120), 1.6f);
+                nvg.drawHollowRoundRect(vg, bx + padX, trackY, trackW, trackH, RTConfigTheme.withAlpha(0xFFFFFFFF, 24), 1.6f, 0.7f);
+                if (frac > 0.004f) {
+                    float fillW = Math.max(trackH, trackW * frac);
+                    nvg.drawGradientRoundedRect(vg, bx + padX, trackY, fillW, trackH,
+                            RTConfigTheme.withAlpha(RTConfigTheme.accentDark(), Math.round(alphaScale * 240f)),
+                            RTConfigTheme.withAlpha(accentLight, Math.round(alphaScale * 250f)),
+                            1.6f, NanoVGHelper.GradientDirection.RIGHT);
+                }
+
+                float thumbCx = bx + padX + trackW * frac;
+                float thumbCy = trackY + trackH * 0.5f;
+                if (button.enabled && hoverAnim > 0.04f) {
+                    nvg.drawCircle(vg, thumbCx, thumbCy, 5.4f + hoverAnim * 1.4f,
+                            RTConfigTheme.withAlpha(accent, Math.round(hoverAnim * alphaScale * 75f)));
+                }
+                float knobR = button.enabled ? (3.2f + hoverAnim * 0.7f) : 2.8f;
+                nvg.drawCircle(vg, thumbCx, thumbCy, knobR,
+                        RTConfigTheme.withAlpha(hovered ? 0xFFFFFFFF : RTConfigTheme.text95(), Math.round(alphaScale * 250f)));
+                nvg.drawCircle(vg, thumbCx, thumbCy, knobR * 0.45f,
+                        RTConfigTheme.withAlpha(accent, Math.round(alphaScale * 245f)));
             } else {
                 int restRaw = RTConfigTheme.buttonFill(false, false, false, !button.enabled, false, 0);
                 int hovRaw = RTConfigTheme.buttonFill(false, true, false, !button.enabled, false, 0);
@@ -392,7 +421,7 @@ public final class RTConfigMenuSkinRenderer {
                 nvg.drawRoundedRect(vg, bx, by, bw, bh, fill, r);
                 if (!singleBtn && button.enabled && !RTConfigTheme.isTransparentTheme()) {
                     nvg.drawGradientRoundedRect(vg, bx + 1f, by + 1f, bw - 2f, Math.min(8f, bh * 0.4f),
-                            RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * 16f)),
+                            RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * 18f)),
                             0x00FFFFFF, Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.DOWN);
                 }
                 nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, border, r,
@@ -409,16 +438,18 @@ public final class RTConfigMenuSkinRenderer {
                 int defaultTextCol = isSlider
                         ? (!button.enabled
                                 ? RTConfigTheme.withAlpha(RTConfigTheme.text50(), Math.round(alphaScale * 195f))
-                                : RTConfigTheme.withAlpha(hovered ? RTConfigTheme.text100() : RTConfigTheme.text90(), Math.round(alphaScale * 255f)))
+                                : RTConfigTheme.withAlpha(hovered ? RTConfigTheme.text100() : RTConfigTheme.text95(), Math.round(alphaScale * 255f)))
                         : scaleAlpha(RTConfigTheme.buttonTextColor(false, hovered && button.enabled, !button.enabled, false), alphaScale);
                 int finalCol = parsed.hasCustomColor
                         ? RTConfigTheme.withAlpha(parsed.customRgb, Math.round(alphaScale * (button.enabled ? 255f : 150f)))
                         : defaultTextCol;
 
-                float baseFontSize = bh <= 18f ? 9.2f : (bh <= 22f ? 10.0f : 10.8f);
+                float baseFontSize = bh <= 18f ? 9.0f : (bh <= 22f ? 9.8f : 10.6f);
                 float fontSize = baseFontSize * RTConfigTheme.buttonFontScale();
+                float labelBy = isSlider ? (by - 1.5f) : by;
+                float labelBh = isSlider ? Math.max(11f, bh - 3.5f) : bh;
                 Scissor innerTextSc = ScissorHelper.INSTANCE.scissor(vg, bx + 3f, by + 1f, Math.max(4f, bw - 6f), Math.max(4f, bh - 2f));
-                drawWrappedButtonLabel(nvg, vg, parsed.cleanText, bx, by, bw, bh, finalCol, fontSize);
+                drawWrappedButtonLabel(nvg, vg, parsed.cleanText, bx, labelBy, bw, labelBh, finalCol, fontSize);
                 ScissorHelper.INSTANCE.resetScissor(vg, innerTextSc);
             }
 

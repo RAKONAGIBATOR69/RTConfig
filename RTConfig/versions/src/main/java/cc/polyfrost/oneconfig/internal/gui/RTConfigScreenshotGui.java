@@ -293,6 +293,20 @@ public class RTConfigScreenshotGui extends GuiScreen {
         final int my = RTConfigStudioWidgets.toStudioMouse(mouseY, tyOrigin, scale);
         final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ENGLISH);
 
+        // Pre-queue visible images before nvgBeginFrame so GL texture uploads stay outside NanoVG frame state
+        if (selectedIndex >= 0 && selectedIndex < screenshots.size()) {
+            File sel = screenshots.get(selectedIndex);
+            AssetHelper.INSTANCE.prequeueFileMedia("ss_full_" + sel.getName(), sel.getAbsolutePath(), 1280);
+        } else if (!screenshots.isEmpty()) {
+            int startIdx = scrollRow * 3;
+            for (int slot = 0; slot < 6; slot++) {
+                int idx = startIdx + slot;
+                if (idx >= screenshots.size()) break;
+                File f = screenshots.get(idx);
+                AssetHelper.INSTANCE.prequeueFileMedia("ss_thumb_" + f.getName(), f.getAbsolutePath(), 384);
+            }
+        }
+
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             nvg.drawRect(vg, 0, 0, this.width, this.height, 0x96060508);

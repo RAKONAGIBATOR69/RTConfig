@@ -32,16 +32,16 @@ public class RTConfigCursorConfig extends Config {
     public transient static final int PRESET_CUSTOM_PNG = 6;
 
     @Switch(
-            name = "Enable Custom Cursor",
-            description = "Replace the system cursor inside Minecraft menus with a custom or drawn cursor.",
+            name = "Custom Vector Cursor",
+            description = "Replace the OS pointer inside Minecraft menus with a crisp vector, pixel-art, or PNG cursor.",
             category = "Cursor"
     )
     public static boolean customCursorEnabled = false;
 
     @Button(
-            name = "Open Cursor Studio",
-            description = "Draw a 16x16 pixel cursor, set its click point, pick a preset, or upload a PNG.",
-            text = "Cursor Studio",
+            name = "Cursor Drawing Studio",
+            description = "Open the pixel canvas to paint your own 16x16 cursor, adjust click hotspot, or upload PNGs.",
+            text = "Open Studio",
             category = "Cursor",
             size = 2
     )
@@ -50,16 +50,16 @@ public class RTConfigCursorConfig extends Config {
     }
 
     @Dropdown(
-            name = "Cursor Style",
-            description = "Choose a built-in vector cursor, your 16x16 drawn cursor, or a PNG.",
+            name = "Cursor Preset",
+            description = "Select a sharp vector pointer, pixel cursor, custom 16x16 canvas, or uploaded PNG.",
             category = "Cursor",
             options = {
-                    "Vector Arrow",
-                    "Classic Pixel",
-                    "Ring",
-                    "Cross",
-                    "Blade",
-                    "Custom Drawn (16x16)",
+                    "Sleek Arrow",
+                    "Retro Pixel",
+                    "Minimal Ring",
+                    "Precision Cross",
+                    "Neon Blade",
+                    "Studio Canvas (16x16)",
                     "Custom PNG"
             }
     )
@@ -67,7 +67,7 @@ public class RTConfigCursorConfig extends Config {
 
     @Slider(
             name = "Cursor Scale",
-            description = "Overall size of the custom cursor in menus.",
+            description = "Adjust the display size of your custom GUI cursor.",
             category = "Cursor",
             min = 0.5f,
             max = 2.5f
@@ -75,22 +75,22 @@ public class RTConfigCursorConfig extends Config {
     public static float cursorScale = 1.0f;
 
     @Switch(
-            name = "Click Pulse Animation",
-            description = "Play a click scale and ring animation when pressing mouse buttons.",
+            name = "Click Pulse Feedback",
+            description = "Trigger a responsive scale bounce and subtle ripple when clicking.",
             category = "Cursor"
     )
     public static boolean clickAnimation = true;
 
     @Switch(
-            name = "Cursor Drop Shadow & Glow",
-            description = "Draw a shadow behind the custom cursor.",
+            name = "Cursor Soft Shadow",
+            description = "Render a crisp drop shadow behind the custom cursor for higher contrast.",
             category = "Cursor"
     )
     public static boolean cursorShadow = true;
 
     @Switch(
-            name = "Follow Active Theme Accent",
-            description = "Color the cursor outline using the active RTConfig theme accent.",
+            name = "Sync With Theme Accent",
+            description = "Automatically tint the cursor outline to match the active RTConfig theme accent.",
             category = "Colors",
             subcategory = "Vector & Tint"
     )

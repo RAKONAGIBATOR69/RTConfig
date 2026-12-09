@@ -135,6 +135,8 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
             e.printStackTrace();
         }
         GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+        Platform.getGLPlatform().beginShaderSafeGui();
+        AssetHelper.INSTANCE.flushPendingFileMedia(vg);
         UGraphics.disableAlpha();
 
         if (mcScaling) {
@@ -149,8 +151,10 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
             try {
                 nvgEndFrame(vg);
             } finally {
+                Platform.getGLPlatform().endShaderSafeGui();
                 UGraphics.enableAlpha();
                 GL11.glPopAttrib();
+                Platform.getGLPlatform().syncGlStateAfterAttribPop();
                 drawing = false;
             }
         }

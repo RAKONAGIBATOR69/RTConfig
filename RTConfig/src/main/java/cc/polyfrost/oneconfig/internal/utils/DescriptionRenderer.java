@@ -72,61 +72,83 @@ public class DescriptionRenderer {
 
         if (!shouldDrawDescription && animation.isFinished()) return -1;
 
+        float fontSize = 13.5f;
+        float lineHeight = 1.18f;
+        float wrapW = 340f;
         float textHeight;
         float textWidth;
-        float[] descriptionBounds = nanoVGHelper.getWrappedStringBounds(vg, description, 400, 16, 1f, Fonts.MEDIUM);
+        float[] descriptionBounds = nanoVGHelper.getWrappedStringBounds(vg, description, wrapW, fontSize, lineHeight, Fonts.MEDIUM);
         float[] warningBounds = new float[0];
+        float descH = Math.max(fontSize, descriptionBounds[3] - descriptionBounds[1]);
+        float descW = descriptionBounds[2] - descriptionBounds[0];
+        float warnH = 0f;
         if (warningDescription == null) {
-            textHeight = descriptionBounds[3] - descriptionBounds[1];
-            textWidth = descriptionBounds[2] - descriptionBounds[0];
+            textHeight = descH;
+            textWidth = descW;
         } else {
-            warningBounds = nanoVGHelper.getWrappedStringBounds(vg, warningDescription, 400, 16, 1f, Fonts.MEDIUM);
-            textHeight = (descriptionBounds[3] - descriptionBounds[1]) + (warningBounds[3] - warningBounds[1]);
-            textWidth = Math.max(descriptionBounds[2] - descriptionBounds[0], warningBounds[2] - warningBounds[0]);
+            warningBounds = nanoVGHelper.getWrappedStringBounds(vg, warningDescription, wrapW, fontSize, lineHeight, Fonts.MEDIUM);
+            warnH = Math.max(fontSize, warningBounds[3] - warningBounds[1]);
+            textHeight = descH + warnH + 18f;
+            textWidth = Math.max(descW, warningBounds[2] - warningBounds[0]);
         }
+
+        float padLeft = 48f;
+        float padRight = 18f;
+        float padV = 12f;
+        float cardW = Math.max(120f, textWidth + padLeft + padRight);
+        float cardH = textHeight + padV * 2f;
 
         nanoVGHelper.setAlpha(vg, animation.get());
 
         switch (position) {
             case RIGHT:
-                nanoVGHelper.translate(vg, -(textWidth + 68), 0);
+                nanoVGHelper.translate(vg, -cardW, 0);
                 break;
             case MIDDLE:
-                nanoVGHelper.translate(vg, -(textWidth / 2f + 34), 0);
+                nanoVGHelper.translate(vg, -(cardW * 0.5f), 0);
                 break;
         }
-        int returnValue;
+
+        float cardY = y - cardH - 12f;
+        int topBg = RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgTooltip(), RTConfigTheme.accent(), 0.08f), 242);
+        int botBg = RTConfigTheme.withAlpha(RTConfigTheme.bgTooltip(), 238);
+        int border = RTConfigTheme.blend(RTConfigTheme.controlBorder(), RTConfigTheme.accent(), 0.30f);
+
+        nanoVGHelper.drawGradientRoundedRect(vg, x, cardY, cardW, cardH, topBg, botBg, 10f, NanoVGHelper.GradientDirection.DOWN);
+        nanoVGHelper.drawGradientRoundedRect(vg, x + 1f, cardY + 1f, cardW - 2f, 12f, 0x16FFFFFF, 0x00FFFFFF, 9f, NanoVGHelper.GradientDirection.DOWN);
+        nanoVGHelper.drawHollowRoundRect(vg, x + 0.5f, cardY + 0.5f, cardW - 1f, cardH - 1f, border, 10f, 1f);
+
         if (warningDescription != null) {
-            returnValue = (int) (88f + 3f + (textHeight - 32f));
-            nanoVGHelper.drawRoundedRect(vg, x - 1f, y - 42f - 47f - (textHeight - 32f), textWidth + 70f, returnValue, RTConfigTheme.controlBorder(), 8f);
-            nanoVGHelper.drawRoundedRect(vg, x - 1f, y - 42f - 47f - (textHeight - 32f), textWidth + 70f, returnValue, RTConfigTheme.controlBorder(), 8f);
-            nanoVGHelper.drawRoundedRect(vg, x, y - 42f - 46f - (textHeight - 32f), textWidth + 68f, returnValue - 2f, RTConfigTheme.bgTooltip(), 8f);
+            float warnY = cardY + padV;
+            nanoVGHelper.drawRoundedRect(vg, x + 12f, warnY - 1f, 24f, 24f, RTConfigTheme.withAlpha(0xFFEF4444, 34), 6f);
+            nanoVGHelper.drawSvg(vg, SVGs.WARNING, x + 16f, warnY + 3f, 16f, 16f, ColorUtils.getColor(239, 68, 68));
+            nanoVGHelper.drawWrappedString(vg, warningDescription, x + padLeft, warnY + 10f, wrapW, ColorUtils.getColor(248, 113, 113), fontSize, lineHeight, Fonts.MEDIUM);
 
-            nanoVGHelper.drawSvg(vg, SVGs.WARNING, x + 16, y - 30f - (warningBounds[3] - warningBounds[1] - 16f), 20f, 20f, ColorUtils.getColor(223, 51, 39));
-            nanoVGHelper.drawWrappedString(vg, warningDescription, x + 52, y - 19f - (warningBounds[3] - warningBounds[1] - 16f), 400, ColorUtils.getColor(223, 51, 39), 16, 1f, Fonts.MEDIUM);
+            float sepY = warnY + warnH + 9f;
+            nanoVGHelper.drawLine(vg, x + 14f, sepY, x + cardW - 14f, sepY, 1f, RTConfigTheme.divider());
 
-            nanoVGHelper.drawLine(vg, x + 16f, y - 42f - 47f - (textHeight - 32f) + ((88f + 3f + (textHeight - 32f)) / 2), x + textWidth + 68f - 16f, y - 42f - 47f - (textHeight - 32f) + ((88f + 3f + (textHeight - 32f)) / 2), 1, RTConfigTheme.divider());
-
-            nanoVGHelper.drawSvg(vg, SVGs.INFO_ARROW, x + 16, y - 14f - 45f - (textHeight - 16f), 20f, 20f, RTConfigTheme.text80());
-            nanoVGHelper.drawWrappedString(vg, description, x + 52, y - 3f - 45f - (textHeight - 16f), 400, RTConfigTheme.text80(), 16, 1f, Fonts.MEDIUM);
+            float descY = sepY + 9f;
+            nanoVGHelper.drawRoundedRect(vg, x + 12f, descY - 1f, 24f, 24f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 28), 6f);
+            nanoVGHelper.drawSvg(vg, (icon == null ? SVGs.INFO_ARROW : icon), x + 16f, descY + 3f, 16f, 16f, RTConfigTheme.accentLight());
+            nanoVGHelper.drawWrappedString(vg, description, x + padLeft, descY + 10f, wrapW, RTConfigTheme.text85(), fontSize, lineHeight, Fonts.MEDIUM);
         } else {
-            returnValue = (int) (44f + 2f + (textHeight - 16f));
-            nanoVGHelper.drawRoundedRect(vg, x - 1f, y - 42f - 1f - (textHeight - 16f), textWidth + 70f, returnValue, RTConfigTheme.controlBorder(), 8f);
-            nanoVGHelper.drawRoundedRect(vg, x - 1f, y - 42f - 1f - (textHeight - 16f), textWidth + 70f, returnValue, RTConfigTheme.controlBorder(), 8f);
-            nanoVGHelper.drawRoundedRect(vg, x, y - 42f - (textHeight - 16f), textWidth + 68f, returnValue - 2f, RTConfigTheme.bgTooltip(), 8f);
-            nanoVGHelper.drawSvg(vg, (icon == null ? SVGs.INFO_ARROW : icon), x + 16, y - 30f - (textHeight - 16f), 20f, 20f, RTConfigTheme.text80());
-            nanoVGHelper.drawWrappedString(vg, description, x + 52, y - 19 - (textHeight - 16f), 400, RTConfigTheme.text80(), 16, 1f, Fonts.MEDIUM);
+            float descY = cardY + padV;
+            float iconY = cardY + Math.max(padV - 1f, (cardH - 24f) * 0.5f);
+            nanoVGHelper.drawRoundedRect(vg, x + 12f, iconY, 24f, 24f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 28), 6f);
+            nanoVGHelper.drawSvg(vg, (icon == null ? SVGs.INFO_ARROW : icon), x + 16f, iconY + 4f, 16f, 16f, RTConfigTheme.accentLight());
+            nanoVGHelper.drawWrappedString(vg, description, x + padLeft, descY + 10f, wrapW, RTConfigTheme.text85(), fontSize, lineHeight, Fonts.MEDIUM);
         }
+
         switch (position) {
             case RIGHT:
-                nanoVGHelper.translate(vg, (textWidth + 68), 0);
+                nanoVGHelper.translate(vg, cardW, 0);
                 break;
             case MIDDLE:
-                nanoVGHelper.translate(vg, (textWidth / 2f + 34), 0);
+                nanoVGHelper.translate(vg, cardW * 0.5f, 0);
                 break;
         }
         nanoVGHelper.setAlpha(vg, 1f);
-        return returnValue;
+        return (int) Math.ceil(cardH);
     }
 
     public enum DescriptionPosition {

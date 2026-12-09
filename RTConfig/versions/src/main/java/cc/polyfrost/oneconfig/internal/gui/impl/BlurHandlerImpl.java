@@ -132,6 +132,9 @@ public class BlurHandlerImpl implements BlurHandler {
         if (!net.minecraft.client.renderer.OpenGlHelper.shadersSupported) {
             return;
         }
+        if (cc.polyfrost.oneconfig.internal.gui.RTConfigShaderCompat.isShaderActive()) {
+            return;
+        }
 
         boolean wantsBlur = (gui instanceof BlurScreen && ((BlurScreen) gui).hasBackgroundBlur());
 

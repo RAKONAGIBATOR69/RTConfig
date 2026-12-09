@@ -1,6 +1,7 @@
 package cc.polyfrost.oneconfig.internal.gui;
 
 import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.RTConfigMainMenuConfig;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
@@ -8,40 +9,46 @@ import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
+import org.lwjgl.input.Mouse;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
 /**
- * Interactive 12px Grid-Snapped Minecraft Main Menu Layout Studio (100% pure NanoVG):
- * - Snaps all button positions and resize handles cleanly to a 12px grid
- * - Quick alignment presets: Left Stack, Center Stack, Bottom Row
- * - Responsive toolbar that fits any resolution cleanly without overflowing
+ * Pulse-inspired minimalistic Main Menu Layout Studio (100% NanoVG):
+ * - Clean unobstructed live canvas with no bulky top bars or noisy permanent grids
+ * - Contextual magnetic alignment guides & snap lines appear ONLY while actively dragging/resizing
+ * - Floating glass bottom dock pill for Wallpaper, Dim slider, Alignment presets, Visibility, Reset & Done
  */
 public class RTConfigMainMenuEditorGui extends GuiScreen {
     private static final int GRID = RTConfigMainMenuRenderer.GRID_SIZE;
     private static final int BTN_WALL = 0;
     private static final int BTN_CLEAR = 1;
-    private static final int BTN_ALIGN_LEFT = 2;
-    private static final int BTN_ALIGN_CENTER = 3;
-    private static final int BTN_ALIGN_BOTTOM = 4;
-    private static final int BTN_UNIFORM = 5;
-    private static final int BTN_RESET = 6;
-    private static final int BTN_DONE = 7;
+    private static final int BTN_LAYOUT_CYCLE = 2;
+    private static final int BTN_UNIFORM = 3;
+    private static final int BTN_VISIBILITY = 4;
+    private static final int BTN_RESET = 5;
+    private static final int BTN_DONE = 6;
 
     private final GuiScreen parentScreen;
+    private RTConfigMainMenuRenderer.MenuButtonSlot selectedSlot = null;
     private RTConfigMainMenuRenderer.MenuButtonSlot draggingSlot = null;
     private boolean resizingCorner = false;
     private boolean draggingDimSlider = false;
     private int dragOffsetX = 0;
     private int dragOffsetY = 0;
+    private int alignCycleIndex = 0;
 
-    private final float[][] btnRects = new float[8][4];
+    private final float[][] btnRects = new float[7][4];
+    private float dockX = 0f;
+    private float dockY = 0f;
+    private float dockW = 540f;
+    private float dockH = 38f;
+    private float dockScale = 1.0f;
     private float dimTrackX = 0f;
     private float dimTrackY = 0f;
-    private float dimTrackW = 72f;
-    private float toolbarBottomY = 44f;
+    private float dimTrackW = 68f;
     private boolean layoutReady = false;
 
     public RTConfigMainMenuEditorGui(GuiScreen parentScreen) {
@@ -51,6 +58,10 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     @Override
     public void initGui() {
         this.buttonList.clear();
+        List<RTConfigMainMenuRenderer.MenuButtonSlot> list = RTConfigMainMenuRenderer.INSTANCE.getSlots();
+        if (selectedSlot == null && !list.isEmpty()) {
+            selectedSlot = list.get(0);
+        }
     }
 
     private static int snapToGrid(int value) {
@@ -69,6 +80,17 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     }
 
     @Override
+    public void handleMouseInput() throws IOException {
+        super.handleMouseInput();
+        int wheel = Mouse.getEventDWheel();
+        if (wheel != 0 && selectedSlot != null && draggingSlot == null) {
+            int delta = wheel > 0 ? GRID : -GRID;
+            selectedSlot.width = Math.max(72, Math.min(360, snapToGrid(selectedSlot.width + delta)));
+            RTConfigMainMenuRenderer.INSTANCE.saveLayout();
+        }
+    }
+
+    @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == 1) {
             RTConfigMainMenuRenderer.INSTANCE.saveLayout();
@@ -78,63 +100,99 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         super.keyTyped(typedChar, keyCode);
     }
 
-    private float toolbarScale = 1.0f;
-
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         RTConfigMainMenuRenderer.INSTANCE.renderBackgroundLayer(this.width, this.height);
         final boolean ru = RTConfigI18n.isRussian();
         final int accent = RTConfigTheme.accent();
+        final int accentLight = RTConfigTheme.accentLight();
 
-        final float tbDesignW = Math.max(this.width - 16f, 680f);
-        final boolean twoRow = this.width < 740;
-        final float barW = twoRow ? Math.max(460f, Math.min(680f, this.width - 16f)) : (this.width - 16f);
-        toolbarScale = twoRow ? Math.min(1.0f, Math.max(0.55f, (this.width - 16f) / barW)) : 1.0f;
-        final float tbTx = (this.width - barW * toolbarScale) * 0.5f;
-        final int tbMouseX = RTConfigStudioWidgets.toStudioMouse(mouseX, tbTx, toolbarScale);
-        final int tbMouseY = RTConfigStudioWidgets.toStudioMouse(mouseY, 0f, toolbarScale);
+        dockW = 564f;
+        dockH = 38f;
+        dockScale = Math.min(1.0f, Math.max(0.54f, (this.width - 24f) / dockW));
+        dockX = (this.width - dockW * dockScale) * 0.5f;
+        dockY = this.height - 14f - dockH * dockScale;
+
+        final int dMouseX = RTConfigStudioWidgets.toStudioMouse(mouseX, dockX, dockScale);
+        final int dMouseY = RTConfigStudioWidgets.toStudioMouse(mouseY, dockY, dockScale);
 
         if (draggingDimSlider && dimTrackW > 1f) {
-            float df = Math.max(0f, Math.min(1f, (tbMouseX - dimTrackX) / dimTrackW));
+            float df = Math.max(0f, Math.min(1f, (dMouseX - dimTrackX) / dimTrackW));
             RTConfigMainMenuConfig.backgroundDim = Math.round(df * 85f);
         }
 
         final List<RTConfigMainMenuRenderer.MenuButtonSlot> list = RTConfigMainMenuRenderer.INSTANCE.getSlots();
+        final boolean hasCustomBg = RTConfigMainMenuConfig.backgroundPath != null
+                && !RTConfigMainMenuConfig.backgroundPath.trim().isEmpty();
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
 
-            float panelH = twoRow ? 58f : 34f;
-            toolbarBottomY = (8f + panelH + 4f) * toolbarScale;
-
-            // 12px Alignment Grid overlay
-            for (int gx = GRID; gx < this.width; gx += GRID) {
-                boolean major = (gx % (GRID * 4) == 0);
-                nvg.drawLine(vg, gx, toolbarBottomY, gx, this.height - 32, 1.0f,
-                        major ? RTConfigTheme.withAlpha(0xFFFFFFFF, 28) : RTConfigTheme.withAlpha(0xFFFFFFFF, 10));
-            }
-            for (int gy = (int) (Math.ceil(toolbarBottomY / GRID) * GRID); gy < this.height - 32; gy += GRID) {
-                boolean major = (gy % (GRID * 4) == 0);
-                nvg.drawLine(vg, 0, gy, this.width, gy, 1.0f,
-                        major ? RTConfigTheme.withAlpha(0xFFFFFFFF, 28) : RTConfigTheme.withAlpha(0xFFFFFFFF, 10));
-            }
-
-            // Active snap guide lines while dragging/resizing
+            // 1. Contextual Magnetic Alignment Guides — ONLY visible while actively dragging or resizing!
             if (draggingSlot != null) {
                 int sx = draggingSlot.computeX(this.width);
                 int sy = draggingSlot.computeY(this.height);
-                nvg.drawLine(vg, sx, toolbarBottomY, sx, this.height - 32, 1.2f, RTConfigTheme.withAlpha(accent, 150));
-                nvg.drawLine(vg, sx + draggingSlot.width, toolbarBottomY, sx + draggingSlot.width, this.height - 32, 1.2f, RTConfigTheme.withAlpha(accent, 95));
-                nvg.drawLine(vg, 0, sy, this.width, sy, 1.2f, RTConfigTheme.withAlpha(accent, 150));
-                nvg.drawLine(vg, 0, sy + draggingSlot.height, this.width, sy + draggingSlot.height, 1.2f, RTConfigTheme.withAlpha(accent, 95));
+                int scx = sx + draggingSlot.width / 2;
+                int scy = sy + draggingSlot.height / 2;
+
+                // Whisper-subtle grid crosshair around dragged element
+                for (int gx = Math.max(GRID, sx - GRID * 4); gx <= Math.min(this.width - GRID, sx + draggingSlot.width + GRID * 4); gx += GRID) {
+                    nvg.drawLine(vg, gx, Math.max(8, sy - 42), gx, Math.min(dockY - 8, sy + draggingSlot.height + 42),
+                            0.75f, RTConfigTheme.withAlpha(0xFFFFFFFF, 16));
+                }
+
+                // Center canvas axis snaps
+                if (Math.abs(scx - this.width * 0.5f) <= 10f) {
+                    nvg.drawLine(vg, this.width * 0.5f, 12f, this.width * 0.5f, dockY - 12f,
+                            1.15f, RTConfigTheme.withAlpha(accentLight, 175));
+                }
+                if (Math.abs(scy - this.height * 0.5f) <= 10f) {
+                    nvg.drawLine(vg, 12f, this.height * 0.5f, this.width - 12f, this.height * 0.5f,
+                            1.15f, RTConfigTheme.withAlpha(accentLight, 175));
+                }
+
+                // Sibling edge snap lines
+                for (RTConfigMainMenuRenderer.MenuButtonSlot other : list) {
+                    if (other == draggingSlot) continue;
+                    int ox = other.computeX(this.width);
+                    int oy = other.computeY(this.height);
+                    if (Math.abs(ox - sx) <= 2) {
+                        nvg.drawLine(vg, ox, 12f, ox, dockY - 12f, 1.0f, RTConfigTheme.withAlpha(accent, 140));
+                    }
+                    if (Math.abs((ox + other.width) - (sx + draggingSlot.width)) <= 2) {
+                        nvg.drawLine(vg, ox + other.width, 12f, ox + other.width, dockY - 12f, 0.9f, RTConfigTheme.withAlpha(accent, 110));
+                    }
+                    if (Math.abs(oy - sy) <= 2) {
+                        nvg.drawLine(vg, 12f, oy, this.width - 12f, oy, 1.0f, RTConfigTheme.withAlpha(accent, 140));
+                    }
+                }
+
+                // Dimension pill tooltip near active button
+                String dimTag = draggingSlot.width + "×" + draggingSlot.height + "  •  " + sx + ", " + sy;
+                float tagW = nvg.getTextWidth(vg, dimTag, 9.2f, Fonts.SEMIBOLD) + 14f;
+                float tagY = Math.max(10f, sy - 22f);
+                nvg.drawRoundedRect(vg, sx, tagY, tagW, 17f, 0xCC0D0E14, 5f);
+                nvg.drawHollowRoundRect(vg, sx, tagY, tagW, 17f, RTConfigTheme.withAlpha(accent, 165), 5f, 0.85f);
+                nvg.drawText(vg, dimTag, sx + 7f, tagY + 9f, 0xFFF4F6FA, 9.2f, Fonts.SEMIBOLD);
             }
 
-            // Preview / Draggable Menu Buttons
+            // 2. Minimal Top Hint Badge
+            String topHint = ru
+                    ? "Pulse Studio  •  ЛКМ: двигать  •  Уголок / Колёсико: размер  •  ПКМ: скрыть"
+                    : "Pulse Studio  •  Drag: Move  •  Corner / Wheel: Size  •  RMB: Visibility";
+            float hintW = Math.min(this.width - 28f, nvg.getTextWidth(vg, topHint, 9.6f, Fonts.MEDIUM) + 24f);
+            float hintX = (this.width - hintW) * 0.5f;
+            nvg.drawRoundedRect(vg, hintX, 10f, hintW, 20f, RTConfigTheme.withAlpha(0xFF0A0B10, 185), 10f);
+            nvg.drawHollowRoundRect(vg, hintX, 10f, hintW, 20f, RTConfigTheme.withAlpha(0xFFFFFFFF, 26), 10f, 0.85f);
+            nvg.drawCenteredText(vg, topHint, this.width * 0.5f, 20.5f, RTConfigTheme.text75(), 9.6f, Fonts.MEDIUM);
+
+            // 3. Draggable Menu Buttons on Clean Canvas
             for (int i = 0; i < list.size(); i++) {
                 RTConfigMainMenuRenderer.MenuButtonSlot slot = list.get(i);
                 int x = slot.computeX(this.width);
                 int y = slot.computeY(this.height);
                 boolean hov = mouseX >= x && mouseX <= x + slot.width && mouseY >= y && mouseY <= y + slot.height;
+                boolean isSel = (slot == selectedSlot);
                 boolean activeDrag = (slot == draggingSlot);
 
                 if (slot.visible) {
@@ -142,99 +200,116 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                             slot.getDisplayLabel(), 11.5f, Fonts.SEMIBOLD, true, hov || activeDrag,
                             (hov || activeDrag) ? 1f : 0f, slot.accent, false);
                 } else {
-                    RTConfigStudioWidgets.drawStudioCard(vg, x, y, slot.width, slot.height, 6.5f,
-                            0x60141013, RTConfigTheme.withAlpha(accent, 150));
+                    nvg.drawRoundedRect(vg, x, y, slot.width, slot.height, 0x5212131A, 6.5f);
+                    nvg.drawHollowRoundRect(vg, x, y, slot.width, slot.height, RTConfigTheme.withAlpha(0xFFFFFFFF, 38), 6.5f, 1.0f);
                     String lbl = slot.getDisplayLabel() + (ru ? " (скрыто)" : " (hidden)");
-                    nvg.drawCenteredText(vg, lbl, x + slot.width * 0.5f, y + slot.height * 0.5f + 0.5f, RTConfigTheme.text60(), 10.5f, Fonts.MEDIUM);
+                    nvg.drawCenteredText(vg, lbl, x + slot.width * 0.5f, y + slot.height * 0.5f + 0.5f, RTConfigTheme.text55(), 10.2f, Fonts.MEDIUM);
                 }
 
-                // Grid corner resize handle
-                float hx = x + slot.width - 8f;
-                float hy = y + slot.height - 8f;
-                nvg.drawRoundedRect(vg, hx, hy, 6.5f, 6.5f, activeDrag && resizingCorner ? 0xFFFFFFFF : accent, 2f);
+                // Minimal Pulse selection / hover frame + sleek corner resize handle
+                if (isSel || hov || activeDrag) {
+                    int ringCol = activeDrag ? 0xFFFFFFFF : (isSel ? accentLight : RTConfigTheme.withAlpha(accentLight, 150));
+                    nvg.drawHollowRoundRect(vg, x - 1.5f, y - 1.5f, slot.width + 3f, slot.height + 3f, ringCol, 7.5f, isSel ? 1.25f : 0.9f);
+                }
+                if (isSel || hov) {
+                    float hx = x + slot.width - 7.5f;
+                    float hy = y + slot.height - 7.5f;
+                    nvg.drawRoundedRect(vg, hx, hy, 5.5f, 5.5f, activeDrag && resizingCorner ? 0xFFFFFFFF : accentLight, 2f);
+                }
             }
 
-            // Responsive Top Toolbar (scales down proportionally on tiny viewports)
-            nvg.translate(vg, tbTx, 0f);
-            nvg.scale(vg, toolbarScale, toolbarScale);
+            // 4. Floating Pulse Bottom Glass Dock Pill
+            nvg.translate(vg, dockX, dockY);
+            nvg.scale(vg, dockScale, dockScale);
 
-            RTConfigStudioWidgets.drawStudioPanel(vg, 0f, 8f, barW, panelH, 10f,
-                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 244), RTConfigTheme.controlBorder());
+            nvg.drawGradientRoundedRect(vg, 0f, 0f, dockW, dockH,
+                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 242),
+                    RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 246),
+                    19f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawHollowRoundRect(vg, 0.5f, 0.5f, dockW - 1f, dockH - 1f,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, 36), 19f, 1.0f);
 
-            float x1 = 6f;
-            float y1 = 13f;
-            float bh = 22f;
+            float cx = 8f;
+            float by = 7f;
+            float bh = 24f;
 
-            float wWall = twoRow ? 88f : 96f;
-            float wClear = 60f;
-            setRect(BTN_WALL, x1, y1, wWall, bh);
-            x1 += wWall + 4f;
-            setRect(BTN_CLEAR, x1, y1, wClear, bh);
-            x1 += wClear + 8f;
+            // Wallpaper + Clear chip
+            float wWall = 90f;
+            setRect(BTN_WALL, cx, by, wWall, bh);
+            cx += wWall + 4f;
 
+            float wClear = 26f;
+            setRect(BTN_CLEAR, cx, by, wClear, bh);
+            cx += wClear + 8f;
+
+            // Hairline separator
+            nvg.drawLine(vg, cx, 9f, cx, dockH - 9f, 1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 26));
+            cx += 9f;
+
+            // Compact inline Dim slider
             String dimLabel = (ru ? "Тень " : "Dim ") + RTConfigMainMenuConfig.backgroundDim + "%";
-            float dimLabelW = nvg.getTextWidth(vg, dimLabel, 10f, Fonts.MEDIUM);
-            nvg.drawText(vg, dimLabel, x1, y1 + 11.5f, RTConfigTheme.text85(), 10f, Fonts.MEDIUM);
-            dimTrackX = x1 + dimLabelW + 8f;
-            dimTrackY = y1 + 11f;
-            dimTrackW = twoRow ? Math.max(60f, Math.min(96f, barW - dimTrackX - 88f)) : 76f;
-            boolean hDim = inBox(tbMouseX, tbMouseY, dimTrackX - 4f, y1, dimTrackW + 8f, bh);
-            RTConfigStudioWidgets.drawStudioSlider(vg, dimTrackX, y1, dimTrackW, dimTrackY,
+            float dimLblW = nvg.getTextWidth(vg, dimLabel, 9.6f, Fonts.MEDIUM);
+            nvg.drawText(vg, dimLabel, cx, by + 12.5f, RTConfigTheme.text75(), 9.6f, Fonts.MEDIUM);
+            dimTrackX = cx + dimLblW + 7f;
+            dimTrackY = by + 12f;
+            dimTrackW = 64f;
+            boolean hDim = inBox(dMouseX, dMouseY, dimTrackX - 4f, by, dimTrackW + 8f, bh);
+            RTConfigStudioWidgets.drawStudioSlider(vg, dimTrackX, by, dimTrackW, dimTrackY,
                     RTConfigMainMenuConfig.backgroundDim / 85f, hDim, draggingDimSlider);
+            cx = dimTrackX + dimTrackW + 10f;
 
-            float row2Y = twoRow ? 39f : y1;
-            float x2 = twoRow ? 6f : (dimTrackX + dimTrackW + 10f);
+            // Hairline separator
+            nvg.drawLine(vg, cx, 9f, cx, dockH - 9f, 1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 26));
+            cx += 8f;
 
-            float wL = 48f;
-            float wC = twoRow ? 56f : 62f;
-            float wB = 54f;
-            float wU = twoRow ? 74f : 82f;
-            float wR = 54f;
-            setRect(BTN_ALIGN_LEFT, x2, row2Y, wL, bh);
-            x2 += wL + 4f;
-            setRect(BTN_ALIGN_CENTER, x2, row2Y, wC, bh);
-            x2 += wC + 4f;
-            setRect(BTN_ALIGN_BOTTOM, x2, row2Y, wB, bh);
-            x2 += wB + 6f;
-            setRect(BTN_UNIFORM, x2, row2Y, wU, bh);
-            x2 += wU + 4f;
-            setRect(BTN_RESET, x2, row2Y, wR, bh);
+            // Layout cycle (Left / Center / Bottom Dock), Uniform size, Visibility toggle, Reset, Done
+            float wAlign = 74f;
+            setRect(BTN_LAYOUT_CYCLE, cx, by, wAlign, bh);
+            cx += wAlign + 4f;
 
-            float wDone = 68f;
-            setRect(BTN_DONE, barW - 6f - wDone, y1, wDone, bh);
+            float wUni = 58f;
+            setRect(BTN_UNIFORM, cx, by, wUni, bh);
+            cx += wUni + 4f;
+
+            float wVis = 56f;
+            setRect(BTN_VISIBILITY, cx, by, wVis, bh);
+            cx += wVis + 4f;
+
+            float wRst = 52f;
+            setRect(BTN_RESET, cx, by, wRst, bh);
+
+            float wDone = 62f;
+            setRect(BTN_DONE, dockW - 8f - wDone, by, wDone, bh);
             layoutReady = true;
 
+            String alignName = alignCycleIndex == 0 ? (ru ? "Макет: L" : "Align: L")
+                    : (alignCycleIndex == 1 ? (ru ? "Макет: C" : "Align: C") : (ru ? "Макет: Док" : "Align: Dock"));
+            String visName = (selectedSlot != null && !selectedSlot.visible)
+                    ? (ru ? "Показ." : "Show")
+                    : (ru ? "Скрыть" : "Hide");
+
             String[] labels = {
-                    ru ? "Фон (GIF)" : "Wallpaper",
-                    ru ? "Сброс BG" : "Clear BG",
-                    ru ? "Слева" : "Left",
-                    ru ? "Центр" : "Center",
-                    ru ? "Снизу" : "Bottom",
+                    ru ? "Фон / GIF" : "Wallpaper",
+                    "✕",
+                    alignName,
                     ru ? "1 размер" : "Uniform",
+                    visName,
                     ru ? "Сброс" : "Reset",
                     ru ? "Готово" : "Done"
             };
+
             for (int i = 0; i < labels.length; i++) {
                 float[] r = btnRects[i];
-                boolean hov = inBox(tbMouseX, tbMouseY, r[0], r[1], r[2], r[3]);
+                boolean hov = inBox(dMouseX, dMouseY, r[0], r[1], r[2], r[3]);
+                boolean enabled = (i != BTN_CLEAR || hasCustomBg);
                 boolean highlight = (i == BTN_DONE);
-                boolean destructive = (i == BTN_CLEAR);
-                RTConfigStudioWidgets.drawStudioButton(vg, r[0], r[1], r[2], r[3], 6f,
-                        labels[i], 10f, Fonts.SEMIBOLD, true, hov,
-                        RTConfigStudioWidgets.smoothHover("mm_" + i, hov), highlight, destructive);
+                boolean destructive = (i == BTN_CLEAR && hasCustomBg);
+                RTConfigStudioWidgets.drawStudioButton(vg, r[0], r[1], r[2], r[3], 12f,
+                        labels[i], 9.6f, Fonts.SEMIBOLD, enabled, hov,
+                        RTConfigStudioWidgets.smoothHover("mm_dock_" + i, hov && enabled), highlight, destructive);
             }
-            nvg.resetTransform(vg);
 
-            // Footer Hint Pill
-            String hint = ru
-                    ? "Сетка 12px  •  ЛКМ: двигать  •  Уголок: размер  •  ПКМ: скрыть/показать"
-                    : "12px Grid Snap  •  LMB: Move  •  Corner: Resize  •  RMB: Toggle Visible";
-            float hintFont = Math.min(10f, Math.max(7.5f, this.width / 54f));
-            float hw = Math.min(this.width - 16f, nvg.getTextWidth(vg, hint, hintFont, Fonts.MEDIUM) + 22f);
-            float hx = (this.width - hw) * 0.5f;
-            RTConfigStudioWidgets.drawStudioCard(vg, hx, this.height - 26f, hw, 19f, 7.5f,
-                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 230), RTConfigTheme.controlBorder());
-            nvg.drawCenteredText(vg, hint, this.width * 0.5f, this.height - 16f, RTConfigTheme.text85(), hintFont, Fonts.MEDIUM);
+            nvg.resetTransform(vg);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -252,76 +327,78 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         super.mouseClicked(mouseX, mouseY, mouseButton);
 
-        if (mouseButton == 0 && layoutReady && mouseY <= toolbarBottomY) {
+        if (mouseButton == 0 && layoutReady) {
             final boolean ru = RTConfigI18n.isRussian();
-            final boolean twoRow = this.width < 740;
-            final float barW = twoRow ? Math.max(460f, Math.min(680f, this.width - 16f)) : (this.width - 16f);
-            final float tbTx = (this.width - barW * toolbarScale) * 0.5f;
-            final int tbMouseX = RTConfigStudioWidgets.toStudioMouse(mouseX, tbTx, toolbarScale);
-            final int tbMouseY = RTConfigStudioWidgets.toStudioMouse(mouseY, 0f, toolbarScale);
+            final int dMouseX = RTConfigStudioWidgets.toStudioMouse(mouseX, dockX, dockScale);
+            final int dMouseY = RTConfigStudioWidgets.toStudioMouse(mouseY, dockY, dockScale);
+            boolean insideDock = dMouseX >= 0 && dMouseX <= dockW && dMouseY >= 0 && dMouseY <= dockH;
 
-            if (hitBtn(tbMouseX, tbMouseY, BTN_WALL)) {
-                RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(
-                        ru ? "Выберите фон (PNG/JPG/GIF)" : "Select Wallpaper (PNG/JPG/GIF)",
-                        new String[]{"png", "jpg", "jpeg", "gif"},
-                        path -> {
-                            if (path != null && new File(path).isFile()) {
-                                RTConfigMainMenuConfig.backgroundPath = path;
-                                RTConfigMainMenuConfig.backgroundPreset = 0;
-                                RTConfigMainMenuConfig.customMenuEnabled = true;
-                                RTConfigMainMenuConfig.getInstance().save();
-                                RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
+            if (insideDock) {
+                if (hitBtn(dMouseX, dMouseY, BTN_WALL)) {
+                    RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(
+                            ru ? "Выберите фон (PNG/JPG/GIF)" : "Select Wallpaper (PNG/JPG/GIF)",
+                            new String[]{"png", "jpg", "jpeg", "gif"},
+                            path -> {
+                                String clean = path == null ? "" : path.trim().replace("\"", "");
+                                if (!clean.isEmpty() && new File(clean).isFile()) {
+                                    RTConfigMainMenuConfig.backgroundPath = clean;
+                                    RTConfigMainMenuConfig.backgroundPreset = 0;
+                                    RTConfigMainMenuConfig.customMenuEnabled = true;
+                                    RTConfigMainMenuConfig.getInstance().save();
+                                    RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
+                                }
                             }
-                        }
-                );
-                return;
-            }
-            if (hitBtn(tbMouseX, tbMouseY, BTN_CLEAR)) {
-                RTConfigMainMenuConfig.backgroundPath = "";
-                RTConfigMainMenuConfig.backgroundPreset = 0;
-                RTConfigMainMenuConfig.getInstance().save();
-                RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
-                return;
-            }
-            if (inBox(tbMouseX, tbMouseY, dimTrackX - 4f, dimTrackY - 11f, dimTrackW + 8f, 22f)) {
-                draggingDimSlider = true;
-                float df = Math.max(0f, Math.min(1f, (tbMouseX - dimTrackX) / Math.max(1f, dimTrackW)));
-                RTConfigMainMenuConfig.backgroundDim = Math.round(df * 85f);
-                return;
-            }
-            if (hitBtn(tbMouseX, tbMouseY, BTN_ALIGN_LEFT)) {
-                applyAlignmentPreset(0);
-                return;
-            }
-            if (hitBtn(tbMouseX, tbMouseY, BTN_ALIGN_CENTER)) {
-                applyAlignmentPreset(1);
-                return;
-            }
-            if (hitBtn(tbMouseX, tbMouseY, BTN_ALIGN_BOTTOM)) {
-                applyAlignmentPreset(2);
-                return;
-            }
-            if (hitBtn(tbMouseX, tbMouseY, BTN_UNIFORM)) {
-                List<RTConfigMainMenuRenderer.MenuButtonSlot> list = RTConfigMainMenuRenderer.INSTANCE.getSlots();
-                int targetW = !list.isEmpty() ? snapToGrid(list.get(0).width) : 168;
-                int targetH = !list.isEmpty() ? snapToGrid(list.get(0).height) : 24;
-                for (RTConfigMainMenuRenderer.MenuButtonSlot s : list) {
-                    s.width = Math.max(72, targetW);
-                    s.height = Math.max(24, targetH);
+                    );
+                    return;
                 }
-                RTConfigMainMenuRenderer.INSTANCE.saveLayout();
+                if (hitBtn(dMouseX, dMouseY, BTN_CLEAR)) {
+                    RTConfigMainMenuConfig.backgroundPath = "";
+                    RTConfigMainMenuConfig.backgroundPreset = 0;
+                    RTConfigMainMenuConfig.getInstance().save();
+                    RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
+                    return;
+                }
+                if (inBox(dMouseX, dMouseY, dimTrackX - 4f, dimTrackY - 11f, dimTrackW + 8f, 22f)) {
+                    draggingDimSlider = true;
+                    float df = Math.max(0f, Math.min(1f, (dMouseX - dimTrackX) / Math.max(1f, dimTrackW)));
+                    RTConfigMainMenuConfig.backgroundDim = Math.round(df * 85f);
+                    return;
+                }
+                if (hitBtn(dMouseX, dMouseY, BTN_LAYOUT_CYCLE)) {
+                    alignCycleIndex = (alignCycleIndex + 1) % 3;
+                    applyAlignmentPreset(alignCycleIndex);
+                    return;
+                }
+                if (hitBtn(dMouseX, dMouseY, BTN_UNIFORM)) {
+                    List<RTConfigMainMenuRenderer.MenuButtonSlot> list = RTConfigMainMenuRenderer.INSTANCE.getSlots();
+                    RTConfigMainMenuRenderer.MenuButtonSlot ref = selectedSlot != null ? selectedSlot : (list.isEmpty() ? null : list.get(0));
+                    int targetW = ref != null ? snapToGrid(ref.width) : 168;
+                    int targetH = ref != null ? snapToGrid(ref.height) : 24;
+                    for (RTConfigMainMenuRenderer.MenuButtonSlot s : list) {
+                        s.width = Math.max(72, targetW);
+                        s.height = Math.max(24, targetH);
+                    }
+                    RTConfigMainMenuRenderer.INSTANCE.saveLayout();
+                    return;
+                }
+                if (hitBtn(dMouseX, dMouseY, BTN_VISIBILITY)) {
+                    if (selectedSlot != null) {
+                        selectedSlot.visible = !selectedSlot.visible;
+                        RTConfigMainMenuRenderer.INSTANCE.saveLayout();
+                    }
+                    return;
+                }
+                if (hitBtn(dMouseX, dMouseY, BTN_RESET)) {
+                    RTConfigMainMenuRenderer.INSTANCE.resetDefaultSlots();
+                    return;
+                }
+                if (hitBtn(dMouseX, dMouseY, BTN_DONE)) {
+                    RTConfigMainMenuRenderer.INSTANCE.saveLayout();
+                    this.mc.displayGuiScreen(parentScreen);
+                    return;
+                }
                 return;
             }
-            if (hitBtn(tbMouseX, tbMouseY, BTN_RESET)) {
-                RTConfigMainMenuRenderer.INSTANCE.resetDefaultSlots();
-                return;
-            }
-            if (hitBtn(tbMouseX, tbMouseY, BTN_DONE)) {
-                RTConfigMainMenuRenderer.INSTANCE.saveLayout();
-                this.mc.displayGuiScreen(parentScreen);
-                return;
-            }
-            return;
         }
 
         List<RTConfigMainMenuRenderer.MenuButtonSlot> list = RTConfigMainMenuRenderer.INSTANCE.getSlots();
@@ -330,6 +407,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             int x = slot.computeX(this.width);
             int y = slot.computeY(this.height);
             if (mouseX >= x && mouseX <= x + slot.width && mouseY >= y && mouseY <= y + slot.height) {
+                selectedSlot = slot;
                 if (mouseButton == 1) {
                     slot.visible = !slot.visible;
                     RTConfigMainMenuRenderer.INSTANCE.saveLayout();
@@ -353,7 +431,6 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         float h = Math.max(1, this.height);
 
         if (mode == 0) {
-            // Left stack
             float xPct = Math.max(GRID * 2, snapToGrid(Math.round(w * 0.055f))) / w;
             for (int i = 0; i < list.size(); i++) {
                 RTConfigMainMenuRenderer.MenuButtonSlot s = list.get(i);
@@ -363,22 +440,20 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 s.yPct = 0.34f + i * 0.08f;
             }
         } else if (mode == 1) {
-            // Center stack
             for (int i = 0; i < list.size(); i++) {
                 RTConfigMainMenuRenderer.MenuButtonSlot s = list.get(i);
                 s.width = 168;
                 s.height = 24;
                 s.xPct = snapToGrid(Math.round((w - s.width) * 0.5f)) / w;
-                s.yPct = 0.32f + i * 0.08f;
+                s.yPct = 0.30f + i * 0.08f;
             }
         } else {
-            // Bottom dock bar
             int count = list.size();
             int gap = 12;
             int btnW = snapToGrid(Math.max(72, Math.min(108, Math.round((w - GRID * 6 - gap * (count - 1)) / count))));
             int totalRowW = count * btnW + (count - 1) * gap;
             int startX = snapToGrid(Math.max(GRID, Math.round((w - totalRowW) * 0.5f)));
-            int rowY = snapToGrid(Math.round(h * 0.78f));
+            int rowY = snapToGrid(Math.round(h * 0.72f));
             for (int i = 0; i < count; i++) {
                 RTConfigMainMenuRenderer.MenuButtonSlot s = list.get(i);
                 s.width = btnW;
@@ -407,8 +482,15 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         } else {
             int rawLeft = mouseX - dragOffsetX;
             int rawTop = mouseY - dragOffsetY;
-            int snappedLeft = Math.max(GRID, Math.min(this.width - draggingSlot.width - GRID, snapToGrid(rawLeft)));
-            int snappedTop = Math.max((int) toolbarBottomY, Math.min(this.height - draggingSlot.height - 36, snapToGrid(rawTop)));
+            // Subtle magnetic center snap
+            int centerDiff = (rawLeft + draggingSlot.width / 2) - (this.width / 2);
+            int snappedLeft = Math.abs(centerDiff) <= 10
+                    ? ((this.width - draggingSlot.width) / 2)
+                    : snapToGrid(rawLeft);
+            snappedLeft = Math.max(GRID, Math.min(this.width - draggingSlot.width - GRID, snappedLeft));
+            int minTop = 36;
+            int maxTop = Math.max(minTop, Math.round(dockY - draggingSlot.height - 10));
+            int snappedTop = Math.max(minTop, Math.min(maxTop, snapToGrid(rawTop)));
             draggingSlot.xPct = snappedLeft / (float) Math.max(1, this.width);
             draggingSlot.yPct = snappedTop / (float) Math.max(1, this.height);
         }
