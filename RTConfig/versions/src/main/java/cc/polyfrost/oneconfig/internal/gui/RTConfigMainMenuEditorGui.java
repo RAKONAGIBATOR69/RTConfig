@@ -178,8 +178,8 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
 
             // 2. Minimal Top Hint Badge
             String topHint = ru
-                    ? "Pulse Studio  •  ЛКМ: двигать  •  Уголок / Колёсико: размер  •  ПКМ: скрыть"
-                    : "Pulse Studio  •  Drag: Move  •  Corner / Wheel: Size  •  RMB: Visibility";
+                    ? "Glass Dock Studio  •  ЛКМ: двигать  •  Уголок / Колёсико: размер  •  ПКМ: скрыть"
+                    : "Glass Dock Studio  •  Drag: Move  •  Corner / Wheel: Size  •  RMB: Visibility";
             float hintW = Math.min(this.width - 28f, nvg.getTextWidth(vg, topHint, 9.6f, Fonts.MEDIUM) + 24f);
             float hintX = (this.width - hintW) * 0.5f;
             nvg.drawRoundedRect(vg, hintX, 10f, hintW, 20f, RTConfigTheme.withAlpha(0xFF0A0B10, 185), 10f);

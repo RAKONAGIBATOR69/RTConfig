@@ -23,7 +23,7 @@ public class RTConfigMainMenuConfig extends Config {
 
     @Switch(
             name = "Custom Main Menu",
-            description = "Replace the vanilla title screen with the customizable Pulse layout and dynamic backdrops.",
+            description = "Replace the vanilla title screen with the customizable Glass Dock layout and dynamic backdrops.",
             category = "Main Menu"
     )
     public static boolean customMenuEnabled = true;
@@ -43,8 +43,8 @@ public class RTConfigMainMenuConfig extends Config {
     public static boolean hideCustomizeButton = false;
 
     @Button(
-            name = "Pulse Layout Studio",
-            description = "Drag, resize, align, or hide title screen buttons inside the minimal Pulse Studio.",
+            name = "Glass Dock Layout Studio",
+            description = "Drag, resize, align, or hide title screen buttons inside the minimalist Glass Dock Studio.",
             text = "Open Studio",
             category = "Main Menu",
             size = 2

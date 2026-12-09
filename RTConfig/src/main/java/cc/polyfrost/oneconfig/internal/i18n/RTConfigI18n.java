@@ -1358,7 +1358,7 @@ public final class RTConfigI18n {
         put("Automatically disables heavy animated backgrounds, 360° panoramas, and high-cost FBO effects to maintain stable FPS on weak PCs.", "Автоматически отключает тяжёлые анимации, 360° панорамы и FBO-эффекты для стабильного FPS на слабых компьютерах.");
         put("Network & Latency", "Сеть и пинг");
 
-        // v0.2.2-alpha240 Additions: Themes, Pulse Studio, Prism Skin Manager, Capes, Optimizer & Arcade
+        // v0.2.2-alpha240 Additions: Themes, Glass Dock Studio, Prism Skin Manager, Capes, Optimizer & Arcade
         put("Crimson Nocturne", "Багровый ноктюрн");
         put("Ruby core on obsidian", "Рубиновый акцент на обсидиане");
         put("Obsidian Mono", "Обсидиановый монохром");
@@ -1380,14 +1380,14 @@ public final class RTConfigI18n {
         put("Sharp", "Чёткие");
         put("Smooth", "Мягкие");
 
-        // Main Menu & Pulse Studio
-        put("Replace the vanilla title screen with the customizable Pulse layout and dynamic backdrops.", "Заменяет стандартный экран меню на настраиваемый макет Pulse и живые фоны.");
+        // Main Menu & Glass Dock Studio
+        put("Replace the vanilla title screen with the customizable Glass Dock layout and dynamic backdrops.", "Заменяет стандартный экран меню на настраиваемый макет Glass Dock и живые фоны.");
         put("Hide Account Switcher", "Скрыть переключатель аккаунтов");
         put("Hide the quick account switcher badge in the top-right corner.", "Скрывает кнопку быстрого выбора аккаунтов в правом верхнем углу.");
         put("Hide Studio Button", "Скрыть кнопку студии");
         put("Hide the Layout Studio shortcut button in the bottom-right corner.", "Скрывает кнопку быстрого перехода в студию в правом нижнем углу.");
-        put("Pulse Layout Studio", "Студия макета (Pulse)");
-        put("Drag, resize, align, or hide title screen buttons inside the minimal Pulse Studio.", "Перемещайте, меняйте размер, выравнивайте и скрывайте кнопки меню в минималистичной студии Pulse.");
+        put("Glass Dock Layout Studio", "Студия макета (Glass Dock)");
+        put("Drag, resize, align, or hide title screen buttons inside the minimalist Glass Dock Studio.", "Перемещайте, меняйте размер, выравнивайте и скрывайте кнопки меню в минималистичной студии Glass Dock.");
         put("Account Switcher (IAS)", "Менеджер аккаунтов (IAS)");
         put("Switch between offline and Microsoft accounts instantly without restarting.", "Мгновенно переключайтесь между пиратскими и Microsoft-аккаунтами без перезапуска.");
         put("Manage Accounts", "Аккаунты");
