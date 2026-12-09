@@ -421,9 +421,36 @@ public final class AssetHelperImpl implements AssetHelper {
     private final java.util.Set<String> inFlightDecodes = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private final java.util.Set<String> invalidatedDynamicKeys = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
+    private static boolean checkedGl21 = false;
+    private static boolean hasGl21 = false;
+
+    private static boolean isOpenGl21OrNewer() {
+        if (checkedGl21) return hasGl21;
+        try {
+            String ver = GL11.glGetString(GL11.GL_VERSION);
+            if (ver != null) {
+                checkedGl21 = true;
+                String trimmed = ver.trim();
+                int dot = trimmed.indexOf('.');
+                if (dot > 0 && dot + 1 < trimmed.length()) {
+                    int major = Integer.parseInt(trimmed.substring(0, dot));
+                    int endMinor = dot + 1;
+                    while (endMinor < trimmed.length() && Character.isDigit(trimmed.charAt(endMinor))) {
+                        endMinor++;
+                    }
+                    int minor = endMinor > dot + 1 ? Integer.parseInt(trimmed.substring(dot + 1, endMinor)) : 0;
+                    hasGl21 = (major > 2) || (major == 2 && minor >= 1);
+                }
+            }
+        } catch (Throwable ignored) {
+            hasGl21 = false;
+        }
+        return hasGl21;
+    }
+
     private static int unbindUnpackPboSafe() {
         try {
-            if (org.lwjgl.opengl.GLContext.getCapabilities().OpenGL21) {
+            if (isOpenGl21OrNewer()) {
                 int prev = GL11.glGetInteger(0x88EF); // GL_PIXEL_UNPACK_BUFFER_BINDING
                 if (prev != 0) {
                     org.lwjgl.opengl.GL15.glBindBuffer(0x88EC, 0); // GL_PIXEL_UNPACK_BUFFER
@@ -438,7 +465,7 @@ public final class AssetHelperImpl implements AssetHelper {
     private static void restoreUnpackPboSafe(int prevPbo) {
         if (prevPbo == 0) return;
         try {
-            if (org.lwjgl.opengl.GLContext.getCapabilities().OpenGL21) {
+            if (isOpenGl21OrNewer()) {
                 org.lwjgl.opengl.GL15.glBindBuffer(0x88EC, prevPbo);
             }
         } catch (Throwable ignored) {

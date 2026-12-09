@@ -203,7 +203,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                     nvg.drawRoundedRect(vg, x, y, slot.width, slot.height, 0x5212131A, 6.5f);
                     nvg.drawHollowRoundRect(vg, x, y, slot.width, slot.height, RTConfigTheme.withAlpha(0xFFFFFFFF, 38), 6.5f, 1.0f);
                     String lbl = slot.getDisplayLabel() + (ru ? " (скрыто)" : " (hidden)");
-                    nvg.drawCenteredText(vg, lbl, x + slot.width * 0.5f, y + slot.height * 0.5f + 0.5f, RTConfigTheme.text55(), 10.2f, Fonts.MEDIUM);
+                    nvg.drawCenteredText(vg, lbl, x + slot.width * 0.5f, y + slot.height * 0.5f + 0.5f, RTConfigTheme.text50(), 10.2f, Fonts.MEDIUM);
                 }
 
                 // Minimal Pulse selection / hover frame + sleek corner resize handle
