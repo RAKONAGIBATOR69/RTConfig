@@ -458,7 +458,8 @@ public class TextInputField extends BasicElement {
                     return;
                 }
                 if (onlyNums) {
-                    if (!Character.isDigit(c) && key != 52) return;
+                    if (!Character.isDigit(c) && c != '.' && c != ',' && c != '-' && key != 52) return;
+                    if (key == 52 && c != '.' && c != ',') c = '.';
                 }
                 if (!Character.isDefined(key)) return;
                 if (!Character.isDefined(c)) return;

@@ -100,53 +100,60 @@ public class DescriptionRenderer {
 
         nanoVGHelper.setAlpha(vg, animation.get());
 
+        // Compute screen-safe coordinates inside the current 1280x800 GUI space (or screen bounds)
+        float scale = cc.polyfrost.oneconfig.gui.OneConfigGui.getScaleFactor();
+        float winW = Math.max(cardW + 24f, cc.polyfrost.oneconfig.libs.universal.UResolution.getWindowWidth() / Math.max(0.25f, scale));
+        float winH = Math.max(cardH + 24f, cc.polyfrost.oneconfig.libs.universal.UResolution.getWindowHeight() / Math.max(0.25f, scale));
+        float drawX = x;
         switch (position) {
             case RIGHT:
-                nanoVGHelper.translate(vg, -cardW, 0);
+                drawX = x - cardW;
                 break;
             case MIDDLE:
-                nanoVGHelper.translate(vg, -(cardW * 0.5f), 0);
+                drawX = x - (cardW * 0.5f);
+                break;
+            case LEFT:
+            default:
                 break;
         }
+        drawX = Math.max(10f, Math.min(winW - cardW - 10f, drawX));
 
         float cardY = y - cardH - 12f;
-        int topBg = RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgTooltip(), RTConfigTheme.accent(), 0.08f), 242);
-        int botBg = RTConfigTheme.withAlpha(RTConfigTheme.bgTooltip(), 238);
-        int border = RTConfigTheme.blend(RTConfigTheme.controlBorder(), RTConfigTheme.accent(), 0.30f);
+        if (cardY < 10f) {
+            // Flip cleanly below anchor if near top edge, and clamp to viewport
+            cardY = Math.min(winH - cardH - 10f, y + 38f);
+        }
 
-        nanoVGHelper.drawGradientRoundedRect(vg, x, cardY, cardW, cardH, topBg, botBg, 10f, NanoVGHelper.GradientDirection.DOWN);
-        nanoVGHelper.drawGradientRoundedRect(vg, x + 1f, cardY + 1f, cardW - 2f, 12f, 0x16FFFFFF, 0x00FFFFFF, 9f, NanoVGHelper.GradientDirection.DOWN);
-        nanoVGHelper.drawHollowRoundRect(vg, x + 0.5f, cardY + 0.5f, cardW - 1f, cardH - 1f, border, 10f, 1f);
+        int topBg = RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgTooltip(), RTConfigTheme.accent(), 0.09f), 244);
+        int botBg = RTConfigTheme.withAlpha(RTConfigTheme.bgTooltip(), 240);
+        int border = RTConfigTheme.blend(RTConfigTheme.controlBorder(), RTConfigTheme.accent(), 0.34f);
+
+        nanoVGHelper.drawGradientRoundedRect(vg, drawX, cardY, cardW, cardH, topBg, botBg, 10f, NanoVGHelper.GradientDirection.DOWN);
+        nanoVGHelper.drawGradientRoundedRect(vg, drawX + 1f, cardY + 1f, cardW - 2f, 12f, 0x1AFFFFFF, 0x00FFFFFF, 9f, NanoVGHelper.GradientDirection.DOWN);
+        nanoVGHelper.drawLine(vg, drawX + 10f, cardY + 0.9f, drawX + cardW - 10f, cardY + 0.9f, 0.9f, 0x36FFFFFF);
+        nanoVGHelper.drawHollowRoundRect(vg, drawX + 0.5f, cardY + 0.5f, cardW - 1f, cardH - 1f, border, 10f, 1f);
 
         if (warningDescription != null) {
             float warnY = cardY + padV;
-            nanoVGHelper.drawRoundedRect(vg, x + 12f, warnY - 1f, 24f, 24f, RTConfigTheme.withAlpha(0xFFEF4444, 34), 6f);
-            nanoVGHelper.drawSvg(vg, SVGs.WARNING, x + 16f, warnY + 3f, 16f, 16f, ColorUtils.getColor(239, 68, 68));
-            nanoVGHelper.drawWrappedString(vg, warningDescription, x + padLeft, warnY + 10f, wrapW, ColorUtils.getColor(248, 113, 113), fontSize, lineHeight, Fonts.MEDIUM);
+            nanoVGHelper.drawRoundedRect(vg, drawX + 12f, warnY - 1f, 24f, 24f, RTConfigTheme.withAlpha(0xFFEF4444, 34), 6f);
+            nanoVGHelper.drawSvg(vg, SVGs.WARNING, drawX + 16f, warnY + 3f, 16f, 16f, ColorUtils.getColor(239, 68, 68));
+            nanoVGHelper.drawWrappedString(vg, warningDescription, drawX + padLeft, warnY + 10f, wrapW, ColorUtils.getColor(248, 113, 113), fontSize, lineHeight, Fonts.MEDIUM);
 
             float sepY = warnY + warnH + 9f;
-            nanoVGHelper.drawLine(vg, x + 14f, sepY, x + cardW - 14f, sepY, 1f, RTConfigTheme.divider());
+            nanoVGHelper.drawLine(vg, drawX + 14f, sepY, drawX + cardW - 14f, sepY, 1f, RTConfigTheme.divider());
 
             float descY = sepY + 9f;
-            nanoVGHelper.drawRoundedRect(vg, x + 12f, descY - 1f, 24f, 24f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 28), 6f);
-            nanoVGHelper.drawSvg(vg, (icon == null ? SVGs.INFO_ARROW : icon), x + 16f, descY + 3f, 16f, 16f, RTConfigTheme.accentLight());
-            nanoVGHelper.drawWrappedString(vg, description, x + padLeft, descY + 10f, wrapW, RTConfigTheme.text85(), fontSize, lineHeight, Fonts.MEDIUM);
+            nanoVGHelper.drawRoundedRect(vg, drawX + 12f, descY - 1f, 24f, 24f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 30), 6f);
+            nanoVGHelper.drawSvg(vg, (icon == null ? SVGs.INFO_ARROW : icon), drawX + 16f, descY + 3f, 16f, 16f, RTConfigTheme.accentLight());
+            nanoVGHelper.drawWrappedString(vg, description, drawX + padLeft, descY + 10f, wrapW, RTConfigTheme.text85(), fontSize, lineHeight, Fonts.MEDIUM);
         } else {
             float descY = cardY + padV;
             float iconY = cardY + Math.max(padV - 1f, (cardH - 24f) * 0.5f);
-            nanoVGHelper.drawRoundedRect(vg, x + 12f, iconY, 24f, 24f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 28), 6f);
-            nanoVGHelper.drawSvg(vg, (icon == null ? SVGs.INFO_ARROW : icon), x + 16f, iconY + 4f, 16f, 16f, RTConfigTheme.accentLight());
-            nanoVGHelper.drawWrappedString(vg, description, x + padLeft, descY + 10f, wrapW, RTConfigTheme.text85(), fontSize, lineHeight, Fonts.MEDIUM);
+            nanoVGHelper.drawRoundedRect(vg, drawX + 12f, iconY, 24f, 24f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 30), 6f);
+            nanoVGHelper.drawSvg(vg, (icon == null ? SVGs.INFO_ARROW : icon), drawX + 16f, iconY + 4f, 16f, 16f, RTConfigTheme.accentLight());
+            nanoVGHelper.drawWrappedString(vg, description, drawX + padLeft, descY + 10f, wrapW, RTConfigTheme.text85(), fontSize, lineHeight, Fonts.MEDIUM);
         }
 
-        switch (position) {
-            case RIGHT:
-                nanoVGHelper.translate(vg, cardW, 0);
-                break;
-            case MIDDLE:
-                nanoVGHelper.translate(vg, cardW * 0.5f, 0);
-                break;
-        }
         nanoVGHelper.setAlpha(vg, 1f);
         return (int) Math.ceil(cardH);
     }

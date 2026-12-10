@@ -43,7 +43,7 @@ public class ClientModuleCard extends BasicElement {
     private boolean searchSubMatch = false;
 
     public ClientModuleCard(RTConfigClientBridge.ClientModuleEntry entry, ModsPage parentPage) {
-        super(320, 138, ColorPalette.SECONDARY, false);
+        super(320, 148, ColorPalette.SECONDARY, false);
         this.entry = entry;
         this.parentPage = parentPage;
         this.active = entry.enabled;
@@ -168,23 +168,25 @@ public class ClientModuleCard extends BasicElement {
         boolean cardBodyHovered = inputHandler.isAreaHovered(x, y, width, height)
                 && !favHovered && !studioHovered && !iconEditHovered && !toggleHovered && !isBindHovered;
 
-        // Card container
+        // Card container with subtle Liquid Glass top rim
         int cardBg = cardBodyHovered ? RTConfigTheme.controlHover() : RTConfigTheme.bgCard();
         int borderCol = active
-                ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), cardBodyHovered ? 235 : 155)
+                ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), cardBodyHovered ? 235 : 165)
                 : (cardBodyHovered ? RTConfigTheme.controlBorder() : RTConfigTheme.divider());
 
         Scissor cardScissor = scissor.scissor(vg, x, y, width, height);
         nvg.drawRoundedRect(vg, x, y, width, height, cardBg, 14f);
-        nvg.drawHollowRoundRect(vg, x, y, width, height, borderCol, 14f, active ? 1.5f : 1f);
+        nvg.drawLine(vg, x + 14f, y + 1.0f, x + width - 14f, y + 1.0f, 1.0f,
+                RTConfigTheme.withAlpha(active ? RTConfigTheme.accentLight() : RTConfigTheme.text100(), cardBodyHovered ? 54 : 26));
+        nvg.drawHollowRoundRect(vg, x, y, width, height, borderCol, 14f, active ? 1.45f : 1f);
 
-        // Top-left icon tile
+        // Top-left icon tile (42x42 at y+14..56)
         int iconBoxBg = active
                 ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), 42)
                 : RTConfigTheme.bgInput();
         nvg.drawRoundedRect(vg, x + 14, y + 14, 42, 42, iconBoxBg, 10f);
         nvg.drawHollowRoundRect(vg, x + 14, y + 14, 42, 42,
-                active ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), 140) : RTConfigTheme.controlBorder(), 10f, 1f);
+                active ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), 145) : RTConfigTheme.controlBorder(), 10f, 1f);
 
         boolean drewCustom = false;
         if (bridge != null && entry.modIconGroup != null && !entry.modIconGroup.isEmpty()) {
@@ -198,12 +200,13 @@ public class ClientModuleCard extends BasicElement {
             nvg.drawSvg(vg, entry.svgPath, x + 23, y + 23, 24, 24, svgCol);
         }
 
-        // Top-right action badges: optional Studio button + Favorite Star + Icon Editor "..."
+        // Top-right action badges: optional Studio [S] + Favorite Star + Icon Editor "..."
         if (hasStudio) {
             int stBg = studioHovered ? RTConfigTheme.accent() : RTConfigTheme.bgInput();
             int stCol = studioHovered ? RTConfigTheme.onAccent(255) : RTConfigTheme.text80();
             nvg.drawRoundedRect(vg, x + width - 94, y + 14, 24, 22, stBg, 6f);
-            nvg.drawHollowRoundRect(vg, x + width - 94, y + 14, 24, 22, RTConfigTheme.controlBorder(), 6f, 1f);
+            nvg.drawHollowRoundRect(vg, x + width - 94, y + 14, 24, 22,
+                    studioHovered ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder(), 6f, 1f);
             nvg.drawCenteredText(vg, "S", x + width - 82, y + 25.5f, stCol, 11f, Fonts.BOLD);
         }
 
@@ -219,34 +222,46 @@ public class ClientModuleCard extends BasicElement {
         int moreBg = iconEditHovered ? RTConfigTheme.accent() : RTConfigTheme.bgInput();
         int moreCol = iconEditHovered ? RTConfigTheme.onAccent(255) : RTConfigTheme.text80();
         nvg.drawRoundedRect(vg, x + width - 38, y + 14, 24, 22, moreBg, 6f);
-        nvg.drawHollowRoundRect(vg, x + width - 38, y + 14, 24, 22, RTConfigTheme.controlBorder(), 6f, 1f);
+        nvg.drawHollowRoundRect(vg, x + width - 38, y + 14, 24, 22,
+                iconEditHovered ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder(), 6f, 1f);
         nvg.drawCircle(vg, x + width - 30.5f, y + 25f, 1.45f, moreCol);
         nvg.drawCircle(vg, x + width - 26f, y + 25f, 1.45f, moreCol);
         nvg.drawCircle(vg, x + width - 21.5f, y + 25f, 1.45f, moreCol);
 
-        // Title (auto-scaled to fit cleanly beside top-right action icons) & 2-line wrapped description
+        // Header Band (strictly bounded left of [S] / [Star] / [...] buttons)
         String cleanTitle = RTConfigI18n.tr(entry.name);
-        float titleMaxW = hasStudio ? (width - 168f) : (width - 140f);
-        float titleFontSize = 14.5f;
-        while (titleFontSize > 11.8f && nvg.getTextWidth(vg, cleanTitle, titleFontSize, Fonts.SEMIBOLD) > titleMaxW) {
+        float titleMaxW = hasStudio ? (width - 170f) : (width - 142f);
+        float titleFontSize = 14.0f;
+        while (titleFontSize > 11.4f && nvg.getTextWidth(vg, cleanTitle, titleFontSize, Fonts.SEMIBOLD) > titleMaxW) {
             titleFontSize -= 0.5f;
         }
         String fittedTitle = fitTextWidth(nvg, vg, cleanTitle, titleMaxW, titleFontSize, Fonts.SEMIBOLD);
+        Scissor titleScissor = scissor.scissor(vg, x + 64f, y + 12f, titleMaxW + 4f, 44f);
         nvg.drawText(vg, fittedTitle, x + 66f, y + 24.5f, RTConfigTheme.text100(), titleFontSize, Fonts.SEMIBOLD);
 
-        String desc = RTConfigI18n.tr(entry.description);
-        float descMaxW = width - 80f; // Clears bottom of top-right buttons cleanly
-        Scissor descScissor = scissor.scissor(vg, x + 65f, y + 34f, descMaxW + 4f, 52f);
-        drawWrappedDescLines(nvg, vg, desc, x + 66f, y + 41.5f, descMaxW, 11.0f, 13.0f, 2, RTConfigTheme.text60());
-        scissor.resetScissor(vg, descScissor);
-
         if (searchSubMatch) {
-            String subLbl = RTConfigI18n.tr("Match in settings");
-            float subW = Math.min(width - 80f, nvg.getTextWidth(vg, subLbl, 9.2f, Fonts.SEMIBOLD) + 14f);
-            nvg.drawRoundedRect(vg, x + 66f, y + 69f, subW, 17f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 36), 5f);
-            nvg.drawHollowRoundRect(vg, x + 66f, y + 69f, subW, 17f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 145), 5f, 0.9f);
-            nvg.drawText(vg, subLbl, x + 73f, y + 78f, RTConfigTheme.accentLight(), 9.2f, Fonts.SEMIBOLD);
+            String subLbl = fitTextWidth(nvg, vg, RTConfigI18n.tr("Match in settings"), titleMaxW - 12f, 9.0f, Fonts.SEMIBOLD);
+            float subW = Math.min(titleMaxW, nvg.getTextWidth(vg, subLbl, 9.0f, Fonts.SEMIBOLD) + 12f);
+            nvg.drawRoundedRect(vg, x + 66f, y + 36f, subW, 16f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 36), 5f);
+            nvg.drawHollowRoundRect(vg, x + 66f, y + 36f, subW, 16f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 145), 5f, 0.9f);
+            nvg.drawText(vg, subLbl, x + 72f, y + 44.5f, RTConfigTheme.accentLight(), 9.0f, Fonts.SEMIBOLD);
+        } else {
+            String sectionLbl = entry.section != null && !entry.section.isEmpty()
+                    ? RTConfigI18n.tr(formatSectionLabel(entry.section))
+                    : RTConfigI18n.tr("Module");
+            nvg.drawText(vg, fitTextWidth(nvg, vg, sectionLbl, titleMaxW, 10.2f, Fonts.MEDIUM),
+                    x + 66f, y + 43.5f,
+                    active ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 210) : RTConfigTheme.text55(),
+                    10.2f, Fonts.MEDIUM);
         }
+        scissor.resetScissor(vg, titleScissor);
+
+        // Description Band (full width below icon & action buttons — physically isolated from [S]/[Star]/[...])
+        String desc = RTConfigI18n.tr(entry.description);
+        float descMaxW = width - 28f;
+        Scissor descScissor = scissor.scissor(vg, x + 13f, y + 60f, descMaxW + 2f, height - 106f);
+        drawWrappedDescLines(nvg, vg, desc, x + 14f, y + 71f, descMaxW, 11.2f, 15.0f, 2, RTConfigTheme.text65());
+        scissor.resetScissor(vg, descScissor);
 
         // Keybind conflict floating pill inside card body when bind pill is hovered
         boolean hasConflict = bindConflict != null && !bindConflict.isEmpty() && !recordingBind && bindCode != 0;
@@ -405,5 +420,12 @@ public class ClientModuleCard extends BasicElement {
             String finalLine = fitTextWidth(nvg, vg, cur.toString(), maxW, fontSize, Fonts.REGULAR);
             nvg.drawText(vg, finalLine, x, y + lineIdx * lineStep, color, fontSize, Fonts.REGULAR);
         }
+    }
+
+    private static String formatSectionLabel(String rawSection) {
+        if ("HUD".equalsIgnoreCase(rawSection)) return "HUD";
+        if ("VISUAL".equalsIgnoreCase(rawSection)) return "Visual";
+        if ("MISC".equalsIgnoreCase(rawSection)) return "Misc";
+        return rawSection;
     }
 }

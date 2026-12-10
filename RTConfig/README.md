@@ -7,7 +7,7 @@
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.8.9-7928CA?style=for-the-badge&logo=minecraft&logoColor=white)](https://minecraft.net)
 [![Forge](https://img.shields.io/badge/Forge-1.8.9--11.15.1-6b21a8?style=for-the-badge)](https://files.minecraftforge.net)
-[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha240-8b5cf6?style=for-the-badge)](../../releases)
+[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha241-8b5cf6?style=for-the-badge)](../../releases)
 [![Java](https://img.shields.io/badge/Java-8%20%7C%2021-9333ea?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net)
 
 All-in-one configuration dashboard, HUD modules, visuals, inventory QoL, menu customization, and advanced performance/shader compatibility for Minecraft 1.8.9 Forge.
@@ -58,7 +58,7 @@ Built-in presets (plus custom color picker & Full RGB / Transparent modes):
 
 ## Installation
 
-1. Download the latest JAR (`RTConfig-1.8.9-forge-0.2.2-alpha240-full.jar`) from **[Releases](../../releases)**.
+1. Download the latest JAR (`RTConfig-1.8.9-forge-0.2.2-alpha241-full.jar`) from **[Releases](../../releases)**.
 2. Put it into your `.minecraft/mods` folder.
 3. Launch Minecraft **1.8.9** with **Forge 11.15.1**.
 4. Press **Right Shift** or type `/rtconfig` in chat to open the menu.
@@ -82,7 +82,7 @@ cd RTConfig
 
 Output JAR:
 ```
-build/libs/RTConfig-1.8.9-forge-0.2.2-alpha240-full.jar
+build/libs/RTConfig-1.8.9-forge-0.2.2-alpha241-full.jar
 ```
 
 ---

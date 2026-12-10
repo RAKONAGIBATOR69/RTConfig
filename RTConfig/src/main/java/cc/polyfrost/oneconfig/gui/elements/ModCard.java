@@ -69,7 +69,7 @@ public class ModCard extends BasicElement {
     private final ModsPage page;
 
     public ModCard(@NotNull Mod mod, boolean active, boolean disabled, boolean favorite, ModsPage page) {
-        super(Preferences.useNewMenuHud ? 320 : 244, Preferences.useNewMenuHud ? 138 : 119, false);
+        super(Preferences.useNewMenuHud ? 320 : 244, Preferences.useNewMenuHud ? 148 : 119, false);
         this.modData = mod;
         this.active = active;
         this.toggled = active;
@@ -85,7 +85,7 @@ public class ModCard extends BasicElement {
     public void draw(long vg, float x, float y, InputHandler inputHandler) {
         if (Preferences.useNewMenuHud) {
             setWidth(320);
-            setHeight(138);
+            setHeight(148);
             super.update(x, y, inputHandler);
             drawNewStyle(vg, x, y, inputHandler);
             return;
@@ -124,13 +124,15 @@ public class ModCard extends BasicElement {
         Scissor cardScissor = scissor.scissor(vg, x, y, width, height);
         if (disabled) nvg.setAlpha(vg, 0.5f);
 
-        // Card container matching ClientModuleCard
+        // Card container matching ClientModuleCard with Liquid Glass rim
         int cardBg = cardBodyHovered ? RTConfigTheme.controlHover() : RTConfigTheme.bgCard();
         int borderCol = active
-                ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), cardBodyHovered ? 235 : 155)
+                ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), cardBodyHovered ? 235 : 165)
                 : (cardBodyHovered ? RTConfigTheme.controlBorder() : RTConfigTheme.divider());
         nvg.drawRoundedRect(vg, x, y, width, height, cardBg, 14f);
-        nvg.drawHollowRoundRect(vg, x, y, width, height, borderCol, 14f, active ? 1.5f : 1f);
+        nvg.drawLine(vg, x + 14f, y + 1.0f, x + width - 14f, y + 1.0f, 1.0f,
+                RTConfigTheme.withAlpha(active ? RTConfigTheme.accentLight() : RTConfigTheme.text100(), cardBodyHovered ? 54 : 26));
+        nvg.drawHollowRoundRect(vg, x, y, width, height, borderCol, 14f, active ? 1.45f : 1f);
 
         // Top-left icon tile (42x42)
         int iconBoxBg = active
@@ -138,7 +140,7 @@ public class ModCard extends BasicElement {
                 : RTConfigTheme.bgInput();
         nvg.drawRoundedRect(vg, x + 14, y + 14, 42, 42, iconBoxBg, 10f);
         nvg.drawHollowRoundRect(vg, x + 14, y + 14, 42, 42,
-                active ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), 140) : RTConfigTheme.controlBorder(), 10f, 1f);
+                active ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), 145) : RTConfigTheme.controlBorder(), 10f, 1f);
         drawNewStyleIcon(nvg, vg, x, y, bridge);
 
         // Top-right aligned Favorite Star + Icon Editor "..."
@@ -154,29 +156,42 @@ public class ModCard extends BasicElement {
         int moreBg = moreHovered ? RTConfigTheme.accent() : RTConfigTheme.bgInput();
         int moreCol = moreHovered ? RTConfigTheme.onAccent(255) : RTConfigTheme.text80();
         nvg.drawRoundedRect(vg, x + width - 38, y + 14, 24, 22, moreBg, 6f);
-        nvg.drawHollowRoundRect(vg, x + width - 38, y + 14, 24, 22, RTConfigTheme.controlBorder(), 6f, 1f);
+        nvg.drawHollowRoundRect(vg, x + width - 38, y + 14, 24, 22,
+                moreHovered ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder(), 6f, 1f);
         nvg.drawCircle(vg, x + width - 30.5f, y + 25f, 1.45f, moreCol);
         nvg.drawCircle(vg, x + width - 26f, y + 25f, 1.45f, moreCol);
         nvg.drawCircle(vg, x + width - 21.5f, y + 25f, 1.45f, moreCol);
 
-        // Title & subtitle (auto-fit font size so long mod names never clip awkwardly)
+        // Header Band (strictly left of top-right [Star] and [...] buttons)
         String cleanName = RTConfigI18n.tr(modData.name.replaceAll("§.", ""));
         String subtitle;
+        String descLine;
         if (modData instanceof ForgeCompat.ForgeCompatMod) {
             subtitle = RTConfigI18n.tr("Forge Mod");
+            descLine = RTConfigI18n.tr("External Forge mod integration and settings.");
         } else if (modData.modType == ModType.THIRD_PARTY) {
             subtitle = RTConfigI18n.tr("3rd-Party Mod");
+            descLine = RTConfigI18n.tr("Third-party mod configuration managed via OneConfig.");
         } else {
             subtitle = RTConfigI18n.tr("OneConfig Mod");
+            descLine = RTConfigI18n.tr("Click card to configure module options and settings.");
         }
-        float titleMaxW = width - 140f;
-        float titleFontSize = 14.5f;
-        while (titleFontSize > 11.8f && nvg.getTextWidth(vg, cleanName, titleFontSize, Fonts.SEMIBOLD) > titleMaxW) {
+        float titleMaxW = width - 142f;
+        float titleFontSize = 14.0f;
+        while (titleFontSize > 11.4f && nvg.getTextWidth(vg, cleanName, titleFontSize, Fonts.SEMIBOLD) > titleMaxW) {
             titleFontSize -= 0.5f;
         }
         String fittedName = fitTitleWidth(nvg, vg, cleanName, titleMaxW, titleFontSize);
-        nvg.drawText(vg, fittedName, x + 66f, y + 25f, RTConfigTheme.text100(), titleFontSize, Fonts.SEMIBOLD);
-        nvg.drawText(vg, subtitle, x + 66f, y + 44f, RTConfigTheme.text60(), 11.2f, Fonts.REGULAR);
+        Scissor headScissor = scissor.scissor(vg, x + 64f, y + 12f, titleMaxW + 4f, 44f);
+        nvg.drawText(vg, fittedName, x + 66f, y + 24.5f, RTConfigTheme.text100(), titleFontSize, Fonts.SEMIBOLD);
+        nvg.drawText(vg, fitTitleWidth(nvg, vg, subtitle, titleMaxW, 10.2f), x + 66f, y + 43.5f,
+                active ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 210) : RTConfigTheme.text55(), 10.2f, Fonts.MEDIUM);
+        scissor.resetScissor(vg, headScissor);
+
+        // Full-width description band cleanly below icon & top-right buttons
+        Scissor descScissor = scissor.scissor(vg, x + 13f, y + 60f, width - 26f, height - 106f);
+        nvg.drawText(vg, fitTitleWidth(nvg, vg, descLine, width - 28f, 11.0f), x + 14f, y + 73f, RTConfigTheme.text65(), 11.0f, Fonts.REGULAR);
+        scissor.resetScissor(vg, descScissor);
 
         // Divider above footer controls
         nvg.drawLine(vg, x + 12, y + height - 44, x + width - 12, y + height - 44, 1f, RTConfigTheme.divider());

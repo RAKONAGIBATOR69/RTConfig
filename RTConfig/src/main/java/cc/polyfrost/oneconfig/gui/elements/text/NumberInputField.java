@@ -34,6 +34,8 @@ import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.utils.InputHandler;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 
+import java.util.Locale;
+
 public class NumberInputField extends TextInputField {
     private final BasicElement upArrow = new BasicElement(12, 14, false);
     private final BasicElement downArrow = new BasicElement(12, 14, false);
@@ -50,7 +52,8 @@ public class NumberInputField extends TextInputField {
         this.min = min;
         this.max = max;
         this.step = step;
-        this.input = String.format("%.01f", defaultValue);
+        this.current = defaultValue;
+        this.input = formatNumber(defaultValue);
     }
 
     @Override
@@ -64,7 +67,12 @@ public class NumberInputField extends TextInputField {
         upArrow.update(x + width + 4, y, inputHandler);
         downArrow.update(x + width + 4, y + 14, inputHandler);
         try {
-            current = Float.parseFloat(input);
+            String clean = input == null ? "" : input.trim().replace(',', '.');
+            if (clean.isEmpty() || "-".equals(clean) || ".".equals(clean) || "-.".equals(clean)) {
+                super.errored = true;
+            } else {
+                current = Float.parseFloat(clean);
+            }
         } catch (NumberFormatException e) {
             super.errored = true;
         }
@@ -117,8 +125,34 @@ public class NumberInputField extends TextInputField {
         return current;
     }
 
+    public boolean isValidValue() {
+        return !super.errored && current >= min && current <= max;
+    }
+
     public void setCurrentValue(float value) {
-        input = String.format("%.01f", value);
+        this.current = value;
+        input = formatNumber(value);
+    }
+
+    private static String formatNumber(float value) {
+        if (Float.isNaN(value) || Float.isInfinite(value)) return "0";
+        if (Math.abs(value - Math.round(value)) < 0.0005f) {
+            int rounded = Math.round(value);
+            return Integer.toString(rounded);
+        }
+        String s = String.format(Locale.US, "%.3f", value);
+        int dot = s.indexOf('.');
+        if (dot >= 0) {
+            int end = s.length();
+            while (end > dot + 1 && s.charAt(end - 1) == '0') {
+                end--;
+            }
+            if (end == dot + 1) {
+                end = dot;
+            }
+            s = s.substring(0, end);
+        }
+        return "-0".equals(s) ? "0" : s;
     }
 
     @Override

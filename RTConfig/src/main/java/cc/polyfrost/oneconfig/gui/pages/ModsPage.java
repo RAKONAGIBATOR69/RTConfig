@@ -227,17 +227,17 @@ public class ModsPage extends Page {
         int iX = x + 28;
         int iY = startY;
         for (ClientModuleCard card : activeList) {
-            if (iY + 150 >= y - scroll && iY <= y + 728 - scroll) {
+            if (iY + 156 >= y - scroll && iY <= y + 728 - scroll) {
                 card.draw(vg, iX, iY, inputHandler);
             }
             iX += 338;
             if (iX > x + 760) {
                 iX = x + 28;
-                iY += 154;
+                iY += 164;
             }
         }
 
-        // External Forge / 3rd-party mods rendered in unified 320x138 new style inside Misc or search
+        // External Forge / 3rd-party mods rendered in unified 320x148 new style inside Misc or search
         if ((section == Section.MISC || searching) && (filterMode == FilterMode.ALL || filterMode == FilterMode.ENABLED || filterMode == FilterMode.FAVORITES)) {
             for (ModCard modCard : modCards) {
                 String mName = modCard.getModData().name;
@@ -246,18 +246,18 @@ public class ModsPage extends Page {
                 }
                 if (filterMode == FilterMode.ENABLED && !modCard.isActive()) continue;
                 if (filterMode == FilterMode.FAVORITES && !modCard.isFavorite()) continue;
-                if (iY + 150 >= y - scroll && iY <= y + 728 - scroll) {
+                if (iY + 156 >= y - scroll && iY <= y + 728 - scroll) {
                     modCard.draw(vg, iX, iY, inputHandler);
                 }
                 iX += 338;
                 if (iX > x + 760) {
                     iX = x + 28;
-                    iY += 154;
+                    iY += 164;
                 }
             }
         }
 
-        size = (iY - y) + 170;
+        size = (iY - y) + 180;
         if (iX == x + 28 && iY == startY) {
             NanoVGHelper.INSTANCE.drawText(
                     vg,

@@ -1254,9 +1254,9 @@ public final class RTConfigI18n {
         // Mini-Game Arcade
         put("Mini-Game Arcade", "Мини-игра (Аркада)");
         put("Mini-Game", "Мини-игра");
-        put("Play Tetris, Ping-Pong (Bot & MP), Flappy Bird & Snake with themes and SFX.", "Играйте в Тетрис, Пинг-Понг (бот и мультиплеер), Flappy Bird и Змейку с темами и звуками.");
+        put("Play Tetris, Ping-Pong (Bot & MP), Flappy Bird & Snake with themes and SFX.", "Играйте в Тетрис, Пинг-Понг, Flappy Bird, Змейку и Сапёр с темами и звуками.");
         put("Enable Mini-Game", "Включить мини-игру");
-        put("Play built-in arcade mini-games (Tetris, Ping-Pong, Flappy Bird, Snake) while waiting for Bedwars to start or anytime.", "Встроенные мини-игры (Тетрис, Пинг-Понг, Flappy Bird, Змейка) для ожидания запуска Bedwars и свободной игры.");
+        put("Play built-in arcade mini-games (Tetris, Ping-Pong, Flappy Bird, Snake, Minesweeper) while waiting for Bedwars to start or anytime.", "Встроенные мини-игры (Тетрис, Пинг-Понг, Flappy Bird, Змейка, Сапёр) для ожидания запуска Bedwars и свободной игры.");
         put("Open Mini-Game Keybind", "Клавиша открытия мини-игры");
         put("Press this keybind in-game to open or close the RTConfig Mini-Game Arcade.", "Нажмите эту клавишу в игре, чтобы открыть или закрыть окно мини-игр.");
         put("Default Mini-Game", "Мини-игра по умолчанию");
@@ -1265,10 +1265,9 @@ public final class RTConfigI18n {
         put("Ping-Pong", "Пинг-Понг");
         put("Flappy Bird", "Flappy Bird");
         put("Snake", "Змейка");
+        put("Minesweeper", "Сапёр");
         put("Arcade Sound Effects", "Звуковые эффекты");
         put("Play Minecraft sound effects on jumps, line clears, hits, and scores.", "Воспроизводит звуки Minecraft при прыжках, очистке линий, ударах и голах.");
-        put("Tetris Ghost Piece", "Тень фигуры в Тетрисе");
-        put("Show a landing outline at the bottom for the active Tetris piece.", "Показывает контур приземления текущей фигуры внизу поля.");
         put("Ping-Pong Bot Difficulty", "Сложность бота (Пинг-Понг)");
         put("Bot reaction speed and precision in Ping-Pong.", "Скорость реакции и точность бота в Пинг-Понге.");
         put("Easy", "Лёгкая");
@@ -1358,6 +1357,10 @@ public final class RTConfigI18n {
         put("Automatically disables heavy animated backgrounds, 360° panoramas, and high-cost FBO effects to maintain stable FPS on weak PCs.", "Автоматически отключает тяжёлые анимации, 360° панорамы и FBO-эффекты для стабильного FPS на слабых компьютерах.");
         put("Network & Latency", "Сеть и пинг");
 
+        // v0.2.2-alpha241 Additions: Glass Dock Main Menu Studio v241, Precision Sliders & Glassmorphic UI
+        put("Glass Dock Studio v241", "Студия Glass Dock v241");
+        put("Precision glassmorphic sliders and proportional adaptive layouts", "Прецизионные стеклянные слайдеры и пропорциональные адаптивные макеты");
+        
         // v0.2.2-alpha240 Additions: Themes, Glass Dock Studio, Prism Skin Manager, Capes, Optimizer & Arcade
         put("Crimson Nocturne", "Багровый ноктюрн");
         put("Ruby core on obsidian", "Рубиновый акцент на обсидиане");
@@ -1581,8 +1584,6 @@ public final class RTConfigI18n {
         put("Default Arcade Game", "Игра по умолчанию");
         put("Choose which mini-game focuses first inside the horizontal console carousel.", "Какая мини-игра выбрана первой в горизонтальной консольной карусели.");
         put("Play tactile Minecraft audio cues on line clears, bounces, jumps, and scores.", "Звуки Minecraft при очистке линий, отскоках, прыжках и очках.");
-        put("Tetris Landing Outline", "Контур падения в Тетрисе");
-        put("Project a ghost outline at the bottom showing where the current Tetromino will lock.", "Показывает полупрозрачный контур внизу, куда упадёт текущая фигура.");
         put("Ping-Pong AI Difficulty", "Сложность ИИ (Пинг-Понг)");
         put("Adjust bot reaction speed and prediction accuracy in solo Ping-Pong.", "Настройка скорости реакции и точности бота в одиночном Пинг-Понге.");
         put("Casual", "Лёгкий");
@@ -1599,10 +1600,11 @@ public final class RTConfigI18n {
         put("No versions available on Modrinth.", "На Modrinth нет доступных версий.");
         put("No files in selected version.", "В выбранной версии отсутствуют файлы.");
         put("Select a Mini-Game  •  A / D or Scroll  •  Enter to Launch", "Выберите игру  •  A / D или колёсико  •  Enter — Играть");
-        put("Classic 10×20 • Hold & Ghost", "Классика 10×20 • Карман и тень");
+        put("Classic 10×20 • Hold & Speed", "Классика 10×20 • Карман и скорость");
         put("vs Bot • 2P Local • Online MP", "vs Бот • 2 Игрока • Онлайн MP");
         put("Crisp vector pipes & flight", "Векторные трубы и полёт");
         put("Wrap borders & golden apples", "Телепорт-стены и золотые яблоки");
+        put("Classic Mine Sweep • 3 Modes", "Классический поиск мин • 3 уровня");
         put("PLAY", "ИГРАТЬ");
         put("ARCADE HUB", "АРКАДА");
         put("Online MP", "Онлайн MP");
@@ -1617,6 +1619,21 @@ public final class RTConfigI18n {
         put("Leaders", "Рекорды");
         put("Accept", "Принять");
         put("Decline", "Отклонить");
+        put("Module", "Модуль");
+        put("External Forge mod integration and settings.", "Внешний мод Forge и его настройки.");
+        put("Third-party mod configuration managed via OneConfig.", "Настройка стороннего мода через OneConfig.");
+        put("Click card to configure module options and settings.", "Нажмите на карточку, чтобы настроить параметры модуля.");
+
+        // Micro-Freeze Optimizer & Dual-Axis Button Studio
+        put("Micro-Freezes", "Микрофризы");
+        put("Micro-Freeze Optimizer", "Оптимизация от микрофризов");
+        put("Smooths frame spikes during arena teleports, effect bursts, and crowded entity spawns.", "Сглаживает просадки кадров при телепорте в катку, всплесках частиц эффектов и появлении сущностей.");
+        put("Particle Burst Limiter", "Лимит всплеска частиц");
+        put("Limits per-tick particle allocation bursts and distant particles to prevent frame drops.", "Ограничивает мгновенный спавн десятков частиц за тик и отсекает дальние частицы.");
+        put("Effect Particle Filter", "Фильтр частиц эффектов");
+        put("Thins heavy potion swirls, portal mist, and explosion/aura particle spam.", "Прореживает тяжёлые частицы зелий, портала, дыма, взрывов и декоративных аур.");
+        put("Entity Spike Guard", "Защита от спайков сущностей");
+        put("Adapts ground shadows and cluttered ambient entities during sudden spawn spikes.", "Динамически отключает тени и фильтрует лишний фон сущностей при резких спайках кадра.");
     }
 
     private RTConfigI18n() {

@@ -289,7 +289,7 @@ public class Preferences extends InternalConfig {
             min = 0f,
             max = 100f
     )
-    public static float trackerResponseDuration = 60;
+    public static float trackerResponseDuration = 15;
 
     @Switch(
             name = "Auto Update",

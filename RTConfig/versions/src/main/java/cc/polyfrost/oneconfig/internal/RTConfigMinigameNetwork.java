@@ -44,6 +44,7 @@ public final class RTConfigMinigameNetwork {
     public static final byte OP_LEAVE = 6;
     public static final byte OP_HELLO_REQ = 7;
     public static final byte OP_HELLO_ACK = 8;
+    public static final byte OP_REMATCH = 9;
 
     private static final long PEER_TTL_MS = 90_000L;
 
@@ -201,6 +202,19 @@ public final class RTConfigMinigameNetwork {
         sendPacket(pkt);
     }
 
+    public void requestRematch() {
+        if (!mpActive || opponentName.isEmpty()) return;
+        if (mpIsHost) {
+            localScore = 0;
+            remoteScore = 0;
+            mpMatchOver = false;
+            mpResetSeq++;
+            sendPacket(PongRelayPacket.simple(opponentName, OP_REMATCH));
+        } else {
+            sendPacket(PongRelayPacket.simple(opponentName, OP_REMATCH));
+        }
+    }
+
     public void sendHostState(float ballX, float ballY, float ballVx, float ballVy, float hostPaddleY,
                               int hostScore, int guestScore, boolean matchOver) {
         if (!mpActive || !mpIsHost || opponentName.isEmpty()) return;
@@ -318,6 +332,19 @@ public final class RTConfigMinigameNetwork {
                                     ? (sender + " вышел из матча.")
                                     : (sender + " left the match.")
                     );
+                }
+                break;
+            case OP_REMATCH:
+                if (mpActive && sender.equalsIgnoreCase(opponentName)) {
+                    localScore = 0;
+                    remoteScore = 0;
+                    mpMatchOver = false;
+                    mpResetSeq++;
+                    lastSyncPacketMs = now;
+                    RTConfigMinigameManager.playSound("random.orb", 1.2f);
+                    if (mpIsHost) {
+                        sendPacket(PongRelayPacket.simple(opponentName, OP_REMATCH));
+                    }
                 }
                 break;
             default:
@@ -444,34 +471,39 @@ public final class RTConfigMinigameNetwork {
         @Override
         public IMessage onMessage(PongRelayPacket msg, MessageContext ctx) {
             if (msg == null || msg.targetPlayer == null || msg.targetPlayer.isEmpty()) return null;
-            EntityPlayerMP sender = ctx.getServerHandler() != null ? ctx.getServerHandler().playerEntity : null;
+            final EntityPlayerMP sender = ctx.getServerHandler() != null ? ctx.getServerHandler().playerEntity : null;
             if (sender == null) return null;
             msg.senderName = sender.getName();
-            MinecraftServer server = MinecraftServer.getServer();
+            final MinecraftServer server = MinecraftServer.getServer();
             if (server == null || server.getConfigurationManager() == null) return null;
-            @SuppressWarnings("unchecked")
-            List<EntityPlayerMP> players = server.getConfigurationManager().playerEntityList;
-            if (players == null) return null;
 
-            if ("*".equals(msg.targetPlayer)) {
-                if (RTConfigMinigameNetwork.INSTANCE.channel != null) {
-                    for (EntityPlayerMP target : players) {
-                        if (target != null && target != sender) {
-                            RTConfigMinigameNetwork.INSTANCE.channel.sendTo(msg, target);
+            server.addScheduledTask(() -> {
+                if (server.getConfigurationManager() == null) return;
+                @SuppressWarnings("unchecked")
+                List<EntityPlayerMP> rawPlayers = server.getConfigurationManager().playerEntityList;
+                if (rawPlayers == null || rawPlayers.isEmpty()) return;
+                List<EntityPlayerMP> players = new ArrayList<>(rawPlayers);
+
+                if ("*".equals(msg.targetPlayer)) {
+                    if (RTConfigMinigameNetwork.INSTANCE.channel != null) {
+                        for (EntityPlayerMP target : players) {
+                            if (target != null && target != sender) {
+                                RTConfigMinigameNetwork.INSTANCE.channel.sendTo(msg, target);
+                            }
                         }
                     }
+                    return;
                 }
-                return null;
-            }
 
-            for (EntityPlayerMP target : players) {
-                if (target != null && target.getName() != null && target.getName().equalsIgnoreCase(msg.targetPlayer)) {
-                    if (RTConfigMinigameNetwork.INSTANCE.channel != null) {
-                        RTConfigMinigameNetwork.INSTANCE.channel.sendTo(msg, target);
+                for (EntityPlayerMP target : players) {
+                    if (target != null && target.getName() != null && target.getName().equalsIgnoreCase(msg.targetPlayer)) {
+                        if (RTConfigMinigameNetwork.INSTANCE.channel != null) {
+                            RTConfigMinigameNetwork.INSTANCE.channel.sendTo(msg, target);
+                        }
+                        break;
                     }
-                    break;
                 }
-            }
+            });
             return null;
         }
     }

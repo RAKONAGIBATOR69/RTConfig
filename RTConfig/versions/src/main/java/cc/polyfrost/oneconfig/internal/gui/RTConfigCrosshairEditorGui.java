@@ -679,6 +679,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
                         left + 12, tlY + 12, RTConfigTheme.text50(), 9.4f, Fonts.REGULAR);
             }
             colorPicker.draw(vg, mx, my, true);
+            nvg.resetTransform(vg);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);

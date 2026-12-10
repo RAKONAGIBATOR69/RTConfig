@@ -120,7 +120,7 @@ jobs:
           body: |
             ## RTConfig 1.8.9 (Forge) — ${{ steps.meta.outputs.tag_name }}
 
-            ### What's New in v240
+            ### What's New in v241
             - **Glass Dock Main Menu Studio & Wallpaper Fix**: Minimalist floating-glass Layout Studio with drag/wheel resizing, magnetic alignment guides (`L / C / Dock`), uniform width normalization, and fixed fullscreen/custom wallpaper loading (PNG/JPG/animated GIF).
             - **Global UI Redesign & Wrapped HUD Cards**: Refined theme presets (`Crimson Nocturne`, `Obsidian Mono`, `Azure Cobalt`, `Velvet Amethyst`, `Jade Emerald`, `Alabaster Light`, `Prismatic RGB`, `Crystal Glass`), sleeker Minecraft sliders/widgets, unified notifications & tooltips, and multiline description wrapping inside HUD cards.
             - **Prism-Style Skin & Cape Manager**: Split-pane library UI with 4-column front+back profile sprite cards, interactive checkerboard 3D/2D model preview, `Classic / Slim / Auto` model selector, Elytra preview toggle, and built-in capes (`Mojang`, `OptiFine`, `Copper`, `Migrator`, `Vanilla`, `Cherry`, plus custom PNG).

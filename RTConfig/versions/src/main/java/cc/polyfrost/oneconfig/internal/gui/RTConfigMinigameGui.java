@@ -26,9 +26,9 @@ import java.util.Random;
 
 /**
  * In-game RTConfig Arcade Mini-Game GUI:
- * - Console-style horizontal sliding game carousel hub (Tetris, Ping-Pong, Flappy Bird, Snake)
+ * - Console-style horizontal sliding game carousel hub (Tetris, Ping-Pong, Flappy Bird, Snake, Minesweeper)
  * - Crisp native NanoVG vector artwork (zero blurry/broken sprite loads)
- * - Ping-Pong verified RTConfig peer Online MP lobby + 2P Local + vs Bot
+ * - Ping-Pong verified RTConfig peer Online MP lobby + 2P Local + vs Bot (keyboard W/S or Arrows only)
  */
 public class RTConfigMinigameGui extends GuiScreen {
     private static final int PANEL_W = 656;
@@ -111,7 +111,7 @@ public class RTConfigMinigameGui extends GuiScreen {
 
     // Console Carousel Hub State
     private boolean viewCarousel = true;
-    private int activeGame = Math.max(0, Math.min(3, RTConfigTweaksConfig.minigameDefaultGame));
+    private int activeGame = Math.max(0, Math.min(4, RTConfigTweaksConfig.minigameDefaultGame));
     private int carouselTarget = activeGame;
     private float carouselAnim = activeGame;
 
@@ -196,18 +196,37 @@ public class RTConfigMinigameGui extends GuiScreen {
     private boolean snakePaused = false;
     private boolean snakeRecorded = false;
 
+    // ---- Game 4: Minesweeper ----
+    private int msDifficulty = 0; // 0 = Easy (9x9,10), 1 = Medium (16x10,22), 2 = Hard (22x12,42)
+    private int msCols = 9;
+    private int msRows = 9;
+    private int msMinesTotal = 10;
+    private final boolean[][] msMines = new boolean[12][22];
+    private final boolean[][] msRevealed = new boolean[12][22];
+    private final boolean[][] msFlagged = new boolean[12][22];
+    private final int[][] msAdj = new int[12][22];
+    private boolean msStarted = false;
+    private boolean msGameOver = false;
+    private boolean msWon = false;
+    private boolean msRecorded = false;
+    private boolean msFlagMode = false;
+    private int msHitR = -1;
+    private int msHitC = -1;
+    private float msTimerAccum = 0f;
+
     public RTConfigMinigameGui(GuiScreen parentScreen) {
         this.parentScreen = parentScreen;
         resetTetris();
         resetPong(false);
         resetFlappy();
         resetSnake();
+        resetMinesweeper();
     }
 
     @Override
     public void initGui() {
         lastFrameMs = System.currentTimeMillis();
-        carouselTarget = Math.max(0, Math.min(3, RTConfigTweaksConfig.minigameDefaultGame));
+        carouselTarget = Math.max(0, Math.min(4, RTConfigTweaksConfig.minigameDefaultGame));
         carouselAnim = carouselTarget;
         activeGame = carouselTarget;
         RTConfigMinigameNetwork.INSTANCE.requestPeerDiscovery(true);
@@ -243,7 +262,7 @@ public class RTConfigMinigameGui extends GuiScreen {
     }
 
     private void slideCarousel(int delta) {
-        int next = Math.max(0, Math.min(3, carouselTarget + delta));
+        int next = Math.max(0, Math.min(4, carouselTarget + delta));
         if (next != carouselTarget) {
             carouselTarget = next;
             RTConfigMinigameManager.playSound("gui.button.press", 1.15f);
@@ -251,7 +270,7 @@ public class RTConfigMinigameGui extends GuiScreen {
     }
 
     private void launchGameFromCarousel(int idx) {
-        activeGame = Math.max(0, Math.min(3, idx));
+        activeGame = Math.max(0, Math.min(4, idx));
         carouselTarget = activeGame;
         viewCarousel = false;
         viewLeaderboard = false;
@@ -534,10 +553,6 @@ public class RTConfigMinigameGui extends GuiScreen {
         if (pongSubMode == 2 && net.isMpActive()) {
             if (moveUpL) pongLeftY -= paddleSpeed * dt;
             if (moveDnL) pongLeftY += paddleSpeed * dt;
-            if (!moveUpL && !moveDnL && inBox(localX(mcMouseX()), localY(mcMouseY()), ARENA_X, ARENA_Y, ARENA_W, ARENA_H)) {
-                float targetY = localMouseY - ARENA_Y;
-                pongLeftY += (targetY - pongLeftY) * Math.min(1f, dt * 16f);
-            }
             pongLeftY = clampPaddle(pongLeftY);
 
             if (net.isMpHost()) {
@@ -576,12 +591,6 @@ public class RTConfigMinigameGui extends GuiScreen {
 
         if (moveUpL) pongLeftY -= paddleSpeed * dt;
         if (moveDnL) pongLeftY += paddleSpeed * dt;
-        if (pongSubMode == 0 && !moveUpL && !moveDnL && pongStarted) {
-            if (localMouseY >= ARENA_Y && localMouseY <= ARENA_Y + ARENA_H) {
-                float target = localMouseY - ARENA_Y;
-                pongLeftY += (target - pongLeftY) * Math.min(1f, dt * 18f);
-            }
-        }
         pongLeftY = clampPaddle(pongLeftY);
 
         if (pongSubMode == 1) {
@@ -869,6 +878,192 @@ public class RTConfigMinigameGui extends GuiScreen {
         }
     }
 
+    // ==================== Game 4: Minesweeper Logic ====================
+    private void resetMinesweeper() {
+        if (msDifficulty == 0) {
+            msCols = 9;
+            msRows = 9;
+            msMinesTotal = 10;
+        } else if (msDifficulty == 1) {
+            msCols = 16;
+            msRows = 10;
+            msMinesTotal = 22;
+        } else {
+            msCols = 22;
+            msRows = 12;
+            msMinesTotal = 42;
+        }
+        for (int r = 0; r < 12; r++) {
+            Arrays.fill(msMines[r], false);
+            Arrays.fill(msRevealed[r], false);
+            Arrays.fill(msFlagged[r], false);
+            Arrays.fill(msAdj[r], 0);
+        }
+        msStarted = false;
+        msGameOver = false;
+        msWon = false;
+        msRecorded = false;
+        msHitR = -1;
+        msHitC = -1;
+        msTimerAccum = 0f;
+    }
+
+    private void stepMinesweeper(float dt) {
+        if (msStarted && !msGameOver && !msWon) {
+            msTimerAccum = Math.min(999f, msTimerAccum + dt);
+        }
+    }
+
+    private void placeMinesweeperMines(int safeR, int safeC) {
+        List<int[]> pool = new ArrayList<>();
+        for (int r = 0; r < msRows; r++) {
+            for (int c = 0; c < msCols; c++) {
+                if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+                pool.add(new int[]{r, c});
+            }
+        }
+        java.util.Collections.shuffle(pool, rng);
+        int toPlace = Math.min(msMinesTotal, pool.size());
+        for (int i = 0; i < toPlace; i++) {
+            int[] pos = pool.get(i);
+            msMines[pos[0]][pos[1]] = true;
+        }
+        for (int r = 0; r < msRows; r++) {
+            for (int c = 0; c < msCols; c++) {
+                if (msMines[r][c]) {
+                    msAdj[r][c] = -1;
+                    continue;
+                }
+                int cnt = 0;
+                for (int dr = -1; dr <= 1; dr++) {
+                    for (int dc = -1; dc <= 1; dc++) {
+                        int nr = r + dr, nc = c + dc;
+                        if (nr >= 0 && nr < msRows && nc >= 0 && nc < msCols && msMines[nr][nc]) {
+                            cnt++;
+                        }
+                    }
+                }
+                msAdj[r][c] = cnt;
+            }
+        }
+    }
+
+    private void revealMinesweeperCell(int startR, int startC) {
+        if (msGameOver || msWon || startR < 0 || startR >= msRows || startC < 0 || startC >= msCols) return;
+        if (msFlagged[startR][startC] || msRevealed[startR][startC]) return;
+
+        if (!msStarted) {
+            msStarted = true;
+            placeMinesweeperMines(startR, startC);
+        }
+
+        if (msMines[startR][startC]) {
+            msHitR = startR;
+            msHitC = startC;
+            msGameOver = true;
+            RTConfigMinigameManager.playSound("mob.villager.no", 0.85f);
+            if (!msRecorded) {
+                msRecorded = true;
+                RTConfigMinigameManager.INSTANCE.recordMinesweeperLoss();
+            }
+            return;
+        }
+
+        ArrayDeque<int[]> queue = new ArrayDeque<>();
+        queue.add(new int[]{startR, startC});
+        msRevealed[startR][startC] = true;
+        while (!queue.isEmpty()) {
+            int[] cur = queue.pollFirst();
+            int r = cur[0], c = cur[1];
+            if (msAdj[r][c] != 0) continue;
+            for (int dr = -1; dr <= 1; dr++) {
+                for (int dc = -1; dc <= 1; dc++) {
+                    if (dr == 0 && dc == 0) continue;
+                    int nr = r + dr, nc = c + dc;
+                    if (nr >= 0 && nr < msRows && nc >= 0 && nc < msCols && !msRevealed[nr][nc] && !msFlagged[nr][nc] && !msMines[nr][nc]) {
+                        msRevealed[nr][nc] = true;
+                        queue.addLast(new int[]{nr, nc});
+                    }
+                }
+            }
+        }
+        RTConfigMinigameManager.playSound("note.hat", 1.15f);
+        checkMinesweeperWin();
+    }
+
+    private void chordMinesweeperCell(int r, int c) {
+        if (msGameOver || msWon || !msRevealed[r][c] || msAdj[r][c] <= 0) return;
+        int flags = 0;
+        for (int dr = -1; dr <= 1; dr++) {
+            for (int dc = -1; dc <= 1; dc++) {
+                int nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < msRows && nc >= 0 && nc < msCols && msFlagged[nr][nc]) {
+                    flags++;
+                }
+            }
+        }
+        if (flags == msAdj[r][c]) {
+            for (int dr = -1; dr <= 1; dr++) {
+                for (int dc = -1; dc <= 1; dc++) {
+                    int nr = r + dr, nc = c + dc;
+                    if (nr >= 0 && nr < msRows && nc >= 0 && nc < msCols && !msRevealed[nr][nc] && !msFlagged[nr][nc]) {
+                        revealMinesweeperCell(nr, nc);
+                        if (msGameOver || msWon) return;
+                    }
+                }
+            }
+        }
+    }
+
+    private void toggleMinesweeperFlag(int r, int c) {
+        if (msGameOver || msWon || r < 0 || r >= msRows || c < 0 || c >= msCols || msRevealed[r][c]) return;
+        msFlagged[r][c] = !msFlagged[r][c];
+        RTConfigMinigameManager.playSound("gui.button.press", msFlagged[r][c] ? 1.35f : 0.9f);
+    }
+
+    private void checkMinesweeperWin() {
+        for (int r = 0; r < msRows; r++) {
+            for (int c = 0; c < msCols; c++) {
+                if (!msMines[r][c] && !msRevealed[r][c]) return;
+            }
+        }
+        msWon = true;
+        for (int r = 0; r < msRows; r++) {
+            for (int c = 0; c < msCols; c++) {
+                if (msMines[r][c]) msFlagged[r][c] = true;
+            }
+        }
+        RTConfigMinigameManager.playSound("random.levelup", 1.15f);
+        if (!msRecorded) {
+            msRecorded = true;
+            RTConfigMinigameManager.INSTANCE.recordMinesweeperWin((int) Math.ceil(msTimerAccum), msDifficulty);
+        }
+    }
+
+    private int countMinesweeperFlags() {
+        int cnt = 0;
+        for (int r = 0; r < msRows; r++) {
+            for (int c = 0; c < msCols; c++) {
+                if (msFlagged[r][c]) cnt++;
+            }
+        }
+        return cnt;
+    }
+
+    private float msCellSize() {
+        return msDifficulty == 0 ? 27f : (msDifficulty == 1 ? 24f : 21f);
+    }
+
+    private float msGridOriginX() {
+        return ARENA_X + (ARENA_W - msCols * msCellSize()) * 0.5f;
+    }
+
+    private float msGridOriginY() {
+        float topHudH = 42f;
+        float availH = ARENA_H - topHudH;
+        return ARENA_Y + topHudH + (availH - msRows * msCellSize()) * 0.5f;
+    }
+
     // ==================== Input ====================
     private int mcMouseX() {
         if (this.mc == null || this.mc.displayWidth <= 0) return this.width / 2;
@@ -898,7 +1093,15 @@ public class RTConfigMinigameGui extends GuiScreen {
             }
             return;
         }
-        if (mouseButton != 0) return;
+        boolean allowRightClickMs = mouseButton == 1 && !viewCarousel && !viewLeaderboard && !viewThemes && activeGame == 4;
+        if (mouseButton != 0 && !allowRightClickMs) return;
+
+        if (allowRightClickMs) {
+            if (inBox(mx, my, ARENA_X, ARENA_Y, ARENA_W, ARENA_H)) {
+                handleMinesweeperArenaClick(mx, my, true);
+            }
+            return;
+        }
 
         // Top Bar Buttons
         if (inBox(mx, my, PANEL_W - 88, 12, 68, 22)) {
@@ -969,18 +1172,18 @@ public class RTConfigMinigameGui extends GuiScreen {
             float centerX = PANEL_W * 0.5f;
             float cardCenterY = 232f;
 
-            // Bottom Carousel Arrows & Dots
+            // Bottom Carousel Arrows & Dots (5 games)
             float navY = 398f;
-            if (inBox(mx, my, centerX - 110f, navY - 12f, 28f, 24f)) {
+            if (inBox(mx, my, centerX - 116f, navY - 12f, 28f, 24f)) {
                 slideCarousel(-1);
                 return;
             }
-            if (inBox(mx, my, centerX + 82f, navY - 12f, 28f, 24f)) {
+            if (inBox(mx, my, centerX + 88f, navY - 12f, 28f, 24f)) {
                 slideCarousel(1);
                 return;
             }
-            for (int i = 0; i < 4; i++) {
-                float dx = centerX - 36f + i * 24f;
+            for (int i = 0; i < 5; i++) {
+                float dx = centerX - 48f + i * 24f;
                 if (inBox(mx, my, dx - 10f, navY - 10f, 20f, 20f)) {
                     carouselTarget = i;
                     RTConfigMinigameManager.playSound("gui.button.press", 1.15f);
@@ -990,7 +1193,7 @@ public class RTConfigMinigameGui extends GuiScreen {
 
             // Check focused card first, then adjacent cards
             for (int pass = 0; pass < 2; pass++) {
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0; i < 5; i++) {
                     if (pass == 0 && i != carouselTarget) continue;
                     if (pass == 1 && i == carouselTarget) continue;
                     float dist = Math.abs(i - carouselAnim);
@@ -1026,13 +1229,7 @@ public class RTConfigMinigameGui extends GuiScreen {
             return;
         }
 
-        if (activeGame == 0) {
-            if (inBox(mx, my, 134, btnY, 124, 22)) {
-                RTConfigTweaksConfig.minigameTetrisGhost = !RTConfigTweaksConfig.minigameTetrisGhost;
-                RTConfigTweaksConfig.getInstance().save();
-                return;
-            }
-        } else if (activeGame == 1) {
+        if (activeGame == 1) {
             for (int m = 0; m < 3; m++) {
                 float px = 134f + m * 76f;
                 if (inBox(mx, my, px, btnY, 72f, 22f)) {
@@ -1062,6 +1259,18 @@ public class RTConfigMinigameGui extends GuiScreen {
                 RTConfigTweaksConfig.getInstance().save();
                 return;
             }
+        } else if (activeGame == 4) {
+            if (inBox(mx, my, 134, btnY, 134, 22)) {
+                msDifficulty = (msDifficulty + 1) % 3;
+                resetMinesweeper();
+                RTConfigMinigameManager.playSound("gui.button.press", 1.15f);
+                return;
+            }
+            if (inBox(mx, my, 276, btnY, 118, 22)) {
+                msFlagMode = !msFlagMode;
+                RTConfigMinigameManager.playSound("gui.button.press", 1.15f);
+                return;
+            }
         }
 
         // Arena Clicks
@@ -1069,12 +1278,39 @@ public class RTConfigMinigameGui extends GuiScreen {
             if (activeGame == 1) {
                 if (pongSubMode == 2 && !RTConfigMinigameNetwork.INSTANCE.isMpActive()) {
                     handlePongMpLobbyClick(mx, my);
+                } else if (pongSubMode == 2 && RTConfigMinigameNetwork.INSTANCE.isMpActive() && pongMatchOver) {
+                    RTConfigMinigameNetwork.INSTANCE.requestRematch();
                 } else if (!pongStarted || pongMatchOver) {
                     resetPong(true);
                 }
             } else if (activeGame == 2) {
                 flapFlappy();
+            } else if (activeGame == 4) {
+                handleMinesweeperArenaClick(mx, my, false);
             }
+        }
+    }
+
+    private void handleMinesweeperArenaClick(int mx, int my, boolean rightClick) {
+        // Smiley reset button top center of Minesweeper arena
+        if (!rightClick && inBox(mx, my, ARENA_X + ARENA_W * 0.5f - 16f, ARENA_Y + 8f, 32f, 26f)) {
+            resetMinesweeper();
+            RTConfigMinigameManager.playSound("gui.button.press", 1.1f);
+            return;
+        }
+        float cell = msCellSize();
+        float gx = msGridOriginX();
+        float gy = msGridOriginY();
+        int c = (int) Math.floor((mx - gx) / cell);
+        int r = (int) Math.floor((my - gy) / cell);
+        if (r < 0 || r >= msRows || c < 0 || c >= msCols) return;
+
+        if (rightClick || msFlagMode) {
+            toggleMinesweeperFlag(r, c);
+        } else if (msRevealed[r][c]) {
+            chordMinesweeperCell(r, c);
+        } else {
+            revealMinesweeperCell(r, c);
         }
     }
 
@@ -1150,9 +1386,15 @@ public class RTConfigMinigameGui extends GuiScreen {
 
     private void restartCurrentGame() {
         if (activeGame == 0) resetTetris();
-        else if (activeGame == 1) resetPong(pongSubMode != 2);
-        else if (activeGame == 2) resetFlappy();
-        else resetSnake();
+        else if (activeGame == 1) {
+            if (pongSubMode == 2 && RTConfigMinigameNetwork.INSTANCE.isMpActive()) {
+                RTConfigMinigameNetwork.INSTANCE.requestRematch();
+            } else {
+                resetPong(pongSubMode != 2);
+            }
+        } else if (activeGame == 2) resetFlappy();
+        else if (activeGame == 3) resetSnake();
+        else resetMinesweeper();
     }
 
     @Override
@@ -1246,6 +1488,13 @@ public class RTConfigMinigameGui extends GuiScreen {
                     snakeDirQueue.addLast(wanted);
                 }
             }
+        } else if (activeGame == 4) {
+            if (keyCode == Keyboard.KEY_F) {
+                msFlagMode = !msFlagMode;
+                RTConfigMinigameManager.playSound("gui.button.press", 1.15f);
+            } else if (keyCode == Keyboard.KEY_SPACE && (msGameOver || msWon)) {
+                resetMinesweeper();
+            }
         }
     }
 
@@ -1276,7 +1525,8 @@ public class RTConfigMinigameGui extends GuiScreen {
             if (activeGame == 0) stepTetris(dt);
             else if (activeGame == 1) stepPong(dt, my);
             else if (activeGame == 2) stepFlappy(dt);
-            else stepSnake(dt);
+            else if (activeGame == 3) stepSnake(dt);
+            else stepMinesweeper(dt);
         } else if (RTConfigMinigameNetwork.INSTANCE.isMpActive()) {
             // Keep MP auto-resume snappy if challenger accepts
             stepPong(dt, my);
@@ -1295,12 +1545,14 @@ public class RTConfigMinigameGui extends GuiScreen {
             nvg.translate(vg, txOrigin, tyOrigin);
             nvg.scale(vg, scale, scale);
 
-            nvg.drawRoundedRect(vg, 0, 0, PANEL_W, PANEL_H, RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), 14f);
-            nvg.drawHollowRoundRect(vg, 0.5f, 0.5f, PANEL_W - 1f, PANEL_H - 1f, RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 165), 14f, 1f);
+            RTConfigStudioWidgets.drawStudioPanel(vg, 0, 0, PANEL_W, PANEL_H, 14f,
+                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 175));
 
             // Header
-            nvg.drawSvg(vg, SVGs.BOX, 18f, 15f, 16f, 16f, themeAcc);
-            nvg.drawText(vg, ru ? "RTConfig Аркада" : "RTConfig Arcade", 40f, 23f, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
+            nvg.drawRoundedRect(vg, 16f, 11f, 24f, 24f, RTConfigTheme.withAlpha(themeAcc, 36), 6.5f);
+            nvg.drawHollowRoundRect(vg, 16f, 11f, 24f, 24f, RTConfigTheme.withAlpha(themeSec, 125), 6.5f, 1.0f);
+            nvg.drawSvg(vg, SVGs.BOX, 20f, 15f, 16f, 16f, themeSec);
+            nvg.drawText(vg, ru ? "RTConfig Аркада" : "RTConfig Arcade", 46f, 23f, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
 
             String inviter = RTConfigMinigameNetwork.INSTANCE.getIncomingInviter();
             if (!inviter.isEmpty()) {
@@ -1359,8 +1611,8 @@ public class RTConfigMinigameGui extends GuiScreen {
                         RTConfigStudioWidgets.smoothHover("mg_back_hub", backHov), false, false);
 
                 String[] tabLabels = ru
-                        ? new String[]{"Тетрис", "Пинг-Понг", "Flappy Bird", "Змейка"}
-                        : new String[]{"Tetris", "Ping-Pong", "Flappy Bird", "Snake"};
+                        ? new String[]{"Тетрис", "Пинг-Понг", "Flappy Bird", "Змейка", "Сапёр"}
+                        : new String[]{"Tetris", "Ping-Pong", "Flappy Bird", "Snake", "Minesweeper"};
                 nvg.drawText(vg, tabLabels[activeGame], 148f, 56.5f, themeSec, 13.0f, Fonts.BOLD);
 
                 int curScore = activeGame == 0 ? tetrisScore
@@ -1369,9 +1621,15 @@ public class RTConfigMinigameGui extends GuiScreen {
                         : (activeGame == 1 ? stats.pongWins
                         : (activeGame == 2 ? Math.max(Math.max(stats.bestFlappy, stats.bestDash), flappyScore)
                         : Math.max(stats.bestSnake, snakeScore)));
-                String scoreStr = activeGame == 1
-                        ? ((ru ? "Побед: " : "Wins: ") + stats.pongWins + "  •  " + (ru ? "Серия: " : "Streak: ") + stats.bestPongStreak)
-                        : ((ru ? "Счёт: " : "Score: ") + curScore + "   •   " + (ru ? "Рекорд: " : "Best: ") + bestScore);
+                String scoreStr;
+                if (activeGame == 1) {
+                    scoreStr = (ru ? "Побед: " : "Wins: ") + stats.pongWins + "  •  " + (ru ? "Серия: " : "Streak: ") + stats.bestPongStreak;
+                } else if (activeGame == 4) {
+                    String bestMs = stats.bestMinesweeperSec > 0 ? (stats.bestMinesweeperSec + "s") : "--";
+                    scoreStr = (ru ? "Время: " : "Time: ") + ((int) msTimerAccum) + "s   •   " + (ru ? "Лучшее: " : "Best: ") + bestMs;
+                } else {
+                    scoreStr = (ru ? "Счёт: " : "Score: ") + curScore + "   •   " + (ru ? "Рекорд: " : "Best: ") + bestScore;
+                }
                 nvg.drawText(vg, scoreStr, 446f, 56.5f, RTConfigTheme.text85(), 9.8f, Fonts.SEMIBOLD);
 
                 // Arena Shell
@@ -1382,7 +1640,8 @@ public class RTConfigMinigameGui extends GuiScreen {
                 if (activeGame == 0) drawTetrisArena(nvg, vg, ru, themeAcc, themeSec);
                 else if (activeGame == 1) drawPongArena(nvg, vg, ru, themeAcc, themeSec, mx, my);
                 else if (activeGame == 2) drawFlappyArena(nvg, vg, ru, themeAcc, themeSec);
-                else drawSnakeArena(nvg, vg, ru, themeAcc, themeSec);
+                else if (activeGame == 3) drawSnakeArena(nvg, vg, ru, themeAcc, themeSec);
+                else drawMinesweeperArena(nvg, vg, ru, themeAcc, themeSec, mx, my);
 
                 // Bottom Control Bar
                 int btnY = PANEL_H - 36;
@@ -1391,13 +1650,8 @@ public class RTConfigMinigameGui extends GuiScreen {
                         true, restartHov, RTConfigStudioWidgets.smoothHover("mg_rst", restartHov), false, false);
 
                 if (activeGame == 0) {
-                    boolean ghHov = inBox(mx, my, 134, btnY, 124, 22);
-                    RTConfigStudioWidgets.drawStudioButton(vg, 134, btnY, 124, 22, 6f,
-                            (ru ? "Тень фигуры: " : "Ghost: ") + (RTConfigTweaksConfig.minigameTetrisGhost ? "ON" : "OFF"),
-                            9.0f, Fonts.SEMIBOLD, true, ghHov, RTConfigStudioWidgets.smoothHover("mg_gh", ghHov),
-                            RTConfigTweaksConfig.minigameTetrisGhost, false);
-                    nvg.drawText(vg, ru ? "A/D двигать • W поворот • Space сброс • C карман" : "A/D move • W rotate • Space drop • C hold",
-                            268f, btnY + 11.5f, RTConfigTheme.text60(), 8.8f, Fonts.MEDIUM);
+                    nvg.drawText(vg, ru ? "A/D двигать • W поворот • S вниз • Space сброс • C карман" : "A/D move • W rotate • S drop • Space slam • C hold",
+                            138f, btnY + 11.5f, RTConfigTheme.text65(), 9.0f, Fonts.MEDIUM);
                 } else if (activeGame == 1) {
                     String[] modeLbls = ru ? new String[]{"vs Бот", "2 Игрока", "Онлайн MP"} : new String[]{"vs Bot", "2P Local", "Online MP"};
                     for (int m = 0; m < 3; m++) {
@@ -1409,25 +1663,37 @@ public class RTConfigMinigameGui extends GuiScreen {
                     if (pongSubMode == 0) {
                         String[] diffs = ru ? new String[]{"Casual", "Balanced", "Pro"} : new String[]{"Casual", "Balanced", "Pro"};
                         String dStr = (ru ? "Бот: " : "Bot: ") + diffs[Math.max(0, Math.min(2, RTConfigTweaksConfig.minigamePongDifficulty))];
-                        boolean dh = inBox(mx, my, 370, btnY, 118, 22);
-                        RTConfigStudioWidgets.drawStudioButton(vg, 370, btnY, 118, 22, 6f, dStr, 9.0f, Fonts.SEMIBOLD,
+                        boolean dh = inBox(mx, my, 370, btnY, 106, 22);
+                        RTConfigStudioWidgets.drawStudioButton(vg, 370, btnY, 106, 22, 6f, dStr, 9.0f, Fonts.SEMIBOLD,
                                 true, dh, RTConfigStudioWidgets.smoothHover("mg_pd", dh), false, false);
+                        nvg.drawText(vg, "W/S | ↑/↓", 482f, btnY + 11.5f, RTConfigTheme.text60(), 8.8f, Fonts.SEMIBOLD);
                     } else if (pongSubMode == 1) {
                         nvg.drawText(vg, "P1: W / S   •   P2: ↑ / ↓", 372f, btnY + 11.5f, RTConfigTheme.text70(), 9.2f, Fonts.SEMIBOLD);
                     } else if (RTConfigMinigameNetwork.INSTANCE.isMpActive()) {
-                        boolean lvh = inBox(mx, my, 370, btnY, 118, 22);
-                        RTConfigStudioWidgets.drawStudioButton(vg, 370, btnY, 118, 22, 6f,
+                        boolean lvh = inBox(mx, my, 370, btnY, 106, 22);
+                        RTConfigStudioWidgets.drawStudioButton(vg, 370, btnY, 106, 22, 6f,
                                 ru ? "Выйти из MP" : "Leave Match", 9.0f, Fonts.SEMIBOLD, true, lvh,
                                 RTConfigStudioWidgets.smoothHover("mg_plv", lvh), false, true);
+                        nvg.drawText(vg, "W/S | ↑/↓", 482f, btnY + 11.5f, RTConfigTheme.text60(), 8.8f, Fonts.SEMIBOLD);
                     }
                 } else if (activeGame == 2) {
                     nvg.drawText(vg, ru ? "Пробел / ЛКМ / W — взмах крыльями" : "Space / LMB / W to Flap", 142f, btnY + 11.5f, RTConfigTheme.text70(), 9.5f, Fonts.MEDIUM);
-                } else {
+                } else if (activeGame == 3) {
                     boolean wrapHov = inBox(mx, my, 134, btnY, 152, 22);
                     String wrapTxt = (ru ? "Сквозь стены: " : "Wrap Walls: ") + (RTConfigTweaksConfig.minigameSnakeWrapWalls ? (ru ? "ВКЛ" : "ON") : (ru ? "ВЫКЛ" : "OFF"));
                     RTConfigStudioWidgets.drawStudioButton(vg, 134, btnY, 152, 22, 6f, wrapTxt, 9.0f, Fonts.SEMIBOLD,
                             true, wrapHov, RTConfigStudioWidgets.smoothHover("mg_wrap", wrapHov), RTConfigTweaksConfig.minigameSnakeWrapWalls, false);
                     nvg.drawText(vg, "WASD / ↑↓←→ • P " + (ru ? "Пауза" : "Pause"), 296f, btnY + 11.5f, RTConfigTheme.text60(), 9.0f, Fonts.MEDIUM);
+                } else {
+                    String[] diffNames = ru ? new String[]{"Новичок 9×9", "Любитель 16×10", "Профи 22×12"} : new String[]{"Easy 9×9", "Medium 16×10", "Hard 22×12"};
+                    boolean mdHov = inBox(mx, my, 134, btnY, 134, 22);
+                    RTConfigStudioWidgets.drawStudioButton(vg, 134, btnY, 134, 22, 6f, diffNames[msDifficulty], 9.0f, Fonts.SEMIBOLD,
+                            true, mdHov, RTConfigStudioWidgets.smoothHover("mg_ms_diff", mdHov), false, false);
+                    boolean mfHov = inBox(mx, my, 276, btnY, 118, 22);
+                    String mfLbl = (ru ? "Флаг [F]: " : "Flag [F]: ") + (msFlagMode ? (ru ? "ВКЛ" : "ON") : (ru ? "ВЫКЛ" : "OFF"));
+                    RTConfigStudioWidgets.drawStudioButton(vg, 276, btnY, 118, 22, 6f, mfLbl, 8.9f, Fonts.SEMIBOLD,
+                            true, mfHov, RTConfigStudioWidgets.smoothHover("mg_ms_flg", mfHov), msFlagMode, false);
+                    nvg.drawText(vg, ru ? "ЛКМ открыть • ПКМ/F флаг" : "LMB reveal • RMB/F flag", 402f, btnY + 11.5f, RTConfigTheme.text60(), 8.6f, Fonts.MEDIUM);
                 }
 
                 boolean retHov = inBox(mx, my, PANEL_W - 114, btnY, 94, 22);
@@ -1459,16 +1725,17 @@ public class RTConfigMinigameGui extends GuiScreen {
         nvg.drawHollowRoundRect(vg, stageX, stageY, stageW, stageH, RTConfigTheme.withAlpha(acc, 90), 12f, 1.0f);
 
         String[] names = ru
-                ? new String[]{"Тетрис", "Пинг-Понг", "Flappy Bird", "Змейка"}
-                : new String[]{"Tetris", "Ping-Pong", "Flappy Bird", "Snake"};
+                ? new String[]{"Тетрис", "Пинг-Понг", "Flappy Bird", "Змейка", "Сапёр"}
+                : new String[]{"Tetris", "Ping-Pong", "Flappy Bird", "Snake", "Minesweeper"};
         String[] subs = ru
-                ? new String[]{"Классика 10×20 • Карман и тень", "vs Бот • 2 Игрока • Онлайн MP", "Векторные трубы и физика", "Портальные стены и золотые яблоки"}
-                : new String[]{"Classic 10×20 • Hold & Ghost", "vs Bot • 2P Local • Online MP", "Crisp vector pipes & flight", "Wrap borders & golden apples"};
+                ? new String[]{"Классика 10×20 • Карман и скорость", "vs Бот • 2 Игрока • Онлайн MP", "Векторные трубы и физика", "Портальные стены и золотые яблоки", "Классический поиск мин • 3 уровня"}
+                : new String[]{"Classic 10×20 • Hold & Speed", "vs Bot • 2P Local • Online MP", "Crisp vector pipes & flight", "Wrap borders & golden apples", "Classic Mine Sweep • 3 Modes"};
         String[] bests = {
                 (ru ? "Рекорд: " : "Best: ") + stats.bestTetris,
                 (ru ? "Побед: " : "Wins: ") + stats.pongWins,
                 (ru ? "Рекорд: " : "Best: ") + Math.max(stats.bestFlappy, stats.bestDash),
-                (ru ? "Рекорд: " : "Best: ") + stats.bestSnake
+                (ru ? "Рекорд: " : "Best: ") + stats.bestSnake,
+                (ru ? "Лучшее: " : "Best: ") + (stats.bestMinesweeperSec > 0 ? stats.bestMinesweeperSec + "s" : "--")
         };
 
         Scissor clip = ScissorHelper.INSTANCE.scissor(vg, stageX + 4f, stageY + 2f, stageW - 8f, stageH - 4f);
@@ -1476,7 +1743,7 @@ public class RTConfigMinigameGui extends GuiScreen {
         float cardCenterY = stageY + stageH * 0.5f;
 
         // Draw back cards first, then centered focused card on top
-        Integer[] order = {0, 1, 2, 3};
+        Integer[] order = {0, 1, 2, 3, 4};
         Arrays.sort(order, (a, b) -> Float.compare(Math.abs(b - carouselAnim), Math.abs(a - carouselAnim)));
 
         for (int idx : order) {
@@ -1545,21 +1812,21 @@ public class RTConfigMinigameGui extends GuiScreen {
         }
         ScissorHelper.INSTANCE.resetScissor(vg, clip);
 
-        // Bottom Console Pagination Bar (<  o o ● o  >)
+        // Bottom Console Pagination Bar (<  o o ● o o  >)
         float navY = 398f;
-        boolean lHov = inBox(mx, my, centerX - 110f, navY - 12f, 28f, 24f);
-        RTConfigStudioWidgets.drawStudioButton(vg, centerX - 110f, navY - 12f, 28f, 24f, 12f, "◀", 9.5f, Fonts.BOLD,
+        boolean lHov = inBox(mx, my, centerX - 116f, navY - 12f, 28f, 24f);
+        RTConfigStudioWidgets.drawStudioButton(vg, centerX - 116f, navY - 12f, 28f, 24f, 12f, "◀", 9.5f, Fonts.BOLD,
                 carouselTarget > 0, lHov, 0.4f, false, false);
 
-        for (int i = 0; i < 4; i++) {
-            float dx = centerX - 36f + i * 24f;
+        for (int i = 0; i < 5; i++) {
+            float dx = centerX - 48f + i * 24f;
             boolean sel = (i == carouselTarget);
             nvg.drawCircle(vg, dx, navY, sel ? 5.2f : 3.4f, sel ? acc : RTConfigTheme.withAlpha(0xFFFFFFFF, 75));
         }
 
-        boolean rHov = inBox(mx, my, centerX + 82f, navY - 12f, 28f, 24f);
-        RTConfigStudioWidgets.drawStudioButton(vg, centerX + 82f, navY - 12f, 28f, 24f, 12f, "▶", 9.5f, Fonts.BOLD,
-                carouselTarget < 3, rHov, 0.4f, false, false);
+        boolean rHov = inBox(mx, my, centerX + 88f, navY - 12f, 28f, 24f);
+        RTConfigStudioWidgets.drawStudioButton(vg, centerX + 88f, navY - 12f, 28f, 24f, 12f, "▶", 9.5f, Fonts.BOLD,
+                carouselTarget < 4, rHov, 0.4f, false, false);
     }
 
     private void drawCarouselArt(NanoVGHelper nvg, long vg, int gameIdx, float x, float y, float w, float h,
@@ -1594,7 +1861,7 @@ public class RTConfigMinigameGui extends GuiScreen {
             nvg.drawRect(vg, x, y + h - 12f * cs, w, 12f * cs, RTConfigTheme.withAlpha(0xFF6BBF36, a));
             drawShadedFlappyPipe(nvg, vg, x + w - 46f * cs, y + h * 0.56f, 26f * cs, h * 0.44f - 12f * cs, false, alpha);
             drawVectorFlappyBird(nvg, vg, x + w * 0.36f, y + h * 0.46f, 0.92f * cs, -0.18f, true, alpha);
-        } else {
+        } else if (gameIdx == 3) {
             // Snake mini segments + apple
             float cell = 14f * cs;
             int[][] pts = {{-3, 1}, {-2, 1}, {-1, 1}, {-1, 0}, {0, 0}, {1, 0}};
@@ -1603,6 +1870,35 @@ public class RTConfigMinigameGui extends GuiScreen {
                 nvg.drawRoundedRect(vg, cx + pts[i][0] * cell, cy + pts[i][1] * cell, cell - 2f, cell - 2f, col, 4f * cs);
             }
             drawVectorApple(nvg, vg, cx + 2.7f * cell, cy + 0.3f * cell, cell * 0.55f, false, alpha);
+        } else {
+            // Minesweeper 4x4 mini grid with digits, flag & bomb
+            float cell = 21f * cs;
+            float gx = cx - cell * 2f;
+            float gy = cy - cell * 2f;
+            for (int r = 0; r < 4; r++) {
+                for (int c = 0; c < 4; c++) {
+                    float tx = gx + c * cell + 1f;
+                    float ty = gy + r * cell + 1f;
+                    float ts = cell - 2f;
+                    boolean open = (r + c <= 2) || (r == 1 && c == 2);
+                    if (open) {
+                        nvg.drawRoundedRect(vg, tx, ty, ts, ts, RTConfigTheme.withAlpha(0xFF1A1E2A, a), 3f * cs);
+                        if (r == 0 && c == 1) {
+                            nvg.drawCenteredText(vg, "1", tx + ts * 0.5f, ty + ts * 0.52f, RTConfigTheme.withAlpha(0xFF55A8FF, a), 10.5f * cs, Fonts.BOLD);
+                        } else if (r == 1 && c == 1) {
+                            nvg.drawCenteredText(vg, "2", tx + ts * 0.5f, ty + ts * 0.52f, RTConfigTheme.withAlpha(0xFF4BE277, a), 10.5f * cs, Fonts.BOLD);
+                        }
+                    } else {
+                        nvg.drawRoundedRect(vg, tx, ty, ts, ts, RTConfigTheme.withAlpha(0xFF2B3246, a), 3f * cs);
+                        nvg.drawHollowRoundRect(vg, tx, ty, ts, ts, RTConfigTheme.withAlpha(acc, Math.round(alpha * 110)), 3f * cs, 0.8f);
+                        if (r == 0 && c == 3) {
+                            drawVectorFlag(nvg, vg, tx + ts * 0.5f, ty + ts * 0.5f, ts * 0.72f, alpha);
+                        } else if (r == 2 && c == 2) {
+                            drawVectorMine(nvg, vg, tx + ts * 0.5f, ty + ts * 0.5f, ts * 0.34f, false, alpha);
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -1740,21 +2036,6 @@ public class RTConfigMinigameGui extends GuiScreen {
                 int t = tetrisGrid[r][c];
                 if (t >= 0) {
                     drawVectorTetrisTile(vg, nvg, t, bx + c * TETRIS_CELL, by + r * TETRIS_CELL, TETRIS_CELL, 1.0f);
-                }
-            }
-        }
-
-        // Ghost piece
-        if (!tetrisGameOver && RTConfigTweaksConfig.minigameTetrisGhost) {
-            int ghostY = curY;
-            while (canPlacePiece(curType, curRot, curX, ghostY + 1)) ghostY++;
-            if (ghostY > curY) {
-                int[][] shape = TETROMINOES[curType][curRot & 3];
-                for (int[] b : shape) {
-                    float gx = bx + (curX + b[0]) * TETRIS_CELL;
-                    float gy = by + (ghostY + b[1]) * TETRIS_CELL;
-                    nvg.drawHollowRoundRect(vg, gx + 1f, gy + 1f, TETRIS_CELL - 2f, TETRIS_CELL - 2f,
-                            RTConfigTheme.withAlpha(TETRIS_COLORS[curType], 175), 2f, 1.2f);
                 }
             }
         }
@@ -2020,6 +2301,110 @@ public class RTConfigMinigameGui extends GuiScreen {
         }
     }
 
+    private void drawVectorFlag(NanoVGHelper nvg, long vg, float cx, float cy, float size, float alpha) {
+        int a = Math.round(alpha * 255f);
+        float h = size * 0.72f;
+        nvg.drawRoundedRect(vg, cx - size * 0.24f, cy + h * 0.34f, size * 0.48f, Math.max(2f, size * 0.14f),
+                RTConfigTheme.withAlpha(0xFFD6DCE8, a), 1f);
+        nvg.drawRect(vg, cx - size * 0.10f, cy - h * 0.42f, Math.max(1.4f, size * 0.10f), h * 0.80f,
+                RTConfigTheme.withAlpha(0xFFE6ECF5, a));
+        nvg.drawRoundedRect(vg, cx - size * 0.04f, cy - h * 0.42f, size * 0.42f, size * 0.28f,
+                RTConfigTheme.withAlpha(0xFFFF465A, a), 1.5f);
+    }
+
+    private void drawVectorMine(NanoVGHelper nvg, long vg, float cx, float cy, float r, boolean exploded, float alpha) {
+        int a = Math.round(alpha * 255f);
+        int bodyCol = exploded ? 0xFFFFEFEF : 0xFF14161F;
+        int rimCol = exploded ? 0xFFFF4052 : 0xFF394154;
+        nvg.drawLine(vg, cx - r * 1.35f, cy, cx + r * 1.35f, cy, Math.max(1.2f, r * 0.28f), RTConfigTheme.withAlpha(rimCol, a));
+        nvg.drawLine(vg, cx, cy - r * 1.35f, cx, cy + r * 1.35f, Math.max(1.2f, r * 0.28f), RTConfigTheme.withAlpha(rimCol, a));
+        nvg.drawLine(vg, cx - r * 0.95f, cy - r * 0.95f, cx + r * 0.95f, cy + r * 0.95f, Math.max(1.0f, r * 0.24f), RTConfigTheme.withAlpha(rimCol, a));
+        nvg.drawLine(vg, cx + r * 0.95f, cy - r * 0.95f, cx - r * 0.95f, cy + r * 0.95f, Math.max(1.0f, r * 0.24f), RTConfigTheme.withAlpha(rimCol, a));
+        nvg.drawCircle(vg, cx, cy, r, RTConfigTheme.withAlpha(rimCol, a));
+        nvg.drawCircle(vg, cx, cy, r * 0.84f, RTConfigTheme.withAlpha(bodyCol, a));
+        nvg.drawCircle(vg, cx - r * 0.28f, cy - r * 0.28f, r * 0.26f, RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alpha * 210f)));
+    }
+
+    private void drawMinesweeperArena(NanoVGHelper nvg, long vg, boolean ru, int acc, int sec, int mx, int my) {
+        int remainingMines = msMinesTotal - countMinesweeperFlags();
+        float hudY = ARENA_Y + 8f;
+
+        // Top Minesweeper HUD bar: Mines remaining | Smiley reset | Timer
+        nvg.drawRoundedRect(vg, ARENA_X + 16f, hudY, 94f, 26f, 0xCC0A0B12, 6f);
+        drawVectorMine(vg, nvg, ARENA_X + 31f, hudY + 13f, 5.5f, false, 1.0f);
+        nvg.drawText(vg, String.format(Locale.US, "%02d", remainingMines), ARENA_X + 46f, hudY + 13.5f,
+                remainingMines < 0 ? 0xFFFF5A68 : 0xFFF4F6FA, 11.5f, Fonts.BOLD);
+
+        float smX = ARENA_X + ARENA_W * 0.5f - 16f;
+        boolean smHov = inBox(mx, my, smX, hudY, 32f, 26f);
+        String face = msWon ? "B)" : (msGameOver ? "X(" : ":)");
+        RTConfigStudioWidgets.drawStudioButton(vg, smX, hudY, 32f, 26f, 6f, face, 10.5f, Fonts.BOLD,
+                true, smHov, RTConfigStudioWidgets.smoothHover("mg_ms_sm", smHov), msWon, msGameOver);
+
+        nvg.drawRoundedRect(vg, ARENA_X + ARENA_W - 110f, hudY, 94f, 26f, 0xCC0A0B12, 6f);
+        nvg.drawText(vg, (ru ? "ВРЕМЯ " : "TIME ") + String.format(Locale.US, "%03d", (int) msTimerAccum),
+                ARENA_X + ARENA_W - 100f, hudY + 13.5f, sec, 10.2f, Fonts.BOLD);
+
+        float cell = msCellSize();
+        float gx = msGridOriginX();
+        float gy = msGridOriginY();
+        float gw = msCols * cell;
+        float gh = msRows * cell;
+
+        nvg.drawRoundedRect(vg, gx - 5f, gy - 5f, gw + 10f, gh + 10f, 0xCC090B12, 8f);
+        nvg.drawHollowRoundRect(vg, gx - 5f, gy - 5f, gw + 10f, gh + 10f, RTConfigTheme.withAlpha(acc, 145), 8f, 1.1f);
+
+        final int[] numCols = {0, 0xFF55A8FF, 0xFF4BE277, 0xFFFF5A68, 0xFF9F7AFF, 0xFFFF8C42, 0xFF36D9F5, 0xFFE6EAF5, 0xFF9AA3B5};
+
+        for (int r = 0; r < msRows; r++) {
+            for (int c = 0; c < msCols; c++) {
+                float cx = gx + c * cell + 1f;
+                float cy = gy + r * cell + 1f;
+                float cs = cell - 2f;
+                boolean revealed = msRevealed[r][c];
+                boolean flagged = msFlagged[r][c];
+                boolean isMine = msMines[r][c];
+                boolean hovered = inBox(mx, my, cx, cy, cs, cs);
+
+                if ((msGameOver && isMine) || (revealed && !isMine)) {
+                    boolean explodedCell = msGameOver && r == msHitR && c == msHitC;
+                    int tileBg = explodedCell ? 0xCC992232 : 0xFF141822;
+                    nvg.drawRoundedRect(vg, cx, cy, cs, cs, tileBg, 3f);
+                    nvg.drawHollowRoundRect(vg, cx, cy, cs, cs, 0x1AFFFFFF, 3f, 0.7f);
+                    if (isMine) {
+                        drawVectorMine(vg, nvg, cx + cs * 0.5f, cy + cs * 0.5f, cs * 0.30f, explodedCell, 1.0f);
+                    } else if (msAdj[r][c] > 0) {
+                        int nc = numCols[Math.min(8, msAdj[r][c])];
+                        nvg.drawCenteredText(vg, String.valueOf(msAdj[r][c]), cx + cs * 0.5f, cy + cs * 0.53f, nc, cs * 0.54f, Fonts.BOLD);
+                    }
+                } else {
+                    int coverBg = hovered && !msGameOver && !msWon
+                            ? RTConfigTheme.blend(0xFF283044, acc, 0.25f)
+                            : 0xFF222838;
+                    nvg.drawRoundedRect(vg, cx, cy, cs, cs, coverBg, 3.2f);
+                    nvg.drawHollowRoundRect(vg, cx, cy, cs, cs,
+                            hovered && !msGameOver && !msWon ? RTConfigTheme.withAlpha(acc, 180) : 0x26FFFFFF, 3.2f, 0.9f);
+                    if (flagged) {
+                        drawVectorFlag(nvg, vg, cx + cs * 0.5f, cy + cs * 0.5f, cs * 0.72f, 1.0f);
+                        if (msGameOver && !isMine) {
+                            nvg.drawLine(vg, cx + 3f, cy + 3f, cx + cs - 3f, cy + cs - 3f, 1.6f, 0xFFFF465A);
+                            nvg.drawLine(vg, cx + cs - 3f, cy + 3f, cx + 3f, cy + cs - 3f, 1.6f, 0xFFFF465A);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (msWon || msGameOver) {
+            nvg.drawRoundedRect(vg, ARENA_X + ARENA_W * 0.5f - 140f, gy + gh - 34f, 280f, 26f, 0xD80A0C14, 7f);
+            String msg = msWon
+                    ? ((ru ? "ПОБЕДА! " : "CLEARED! ") + ((int) Math.ceil(msTimerAccum)) + "s  •  R")
+                    : (ru ? "ВЗРЫВ! Нажмите :) или R" : "BOOM! Click :) or press R");
+            nvg.drawCenteredText(vg, msg, ARENA_X + ARENA_W * 0.5f, gy + gh - 20.5f,
+                    msWon ? 0xFF4BE277 : 0xFFFF5A68, 10.2f, Fonts.BOLD);
+        }
+    }
+
     private void drawLeaderboardOverlay(NanoVGHelper nvg, long vg, boolean ru, RTConfigMinigameManager.MinigameStats stats, int acc, int sec) {
         nvg.drawText(vg, ru ? "Таблица лидеров и статистика" : "Arcade Leaderboard & Records",
                 ARENA_X + 18f, ARENA_Y + 22f, RTConfigTheme.text100(), 12.5f, Fonts.SEMIBOLD);
@@ -2027,18 +2412,21 @@ public class RTConfigMinigameGui extends GuiScreen {
         RTConfigStudioWidgets.drawStudioButton(vg, ARENA_X + ARENA_W - 104f, ARENA_Y + 12f, 90f, 22f, 6f,
                 ru ? "Назад к игре" : "Back to Game", 9.0f, Fonts.SEMIBOLD, true, false, 0f, true, false);
 
-        String[] titles = {"Tetris", "Ping-Pong", "Flappy Bird", "Snake"};
+        String[] titles = ru
+                ? new String[]{"Тетрис", "Пинг-Понг", "Flappy", "Змейка", "Сапёр"}
+                : new String[]{"Tetris", "Ping-Pong", "Flappy", "Snake", "Minesweeper"};
         String[] vals = {
                 String.valueOf(stats.bestTetris),
                 stats.pongWins + "W / " + stats.pongLosses + "L",
                 String.valueOf(Math.max(stats.bestFlappy, stats.bestDash)),
-                String.valueOf(stats.bestSnake)
+                String.valueOf(stats.bestSnake),
+                stats.bestMinesweeperSec > 0 ? (stats.bestMinesweeperSec + "s") : "--"
         };
-        for (int i = 0; i < 4; i++) {
-            float cx = ARENA_X + 18f + i * 146f;
-            RTConfigStudioWidgets.drawStudioCard(vg, cx, ARENA_Y + 42f, 138f, 52f, 8f, RTConfigTheme.controlNormal(), RTConfigTheme.controlBorder());
-            nvg.drawText(vg, titles[i], cx + 10f, ARENA_Y + 57f, RTConfigTheme.text70(), 9.2f, Fonts.MEDIUM);
-            nvg.drawText(vg, vals[i], cx + 10f, ARENA_Y + 78f, i % 2 == 0 ? acc : sec, 14f, Fonts.BOLD);
+        for (int i = 0; i < 5; i++) {
+            float cx = ARENA_X + 16f + i * 118f;
+            RTConfigStudioWidgets.drawStudioCard(vg, cx, ARENA_Y + 42f, 112f, 52f, 8f, RTConfigTheme.controlNormal(), RTConfigTheme.controlBorder());
+            nvg.drawText(vg, titles[i], cx + 9f, ARENA_Y + 57f, RTConfigTheme.text70(), 8.8f, Fonts.MEDIUM);
+            nvg.drawText(vg, vals[i], cx + 9f, ARENA_Y + 78f, i % 2 == 0 ? acc : sec, 13.0f, Fonts.BOLD);
         }
 
         nvg.drawText(vg, ru ? "Лучшие забеги:" : "Top Recorded Runs:",

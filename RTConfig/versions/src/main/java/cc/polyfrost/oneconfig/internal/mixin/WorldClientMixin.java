@@ -46,6 +46,7 @@ public class WorldClientMixin {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onWorldLoad(NetHandlerPlayClient p_i45063_1_, WorldSettings p_i45063_2_, int p_i45063_3_, EnumDifficulty p_i45063_4_, Profiler p_i45063_5_, CallbackInfo ci) {
         RTConfigChunkAnimator.clear();
+        cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.onWorldTransition();
         EventManager.INSTANCE.post(new WorldLoadEvent());
     }
 

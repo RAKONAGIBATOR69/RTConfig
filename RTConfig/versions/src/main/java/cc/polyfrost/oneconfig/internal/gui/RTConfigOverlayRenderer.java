@@ -5,6 +5,8 @@ import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
 import cc.polyfrost.oneconfig.internal.config.RTConfigVisualsConfig;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ChatLine;
@@ -585,86 +587,141 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
     }
 
     private void renderToasts(Minecraft mc, ScaledResolution res) {
-        if (mc == null || mc.fontRendererObj == null || res == null) return;
-        long now = System.currentTimeMillis();
-        FontRenderer fr = mc.fontRendererObj;
-
-        int screenW = res.getScaledWidth();
-        int screenH = res.getScaledHeight();
-        float curBottomY = screenH - 12f;
-
-        int accent = RTConfigTheme.accent();
-        int bgMain = RTConfigTheme.bgMain();
-        int border = RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 145);
-
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(0f, 0f, 400f);
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-
+        if (mc == null || res == null || activeToasts.isEmpty()) return;
+        final long now = System.currentTimeMillis();
+        final int screenW = Math.max(160, res.getScaledWidth());
+        final int screenH = Math.max(120, res.getScaledHeight());
+        final List<ToastEntry> visibleToasts = new ArrayList<>();
         for (int i = activeToasts.size() - 1; i >= 0; i--) {
             ToastEntry toast = activeToasts.get(i);
             long elapsed = now - toast.createdMs;
             if (elapsed >= toast.durationMs) {
                 activeToasts.remove(toast);
-                continue;
+            } else {
+                visibleToasts.add(toast);
             }
-
-            float inT = Math.min(1f, elapsed / 200f);
-            float outT = elapsed > toast.durationMs - 220L
-                    ? Math.max(0f, (toast.durationMs - elapsed) / 220f)
-                    : 1f;
-            float slide = applyEasing(inT, 0) * applyEasing(outT, 1);
-
-            String titleTr = RTConfigI18n.tr(toast.title);
-            String msgTr = RTConfigI18n.tr(toast.message);
-            int maxBodyW = 166;
-            List<String> wrapped = fr.listFormattedStringToWidth(msgTr, maxBodyW);
-            int lineCount = Math.max(1, Math.min(2, wrapped.size()));
-
-            int longestW = fr.getStringWidth(titleTr);
-            for (int l = 0; l < lineCount; l++) {
-                String line = l < wrapped.size() ? wrapped.get(l) : "";
-                longestW = Math.max(longestW, fr.getStringWidth(line));
-            }
-            float cardW = Math.max(138f, Math.min(196f, longestW + 28f));
-            float cardH = 23f + lineCount * 10f;
-
-            float x = screenW - 10f - cardW * slide + (1f - slide) * 14f;
-            float top = curBottomY - cardH;
-
-            int cardTopCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(bgMain, accent, 0.08f), (int) (222 * slide));
-            RTConfigStudioWidgets.drawRoundedRect(x, top, cardW, cardH, 7f, cardTopCol);
-            RTConfigStudioWidgets.drawHollowRoundedRect(x, top, cardW, cardH, 7f, 0.9f,
-                    RTConfigTheme.withAlpha(RTConfigTheme.blend(border, accent, 0.25f), (int) (185 * slide)));
-            // Soft top sheen highlight
-            RTConfigStudioWidgets.drawRoundedRect(x + 8f, top + 0.8f, cardW - 16f, 1f, 0.5f,
-                    RTConfigTheme.withAlpha(0xFFFFFFFF, (int) (28 * slide)));
-            // Sleek left accent indicator capsule
-            RTConfigStudioWidgets.drawRoundedRect(x + 5.5f, top + 6f, 2.2f, cardH - 13f, 1.1f, RTConfigTheme.withAlpha(accent, (int) (245 * slide)));
-
-            // Progress track + accent fill
-            float frac = 1f - Math.max(0f, Math.min(1f, (float) elapsed / (float) toast.durationMs));
-            float barW = cardW - 16f;
-            RTConfigStudioWidgets.drawRoundedRect(x + 8f, top + cardH - 3.0f, barW, 1.5f, 0.75f,
-                    RTConfigTheme.withAlpha(border, (int) (90 * slide)));
-            if (barW * frac >= 1.5f) {
-                RTConfigStudioWidgets.drawRoundedRect(x + 8f, top + cardH - 3.0f, barW * frac, 1.5f, 0.75f,
-                        RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), (int) (210 * slide)));
-            }
-
-            int alphaInt = Math.max(24, (int) (255 * slide)) << 24;
-            fr.drawStringWithShadow(titleTr, x + 13f, top + 6f, 0x00F4F6FA | alphaInt);
-            for (int l = 0; l < lineCount; l++) {
-                String line = l < wrapped.size() ? wrapped.get(l) : "";
-                fr.drawStringWithShadow(line, x + 13f, top + 16.5f + l * 10f, 0x00C0BCCB | alphaInt);
-            }
-
-            curBottomY -= (cardH + 5f);
         }
+        if (visibleToasts.isEmpty()) return;
 
+        final int accent = RTConfigTheme.accent();
+        final int accentLight = RTConfigTheme.accentLight();
+        final int bgMain = RTConfigTheme.bgMain();
+        final int bgCard = RTConfigTheme.bgCard();
+        final int borderBase = RTConfigTheme.controlBorder();
+        final float uiScale = Math.max(0.82f, Math.min(1.55f, Math.min(screenW / 640f, screenH / 360f)));
+        final float titleSize = Math.max(9.0f, 10.2f * uiScale);
+        final float msgSize = Math.max(8.2f, 9.2f * uiScale);
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            float curBottomY = screenH - Math.max(8f, 12f * uiScale);
+            float maxCardW = Math.min(238f * uiScale, screenW - 20f);
+            float minCardW = Math.min(maxCardW, Math.max(132f, 156f * uiScale));
+            float maxBodyW = Math.max(80f, maxCardW - 28f * uiScale);
+
+            for (int i = 0; i < visibleToasts.size(); i++) {
+                ToastEntry toast = visibleToasts.get(i);
+                long elapsed = now - toast.createdMs;
+                float inT = Math.min(1f, elapsed / 220f);
+                float outT = elapsed > toast.durationMs - 240L
+                        ? Math.max(0f, (toast.durationMs - elapsed) / 240f)
+                        : 1f;
+                float slide = applyEasing(inT, 0) * applyEasing(outT, 1);
+
+                String titleTr = RTConfigI18n.tr(toast.title);
+                String msgTr = RTConfigI18n.tr(toast.message);
+                String[] lines = wrapToastLines(nvg, vg, msgTr, maxBodyW, msgSize);
+                int lineCount = lines.length;
+
+                float longestW = nvg.getTextWidth(vg, titleTr, titleSize, Fonts.SEMIBOLD);
+                for (int l = 0; l < lineCount; l++) {
+                    longestW = Math.max(longestW, nvg.getTextWidth(vg, lines[l], msgSize, Fonts.REGULAR));
+                }
+                float cardW = Math.max(minCardW, Math.min(maxCardW, longestW + 26f * uiScale));
+                float lineStep = msgSize * 1.25f;
+                float cardH = Math.max(34f, 22f * uiScale + lineCount * lineStep + 6f * uiScale);
+                float radius = Math.max(6.5f, 8.5f * uiScale);
+
+                float x = screenW - Math.max(8f, 10f * uiScale) - cardW * slide + (1f - slide) * (14f * uiScale);
+                float top = curBottomY - cardH;
+                if (top < 8f) break;
+
+                int topCol = RTConfigTheme.isTransparentTheme()
+                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(42 * slide))
+                        : RTConfigTheme.withAlpha(RTConfigTheme.blend(bgCard, accent, 0.10f), Math.round(234 * slide));
+                int botCol = RTConfigTheme.isTransparentTheme()
+                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(24 * slide))
+                        : RTConfigTheme.withAlpha(bgMain, Math.round(240 * slide));
+                nvg.drawGradientRoundedRect(vg, x, top, cardW, cardH, topCol, botCol, radius, NanoVGHelper.GradientDirection.DOWN);
+                nvg.drawLine(vg, x + radius, top + 0.9f, x + cardW - radius, top + 0.9f, 0.85f,
+                        RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(42 * slide)));
+                nvg.drawHollowRoundRect(vg, x + 0.5f, top + 0.5f, cardW - 1f, cardH - 1f,
+                        RTConfigTheme.withAlpha(RTConfigTheme.blend(borderBase, accent, 0.35f), Math.round(205 * slide)), radius, 1.0f);
+
+                // Left accent capsule indicator
+                nvg.drawRoundedRect(vg, x + 5.5f * uiScale, top + 6f * uiScale, 2.4f, Math.max(8f, cardH - 14f * uiScale),
+                        RTConfigTheme.withAlpha(accentLight, Math.round(245 * slide)), 1.2f);
+
+                // Smooth decaying progress bar
+                float frac = 1f - Math.max(0f, Math.min(1f, (float) elapsed / (float) toast.durationMs));
+                float barX = x + 10f * uiScale;
+                float barW = Math.max(12f, cardW - 18f * uiScale);
+                float barY = top + cardH - 3.6f * uiScale;
+                nvg.drawRoundedRect(vg, barX, barY, barW, 1.8f, RTConfigTheme.withAlpha(borderBase, Math.round(90 * slide)), 0.9f);
+                if (barW * frac >= 2f) {
+                    nvg.drawGradientRoundedRect(vg, barX, barY, barW * frac, 1.8f,
+                            RTConfigTheme.withAlpha(accent, Math.round(225 * slide)),
+                            RTConfigTheme.withAlpha(accentLight, Math.round(245 * slide)),
+                            0.9f, NanoVGHelper.GradientDirection.RIGHT);
+                }
+
+                float textX = x + 12.5f * uiScale;
+                int titleCol = RTConfigTheme.withAlpha(RTConfigTheme.text100(), Math.round(255 * slide));
+                int bodyCol = RTConfigTheme.withAlpha(RTConfigTheme.text75(), Math.round(240 * slide));
+                nvg.drawText(vg, titleTr, textX, top + 10f * uiScale, titleCol, titleSize, Fonts.SEMIBOLD);
+                for (int l = 0; l < lineCount; l++) {
+                    nvg.drawText(vg, lines[l], textX, top + 21f * uiScale + l * lineStep, bodyCol, msgSize, Fonts.REGULAR);
+                }
+
+                curBottomY -= (cardH + Math.max(5f, 6f * uiScale));
+            }
+        });
         GlStateManager.color(1f, 1f, 1f, 1f);
-        GlStateManager.popMatrix();
+    }
+
+    private static String[] wrapToastLines(NanoVGHelper nvg, long vg, String text, float maxW, float fontSize) {
+        if (text == null || text.trim().isEmpty()) return new String[]{""};
+        String[] words = text.trim().split("\\s+");
+        StringBuilder l1 = new StringBuilder();
+        StringBuilder l2 = new StringBuilder();
+        boolean onSecond = false;
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i];
+            if (!onSecond) {
+                String cand = l1.length() == 0 ? w : (l1 + " " + w);
+                if (l1.length() == 0 || nvg.getTextWidth(vg, cand, fontSize, Fonts.REGULAR) <= maxW) {
+                    if (l1.length() > 0) l1.append(' ');
+                    l1.append(w);
+                } else {
+                    onSecond = true;
+                    l2.append(w);
+                }
+            } else {
+                String cand = l2 + " " + w;
+                if (nvg.getTextWidth(vg, cand, fontSize, Fonts.REGULAR) <= maxW) {
+                    l2.append(' ').append(w);
+                } else {
+                    String s = l2.toString();
+                    while (s.length() > 3 && nvg.getTextWidth(vg, s + "...", fontSize, Fonts.REGULAR) > maxW) {
+                        s = s.substring(0, s.length() - 1);
+                    }
+                    l2.setLength(0);
+                    l2.append(s).append("...");
+                    break;
+                }
+            }
+        }
+        return l2.length() > 0 ? new String[]{l1.toString(), l2.toString()} : new String[]{l1.toString()};
     }
 
     public static void renderCustomScoreboard(ScoreObjective objective, ScaledResolution scaledRes) {

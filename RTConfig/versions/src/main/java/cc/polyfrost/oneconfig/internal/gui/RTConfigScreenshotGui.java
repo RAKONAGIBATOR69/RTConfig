@@ -313,15 +313,17 @@ public class RTConfigScreenshotGui extends GuiScreen {
             nvg.translate(vg, txOrigin, tyOrigin);
             nvg.scale(vg, scale, scale);
 
-            nvg.drawRoundedRect(vg, 0, 0, PANEL_W, PANEL_H, RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 242), 14f);
-            nvg.drawHollowRoundRect(vg, 0.5f, 0.5f, PANEL_W - 1f, PANEL_H - 1f, RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 145), 14f, 1f);
+            RTConfigStudioWidgets.drawStudioPanel(vg, 0, 0, PANEL_W, PANEL_H, 14f,
+                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 246), RTConfigTheme.controlBorder());
 
-            // Minimal clean header
-            nvg.drawSvg(vg, SVGs.APERTURE_FILL, 18f, 18f, 16f, 16f, RTConfigTheme.accent());
+            // Clean framed header badge
+            nvg.drawRoundedRect(vg, 16f, 13f, 26f, 26f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 34), 7.5f);
+            nvg.drawHollowRoundRect(vg, 16f, 13f, 26f, 26f, RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 120), 7.5f, 1.0f);
+            nvg.drawSvg(vg, SVGs.APERTURE_FILL, 21f, 18f, 16f, 16f, RTConfigTheme.accentLight());
             String title = ru
                     ? ("Скриншоты (" + screenshots.size() + ")")
                     : ("Screenshots (" + screenshots.size() + ")");
-            nvg.drawText(vg, title, 40f, 26f, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
+            nvg.drawText(vg, title, 50f, 26f, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
 
             boolean topBtnHov = inBox(mx, my, PANEL_W - 98, 16, 82, 22);
             RTConfigStudioWidgets.drawStudioButton(vg, PANEL_W - 98, 16, 82, 22, 6f,
@@ -337,8 +339,8 @@ public class RTConfigScreenshotGui extends GuiScreen {
                 float boxY = 60f;
                 float boxW = PANEL_W - 36f;
                 float boxH = PANEL_H - 122f;
-                nvg.drawRoundedRect(vg, boxX, boxY, boxW, boxH, RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 180), 9f);
-                nvg.drawHollowRoundRect(vg, boxX, boxY, boxW, boxH, RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 120), 9f, 1f);
+                RTConfigStudioWidgets.drawStudioCard(vg, boxX, boxY, boxW, boxH, 9f,
+                        RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 180), RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 130));
 
                 String fullKey = "ss_full_" + f.getName();
                 float drawX = boxX + 8f;
@@ -435,6 +437,7 @@ public class RTConfigScreenshotGui extends GuiScreen {
             if (statusText != null && !statusText.isEmpty() && System.currentTimeMillis() - statusSetMs < 3500L) {
                 nvg.drawCenteredText(vg, statusText, PANEL_W * 0.5f, btnY + 11.5f, RTConfigTheme.accentLight(), 9.5f, Fonts.SEMIBOLD);
             }
+            nvg.resetTransform(vg);
         });
     }
 

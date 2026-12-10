@@ -64,6 +64,8 @@ public final class RTConfigMinigameManager {
         public int bestFlappy = 0;
         public int bestSnake = 0;
         public int bestDash = 0;
+        public int bestMinesweeperSec = 0;
+        public int minesweeperWins = 0;
         public int totalPlayed = 0;
         public java.util.List<LeaderboardEntry> leaderboard = new java.util.ArrayList<>();
     }
@@ -175,6 +177,35 @@ public final class RTConfigMinigameManager {
                 stats.leaderboard.remove(stats.leaderboard.size() - 1);
             }
         }
+        saveStats();
+    }
+
+    public synchronized void recordMinesweeperWin(int elapsedSec, int difficulty) {
+        stats.totalPlayed++;
+        stats.minesweeperWins++;
+        int cleanSec = Math.max(1, elapsedSec);
+        if (stats.bestMinesweeperSec <= 0 || cleanSec < stats.bestMinesweeperSec) {
+            stats.bestMinesweeperSec = cleanSec;
+        }
+        String diffLbl = difficulty == 0 ? "9x9" : (difficulty == 2 ? "22x12" : "16x10");
+        int basePts = difficulty == 0 ? 400 : (difficulty == 2 ? 1400 : 850);
+        int computedScore = Math.max(100, basePts - cleanSec * 3);
+        if (stats.leaderboard == null) stats.leaderboard = new java.util.ArrayList<>();
+        LeaderboardEntry entry = new LeaderboardEntry();
+        entry.game = "Minesweeper";
+        entry.score = computedScore;
+        entry.detail = diffLbl + " (" + cleanSec + "s)";
+        entry.timestampMs = System.currentTimeMillis();
+        stats.leaderboard.add(entry);
+        java.util.Collections.sort(stats.leaderboard, (a, b) -> Integer.compare(b.score, a.score));
+        while (stats.leaderboard.size() > 16) {
+            stats.leaderboard.remove(stats.leaderboard.size() - 1);
+        }
+        saveStats();
+    }
+
+    public synchronized void recordMinesweeperLoss() {
+        stats.totalPlayed++;
         saveStats();
     }
 

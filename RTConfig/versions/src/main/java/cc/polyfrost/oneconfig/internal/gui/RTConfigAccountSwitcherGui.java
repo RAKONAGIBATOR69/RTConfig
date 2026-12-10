@@ -252,8 +252,7 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
                         int rBorder = acc.active
                                 ? accent
                                 : (rowHov ? RTConfigTheme.controlBorder() : RTConfigTheme.divider());
-                        nvg.drawRoundedRect(vg, rx, ry, rw, rowH, rBg, 9f);
-                        nvg.drawHollowRoundRect(vg, rx + 0.5f, ry + 0.5f, rw - 1f, rowH - 1f, rBorder, 9f, acc.active ? 1.3f : 0.9f);
+                        RTConfigStudioWidgets.drawStudioCard(vg, rx, ry, rw, rowH, 9f, rBg, rBorder);
 
                         // Skin head avatar
                         float avX = rx + 10f;
@@ -267,8 +266,13 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
                             nvg.drawCenteredText(vg, initial, avX + avSize * 0.5f, avY + avSize * 0.5f + 0.5f, RTConfigTheme.text85(), 13f, Fonts.BOLD);
                         }
 
-                        // Username & Type Badge
-                        nvg.drawText(vg, acc.username, avX + avSize + 12f, ry + 15f, RTConfigTheme.text100(), 13f, Fonts.SEMIBOLD);
+                        // Username & Type Badge (fitted safely so long names never collide with ACTIVE/click badge)
+                        String uname = acc.username == null ? "" : acc.username;
+                        float maxUnameW = Math.max(48f, delX - (avX + avSize + 12f) - 96f);
+                        while (uname.length() > 3 && nvg.getTextWidth(vg, uname, 13f, Fonts.SEMIBOLD) > maxUnameW) {
+                            uname = uname.substring(0, uname.length() - 2) + "...";
+                        }
+                        nvg.drawText(vg, uname, avX + avSize + 12f, ry + 15f, RTConfigTheme.text100(), 13f, Fonts.SEMIBOLD);
                         boolean isMsa = RTConfigAccountManager.TYPE_MICROSOFT.equals(acc.accountType);
                         String typeBadge = isMsa ? "MICROSOFT" : "OFFLINE";
                         float badgeW = nvg.getTextWidth(vg, typeBadge, 9f, Fonts.BOLD) + 12f;

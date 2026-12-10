@@ -142,8 +142,9 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
 
             // Header
-            nvg.drawRoundedRect(vg, left + 16, top + 14, 28, 28, RTConfigTheme.withAlpha(accent, 35), 8f);
-            nvg.drawSvg(vg, SVGs.FADERS_HORIZONTAL_BOLD, left + 22, top + 20, 16, 16, accent);
+            nvg.drawRoundedRect(vg, left + 16, top + 14, 28, 28, RTConfigTheme.withAlpha(accent, 34), 8f);
+            nvg.drawHollowRoundRect(vg, left + 16, top + 14, 28, 28, RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 120), 8f, 1.0f);
+            nvg.drawSvg(vg, SVGs.FADERS_HORIZONTAL_BOLD, left + 22, top + 20, 16, 16, RTConfigTheme.accentLight());
             nvg.drawText(vg, ru ? "Студия анимаций" : "Animation Studio", left + 54, top + 28, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
 
             // Top Mode Tabs + Reset + Done

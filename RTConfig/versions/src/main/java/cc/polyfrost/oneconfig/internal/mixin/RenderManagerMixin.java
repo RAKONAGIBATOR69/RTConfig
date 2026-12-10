@@ -64,6 +64,25 @@ public class RenderManagerMixin {
             }
             if (distSq > (maxDist * maxDist)) {
                 cir.setReturnValue(false);
+                return;
+            }
+        }
+
+        int frameIndex = cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.nextFrameEntityIndex();
+        if (RTConfigOptimizationConfig.microFreezeOptimizerEnabled
+                && RTConfigOptimizationConfig.entitySpikeGuard
+                && !(entityIn instanceof EntityPlayer)) {
+            boolean stabilizing = cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing();
+            if ((stabilizing || frameIndex > 24)
+                    && (entityIn instanceof EntityArmorStand || entityIn instanceof EntityXPOrb || entityIn instanceof EntityItem)) {
+                double clutterSq = stabilizing ? (12.0 * 12.0) : (18.0 * 18.0);
+                if (distSq > clutterSq) {
+                    cir.setReturnValue(false);
+                    return;
+                }
+            }
+            if (frameIndex > 44 && distSq > (20.0 * 20.0)) {
+                cir.setReturnValue(false);
             }
         }
     }

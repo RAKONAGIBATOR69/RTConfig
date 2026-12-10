@@ -443,6 +443,7 @@ public class RTConfigVisualManager {
         if (mc == null || mc.gameSettings == null) return;
 
         RTConfigVisualsConfig vCfg = RTConfigVisualsConfig.getInstance();
+        cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.onRenderFrameStart(mc);
         updateZoomPerFrame(mc, vCfg);
         updateFreeLookState(mc, vCfg);
 
@@ -458,8 +459,16 @@ public class RTConfigVisualManager {
             fullbrightApplied = false;
         }
 
-        boolean wantNoShadows = RTConfigOptimizationConfig.isActive()
-                && (RTConfigOptimizationConfig.disableEntityShadows || RTConfigOptimizationConfig.lowSpecModeEnabled);
+        boolean optActive = RTConfigOptimizationConfig.isActive();
+        boolean spikeShadowsOff = optActive
+                && RTConfigOptimizationConfig.microFreezeOptimizerEnabled
+                && RTConfigOptimizationConfig.entitySpikeGuard
+                && (cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing()
+                || cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.wasLastFrameEntityHeavy());
+        boolean wantNoShadows = optActive
+                && (RTConfigOptimizationConfig.disableEntityShadows
+                || RTConfigOptimizationConfig.lowSpecModeEnabled
+                || spikeShadowsOff);
         if (wantNoShadows) {
             if (!shadowsDisabledApplied) {
                 savedEntityShadows = mc.gameSettings.entityShadows;

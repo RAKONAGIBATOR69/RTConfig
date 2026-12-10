@@ -414,7 +414,7 @@ public class RTConfigTweaksConfig extends Config {
     // ==================== Mini-Game (Bedwars Waiting / Arcade) ====================
     @Switch(
             name = "Enable Mini-Game",
-            description = "Play built-in arcade mini-games (Tetris, Ping-Pong, Flappy Bird, Snake) while waiting for Bedwars to start or anytime.",
+            description = "Play built-in arcade mini-games (Tetris, Ping-Pong, Flappy Bird, Snake, Minesweeper) while waiting for Bedwars to start or anytime.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
     )
@@ -434,7 +434,7 @@ public class RTConfigTweaksConfig extends Config {
             description = "Choose which mini-game focuses first inside the horizontal console carousel.",
             category = "Mini-Game",
             subcategory = "Mini-Game",
-            options = {"Tetris", "Ping-Pong", "Flappy Bird", "Snake"}
+            options = {"Tetris", "Ping-Pong", "Flappy Bird", "Snake", "Minesweeper"}
     )
     public static int minigameDefaultGame = 0;
 
@@ -445,14 +445,6 @@ public class RTConfigTweaksConfig extends Config {
             subcategory = "Mini-Game"
     )
     public static boolean minigameSoundsEnabled = true;
-
-    @Switch(
-            name = "Tetris Landing Outline",
-            description = "Project a ghost outline at the bottom showing where the current Tetromino will lock.",
-            category = "Mini-Game",
-            subcategory = "Mini-Game"
-    )
-    public static boolean minigameTetrisGhost = true;
 
     @Dropdown(
             name = "Ping-Pong AI Difficulty",
@@ -590,7 +582,6 @@ public class RTConfigTweaksConfig extends Config {
         addDependency("minigameOpenKeyBind", "minigameEnabled");
         addDependency("minigameDefaultGame", "minigameEnabled");
         addDependency("minigameSoundsEnabled", "minigameEnabled");
-        addDependency("minigameTetrisGhost", "minigameEnabled");
         addDependency("minigamePongDifficulty", "minigameEnabled");
         addDependency("minigameSnakeWrapWalls", "minigameEnabled");
         addDependency("minigameThemePreset", "minigameEnabled");

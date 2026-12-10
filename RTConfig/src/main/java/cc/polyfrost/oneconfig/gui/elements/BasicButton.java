@@ -144,6 +144,13 @@ public class BasicButton extends BasicElement {
             boolean useUnified = RTConfigTheme.isButtonSingleColor() || RTConfigTheme.isFullRgbTheme() || RTConfigTheme.isTransparentTheme();
             int fill = useUnified ? RTConfigTheme.buttonFill(active, hovered, pressed, disabled, destructive, currentColor) : currentColor;
             nanoVGHelper.drawRoundedRect(vg, drawX, drawY, drawW, drawH, fill, drawRadius);
+            if (!disabled && !RTConfigTheme.isButtonSingleColor() && drawH >= 16f && drawW > drawRadius * 2.2f) {
+                nanoVGHelper.drawGradientRoundedRect(vg, drawX + 1f, drawY + 1f, Math.max(2f, drawW - 2f), Math.min(10f, drawH * 0.42f),
+                        RTConfigTheme.withAlpha(0xFFFFFFFF, active ? 30 : (hovered ? 26 : 12)),
+                        0x00FFFFFF, Math.max(1f, drawRadius - 1f), NanoVGHelper.GradientDirection.DOWN);
+                nanoVGHelper.drawLine(vg, drawX + drawRadius, drawY + 0.85f, drawX + drawW - drawRadius, drawY + 0.85f, 0.85f,
+                        RTConfigTheme.withAlpha(active ? 0xFFFFFFFF : RTConfigTheme.accentLight(), active ? 62 : (hovered ? 58 : 16)));
+            }
             int border = RTConfigTheme.buttonBorder(active, hovered, disabled, destructive);
             nanoVGHelper.drawHollowRoundRect(vg, drawX + 0.5f, drawY + 0.5f, drawW - 1f, drawH - 1f, border, drawRadius, 1.0f);
             if (useUnified) {

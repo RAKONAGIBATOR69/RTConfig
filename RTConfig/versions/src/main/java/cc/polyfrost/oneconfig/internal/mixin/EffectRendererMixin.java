@@ -19,13 +19,68 @@ public class EffectRendererMixin {
     @Shadow
     private List<EntityFX>[][] fxLayers;
 
+    private long rtconfig$burstWindowStartMs = 0L;
+    private int rtconfig$burstCount = 0;
+    private int rtconfig$spellThrottleCounter = 0;
+
+    @Inject(method = "clearEffects", at = @At("HEAD"), require = 0)
+    private void rtconfig$onClearEffects(net.minecraft.world.World worldIn, CallbackInfo ci) {
+        cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.onWorldTransition();
+    }
+
     @Inject(method = "addEffect", at = @At("HEAD"), cancellable = true)
     private void onAddEffect(EntityFX effect, CallbackInfo ci) {
-        if (!RTConfigOptimizationConfig.isActive() || !RTConfigOptimizationConfig.particleLimitEnabled) {
+        if (effect == null || !RTConfigOptimizationConfig.isActive()) {
+            return;
+        }
+
+        boolean microOpt = RTConfigOptimizationConfig.microFreezeOptimizerEnabled;
+        boolean stabilizing = microOpt && cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing();
+
+        if (microOpt) {
+            if (RTConfigOptimizationConfig.reduceSpellParticles) {
+                String cls = effect.getClass().getSimpleName();
+                if (cls.contains("Spell") || cls.contains("Aura") || cls.contains("Portal")
+                        || cls.contains("Smoke") || cls.contains("Explode")
+                        || cls.contains("Cloud") || cls.contains("Firework")) {
+                    if (stabilizing || ((rtconfig$spellThrottleCounter++ & 3) != 0)) {
+                        ci.cancel();
+                        return;
+                    }
+                }
+            }
+
+            if (RTConfigOptimizationConfig.particleBurstLimiter) {
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+                if (mc != null && mc.thePlayer != null) {
+                    double dx = effect.posX - mc.thePlayer.posX;
+                    double dy = effect.posY - mc.thePlayer.posY;
+                    double dz = effect.posZ - mc.thePlayer.posZ;
+                    double maxDistSq = stabilizing ? (16.0 * 16.0) : (26.0 * 26.0);
+                    if ((dx * dx + dy * dy + dz * dz) > maxDistSq) {
+                        ci.cancel();
+                        return;
+                    }
+                }
+
+                long now = System.currentTimeMillis();
+                if (now - rtconfig$burstWindowStartMs > 50L) {
+                    rtconfig$burstWindowStartMs = now;
+                    rtconfig$burstCount = 0;
+                }
+                int burstCap = (stabilizing || RTConfigOptimizationConfig.lowSpecModeEnabled) ? 12 : 24;
+                if (++rtconfig$burstCount > burstCap) {
+                    ci.cancel();
+                    return;
+                }
+            }
+        }
+
+        if (!RTConfigOptimizationConfig.particleLimitEnabled) {
             return;
         }
         int cap = Math.max(50, RTConfigOptimizationConfig.maxParticles);
-        if (RTConfigOptimizationConfig.lowSpecModeEnabled) {
+        if (RTConfigOptimizationConfig.lowSpecModeEnabled || stabilizing) {
             cap = Math.max(50, Math.min(cap, cap / 2));
         }
         if (this.fxLayers == null) return;

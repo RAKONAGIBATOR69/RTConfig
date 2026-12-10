@@ -213,6 +213,38 @@ public class RTConfigOptimizationConfig extends Config {
     )
     public static boolean lowSpecModeEnabled = false;
 
+    @Switch(
+            name = "Micro-Freeze Optimizer",
+            description = "Smooths frame spikes during arena teleports, effect bursts, and crowded entity spawns.",
+            category = "Performance",
+            subcategory = "Micro-Freezes"
+    )
+    public static boolean microFreezeOptimizerEnabled = true;
+
+    @Switch(
+            name = "Particle Burst Limiter",
+            description = "Limits per-tick particle allocation bursts and distant particles to prevent frame drops.",
+            category = "Performance",
+            subcategory = "Micro-Freezes"
+    )
+    public static boolean particleBurstLimiter = true;
+
+    @Switch(
+            name = "Effect Particle Filter",
+            description = "Thins heavy potion swirls, portal mist, and explosion/aura particle spam.",
+            category = "Performance",
+            subcategory = "Micro-Freezes"
+    )
+    public static boolean reduceSpellParticles = true;
+
+    @Switch(
+            name = "Entity Spike Guard",
+            description = "Adapts ground shadows and cluttered ambient entities during sudden spawn spikes.",
+            category = "Performance",
+            subcategory = "Micro-Freezes"
+    )
+    public static boolean entitySpikeGuard = true;
+
     @Button(
             name = "Flush Caches & Trim RAM",
             description = "Run JVM cleanup and purge temporary UI caches immediately.",
@@ -255,6 +287,10 @@ public class RTConfigOptimizationConfig extends Config {
         addDependency("serverStutterFixEnabled", "optimizationsEnabled");
         addDependency("clientPingOptimizationEnabled", "optimizationsEnabled");
         addDependency("lowSpecModeEnabled", "optimizationsEnabled");
+        addDependency("microFreezeOptimizerEnabled", "optimizationsEnabled");
+        addDependency("particleBurstLimiter", () -> optimizationsEnabled && microFreezeOptimizerEnabled);
+        addDependency("reduceSpellParticles", () -> optimizationsEnabled && microFreezeOptimizerEnabled);
+        addDependency("entitySpikeGuard", () -> optimizationsEnabled && microFreezeOptimizerEnabled);
         INSTANCE = this;
     }
 

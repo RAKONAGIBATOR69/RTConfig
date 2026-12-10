@@ -85,31 +85,39 @@ public final class RTConfigStudioWidgets {
     }
 
     /**
-     * Renders an OneConfig-styled window/panel with rounded container fill and crisp border.
+     * Renders an OneConfig-styled window/panel with rounded container fill, Liquid Glass top rim, and crisp border.
      */
     public static void drawStudioPanel(long vg, float x, float y, float w, float h, float radius, int fillArgb, int borderArgb) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
         float r = Math.max(0f, Math.min(radius, Math.min(w, h) * 0.5f));
         nvg.drawRoundedRect(vg, x, y, w, h, fillArgb, r);
+        if (w > r * 2.4f && h > 16f && (((fillArgb >>> 24) & 0xFF) > 20)) {
+            nvg.drawLine(vg, x + r, y + 0.9f, x + w - r, y + 0.9f, 0.9f,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, RTConfigTheme.isTransparentTheme() ? 64 : 34));
+        }
         if (((borderArgb >>> 24) & 0xFF) > 0) {
             nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderArgb, r, 1.15f);
         }
     }
 
     /**
-     * Renders an OneConfig sub-card inside a panel.
+     * Renders an OneConfig sub-card inside a panel with delicate Fresnel highlight.
      */
     public static void drawStudioCard(long vg, float x, float y, float w, float h, float radius, int fillArgb, int borderArgb) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
         float r = Math.max(0f, Math.min(radius, Math.min(w, h) * 0.5f));
         nvg.drawRoundedRect(vg, x, y, w, h, fillArgb, r);
+        if (w > r * 2.4f && h > 14f && (((fillArgb >>> 24) & 0xFF) > 16)) {
+            nvg.drawLine(vg, x + r, y + 0.85f, x + w - r, y + 0.85f, 0.85f,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, RTConfigTheme.isTransparentTheme() ? 48 : 24));
+        }
         if (((borderArgb >>> 24) & 0xFF) > 0) {
             nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderArgb, r, 1.0f);
         }
     }
 
     /**
-     * Renders an OneConfig vector button inside an active NanoVG frame.
+     * Renders an OneConfig vector button inside an active NanoVG frame with Fresnel specular rim & safe label fitting.
      */
     public static void drawStudioButton(long vg, float x, float y, float w, float h, float radius,
                                         String text, float fontSize, Font font,
@@ -117,46 +125,68 @@ public final class RTConfigStudioWidgets {
                                         boolean activeHighlight, boolean destructive) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
         float r = Math.max(2f, Math.min(RTConfigTheme.buttonCornerRadiusPx(h), Math.min(w, h) * 0.5f));
+        float ha = enabled ? Math.max(0f, Math.min(1f, hoverAnim)) : 0f;
         int baseBg = RTConfigTheme.buttonFill(activeHighlight, false, false, !enabled, destructive, 0);
         int hoverBg = RTConfigTheme.buttonFill(activeHighlight, true, false, !enabled, destructive, 0);
-        int fill = enabled ? RTConfigTheme.blend(baseBg, hoverBg, Math.max(0f, Math.min(1f, hoverAnim))) : baseBg;
+        int fill = enabled ? RTConfigTheme.blend(baseBg, hoverBg, ha) : baseBg;
         int border = RTConfigTheme.buttonBorder(activeHighlight, hovered && enabled, !enabled, destructive);
 
         nvg.drawRoundedRect(vg, x, y, w, h, fill, r);
-        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, border, r, 1.05f);
+        if (enabled && !RTConfigTheme.isButtonSingleColor() && h >= 14f) {
+            nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, Math.max(2f, w - 2f), Math.min(10f, h * 0.42f),
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, activeHighlight ? 32 : Math.round(12f + ha * 16f)),
+                    0x00FFFFFF, Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.DOWN);
+            if (w > r * 2.4f) {
+                nvg.drawLine(vg, x + r, y + 0.85f, x + w - r, y + 0.85f, 0.85f,
+                        RTConfigTheme.withAlpha(activeHighlight ? 0xFFFFFFFF : RTConfigTheme.accentLight(),
+                                activeHighlight ? 64 : Math.round(14f + ha * 54f)));
+            }
+        }
+        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, border, r, (activeHighlight || (hovered && enabled)) ? 1.15f : 1.0f);
 
         int textColor = RTConfigTheme.buttonTextColor(activeHighlight, hovered && enabled, !enabled, destructive);
         if (text != null && !text.isEmpty()) {
-            nvg.drawCenteredText(vg, text, x + w * 0.5f, y + h * 0.5f + 0.5f, textColor, fontSize * RTConfigTheme.buttonFontScale(), font == null ? Fonts.SEMIBOLD : font);
+            Font usedFont = font == null ? Fonts.SEMIBOLD : font;
+            float fSize = fontSize * RTConfigTheme.buttonFontScale();
+            float maxTextW = Math.max(10f, w - Math.min(14f, w * 0.2f));
+            String drawn = fitStudioText(nvg, vg, text, maxTextW, fSize, usedFont);
+            nvg.drawCenteredText(vg, drawn, x + w * 0.5f, y + h * 0.5f + 0.45f, textColor, fSize, usedFont);
         }
     }
 
     /**
-     * Renders an OneConfig slider track + glowing active bar + circular white thumb.
+     * Renders an OneConfig slider track + gradient active fill + ringed circular thumb.
      */
     public static void drawStudioSlider(long vg, float x, float y, float w, float trackY, float fraction, boolean hovered, boolean dragging) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
         float frac = Math.max(0f, Math.min(1f, fraction));
-        float trackH = 4.5f;
+        float trackH = (hovered || dragging) ? 5.2f : 4.6f;
         float r = trackH * 0.5f;
         int accent = RTConfigTheme.accent();
+        int accentLight = RTConfigTheme.accentLight();
 
-        nvg.drawRoundedRect(vg, x, trackY - r, w, trackH, RTConfigTheme.controlNormal(), r);
+        nvg.drawRoundedRect(vg, x, trackY - r, w, trackH, RTConfigTheme.bgInput(), r);
+        nvg.drawHollowRoundRect(vg, x, trackY - r, w, trackH, RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 145), r, 0.75f);
+
         float fillW = Math.max(trackH, w * frac);
         if (frac > 0.005f) {
-            nvg.drawRoundedRect(vg, x, trackY - r, fillW, trackH, accent, r);
+            nvg.drawGradientRoundedRect(vg, x, trackY - r, fillW, trackH,
+                    RTConfigTheme.accentDark(), accentLight, r, NanoVGHelper.GradientDirection.RIGHT);
         }
 
         float thumbX = x + w * frac;
-        float thumbR = (hovered || dragging) ? 6.5f : 5.5f;
+        float thumbR = dragging ? 6.6f : (hovered ? 6.2f : 5.4f);
         if (hovered || dragging) {
-            nvg.drawCircle(vg, thumbX, trackY, thumbR + 2.5f, RTConfigTheme.withAlpha(accent, 75));
+            nvg.drawCircle(vg, thumbX, trackY, thumbR + 3.0f, RTConfigTheme.withAlpha(accent, dragging ? 90 : 62));
         }
         nvg.drawCircle(vg, thumbX, trackY, thumbR, 0xFFFFFFFF);
+        nvg.drawHollowRoundRect(vg, thumbX - thumbR, trackY - thumbR, thumbR * 2f, thumbR * 2f,
+                (hovered || dragging) ? accentLight : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 190), thumbR, 0.9f);
+        nvg.drawCircle(vg, thumbX, trackY, thumbR * 0.42f, accent);
     }
 
     /**
-     * Renders an OneConfig toggle switch pill.
+     * Renders an OneConfig toggle switch pill with tactile ring contrast.
      */
     public static void drawStudioSwitch(long vg, float x, float y, boolean checked, boolean hovered) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
@@ -167,9 +197,12 @@ public final class RTConfigStudioWidgets {
                 : (hovered ? RTConfigTheme.controlHover() : RTConfigTheme.controlNormal());
         nvg.drawRoundedRect(vg, x, y, w, h, bg, h * 0.5f);
         nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f,
-                checked ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 210) : RTConfigTheme.controlBorder(),
+                checked ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 220) : RTConfigTheme.controlBorder(),
                 h * 0.5f, 1.0f);
         float knobX = checked ? (x + w - 9f) : (x + 9f);
+        if (hovered) {
+            nvg.drawCircle(vg, knobX, y + h * 0.5f, 8.2f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), checked ? 60 : 32));
+        }
         nvg.drawCircle(vg, knobX, y + h * 0.5f, 6.2f, 0xFFFFFFFF);
     }
 
@@ -261,13 +294,28 @@ public final class RTConfigStudioWidgets {
         float r = Math.max(2f, Math.min(radius, Math.min(w, h) * 0.5f));
         int accent = RTConfigTheme.accent();
         int fill = selected ? accent : RTConfigTheme.controlNormal();
-        int border = selected ? RTConfigTheme.withAlpha(0xFFFFFFFF, 190) : RTConfigTheme.controlBorder();
+        int border = selected ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 210) : RTConfigTheme.controlBorder();
         nvg.drawRoundedRect(vg, x, y, w, h, fill, r);
+        if (w > r * 2.2f) {
+            nvg.drawLine(vg, x + r, y + 0.85f, x + w - r, y + 0.85f, 0.8f,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, selected ? 60 : 22));
+        }
         nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, border, r, 1.0f);
         if (text != null && !text.isEmpty()) {
-            nvg.drawCenteredText(vg, text, x + w * 0.5f, y + h * 0.5f + 0.5f,
+            String drawn = fitStudioText(nvg, vg, text, Math.max(10f, w - 10f), fontSize, Fonts.SEMIBOLD);
+            nvg.drawCenteredText(vg, drawn, x + w * 0.5f, y + h * 0.5f + 0.45f,
                     selected ? RTConfigTheme.onAccent(255) : RTConfigTheme.text85(), fontSize, Fonts.SEMIBOLD);
         }
+    }
+
+    private static String fitStudioText(NanoVGHelper nvg, long vg, String text, float maxW, float size, Font font) {
+        if (text == null || text.isEmpty()) return "";
+        if (nvg.getTextWidth(vg, text, size, font) <= maxW) return text;
+        String cut = text;
+        while (cut.length() > 2 && nvg.getTextWidth(vg, cut + "...", size, font) > maxW) {
+            cut = cut.substring(0, cut.length() - 1);
+        }
+        return cut + "...";
     }
 
     private static final java.util.Map<String, Float> HOVER_MAP = new java.util.HashMap<>();
@@ -287,13 +335,14 @@ public final class RTConfigStudioWidgets {
     public static void drawStudioHeader(long vg, float x, float y, float w, cc.polyfrost.oneconfig.renderer.asset.SVG icon, String title, String subtitle) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
         int accent = RTConfigTheme.accent();
-        nvg.drawRoundedRect(vg, x + 16, y + 14, 28, 28, RTConfigTheme.withAlpha(accent, 35), 8f);
+        nvg.drawRoundedRect(vg, x + 16, y + 13, 30, 30, RTConfigTheme.withAlpha(accent, 34), 8.5f);
+        nvg.drawHollowRoundRect(vg, x + 16, y + 13, 30, 30, RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 120), 8.5f, 1.0f);
         if (icon != null) {
-            nvg.drawSvg(vg, icon, x + 22, y + 20, 16, 16, accent);
+            nvg.drawSvg(vg, icon, x + 23, y + 20, 16, 16, RTConfigTheme.accentLight());
         }
-        nvg.drawText(vg, title, x + 54, y + 22, RTConfigTheme.text100(), 14f, Fonts.SEMIBOLD);
+        nvg.drawText(vg, title, x + 56, y + 21.5f, RTConfigTheme.text100(), 14f, Fonts.SEMIBOLD);
         if (subtitle != null && !subtitle.isEmpty()) {
-            nvg.drawText(vg, subtitle, x + 54, y + 36, RTConfigTheme.text60(), 10.5f, Fonts.REGULAR);
+            nvg.drawText(vg, subtitle, x + 56, y + 36.5f, RTConfigTheme.text60(), 10.5f, Fonts.REGULAR);
         }
         nvg.drawLine(vg, x, y + 54, x + w, y + 54, 1f, RTConfigTheme.divider());
     }

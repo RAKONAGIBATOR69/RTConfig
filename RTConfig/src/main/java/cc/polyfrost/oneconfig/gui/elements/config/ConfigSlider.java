@@ -82,7 +82,12 @@ public class ConfigSlider extends BasicOption implements IFocusable {
         this.max = max;
         this.step = step;
         this.instant = instant;
-        this.inputField = new NumberInputField(84, 32, 0, min, max, step == 0 ? 1 : step);
+        if (field != null) {
+            Class<?> ft = field.getType();
+            this.isFloat = (ft == float.class || ft == Float.class || ft == double.class || ft == Double.class);
+        }
+        float defaultStep = step > 0 ? step : (!this.isFloat || Math.abs(max - min) >= 9.5f ? 1f : 0.05f);
+        this.inputField = new NumberInputField(84, 32, min, min, max, defaultStep);
         this.stepsAnimation = new DummyAnimation(0);
         this.targetAnimation = new DummyAnimation(0);
         this.stepSlideAnimation = new DummyAnimation(1);
@@ -108,19 +113,20 @@ public class ConfigSlider extends BasicOption implements IFocusable {
         boolean startedDragging = !mouseWasDown && isMouseDown;
         mouseWasDown = isMouseDown;
         if (dragging) {
-            xCoordinate = (int) MathUtils.clamp(inputHandler.mouseX(), x + 352, x + 864);
-            if (step > 0) xCoordinate = getStepCoordinate(xCoordinate, x);
-            value = MathUtils.map(xCoordinate, x + 352, x + 864, min, max);
+            float rawX = MathUtils.clamp(inputHandler.mouseX(), x + 352f, x + 864f);
+            float rawVal = MathUtils.map(rawX, x + 352f, x + 864f, min, max);
+            value = quantizeDragValue(rawVal);
+            xCoordinate = Math.round(MathUtils.clamp(MathUtils.map(value, min, max, x + 352f, x + 864f), x + 352f, x + 864f));
         } else if (inputField.isToggled() || inputField.arrowsClicked()) {
-            value = inputField.getCurrentValue();
-            xCoordinate = (int) MathUtils.clamp(MathUtils.map(value, min, max, x + 352, x + 864), x + 352, x + 864);
-        }
-        if (dragging && inputHandler.isClicked() || inputField.isToggled() || inputField.arrowsClicked()) {
-            dragging = false;
-            if (step > 0) {
-                xCoordinate = getStepCoordinate(xCoordinate, x);
-                value = MathUtils.map(xCoordinate, x + 352, x + 864, min, max);
+            if (inputField.isValidValue()) {
+                value = inputField.getCurrentValue();
+                xCoordinate = Math.round(MathUtils.clamp(MathUtils.map(value, min, max, x + 352f, x + 864f), x + 352f, x + 864f));
             }
+        }
+        if (dragging && (!isMouseDown || inputHandler.isClicked())) {
+            dragging = false;
+            setValue(value);
+        } else if ((inputField.isToggled() || inputField.arrowsClicked()) && inputField.isValidValue()) {
             setValue(value);
         } else if (dragging && instant) {
             setValue(value);
@@ -149,11 +155,12 @@ public class ConfigSlider extends BasicOption implements IFocusable {
         if (!dragging && !inputField.isToggled()) {
             try {
                 Object object = get();
-                if (object instanceof Integer)
+                if (object instanceof Integer) {
                     isFloat = false;
+                }
                 if (isFloat) value = (float) object;
                 else value = (int) object;
-                xCoordinate = (int) MathUtils.clamp(MathUtils.map(value, min, max, x + 352, x + 864), x + 352, x + 864);
+                xCoordinate = Math.round(MathUtils.clamp(MathUtils.map(value, min, max, x + 352f, x + 864f), x + 352f, x + 864f));
             } catch (IllegalAccessException ignored) {
             }
         }
@@ -161,18 +168,20 @@ public class ConfigSlider extends BasicOption implements IFocusable {
             inputField.setCurrentValue(value);
         }
 
-        // Animate sliding
-        if (stepSlideAnimation.isFinished() && lastSliderTarget != -1 && lastSliderTarget != xCoordinate && (!dragging || startedDragging || step > 0) && lastX == x) {
+        // Zero-lag thumb locking while dragging; crisp quick slide only for jump clicks
+        if (dragging || startedDragging) {
+            animationStart = xCoordinate;
+            stepSlideAnimation = new DummyAnimation(1);
+        } else if (stepSlideAnimation.isFinished() && lastSliderTarget != -1 && Math.abs(lastSliderTarget - xCoordinate) > 0.5f && lastX == x) {
             animationStart = lastSliderTarget;
             stepSlideAnimation = new EaseInOutCubic((int) Preferences.trackerResponseDuration, 0f, 1f, false);
         }
-        float progress = stepSlideAnimation.get();
+        float progress = dragging ? 1f : stepSlideAnimation.get();
         lastSliderTarget = xCoordinate;
         lastX = x;
-        xCoordinate = (int) (xCoordinate * progress + animationStart * (1 - progress));
+        float drawX = dragging ? xCoordinate : (xCoordinate * progress + animationStart * (1f - progress));
 
-        // Ease-out the radius when step ticks appear
-        float radius = 3f;
+        float radius = 3.5f;
         if (step > 0) {
             radius *= 1f - (Math.min(stepPercent, STEP_HEIGHT_HOVER / STEP_HEIGHT_TOTAL) * STEP_HEIGHT_TOTAL / STEP_HEIGHT_HOVER);
         }
@@ -180,15 +189,16 @@ public class ConfigSlider extends BasicOption implements IFocusable {
         float trackX = x + 352f;
         float trackW = 512f;
         float trackCy = y + 16f;
-        float fillW = Math.max(0f, Math.min(trackW, xCoordinate - trackX));
+        float trackH = (hovered || dragging) ? 7.0f : 6.4f;
+        float fillW = Math.max(0f, Math.min(trackW, drawX - trackX));
 
         nanoVGHelper.drawText(vg, RTConfigI18n.tr(name), x, y + 17, nameColor, 14f, Fonts.MEDIUM);
-        nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - 3f, trackW, 6f, RTConfigTheme.bgInput(), Math.max(1.5f, radius));
-        nanoVGHelper.drawHollowRoundRect(vg, trackX, trackCy - 3f, trackW, 6f, RTConfigTheme.divider(), Math.max(1.5f, radius), 0.85f);
+        nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - trackH * 0.5f, trackW, trackH, RTConfigTheme.bgInput(), Math.max(1.8f, radius));
+        nanoVGHelper.drawHollowRoundRect(vg, trackX, trackCy - trackH * 0.5f, trackW, trackH, RTConfigTheme.controlBorder(), Math.max(1.8f, radius), 0.85f);
 
         if (fillW > 2f) {
-            nanoVGHelper.drawGradientRoundedRect(vg, trackX, trackCy - 3f, fillW, 6f,
-                    RTConfigTheme.accentDark(), RTConfigTheme.accent(), 3f, NanoVGHelper.GradientDirection.RIGHT);
+            nanoVGHelper.drawGradientRoundedRect(vg, trackX, trackCy - trackH * 0.5f, fillW, trackH,
+                    RTConfigTheme.accentDark(), RTConfigTheme.accentLight(), Math.max(1.8f, radius), NanoVGHelper.GradientDirection.RIGHT);
         }
 
         if (step > 0 && stepPercent > 0.05f) {
@@ -196,34 +206,58 @@ public class ConfigSlider extends BasicOption implements IFocusable {
             float stepInterval = trackW / ((max - min) / step);
             if (stepInterval >= 6f) {
                 for (float i = trackX + 2f; i <= trackX + trackW; i += stepInterval) {
-                    int color = xCoordinate > i - 2 ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
+                    int color = drawX > i - 2 ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
                     nanoVGHelper.drawRoundedRect(vg, i - 1.5f, trackCy - (stepOffset * 0.5f), 3f, stepOffset, color, 1.5f);
                 }
+            }
+        } else if (step == 0 && (hovered || dragging) && Math.abs(max - min) >= 9.5f) {
+            // Subtle decade micro-stop reference ticks while hovering/dragging 1..100 sliders
+            for (int m = 1; m <= 9; m++) {
+                float tickX = trackX + trackW * (m / 10f);
+                int color = drawX >= tickX ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 190) : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 165);
+                nanoVGHelper.drawRoundedRect(vg, tickX - 0.8f, trackCy - 4f, 1.6f, 8f, color, 0.8f);
             }
         }
 
         if (dragging || hovered || targetPercent > 0.02f) {
-            float haloR = 11.5f + targetPercent * 2.5f;
-            nanoVGHelper.drawCircle(vg, xCoordinate, trackCy, haloR,
-                    RTConfigTheme.withAlpha(RTConfigTheme.accent(), dragging ? 64 : 36));
+            float haloR = 12.0f + targetPercent * 3.0f;
+            nanoVGHelper.drawCircle(vg, drawX, trackCy, haloR,
+                    RTConfigTheme.withAlpha(RTConfigTheme.accent(), dragging ? 72 : 40));
         }
-        nanoVGHelper.drawCircle(vg, xCoordinate, trackCy, 9f, RTConfigTheme.text100());
-        nanoVGHelper.drawHollowRoundRect(vg, xCoordinate - 9f, trackCy - 9f, 18f, 18f,
-                (dragging || hovered) ? RTConfigTheme.accent() : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 180), 9f, 1.15f);
-        float innerRadius = 3.2f + targetPercent * 2.8f;
-        nanoVGHelper.drawCircle(vg, xCoordinate, trackCy, innerRadius, RTConfigTheme.accent());
+        nanoVGHelper.drawCircle(vg, drawX, trackCy, 9.2f, RTConfigTheme.text100());
+        nanoVGHelper.drawHollowRoundRect(vg, drawX - 9.2f, trackCy - 9.2f, 18.4f, 18.4f,
+                (dragging || hovered) ? RTConfigTheme.accentLight() : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 190), 9.2f, 1.15f);
+        float innerRadius = 3.4f + targetPercent * 2.8f;
+        nanoVGHelper.drawCircle(vg, drawX, trackCy, innerRadius, RTConfigTheme.accent());
 
         inputField.draw(vg, x + 892, y, inputHandler);
         nanoVGHelper.setAlpha(vg, 1f);
     }
 
-    private int getStepCoordinate(int xCoordinate, int x) {
-        Integer nearest = null;
-        for (float i = x + 352; i <= x + 864; i += 512 / ((max - min) / step)) {
-            if (nearest == null || Math.abs(xCoordinate - i) < Math.abs(xCoordinate - nearest))
-                nearest = (int) i;
+    private float quantizeDragValue(float raw) {
+        float clamped = MathUtils.clamp(raw, min, max);
+        if (step > 0) {
+            float snapped = min + Math.round((clamped - min) / step) * step;
+            return MathUtils.clamp(snapped, min, max);
         }
-        return nearest == null ? 0 : nearest;
+        if (!isFloat) {
+            return MathUtils.clamp(Math.round(clamped), min, max);
+        }
+        float span = Math.abs(max - min);
+        if (span >= 9.5f) {
+            return MathUtils.clamp(Math.round(clamped), min, max);
+        } else if (span >= 2.5f) {
+            return MathUtils.clamp(Math.round(clamped * 10f) / 10f, min, max);
+        } else if (span >= 0.8f) {
+            return MathUtils.clamp(Math.round(clamped * 20f) / 20f, min, max);
+        } else {
+            float q = Math.round(clamped * 50f) / 50f;
+            float major = Math.round(clamped * 20f) / 20f;
+            if (Math.abs(clamped - major) <= 0.008f) {
+                q = major;
+            }
+            return MathUtils.clamp(q, min, max);
+        }
     }
 
     private void setValue(float value) {
