@@ -2331,7 +2331,7 @@ public class RTConfigMinigameGui extends GuiScreen {
 
         // Top Minesweeper HUD bar: Mines remaining | Smiley reset | Timer
         nvg.drawRoundedRect(vg, ARENA_X + 16f, hudY, 94f, 26f, 0xCC0A0B12, 6f);
-        drawVectorMine(vg, nvg, ARENA_X + 31f, hudY + 13f, 5.5f, false, 1.0f);
+        drawVectorMine(nvg, vg, ARENA_X + 31f, hudY + 13f, 5.5f, false, 1.0f);
         nvg.drawText(vg, String.format(Locale.US, "%02d", remainingMines), ARENA_X + 46f, hudY + 13.5f,
                 remainingMines < 0 ? 0xFFFF5A68 : 0xFFF4F6FA, 11.5f, Fonts.BOLD);
 
@@ -2372,7 +2372,7 @@ public class RTConfigMinigameGui extends GuiScreen {
                     nvg.drawRoundedRect(vg, cx, cy, cs, cs, tileBg, 3f);
                     nvg.drawHollowRoundRect(vg, cx, cy, cs, cs, 0x1AFFFFFF, 3f, 0.7f);
                     if (isMine) {
-                        drawVectorMine(vg, nvg, cx + cs * 0.5f, cy + cs * 0.5f, cs * 0.30f, explodedCell, 1.0f);
+                        drawVectorMine(nvg, vg, cx + cs * 0.5f, cy + cs * 0.5f, cs * 0.30f, explodedCell, 1.0f);
                     } else if (msAdj[r][c] > 0) {
                         int nc = numCols[Math.min(8, msAdj[r][c])];
                         nvg.drawCenteredText(vg, String.valueOf(msAdj[r][c]), cx + cs * 0.5f, cy + cs * 0.53f, nc, cs * 0.54f, Fonts.BOLD);
