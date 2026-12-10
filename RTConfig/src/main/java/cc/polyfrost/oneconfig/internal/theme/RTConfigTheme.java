@@ -563,6 +563,10 @@ public final class RTConfigTheme {
         return text60;
     }
 
+    public static int text55() {
+        return withAlpha(text100, 140);
+    }
+
     public static int text50() {
         return text50;
     }
