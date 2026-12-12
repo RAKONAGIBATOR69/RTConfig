@@ -1507,6 +1507,12 @@ public class RTConfigMainMenuRenderer {
                 && my >= rect[1] && my <= rect[1] + rect[3];
     }
 
+    private static boolean inBox(int mx, int my, float x, float y, float w, float h) {
+        return w > 0f && h > 0f
+                && mx >= x && mx <= x + w
+                && my >= y && my <= y + h;
+    }
+
     private static void drawVerticalGradient(int left, int top, int right, int bottom, int topArgb, int botArgb) {
         float a1 = ((topArgb >>> 24) & 0xFF) / 255f;
         float r1 = ((topArgb >>> 16) & 0xFF) / 255f;
