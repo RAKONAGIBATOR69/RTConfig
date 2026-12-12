@@ -900,4 +900,8 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     private static boolean inBox(int mx, int my, float x, float y, float w, float h) {
         return w > 0f && h > 0f && mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
+
+    private static boolean inBox(int mx, int my, float[] r) {
+        return r != null && r.length >= 4 && inBox(mx, my, r[0], r[1], r[2], r[3]);
+    }
 }

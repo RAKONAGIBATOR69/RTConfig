@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiSelectWorld.class)
 public class GuiSelectWorldMixin {
-    @Inject(method = "addSelectWorldButtons", at = @At("TAIL"), require = 0)
+    @Inject(method = "initGui", at = @At("TAIL"), require = 0)
     private void rtconfig$layoutSelectWorldButtons(CallbackInfo ci) {
         GuiScreen self = (GuiScreen) (Object) this;
         if (RTConfigMenuSkinRenderer.shouldSkinScreen(self)) {
