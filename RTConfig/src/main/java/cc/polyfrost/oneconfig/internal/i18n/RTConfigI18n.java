@@ -2053,6 +2053,109 @@ public final class RTConfigI18n {
         put("Align: L", "Макет: L");
         put("Align: C", "Макет: C");
         put("Align: Dock", "Макет: Док");
+
+        // Themes Page, Presets & Studio Labels (1-2 words)
+        put("Redstone", "Редстоун");
+        put("Ruby glow", "Рубин");
+        put("Bedrock", "Бедрок");
+        put("Dark slate", "Тёмный сланец");
+        put("Lapis", "Лазурит");
+        put("Crystal dusk", "Кристалл");
+        put("Jade glow", "Нефрит");
+        put("White", "Белая");
+        put("Quartz light", "Кварц");
+        put("Chroma wave", "Волна");
+        put("Normal", "Обычные");
+        put("Presets", "Пресеты");
+        put("Buttons", "Кнопки");
+        put("One Color", "Один цвет");
+        put("Unified button color", "Единый цвет кнопок");
+        put("Color", "Цвет");
+        put("Size", "Размер");
+        put("Radius", "Радиус");
+
+        // Pack Manager Messages
+        put("Downloading ", "Скачивание ");
+        put("Search failed: ", "Ошибка поиска: ");
+        put("Enter a name or paste a direct .zip URL and press Search.", "Введите название или прямую ссылку .zip и нажмите Поиск.");
+        put("Install OptiFine to enable shader switching. You can still download shaders into shaderpacks/.", "Установите OptiFine для выбора шейдеров. Скачивать их в shaderpacks/ можно уже сейчас.");
+        put("No resource packs found in resourcepacks/. Open Downloader to fetch packs.", "Ресурспаки не найдены в resourcepacks/. Откройте Загрузчик.");
+        put("No shader packs found in shaderpacks/. Open Downloader to fetch shaders.", "Шейдеры не найдены в shaderpacks/. Откройте Загрузчик.");
+
+        // Particles, Sounds, Flappy Themes & Cursor Studio
+        put("Particle Style", "Стиль частиц");
+        put("Theme", "Тема");
+        put("Sparkles", "Искры");
+        put("Embers", "Угли");
+        put("Frost", "Иней");
+        put("Fireflies", "Светлячки");
+        put("Volume for RTConfig UI sounds.", "Громкость звуков интерфейса RTConfig.");
+        put("Minimum distance in pixels from screen edges when moving HUDs.", "Минимальный отступ в пикселях от краёв экрана при движении HUD.");
+        put("Show subtle floating theme particles inside RTConfig menus.", "Лёгкие парящие частицы темы внутри меню RTConfig.");
+        put("Choose floating particle style inside RTConfig menus.", "Стиль парящих частиц внутри меню RTConfig.");
+        put("Show floating ambient particles behind open inventory containers.", "Парящие частицы позади открытого инвентаря и сундуков.");
+        put("Choose floating particle style shown in open inventory screens.", "Стиль парящих частиц на экране инвентаря.");
+        put("Flappy Theme", "Тема Flappy");
+        put("Visual atmosphere for Flappy Bird.", "Оформление мини-игры Flappy Bird.");
+        put("Restore the default 16x16 pixel pointer inside the Cursor Studio.", "Сбросить пиксельный курсор 16x16 в студии к стандартному.");
+
+        // Main Menu Logo & Studio Options
+        put("Logo", "Логотип");
+        put("Logo Title", "Заголовок");
+        put("Main heading text displayed in the custom title screen.", "Основной заголовок на экране главного меню.");
+        put("Logo Subtitle", "Подзаголовок");
+        put("Subtitle text shown below the title (leave blank to hide).", "Подпись под заголовком (пусто — скрыть).");
+        put("Logo Object", "Объект");
+        put("Choose Crystal spire, rotating 3D Block, or None behind the title.", "Кристалл, вращающийся 3D-блок или пусто позади заголовка.");
+        put("Crystal", "Кристалл");
+        put("3D Block", "3D-блок");
+        put("Select which rotating 3D Minecraft block renders behind the title.", "Выбор вращающегося 3D-блока Minecraft за заголовком.");
+        put("Grass", "Трава");
+        put("Diamond", "Алмаз");
+        put("Grid Snap", "Привязка сетки");
+        put("Snap dragged and resized elements to the square grid in Menu Studio.", "Привязывать перетаскивание и размер элементов к сетке в Студии меню.");
+        put("Hide Hints", "Скрыть подсказки");
+        put("Hide the right-side controls hint card inside Menu Studio.", "Скрыть карточку подсказок управления справа в Студии меню.");
+        put("Backdrop", "Фон");
+        put("Render a smooth 360-degree panorama skybox behind the title screen.", "Плавная 360° панорама на фоне главного меню.");
+
+        // Interface: Hotbar, Hearts & XP Bar Styles
+        put("Text color applied to Tab player names when Custom Text is enabled.", "Цвет текста имён игроков в Tab при включённом своём цвете.");
+        put("Hotbar", "Хотбар");
+        put("Bars", "Шкалы");
+        put("Hotbar Style", "Стиль хотбара");
+        put("Customize hotbar backdrop preset.", "Стиль подложки и рамки хотбара.");
+        put("Hotbar Opacity", "Прозрачность хотбара");
+        put("Background opacity for custom hotbar styles.", "Непрозрачность фона для кастомных стилей хотбара.");
+        put("Hotbar Radius", "Радиус хотбара");
+        put("Corner rounding radius for the custom hotbar.", "Скругление углов панели хотбара.");
+        put("Slot Glow", "Свечение слота");
+        put("Add smooth glow and sliding highlight on the selected hotbar slot.", "Плавное выделение и свечение активного слота хотбара.");
+        put("Hearts Theme", "Стиль сердец");
+        put("Visual style for health and absorption hearts.", "Визуальная тема сердечек здоровья и поглощения.");
+        put("XP Theme", "Шкала опыта");
+        put("Visual style for the experience bar.", "Визуальная тема полосы опыта.");
+        put("Terrarian", "Террария");
+
+        // Optimizer: Performance Engine & Profiler HUD
+        put("Profiler", "Профайлер");
+        put("Boost", "Ускорение");
+        put("Render", "Рендер");
+        put("Advanced", "Расширенно");
+        put("Profiler HUD", "Профайлер HUD");
+        put("Show live FPS, 1% Low, frame time, CPU/GPU load, and chunk update monitor on screen.", "Показывать FPS, 1% Low, время кадра, нагрузку CPU/GPU и обновление чанков на экране.");
+        put("Frame Graph", "График кадра");
+        put("Display a live frame-time sparkline inside the Profiler HUD.", "Живой график времени кадра внутри окна Профайлера.");
+        put("Smart Boost", "Умный буст");
+        put("Dynamically balances particle bursts, chunk uploads, and entity culling during FPS dips.", "Автоматически балансирует частицы, чанки и отсечение сущностей при просадках FPS.");
+        put("Tile Culling", "Скрытие блоков");
+        put("Skip rendering distant chests, signs, banners, and skulls beyond set distance.", "Не рендерить далёкие сундуки, таблички, баннеры и головы дальше заданного радиуса.");
+        put("Tile Distance", "Дистанция блоков");
+        put("Maximum block radius for rendering block entities.", "Максимальная дальность отрисовки блоковых сущностей.");
+        put("Chunk Throttle", "Лимит чанков");
+        put("Limit per-frame chunk mesh upload spikes for smoother frame pacing.", "Сглаживает скачки загрузки мешей чанков за кадр для ровного FPS.");
+        put("OptiFine Sync", "OptiFine Sync");
+        put("Automatically coordinate chunk & render optimizations with OptiFine Fast Render and Shaders.", "Согласовывает оптимизацию чанков и рендера с OptiFine Fast Render и шейдерами.");
     }
 
     private RTConfigI18n() {

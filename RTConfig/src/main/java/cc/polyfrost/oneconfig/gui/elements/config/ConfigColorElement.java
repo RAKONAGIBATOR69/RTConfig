@@ -33,6 +33,7 @@ import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import cc.polyfrost.oneconfig.gui.elements.BasicElement;
 import cc.polyfrost.oneconfig.gui.elements.ColorSelector;
 import cc.polyfrost.oneconfig.internal.assets.Images;
+import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigPalette;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
@@ -95,6 +96,8 @@ public class ConfigColorElement extends BasicOption {
             nanoVGHelper.drawHollowRoundRect(vg, sx - 0.5f, swatchY - 0.5f, 19f, 19f, borderCol, 5.2f, activeSw ? 1.8f : 1.0f);
             if (hoveredSw && inputHandler.isClicked()) {
                 setColor(new OneColor(swArgb));
+                RTConfigClientBridge bridge = RTConfigClientBridge.get();
+                if (bridge != null) bridge.playUiSound(1.08f);
             }
         }
 
@@ -103,6 +106,8 @@ public class ConfigColorElement extends BasicOption {
         nanoVGHelper.drawRoundImage(vg, Images.ALPHA_GRID.filePath, x1 + 420, y + 4, 56, 24, 8f, getClass());
         nanoVGHelper.drawRoundedRect(vg, x1 + 420, y + 4, 56, 24, color.getRGB(), 8f);
         if (element.isClicked() && !open) {
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
+            if (bridge != null) bridge.playUiSound(1.02f);
             OneColor finalColor = new OneColor(color.getHue(), color.getSaturation(), color.getBrightness(), color.getAlpha(), color.getDataBit() == -1 ? color.getDataBit() : color.getDataBit() * 1000);
             new RenderTickDelay(() -> {
                 open = true;

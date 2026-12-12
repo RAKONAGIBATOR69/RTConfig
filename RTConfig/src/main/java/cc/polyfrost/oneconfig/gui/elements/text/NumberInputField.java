@@ -29,6 +29,7 @@ package cc.polyfrost.oneconfig.gui.elements.text;
 import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
 import cc.polyfrost.oneconfig.gui.elements.BasicElement;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
+import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.utils.InputHandler;
@@ -88,11 +89,15 @@ public class NumberInputField extends TextInputField {
             current += step;
             if (current > max) current = max;
             setCurrentValue(current);
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
+            if (bridge != null) bridge.playUiSound(1.12f);
         }
         if (downArrow.isClicked()) {
             current -= step;
             if (current < min) current = min;
             setCurrentValue(current);
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
+            if (bridge != null) bridge.playUiSound(0.94f);
         }
         if (current >= max && !disabled) {
             nanoVGHelper.setAlpha(vg, 0.3f);

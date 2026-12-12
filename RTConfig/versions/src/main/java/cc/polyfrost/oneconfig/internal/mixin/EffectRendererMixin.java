@@ -34,8 +34,9 @@ public class EffectRendererMixin {
             return;
         }
 
-        boolean microOpt = RTConfigOptimizationConfig.microFreezeOptimizerEnabled;
-        boolean stabilizing = microOpt && cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing();
+        boolean microOpt = RTConfigOptimizationConfig.microFreezeOptimizerEnabled || RTConfigOptimizationConfig.smartFpsBoost;
+        boolean stabilizing = microOpt && (cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing()
+                || cc.polyfrost.oneconfig.internal.gui.RTConfigPerformanceEngine.isSmartSpikeGuardActive());
 
         if (microOpt) {
             if (RTConfigOptimizationConfig.reduceSpellParticles) {

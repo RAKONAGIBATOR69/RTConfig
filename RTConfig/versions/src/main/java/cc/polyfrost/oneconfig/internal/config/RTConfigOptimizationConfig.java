@@ -245,6 +245,65 @@ public class RTConfigOptimizationConfig extends Config {
     )
     public static boolean entitySpikeGuard = true;
 
+    @Switch(
+            name = "Profiler HUD",
+            description = "Show live FPS, 1% Low, frame time, CPU/GPU load, and chunk update monitor on screen.",
+            category = "Performance",
+            subcategory = "Profiler"
+    )
+    public static boolean profilerOverlayEnabled = false;
+
+    @Switch(
+            name = "Frame Graph",
+            description = "Display a live frame-time sparkline inside the Profiler HUD.",
+            category = "Performance",
+            subcategory = "Profiler"
+    )
+    public static boolean profilerShowGraph = true;
+
+    @Switch(
+            name = "Smart Boost",
+            description = "Dynamically balances particle bursts, chunk uploads, and entity culling during FPS dips.",
+            category = "Performance",
+            subcategory = "Boost"
+    )
+    public static boolean smartFpsBoost = true;
+
+    @Switch(
+            name = "Tile Culling",
+            description = "Skip rendering distant chests, signs, banners, and skulls beyond set distance.",
+            category = "Performance",
+            subcategory = "Render"
+    )
+    public static boolean tileEntityCulling = true;
+
+    @Slider(
+            name = "Tile Distance",
+            description = "Maximum block radius for rendering block entities.",
+            category = "Performance",
+            subcategory = "Render",
+            min = 16f,
+            max = 96f,
+            step = 4
+    )
+    public static int maxTileRenderDistance = 48;
+
+    @Switch(
+            name = "Chunk Throttle",
+            description = "Limit per-frame chunk mesh upload spikes for smoother frame pacing.",
+            category = "Performance",
+            subcategory = "Render"
+    )
+    public static boolean lazyChunkThrottle = true;
+
+    @Switch(
+            name = "OptiFine Sync",
+            description = "Automatically coordinate chunk & render optimizations with OptiFine Fast Render and Shaders.",
+            category = "Performance",
+            subcategory = "Advanced"
+    )
+    public static boolean optifineCompatMode = true;
+
     @Button(
             name = "Clear RAM",
             description = "Run JVM cleanup and purge temporary UI caches immediately.",
@@ -291,6 +350,12 @@ public class RTConfigOptimizationConfig extends Config {
         addDependency("particleBurstLimiter", () -> optimizationsEnabled && microFreezeOptimizerEnabled);
         addDependency("reduceSpellParticles", () -> optimizationsEnabled && microFreezeOptimizerEnabled);
         addDependency("entitySpikeGuard", () -> optimizationsEnabled && microFreezeOptimizerEnabled);
+        addDependency("profilerShowGraph", "profilerOverlayEnabled");
+        addDependency("smartFpsBoost", "optimizationsEnabled");
+        addDependency("tileEntityCulling", "optimizationsEnabled");
+        addDependency("maxTileRenderDistance", () -> optimizationsEnabled && tileEntityCulling);
+        addDependency("lazyChunkThrottle", "optimizationsEnabled");
+        addDependency("optifineCompatMode", "optimizationsEnabled");
         INSTANCE = this;
     }
 

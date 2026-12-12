@@ -1,5 +1,6 @@
 package cc.polyfrost.oneconfig.internal.mixin;
 
+import cc.polyfrost.oneconfig.internal.gui.RTConfigPerformanceEngine;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigWorldOverlayRenderer;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.RenderGlobal;
@@ -9,12 +10,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Delegates block selection rendering to shader-compatible RTConfigWorldOverlayRenderer
- * supporting Solid, 2-Color Gradient, Animated Rainbow, Inverted Contrast, Pulsing Glow,
- * Corner Brackets, and faint blinking 16x16 face drawings.
+ * and throttles chunk upload time budgets smoothly via RTConfigPerformanceEngine.
  */
 @Mixin(RenderGlobal.class)
 public class RenderGlobalMixin {
@@ -27,5 +28,14 @@ public class RenderGlobalMixin {
         if (RTConfigWorldOverlayRenderer.renderBlockOverlay(this.theWorld, player, movingObjectPositionIn, partialTicks)) {
             ci.cancel();
         }
+    }
+
+    @ModifyVariable(method = "updateChunks", at = @At("HEAD"), argsOnly = true, require = 0)
+    private long rtconfig$limitChunkUploadBudget(long finishTimeNano) {
+        if (RTConfigPerformanceEngine.shouldThrottleChunkUploads()) {
+            long cap = System.nanoTime() + 2_500_000L;
+            return Math.min(finishTimeNano, cap);
+        }
+        return finishTimeNano;
     }
 }

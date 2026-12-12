@@ -34,6 +34,7 @@ import cc.polyfrost.oneconfig.internal.config.RTConfigOptimizationConfig;
 import cc.polyfrost.oneconfig.internal.config.RTConfigTweaksConfig;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigChunkAnimator;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigLoadingRenderer;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigPerformanceEngine;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -94,11 +95,13 @@ public class MinecraftMixin {
 
     @Inject(method = "runGameLoop", at = @At(value = "INVOKE", target = UPDATE_CAMERA_AND_RENDER))
     private void onRenderTickStart(CallbackInfo ci) {
+        RTConfigPerformanceEngine.onRenderTickStart();
         EventManager.INSTANCE.post(new RenderEvent(Stage.START, this.timer.renderPartialTicks));
     }
 
     @Inject(method = "runGameLoop", at = @At(value = "INVOKE", target = UPDATE_CAMERA_AND_RENDER, shift = At.Shift.AFTER))
     private void onRenderTickEnd(CallbackInfo ci) {
+        RTConfigPerformanceEngine.onRenderTickEnd();
         EventManager.INSTANCE.post(new RenderEvent(Stage.END, this.timer.renderPartialTicks));
     }
 

@@ -33,6 +33,7 @@ import cc.polyfrost.oneconfig.gui.animations.ColorAnimation;
 import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
 import cc.polyfrost.oneconfig.gui.pages.Page;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
+import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.platform.Platform;
@@ -76,8 +77,11 @@ public class ConfigPageButton extends BasicOption {
             nanoVGHelper.drawText(vg, RTConfigI18n.tr(description), x + 10, y + 70, RTConfigTheme.text90(), 14, Fonts.MEDIUM);
         nanoVGHelper.drawSvg(vg, SVGs.CARET_RIGHT, x + 981f, y + (description.equals("") ? 20f : 36f), 13, 22, RTConfigTheme.text80());
 
-        if (clicked)
+        if (clicked) {
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
+            if (bridge != null) bridge.playUiSound(1.04f);
             OneConfigGui.INSTANCE.openPage(page);
+        }
         nanoVGHelper.setAlpha(vg, 1f);
     }
 

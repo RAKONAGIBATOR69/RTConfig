@@ -31,6 +31,7 @@ import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.gui.animations.Animation;
 import cc.polyfrost.oneconfig.gui.animations.DummyAnimation;
 import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
+import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
@@ -85,6 +86,8 @@ public class ConfigDualOption extends BasicOption {
         nanoVGHelper.setAlpha(vg, 1);
         if ((hoveredLeft && toggled || hoveredRight && !toggled) && inputHandler.isClicked()) {
             toggled = !toggled;
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
+            if (bridge != null) bridge.playUiSound(1.08f);
             try {
                 set(toggled);
             } catch (IllegalAccessException e) {

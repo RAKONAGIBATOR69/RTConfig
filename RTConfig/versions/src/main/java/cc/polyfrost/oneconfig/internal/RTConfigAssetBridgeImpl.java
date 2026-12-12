@@ -32,6 +32,7 @@ import cc.polyfrost.oneconfig.internal.gui.RTConfigLayoutGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMacroEditorGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuEditorGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuRenderer;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuThemeFX;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMinigameGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigScreenshotGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigSkinMenuGui;
@@ -40,6 +41,7 @@ import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
 import cc.polyfrost.oneconfig.platform.Platform;
+import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import cc.polyfrost.oneconfig.utils.SearchUtils;
@@ -2761,6 +2763,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             RTConfigMainMenuRenderer.INSTANCE.renderSubmenuPanoramaLayer(sw, sh, mx, my);
         }
         net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    @Override
+    public void renderUiParticles(long vg, float width, float height, float alphaScale, int styleOverride, int maxParticles, float speedScale) {
+        RTConfigMenuThemeFX.renderAmbientParticles(NanoVGHelper.INSTANCE, vg, width, height, alphaScale, styleOverride, maxParticles, speedScale);
     }
 
     // ==================== Utilities ====================

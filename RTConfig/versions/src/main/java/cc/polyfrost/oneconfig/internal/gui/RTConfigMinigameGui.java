@@ -182,6 +182,8 @@ public class RTConfigMinigameGui extends GuiScreen {
     private float flappySpawnTimer = 0f;
     private float flappyWingTimer = 0f;
     private float flappyGroundScroll = 0f;
+    private float flappyCloudScroll = 0f;
+    private float flappyCityScroll = 0f;
 
     // ---- Game 3: Snake ----
     private final List<int[]> snakeBody = new ArrayList<>();
@@ -703,6 +705,9 @@ public class RTConfigMinigameGui extends GuiScreen {
         flappyRecorded = false;
         flappySpawnTimer = 0.55f;
         flappyWingTimer = 0f;
+        flappyGroundScroll = 0f;
+        flappyCloudScroll = 0f;
+        flappyCityScroll = 0f;
     }
 
     private void flapFlappy() {
@@ -720,15 +725,19 @@ public class RTConfigMinigameGui extends GuiScreen {
 
     private void stepFlappy(float dt) {
         flappyWingTimer += dt;
+        float scrollSpeed = flappyStarted ? (165f + Math.min(95f, flappyScore * 2.5f)) : 70f;
+        if (!flappyGameOver) {
+            flappyGroundScroll = (flappyGroundScroll + scrollSpeed * dt) % 20f;
+            flappyCloudScroll = (flappyCloudScroll + scrollSpeed * 0.24f * dt) % (ARENA_W + 60f);
+            flappyCityScroll = (flappyCityScroll + scrollSpeed * 0.42f * dt) % (ARENA_W + 44f);
+        }
         if (!flappyStarted) {
             // Gentle idle float before first flap
-            flappyGroundScroll = (flappyGroundScroll + 70f * dt) % 32f;
             flappyBirdY = ARENA_H * 0.44f + (float) Math.sin(flappyWingTimer * 4.5f) * 6f;
             return;
         }
         if (flappyGameOver) return;
 
-        flappyGroundScroll = (flappyGroundScroll + 165f * dt) % 32f;
         flappyBirdVel += 670f * dt;
         flappyBirdY += flappyBirdVel * dt;
 
@@ -1253,6 +1262,13 @@ public class RTConfigMinigameGui extends GuiScreen {
                 RTConfigMinigameNetwork.INSTANCE.leaveMatch();
                 return;
             }
+        } else if (activeGame == 2) {
+            if (inBox(mx, my, 134, btnY, 128, 22)) {
+                RTConfigTweaksConfig.minigameFlappyTheme = (RTConfigTweaksConfig.minigameFlappyTheme + 1) % 3;
+                RTConfigTweaksConfig.getInstance().save();
+                RTConfigMinigameManager.playSound("gui.button.press", 1.15f);
+                return;
+            }
         } else if (activeGame == 3) {
             if (inBox(mx, my, 134, btnY, 152, 22)) {
                 RTConfigTweaksConfig.minigameSnakeWrapWalls = !RTConfigTweaksConfig.minigameSnakeWrapWalls;
@@ -1677,7 +1693,13 @@ public class RTConfigMinigameGui extends GuiScreen {
                         nvg.drawText(vg, "W/S | ↑/↓", 482f, btnY + 11.5f, RTConfigTheme.text60(), 8.8f, Fonts.SEMIBOLD);
                     }
                 } else if (activeGame == 2) {
-                    nvg.drawText(vg, ru ? "Пробел / ЛКМ / W — взмах крыльями" : "Space / LMB / W to Flap", 142f, btnY + 11.5f, RTConfigTheme.text70(), 9.5f, Fonts.MEDIUM);
+                    int fTheme = Math.max(0, Math.min(2, RTConfigTweaksConfig.minigameFlappyTheme));
+                    String[] fThemeLbls = ru ? new String[]{"Тема: Классика", "Тема: Аркада", "Тема: Неон"}
+                            : new String[]{"Theme: Classic", "Theme: Arcade", "Theme: Neon"};
+                    boolean ftHov = inBox(mx, my, 134, btnY, 128, 22);
+                    RTConfigStudioWidgets.drawStudioButton(vg, 134, btnY, 128, 22, 6f, fThemeLbls[fTheme], 8.9f, Fonts.SEMIBOLD,
+                            true, ftHov, RTConfigStudioWidgets.smoothHover("mg_ft", ftHov), fTheme > 0, false);
+                    nvg.drawText(vg, ru ? "Пробел / ЛКМ / W — полёт" : "Space / LMB / W to Flap", 272f, btnY + 11.5f, RTConfigTheme.text70(), 9.2f, Fonts.MEDIUM);
                 } else if (activeGame == 3) {
                     boolean wrapHov = inBox(mx, my, 134, btnY, 152, 22);
                     String wrapTxt = (ru ? "Сквозь стены: " : "Wrap Walls: ") + (RTConfigTweaksConfig.minigameSnakeWrapWalls ? (ru ? "ВКЛ" : "ON") : (ru ? "ВЫКЛ" : "OFF"));
@@ -1914,12 +1936,32 @@ public class RTConfigMinigameGui extends GuiScreen {
     }
 
     private void drawShadedFlappyPipe(NanoVGHelper nvg, long vg, float px, float py, float pw, float ph, boolean isTop, float alpha) {
+        drawShadedFlappyPipe(nvg, vg, px, py, pw, ph, isTop, alpha, 0, RTConfigTheme.accent(), RTConfigTheme.accentLight());
+    }
+
+    private void drawShadedFlappyPipe(NanoVGHelper nvg, long vg, float px, float py, float pw, float ph, boolean isTop, float alpha, int theme, int acc, int sec) {
         if (ph < 2f || pw < 4f) return;
         int a = Math.round(alpha * 255f);
-        int outline = RTConfigTheme.withAlpha(0xFF13331A, a);
-        int darkG = RTConfigTheme.withAlpha(0xFF2E8827, a);
-        int midG = RTConfigTheme.withAlpha(0xFF56D245, a);
-        int hiG = RTConfigTheme.withAlpha(0xFF9DF786, a);
+        int outline;
+        int darkG;
+        int midG;
+        int hiG;
+        if (theme == 1) {
+            outline = RTConfigTheme.withAlpha(RTConfigTheme.blend(acc, 0xFF000000, 0.72f), a);
+            darkG = RTConfigTheme.withAlpha(RTConfigTheme.blend(acc, 0xFF000000, 0.36f), a);
+            midG = RTConfigTheme.withAlpha(acc, a);
+            hiG = RTConfigTheme.withAlpha(RTConfigTheme.blend(sec, 0xFFFFFFFF, 0.35f), a);
+        } else if (theme == 2) {
+            outline = RTConfigTheme.withAlpha(0xFF08F7FE, a);
+            darkG = RTConfigTheme.withAlpha(0xFF10132E, a);
+            midG = RTConfigTheme.withAlpha(0xFF1C234D, a);
+            hiG = RTConfigTheme.withAlpha(0xFF39FFF3, Math.round(alpha * 220f));
+        } else {
+            outline = RTConfigTheme.withAlpha(0xFF13331A, a);
+            darkG = RTConfigTheme.withAlpha(0xFF2E8827, a);
+            midG = RTConfigTheme.withAlpha(0xFF56D245, a);
+            hiG = RTConfigTheme.withAlpha(0xFF9DF786, a);
+        }
 
         // Pipe main shaft
         nvg.drawRoundedRect(vg, px, py, pw, ph, outline, 2f);
@@ -1941,14 +1983,22 @@ public class RTConfigMinigameGui extends GuiScreen {
     }
 
     private void drawVectorFlappyBird(NanoVGHelper nvg, long vg, float bx, float by, float s, float tiltRad, boolean wingUp, float alpha) {
+        drawVectorFlappyBird(nvg, vg, bx, by, s, tiltRad, wingUp, alpha, 0, RTConfigTheme.accent(), RTConfigTheme.accentLight());
+    }
+
+    private void drawVectorFlappyBird(NanoVGHelper nvg, long vg, float bx, float by, float s, float tiltRad, boolean wingUp, float alpha, int theme, int acc, int sec) {
         int a = Math.round(alpha * 255f);
         nvg.translate(vg, bx, by);
         nvg.rotate(vg, tiltRad);
 
-        // Outer dark contour + Golden body
-        nvg.drawCircle(vg, 0f, 0f, 12.2f * s, RTConfigTheme.withAlpha(0xFF221A24, a));
-        nvg.drawCircle(vg, 0f, 0f, 10.6f * s, RTConfigTheme.withAlpha(0xFFF5B719, a));
-        nvg.drawCircle(vg, -1f * s, -1.5f * s, 8.6f * s, RTConfigTheme.withAlpha(0xFFFFDC4A, a));
+        int contourCol = theme == 2 ? 0xFF06F5FF : 0xFF221A24;
+        int bodyBase = theme == 1 ? RTConfigTheme.blend(acc, sec, 0.35f) : (theme == 2 ? 0xFFFF2E97 : 0xFFF5B719);
+        int bodyHi = theme == 1 ? RTConfigTheme.blend(sec, 0xFFFFFFFF, 0.25f) : (theme == 2 ? 0xFFFF7BD1 : 0xFFFFDC4A);
+
+        // Outer dark/neon contour + Body
+        nvg.drawCircle(vg, 0f, 0f, 12.2f * s, RTConfigTheme.withAlpha(contourCol, a));
+        nvg.drawCircle(vg, 0f, 0f, 10.6f * s, RTConfigTheme.withAlpha(bodyBase, a));
+        nvg.drawCircle(vg, -1f * s, -1.5f * s, 8.6f * s, RTConfigTheme.withAlpha(bodyHi, a));
 
         // Expressive eye
         nvg.drawCircle(vg, 5.2f * s, -3.2f * s, 4.4f * s, RTConfigTheme.withAlpha(0xFF221A24, a));
@@ -1957,13 +2007,13 @@ public class RTConfigMinigameGui extends GuiScreen {
         nvg.drawCircle(vg, 5.7f * s, -4.0f * s, 0.7f * s, RTConfigTheme.withAlpha(0xFFFFFFFF, a));
 
         // Upper + lower orange beak
-        nvg.drawRoundedRect(vg, 7.5f * s, -0.5f * s, 8.5f * s, 4.0f * s, RTConfigTheme.withAlpha(0xFFFF6D3A, a), 2f * s);
-        nvg.drawRoundedRect(vg, 7.5f * s, 2.8f * s, 7.2f * s, 3.0f * s, RTConfigTheme.withAlpha(0xFFE04826, a), 1.5f * s);
+        nvg.drawRoundedRect(vg, 7.5f * s, -0.5f * s, 8.5f * s, 4.0f * s, RTConfigTheme.withAlpha(theme == 2 ? 0xFFFFB830 : 0xFFFF6D3A, a), 2f * s);
+        nvg.drawRoundedRect(vg, 7.5f * s, 2.8f * s, 7.2f * s, 3.0f * s, RTConfigTheme.withAlpha(theme == 2 ? 0xFFFF7A26 : 0xFFE04826, a), 1.5f * s);
 
         // Animated flapping wing
         float wy = (wingUp ? -2.2f : 2.6f) * s;
         nvg.drawRoundedRect(vg, -9.5f * s, wy - 3.6f * s, 10.5f * s, 6.8f * s, RTConfigTheme.withAlpha(0xFF221A24, a), 3.4f * s);
-        nvg.drawRoundedRect(vg, -8.3f * s, wy - 2.6f * s, 8.3f * s, 4.8f * s, RTConfigTheme.withAlpha(0xFFFFF6DC, a), 2.4f * s);
+        nvg.drawRoundedRect(vg, -8.3f * s, wy - 2.6f * s, 8.3f * s, 4.8f * s, RTConfigTheme.withAlpha(theme == 2 ? 0xFF7AF9FF : 0xFFFFF6DC, a), 2.4f * s);
 
         nvg.rotate(vg, -tiltRad);
         nvg.translate(vg, -bx, -by);
@@ -2180,24 +2230,41 @@ public class RTConfigMinigameGui extends GuiScreen {
 
     private void drawFlappyArena(NanoVGHelper nvg, long vg, boolean ru, int acc, int sec) {
         Scissor clip = ScissorHelper.INSTANCE.scissor(vg, ARENA_X + 1f, ARENA_Y + 1f, ARENA_W - 2f, ARENA_H - 2f);
+        int fTheme = Math.max(0, Math.min(2, RTConfigTweaksConfig.minigameFlappyTheme));
 
-        // Rich atmospheric sky gradient + subtle distant parallax clouds
+        int skyTop = fTheme == 1 ? RTConfigTheme.blend(0xFF11101C, acc, 0.25f) : (fTheme == 2 ? 0xFF0A071A : 0xFF1A3A5A);
+        int skyBot = fTheme == 1 ? RTConfigTheme.blend(0xFF241E3A, sec, 0.22f) : (fTheme == 2 ? 0xFF2B104A : 0xFF489DC4);
         nvg.drawGradientRoundedRect(vg, ARENA_X + 1f, ARENA_Y + 1f, ARENA_W - 2f, ARENA_H - 18f,
-                0xFF1A3A5A, 0xFF489DC4, 9f, NanoVGHelper.GradientDirection.DOWN);
+                skyTop, skyBot, 9f, NanoVGHelper.GradientDirection.DOWN);
 
-        // Parallax clouds & distant city silhouette
+        // Smooth jitter-free parallax clouds / neon stars & distant city silhouette
         for (int i = 0; i < 6; i++) {
-            float cx = ARENA_X + ((i * 116f - flappyGroundScroll * 0.7f + ARENA_W * 2f) % (ARENA_W + 60f)) - 30f;
+            float rawX = i * 116f - flappyCloudScroll;
+            while (rawX < -30f) rawX += (ARENA_W + 60f);
+            float cx = ARENA_X + rawX;
             float cy = ARENA_Y + 46f + (i % 3) * 28f;
-            nvg.drawCircle(vg, cx, cy, 16f, 0x26FFFFFF);
-            nvg.drawCircle(vg, cx + 14f, cy - 4f, 13f, 0x22FFFFFF);
-            nvg.drawCircle(vg, cx - 14f, cy + 2f, 11f, 0x22FFFFFF);
+            if (fTheme == 2) {
+                nvg.drawCircle(vg, cx, cy - 8f, 1.8f, 0xCC7AF9FF);
+                nvg.drawCircle(vg, cx + 28f, cy + 6f, 1.4f, 0xAAFF5AC8);
+            } else {
+                int cCol = fTheme == 1 ? 0x1DFFFFFF : 0x26FFFFFF;
+                nvg.drawCircle(vg, cx, cy, 16f, cCol);
+                nvg.drawCircle(vg, cx + 14f, cy - 4f, 13f, cCol);
+                nvg.drawCircle(vg, cx - 14f, cy + 2f, 11f, cCol);
+            }
         }
         float horizonY = ARENA_Y + ARENA_H - 18f;
+        int cityCol = fTheme == 1 ? RTConfigTheme.withAlpha(RTConfigTheme.blend(acc, 0xFF101018, 0.65f), 90)
+                : (fTheme == 2 ? 0x77120C28 : 0x33142B3E);
         for (int b = 0; b < 16; b++) {
-            float bx = ARENA_X + ((b * 44f - flappyGroundScroll * 0.35f + ARENA_W * 2f) % (ARENA_W + 44f)) - 22f;
+            float rawBx = b * 44f - flappyCityScroll;
+            while (rawBx < -22f) rawBx += (ARENA_W + 44f);
+            float bx = ARENA_X + rawBx;
             float bh = 24f + ((b * 17) % 28);
-            nvg.drawRect(vg, bx, horizonY - bh, 36f, bh, 0x33142B3E);
+            nvg.drawRect(vg, bx, horizonY - bh, 36f, bh, cityCol);
+            if (fTheme == 2) {
+                nvg.drawRect(vg, bx, horizonY - bh, 36f, 1.2f, (b % 2 == 0) ? 0xAA08F7FE : 0xAAFF2E97);
+            }
         }
 
         // Crisp 3D Shaded Pipes
@@ -2208,29 +2275,33 @@ public class RTConfigMinigameGui extends GuiScreen {
             float gapBot = p.gapY + p.gapH * 0.5f;
             if (px + pipeW + 6f < ARENA_X || px - 6f > ARENA_X + ARENA_W) continue;
             if (gapTop > 2f) {
-                drawShadedFlappyPipe(nvg, vg, px, ARENA_Y, pipeW, gapTop, true, 1.0f);
+                drawShadedFlappyPipe(nvg, vg, px, ARENA_Y, pipeW, gapTop, true, 1.0f, fTheme, acc, sec);
             }
             float botH = (ARENA_H - 18f) - gapBot;
             if (botH > 2f) {
-                drawShadedFlappyPipe(nvg, vg, px, ARENA_Y + gapBot, pipeW, botH, false, 1.0f);
+                drawShadedFlappyPipe(nvg, vg, px, ARENA_Y + gapBot, pipeW, botH, false, 1.0f, fTheme, acc, sec);
             }
         }
 
         // Multi-layered scrolling Ground & Soil
-        nvg.drawRect(vg, ARENA_X, horizonY, ARENA_W, 18f, 0xFFCDB977);
-        nvg.drawRect(vg, ARENA_X, horizonY, ARENA_W, 6f, 0xFF6BC238);
-        for (float gx = -32f; gx < ARENA_W + 32f; gx += 20f) {
-            float sx = ARENA_X + gx - (flappyGroundScroll % 20f);
-            nvg.drawRect(vg, sx, horizonY, 10f, 5f, 0xFF8BE252);
+        int soilCol = fTheme == 1 ? 0xFF181924 : (fTheme == 2 ? 0xFF0E0820 : 0xFFCDB977);
+        int grassDark = fTheme == 1 ? RTConfigTheme.blend(acc, 0xFF101218, 0.35f) : (fTheme == 2 ? 0xFF6B1478 : 0xFF6BC238);
+        int grassHi = fTheme == 1 ? sec : (fTheme == 2 ? 0xFF08F7FE : 0xFF8BE252);
+        int lineCol = fTheme == 1 ? acc : (fTheme == 2 ? 0xFFFF2E97 : 0xFF284F18);
+        nvg.drawRect(vg, ARENA_X, horizonY, ARENA_W, 18f, soilCol);
+        nvg.drawRect(vg, ARENA_X, horizonY, ARENA_W, 6f, grassDark);
+        for (float gx = -20f; gx < ARENA_W + 20f; gx += 20f) {
+            float sx = ARENA_X + gx - flappyGroundScroll;
+            nvg.drawRect(vg, sx, horizonY, 10f, 5f, grassHi);
         }
-        nvg.drawLine(vg, ARENA_X, horizonY, ARENA_X + ARENA_W, horizonY, 1.4f, 0xFF284F18);
+        nvg.drawLine(vg, ARENA_X, horizonY, ARENA_X + ARENA_W, horizonY, 1.4f, lineCol);
 
         // Crisp Rotated Animated Vector Flappy Bird
         float birdX = ARENA_X + 136f;
         float birdY = ARENA_Y + flappyBirdY;
         boolean wingUp = flappyBirdVel < 35f || ((int) (flappyWingTimer * 9f) % 2 == 0);
         float tiltRad = flappyStarted ? Math.max(-0.45f, Math.min(0.68f, flappyBirdVel / 420f)) : 0f;
-        drawVectorFlappyBird(nvg, vg, birdX, birdY, 1.05f, tiltRad, wingUp, 1.0f);
+        drawVectorFlappyBird(nvg, vg, birdX, birdY, 1.05f, tiltRad, wingUp, 1.0f, fTheme, acc, sec);
 
         // Big crisp Score Counter top center
         if (flappyStarted && !flappyGameOver) {

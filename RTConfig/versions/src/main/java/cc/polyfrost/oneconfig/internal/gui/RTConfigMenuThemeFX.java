@@ -231,9 +231,22 @@ public final class RTConfigMenuThemeFX {
         if (!RTConfigMainMenuConfig.menuParticlesEnabled || !RTConfigMainMenuConfig.menuAnimationsEnabled) {
             return;
         }
+        renderAmbientParticles(nvg, vg, width, height, alphaScale, 0, MAX_PARTICLES, 1.0f);
+    }
+
+    /**
+     * Renders gentle theme-matched or style-overridden ambient particles for Main Menu,
+     * Config UI, Inventory screens, and Loading backdrops.
+     */
+    public static void renderAmbientParticles(NanoVGHelper nvg, long vg, float width, float height,
+                                              float alphaScale, int styleOverride, int maxParticles, float speedScale) {
+        if (width <= 1f || height <= 1f || alphaScale <= 0.01f) {
+            return;
+        }
         ensureParticles();
         boolean lowSpec = RTConfigOptimizationConfig.getInstance().enabled && RTConfigOptimizationConfig.lowSpecModeEnabled;
-        int count = lowSpec ? 14 : MAX_PARTICLES;
+        int requested = Math.max(4, Math.min(MAX_PARTICLES, maxParticles));
+        int count = lowSpec ? Math.min(requested, 12) : requested;
 
         long now = System.currentTimeMillis();
         float dt = lastParticleStepMs == 0L ? 0.016f : Math.min(0.06f, Math.max(0.001f, (now - lastParticleStepMs) / 1000.0f));
@@ -241,18 +254,24 @@ public final class RTConfigMenuThemeFX {
         double timeSec = (now % 120000L) / 1000.0;
 
         ThemeVisualProfile prof = getActiveProfile();
+        int activeStyle = prof.style;
+        if (styleOverride == 1) activeStyle = STYLE_AMETHYST_SHARD;
+        else if (styleOverride == 2) activeStyle = STYLE_EMBER;
+        else if (styleOverride == 3) activeStyle = STYLE_ICE_CRYSTAL;
+        else if (styleOverride == 4) activeStyle = STYLE_FIREFLY;
+        else if (styleOverride == 5) activeStyle = STYLE_PRISMATIC_RGB;
 
         for (int i = 0; i < count; i++) {
             float vyDir;
             float speedMul;
-            switch (prof.style) {
+            switch (activeStyle) {
                 case STYLE_EMBER:
-                    vyDir = -1.15f;
-                    speedMul = 1.25f;
+                    vyDir = -1.10f;
+                    speedMul = 1.15f;
                     break;
                 case STYLE_ICE_CRYSTAL:
-                    vyDir = 0.85f;
-                    speedMul = 0.85f;
+                    vyDir = 0.80f;
+                    speedMul = 0.80f;
                     break;
                 case STYLE_FIREFLY:
                     vyDir = -0.35f;
@@ -260,20 +279,21 @@ public final class RTConfigMenuThemeFX {
                     break;
                 case STYLE_AMETHYST_SHARD:
                 case STYLE_PRISMATIC_RGB:
-                    vyDir = -0.55f;
-                    speedMul = 0.80f;
+                    vyDir = -0.52f;
+                    speedMul = 0.78f;
                     break;
                 case STYLE_DAYLIGHT_PRISM:
-                    vyDir = 0.45f;
-                    speedMul = 0.60f;
+                    vyDir = 0.42f;
+                    speedMul = 0.58f;
                     break;
                 default:
                     vyDir = -0.40f;
-                    speedMul = 0.72f;
+                    speedMul = 0.70f;
                     break;
             }
+            speedMul *= Math.max(0.25f, speedScale);
 
-            float sway = (float) Math.sin(timeSec * 1.35 + P_PHASE[i]) * 0.009f;
+            float sway = (float) Math.sin(timeSec * 1.35 + P_PHASE[i]) * 0.008f;
             P_X[i] = (P_X[i] + (P_VX[i] * speedMul + sway) * dt + 1.0f) % 1.0f;
             P_Y[i] = (P_Y[i] + P_VY[i] * vyDir * speedMul * dt + 1.0f) % 1.0f;
 
@@ -281,11 +301,11 @@ public final class RTConfigMenuThemeFX {
             float py = P_Y[i] * height;
             float twinkle = 0.55f + 0.45f * (float) Math.sin(timeSec * (2.1 + (i % 4) * 0.45) + P_PHASE[i]);
             float aFrac = Math.max(0.05f, Math.min(1f, P_ALPHA[i] * twinkle * alphaScale));
-            int a = Math.round(aFrac * 225f);
-            int glowA = Math.round(aFrac * 70f);
+            int a = Math.round(aFrac * 220f);
+            int glowA = Math.round(aFrac * 68f);
 
             int baseCol;
-            if (prof.style == STYLE_PRISMATIC_RGB) {
+            if (activeStyle == STYLE_PRISMATIC_RGB) {
                 baseCol = RTConfigTheme.rainbowColor((float) (timeSec * 65.0 + P_X[i] * 240f + i * 19f), 255);
             } else {
                 baseCol = (i % 3 == 0) ? prof.secondary : ((i % 5 == 0) ? prof.glowCore : prof.primary);
@@ -294,31 +314,31 @@ public final class RTConfigMenuThemeFX {
             float sz = P_SIZE[i];
             int kind = P_KIND[i];
 
-            if (prof.style == STYLE_EMBER) {
-                nvg.drawCircle(vg, px, py, sz * 1.9f, RTConfigTheme.withAlpha(prof.secondary, glowA));
+            if (activeStyle == STYLE_EMBER) {
+                nvg.drawCircle(vg, px, py, sz * 1.85f, RTConfigTheme.withAlpha(prof.secondary, glowA));
                 if (kind == 1) {
                     drawCrystalShard(nvg, vg, px, py, sz * 1.15f, (float) (timeSec * 1.8 + P_PHASE[i]), RTConfigTheme.withAlpha(baseCol, a));
                 } else {
                     nvg.drawCircle(vg, px, py, sz * 0.68f, RTConfigTheme.withAlpha(prof.glowCore, a));
                 }
-            } else if (prof.style == STYLE_FIREFLY) {
-                nvg.drawCircle(vg, px, py, sz * 2.4f, RTConfigTheme.withAlpha(prof.primary, Math.round(glowA * 0.85f)));
+            } else if (activeStyle == STYLE_FIREFLY) {
+                nvg.drawCircle(vg, px, py, sz * 2.2f, RTConfigTheme.withAlpha(prof.primary, Math.round(glowA * 0.85f)));
                 nvg.drawCircle(vg, px, py, sz * 0.85f, RTConfigTheme.withAlpha(prof.glowCore, a));
-            } else if (prof.style == STYLE_ICE_CRYSTAL || prof.style == STYLE_AMETHYST_SHARD || prof.style == STYLE_DIAMOND_GLASS) {
+            } else if (activeStyle == STYLE_ICE_CRYSTAL || activeStyle == STYLE_AMETHYST_SHARD || activeStyle == STYLE_DIAMOND_GLASS) {
                 if (kind == 2) {
-                    drawFourPointSparkle(nvg, vg, px, py, sz * 1.8f, RTConfigTheme.withAlpha(prof.glowCore, a), RTConfigTheme.withAlpha(baseCol, glowA));
+                    drawFourPointSparkle(nvg, vg, px, py, sz * 1.65f, RTConfigTheme.withAlpha(prof.glowCore, a), RTConfigTheme.withAlpha(baseCol, glowA));
                 } else if (kind == 1) {
                     float rot = (float) (timeSec * 0.9 + P_PHASE[i]);
-                    drawCrystalShard(nvg, vg, px, py, sz * 1.45f, rot, RTConfigTheme.withAlpha(baseCol, Math.round(a * 0.85f)));
+                    drawCrystalShard(nvg, vg, px, py, sz * 1.35f, rot, RTConfigTheme.withAlpha(baseCol, Math.round(a * 0.85f)));
                 } else {
-                    nvg.drawCircle(vg, px, py, sz * 1.7f, RTConfigTheme.withAlpha(baseCol, glowA));
+                    nvg.drawCircle(vg, px, py, sz * 1.6f, RTConfigTheme.withAlpha(baseCol, glowA));
                     nvg.drawCircle(vg, px, py, sz * 0.62f, RTConfigTheme.withAlpha(prof.glowCore, a));
                 }
             } else {
                 if (kind == 2) {
-                    drawFourPointSparkle(nvg, vg, px, py, sz * 1.65f, RTConfigTheme.withAlpha(baseCol, a), RTConfigTheme.withAlpha(prof.primary, glowA));
+                    drawFourPointSparkle(nvg, vg, px, py, sz * 1.55f, RTConfigTheme.withAlpha(baseCol, a), RTConfigTheme.withAlpha(prof.primary, glowA));
                 } else {
-                    nvg.drawCircle(vg, px, py, sz * 1.6f, RTConfigTheme.withAlpha(baseCol, glowA));
+                    nvg.drawCircle(vg, px, py, sz * 1.5f, RTConfigTheme.withAlpha(baseCol, glowA));
                     nvg.drawCircle(vg, px, py, sz * 0.65f, RTConfigTheme.withAlpha(prof.glowCore, a));
                 }
             }
@@ -326,39 +346,60 @@ public final class RTConfigMenuThemeFX {
     }
 
     /**
-     * Procedural atmospheric backdrop renderer for themes & presets without a dedicated static JPG
-     * (Obsidian, Light, RGB, Glass) or fallback accents, matching each theme's visual identity.
+     * Procedural textured & atmospheric backdrop renderer for themes without a dedicated JPG
+     * (Bedrock, White, RGB, Glass) or fallback accents, matching each theme's visual identity.
      */
     public static void drawPresetAtmosphereBackdrop(NanoVGHelper nvg, long vg, float width, float height,
                                                     int modeIdx, double timeSec) {
         if (modeIdx == 6) {
-            // Obsidian: deep monochrome graphite cavern + soft silver zenith bloom
-            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, 0xFF0E1016, 0xFF050608, 0f, NanoVGHelper.GradientDirection.DOWN);
-            nvg.drawEllipse(vg, width * 0.5f, height * 0.24f, width * 0.42f, height * 0.26f, 0x1EE2E8F0);
-            nvg.drawEllipse(vg, width * 0.18f, height * 0.82f, width * 0.30f, height * 0.22f, 0x1494A3B8);
-            nvg.drawEllipse(vg, width * 0.84f, height * 0.78f, width * 0.28f, height * 0.20f, 0x14CBD5E1);
+            // Bedrock / Obsidian: layered basalt stone blocks + subtle mineral veins
+            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, 0xFF0E1016, 0xFF050609, 0f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawEllipse(vg, width * 0.5f, height * 0.24f, width * 0.44f, height * 0.28f, 0x1EE2E8F0);
+            nvg.drawEllipse(vg, width * 0.18f, height * 0.82f, width * 0.30f, height * 0.22f, 0x1694A3B8);
+            float tile = Math.max(46f, Math.min(72f, width * 0.065f));
+            for (int r = 0; r * tile < height; r++) {
+                float off = (r % 2 == 0) ? 0f : tile * 0.5f;
+                for (int c = -1; c * tile < width; c++) {
+                    int h = ((r * 73856093) ^ (c * 19349663)) & 0xFF;
+                    if (h < 52) {
+                        nvg.drawRect(vg, c * tile + off, r * tile, tile - 1.5f, tile - 1.5f, 0x0CFFFFFF);
+                    } else if (h > 215) {
+                        nvg.drawRect(vg, c * tile + off, r * tile, tile - 1.5f, tile - 1.5f, 0x14000000);
+                    }
+                    if ((h & 31) == 7) {
+                        nvg.drawCircle(vg, c * tile + off + tile * 0.5f, r * tile + tile * 0.5f, 1.5f, 0x2AE2E8F0);
+                    }
+                }
+            }
         } else if (modeIdx == 7) {
-            // Light: luminous alabaster daylight mist with subtle rose-amber aurora
-            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, 0xFFF4F7FB, 0xFFDCE3EE, 0f, NanoVGHelper.GradientDirection.DOWN);
-            nvg.drawEllipse(vg, width * 0.30f, height * 0.22f, width * 0.38f, height * 0.28f, 0x2AFDA4AF);
-            nvg.drawEllipse(vg, width * 0.72f, height * 0.28f, width * 0.34f, height * 0.25f, 0x26FDE68A);
-            nvg.drawEllipse(vg, width * 0.50f, height * 0.85f, width * 0.48f, height * 0.22f, 0x1EFBCFE8);
+            // White / Quartz Light: luminous alabaster daylight mist with subtle quartz geometric facets
+            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, 0xFFF7F9FC, 0xFFDCE4F0, 0f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawEllipse(vg, width * 0.28f, height * 0.22f, width * 0.40f, height * 0.28f, 0x2AFDA4AF);
+            nvg.drawEllipse(vg, width * 0.74f, height * 0.28f, width * 0.36f, height * 0.26f, 0x24BAE6FD);
+            nvg.drawEllipse(vg, width * 0.50f, height * 0.85f, width * 0.48f, height * 0.22f, 0x1EFDE68A);
+            nvg.drawTriangle(vg, 0f, height, width * 0.36f, height, 0f, height * 0.62f, 0x20FFFFFF);
+            nvg.drawTriangle(vg, width, 0f, width * 0.64f, 0f, width, height * 0.40f, 0x24FFFFFF);
+            nvg.drawLine(vg, 0f, height * 0.62f, width * 0.36f, height, 1.0f, 0x35FFFFFF);
+            nvg.drawLine(vg, width * 0.64f, 0f, width, height * 0.40f, 1.0f, 0x38FFFFFF);
         } else if (modeIdx == 8) {
-            // RGB: dark studio canvas with shifting prismatic aurora clouds
-            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, 0xFF0A0712, 0xFF050409, 0f, NanoVGHelper.GradientDirection.DOWN);
-            int c1 = RTConfigTheme.rainbowColor((float) (timeSec * 36.0), 42);
-            int c2 = RTConfigTheme.rainbowColor((float) (timeSec * 36.0 + 110.0), 38);
-            int c3 = RTConfigTheme.rainbowColor((float) (timeSec * 36.0 + 225.0), 34);
+            // RGB: dark studio canvas with shifting prismatic aurora clouds + subtle horizon ribbon
+            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, 0xFF090711, 0xFF040308, 0f, NanoVGHelper.GradientDirection.DOWN);
+            int c1 = RTConfigTheme.rainbowColor((float) (timeSec * 36.0), 46);
+            int c2 = RTConfigTheme.rainbowColor((float) (timeSec * 36.0 + 115.0), 42);
+            int c3 = RTConfigTheme.rainbowColor((float) (timeSec * 36.0 + 230.0), 38);
             nvg.drawEllipse(vg, width * (0.28f + 0.05f * (float) Math.sin(timeSec * 0.6)), height * 0.28f,
-                    width * 0.36f, height * 0.26f, c1);
+                    width * 0.38f, height * 0.26f, c1);
             nvg.drawEllipse(vg, width * (0.72f + 0.05f * (float) Math.cos(timeSec * 0.5)), height * 0.34f,
-                    width * 0.34f, height * 0.24f, c2);
-            nvg.drawEllipse(vg, width * 0.50f, height * 0.84f, width * 0.48f, height * 0.24f, c3);
+                    width * 0.36f, height * 0.24f, c2);
+            nvg.drawEllipse(vg, width * 0.50f, height * 0.84f, width * 0.50f, height * 0.24f, c3);
+            nvg.drawGradientRect(vg, 0f, height - 3f, width, 3f, c1, c2, NanoVGHelper.GradientDirection.RIGHT);
         } else if (modeIdx == 9) {
-            // Glass: crystalline ice-twilight backdrop (layered over or fallback for 360 panorama)
-            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, 0x8A0D1524, 0x9E070B14, 0f, NanoVGHelper.GradientDirection.DOWN);
-            nvg.drawEllipse(vg, width * 0.50f, height * 0.24f, width * 0.44f, height * 0.25f, 0x24BAE6FD);
-            nvg.drawEllipse(vg, width * 0.22f, height * 0.78f, width * 0.30f, height * 0.20f, 0x18FFFFFF);
+            // Glass: crystalline ice-twilight backdrop with diagonal specular glass reflections
+            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, 0x90101A2C, 0xA8070B14, 0f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawEllipse(vg, width * 0.50f, height * 0.24f, width * 0.46f, height * 0.26f, 0x26BAE6FD);
+            nvg.drawEllipse(vg, width * 0.22f, height * 0.78f, width * 0.32f, height * 0.22f, 0x1AFFFFFF);
+            nvg.drawTriangle(vg, width * 0.08f, 0f, width * 0.32f, 0f, 0f, height * 0.42f, 0x14FFFFFF);
+            nvg.drawTriangle(vg, width * 0.74f, height, width, height, width, height * 0.58f, 0x12BAE6FD);
         } else {
             ThemeVisualProfile prof = getActiveProfile();
             nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height,
@@ -371,8 +412,9 @@ public final class RTConfigMenuThemeFX {
     }
 
     /**
-     * Multi-layer frosted glass button renderer with rich outer ambient bloom on hover/active,
-     * central radiance core wash, animated shimmer sheen, top Fresnel highlight, and glowing theme border.
+     * Minimalist frosted glass button renderer:
+     * - Clean smooth fill with zero internal ellipse or shimmer animations
+     * - Subtle, crisp outer edge glow strictly on hover or active highlight
      */
     public static void drawGlowingGlassButton(NanoVGHelper nvg, long vg,
                                               float x, float y, float w, float h, float radius,
@@ -380,33 +422,22 @@ public final class RTConfigMenuThemeFX {
                                               boolean enabled, boolean activeHighlight, boolean destructive) {
         ThemeVisualProfile prof = getActiveProfile();
         float ha = enabled ? Math.max(0f, Math.min(1f, hoverAnim)) : 0f;
-        float glowPower = activeHighlight ? Math.max(0.84f, ha) : ha;
-        float r = Math.max(2f, Math.min(radius, Math.min(w, h) * 0.5f));
-        long now = System.currentTimeMillis();
-        float pulse = 0.90f + 0.10f * (float) Math.sin((now % 8000L) / 320.0);
+        float glowPower = activeHighlight ? Math.max(0.75f, ha) : ha;
+        float r = Math.max(0f, Math.min(radius, Math.min(w, h) * 0.5f));
 
         int glowMain = destructive ? 0xFFEF4444 : prof.primary;
         int glowEdge = destructive ? 0xFFFCA5A5 : prof.secondary;
-        int glowCore = destructive ? 0xFFFECACA : prof.glowCore;
 
-        // 1. Multi-pass outer bloom aura (subtle idle rim radiance -> rich luminous aura on hover/active)
-        if (enabled) {
-            float g = Math.max(0.14f, glowPower) * pulse * appearAlpha;
-            if (glowPower > 0.03f) {
-                float pScale = 0.25f + glowPower * 0.75f;
-                nvg.drawRoundedRect(vg, x - 7.5f, y - 7.5f, w + 15f, h + 15f,
-                        RTConfigTheme.withAlpha(glowMain, Math.round(g * pScale * 26f)), r + 7.5f);
-                nvg.drawRoundedRect(vg, x - 4.5f, y - 4.5f, w + 9f, h + 9f,
-                        RTConfigTheme.withAlpha(glowMain, Math.round(g * pScale * 48f)), r + 4.5f);
-                nvg.drawRoundedRect(vg, x - 2.0f, y - 2.0f, w + 4f, h + 4f,
-                        RTConfigTheme.withAlpha(glowEdge, Math.round(g * pScale * 76f)), r + 2.0f);
-            } else {
-                nvg.drawRoundedRect(vg, x - 2.2f, y - 2.2f, w + 4.4f, h + 4.4f,
-                        RTConfigTheme.withAlpha(glowMain, Math.round(appearAlpha * 16f)), r + 2.2f);
-            }
+        // 1. Minimalist outer edge halo ONLY when hovered or active (no idle bloat, no internal animations)
+        if (enabled && glowPower > 0.02f) {
+            float g = glowPower * appearAlpha;
+            nvg.drawHollowRoundRect(vg, x - 2.2f, y - 2.2f, w + 4.4f, h + 4.4f,
+                    RTConfigTheme.withAlpha(glowMain, Math.round(g * 44f)), r + 2.2f, 2.0f);
+            nvg.drawHollowRoundRect(vg, x - 0.8f, y - 0.8f, w + 1.6f, h + 1.6f,
+                    RTConfigTheme.withAlpha(glowEdge, Math.round(g * 92f)), r + 0.8f, 1.3f);
         }
 
-        // 2. Frosted glass body fill blended smoothly into luminous hovered/active gradient
+        // 2. Clean frosted glass body fill
         int restTop;
         int restBot;
         int hovTop;
@@ -428,45 +459,25 @@ public final class RTConfigMenuThemeFX {
             hovBot = prof.hoverBot;
         }
 
-        int finalTop = scaleAlpha(RTConfigTheme.blend(restTop, hovTop, glowPower), appearAlpha);
-        int finalBot = scaleAlpha(RTConfigTheme.blend(restBot, hovBot, glowPower), appearAlpha);
+        int finalTop = scaleAlpha(RTConfigTheme.blend(restTop, hovTop, glowPower * 0.65f), appearAlpha);
+        int finalBot = scaleAlpha(RTConfigTheme.blend(restBot, hovBot, glowPower * 0.65f), appearAlpha);
         nvg.drawGradientRoundedRect(vg, x, y, w, h, finalTop, finalBot, r, NanoVGHelper.GradientDirection.DOWN);
 
-        // 3. Inner luminous core radiance + shimmer glint on hover/active (Screenshot 1 & 2 look)
-        if (enabled && glowPower > 0.04f) {
-            nvg.drawEllipse(vg, x + w * 0.5f, y + h * 0.5f, Math.max(8f, w * 0.44f), Math.max(4f, h * 0.42f),
-                    RTConfigTheme.withAlpha(glowMain, Math.round(glowPower * appearAlpha * 56f)));
-            nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, Math.max(2f, w - 2f), Math.max(2f, h * 0.55f),
-                    RTConfigTheme.withAlpha(glowCore, Math.round(glowPower * appearAlpha * 58f)),
-                    0x00FFFFFF, Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.DOWN);
-            // Animated shimmer sweep
-            float washPad = Math.min(w * 0.14f, 24f);
-            float sweepPeriod = (float) ((now % 1550L) / 1550.0);
-            float glintW = Math.min(58f, Math.max(18f, w * 0.30f));
-            float glintX = x + washPad * 0.2f + (w - glintW - washPad * 0.4f) * sweepPeriod;
-            nvg.drawGradientRoundedRect(vg, glintX, y + 1.5f, glintW, Math.max(2f, h - 3f),
-                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(glowPower * appearAlpha * 34f)),
-                    0x00FFFFFF, Math.max(1f, r - 2f), NanoVGHelper.GradientDirection.RIGHT);
-        } else if (enabled && h >= 14f) {
-            nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, Math.max(2f, w - 2f), Math.min(10f, h * 0.42f),
-                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(appearAlpha * (prof.lightSurface ? 48f : 20f))),
-                    0x00FFFFFF, Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.DOWN);
+        // 3. Crisp top highlight hairline
+        if (enabled && w > r * 2.2f + 2f) {
+            nvg.drawLine(vg, x + Math.max(2f, r), y + 0.8f, x + w - Math.max(2f, r), y + 0.8f, 0.85f,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(appearAlpha * (26f + glowPower * 75f))));
         }
 
-        // 4. Crisp top Fresnel hairline + luminous glowing border
-        if (enabled && w > r * 2.2f) {
-            nvg.drawLine(vg, x + r, y + 0.9f, x + w - r, y + 0.9f, 1.0f,
-                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(appearAlpha * (34f + glowPower * 165f))));
-        }
-
+        // 4. Minimalist luminous border
         int restBorder = enabled
-                ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.lightSurface ? 0xFF94A3B8 : 0xFFFFFFFF, glowEdge, 0.52f),
-                prof.lightSurface ? 145 : 118)
-                : RTConfigTheme.withAlpha(0xFF94A3B8, 60);
-        int hovBorder = RTConfigTheme.blend(glowEdge, 0xFFFFFFFF, 0.52f);
+                ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.lightSurface ? 0xFF94A3B8 : 0xFFFFFFFF, glowEdge, 0.45f),
+                prof.lightSurface ? 140 : 108)
+                : RTConfigTheme.withAlpha(0xFF94A3B8, 56);
+        int hovBorder = RTConfigTheme.blend(glowEdge, 0xFFFFFFFF, 0.45f);
         int finalBorder = scaleAlpha(RTConfigTheme.blend(restBorder, hovBorder, glowPower), appearAlpha);
         nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, finalBorder, r,
-                (enabled && glowPower > 0.10f) ? (1.15f + glowPower * 0.55f) : 1.0f);
+                (enabled && glowPower > 0.08f) ? (1.1f + glowPower * 0.4f) : 1.0f);
     }
 
     /**
@@ -767,22 +778,58 @@ public final class RTConfigMenuThemeFX {
     }
 
     /**
-     * Draws a glowing vertical pill scrollbar track & thumb inside glass list containers (Screenshot 2).
+     * Draws a glowing vertical pill scrollbar track, thumb, and minimalist themed up/down arrow buttons.
      */
     public static void drawGlassScrollbar(NanoVGHelper nvg, long vg,
                                           float barX, float trackTop, float trackH,
                                           float thumbTop, float thumbH, boolean hoveringThumb) {
+        drawGlassScrollbar(nvg, vg, barX, trackTop, trackH, thumbTop, thumbH, hoveringThumb, false, false);
+    }
+
+    public static void drawGlassScrollbar(NanoVGHelper nvg, long vg,
+                                          float barX, float trackTop, float trackH,
+                                          float thumbTop, float thumbH,
+                                          boolean hoveringThumb, boolean hoverUpArrow, boolean hoverDownArrow) {
         if (trackH <= 4f || thumbH <= 2f) return;
         ThemeVisualProfile prof = getActiveProfile();
         float trackW = 4.0f;
         float rx = barX;
-        nvg.drawRoundedRect(vg, rx, trackTop, trackW, trackH,
+        float cx = rx + trackW * 0.5f;
+
+        boolean hasArrows = trackH >= 28f;
+        float arrowZone = hasArrows ? 10f : 0f;
+        float innerTop = trackTop + arrowZone;
+        float innerH = Math.max(6f, trackH - arrowZone * 2f);
+
+        if (hasArrows) {
+            int upCol = RTConfigTheme.withAlpha(
+                    hoverUpArrow ? prof.glowCore : (prof.lightSurface ? 0xFF334155 : 0xFFCBD5E1),
+                    hoverUpArrow ? 250 : 185
+            );
+            int downCol = RTConfigTheme.withAlpha(
+                    hoverDownArrow ? prof.glowCore : (prof.lightSurface ? 0xFF334155 : 0xFFCBD5E1),
+                    hoverDownArrow ? 250 : 185
+            );
+            if (hoverUpArrow) {
+                nvg.drawCircle(vg, cx, trackTop + 4.2f, 5.4f, RTConfigTheme.withAlpha(prof.primary, 72));
+            }
+            if (hoverDownArrow) {
+                nvg.drawCircle(vg, cx, trackTop + trackH - 4.2f, 5.4f, RTConfigTheme.withAlpha(prof.primary, 72));
+            }
+            nvg.drawTriangle(vg, cx, trackTop + 1.8f, cx - 3.2f, trackTop + 6.2f, cx + 3.2f, trackTop + 6.2f, upCol);
+            float botBaseY = trackTop + trackH - 6.2f;
+            float botTipY = trackTop + trackH - 1.8f;
+            nvg.drawTriangle(vg, cx - 3.2f, botBaseY, cx + 3.2f, botBaseY, cx, botTipY, downCol);
+        }
+
+        nvg.drawRoundedRect(vg, rx, innerTop, trackW, innerH,
                 RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFF000000, 90), trackW * 0.5f);
 
-        float glowPad = hoveringThumb ? 2.2f : 1.5f;
-        nvg.drawRoundedRect(vg, rx - glowPad, thumbTop - glowPad, trackW + glowPad * 2f, thumbH + glowPad * 2f,
-                RTConfigTheme.withAlpha(prof.primary, hoveringThumb ? 95 : 58), (trackW + glowPad * 2f) * 0.5f);
-        nvg.drawGradientRoundedRect(vg, rx, thumbTop, trackW, thumbH,
+        float clampedTop = Math.max(innerTop, Math.min(innerTop + innerH - thumbH, thumbTop));
+        float glowPad = hoveringThumb ? 2.2f : 1.4f;
+        nvg.drawRoundedRect(vg, rx - glowPad, clampedTop - glowPad, trackW + glowPad * 2f, thumbH + glowPad * 2f,
+                RTConfigTheme.withAlpha(prof.primary, hoveringThumb ? 95 : 54), (trackW + glowPad * 2f) * 0.5f);
+        nvg.drawGradientRoundedRect(vg, rx, clampedTop, trackW, thumbH,
                 RTConfigTheme.withAlpha(prof.glowCore, 235),
                 RTConfigTheme.withAlpha(prof.primary, 240),
                 trackW * 0.5f, NanoVGHelper.GradientDirection.DOWN);

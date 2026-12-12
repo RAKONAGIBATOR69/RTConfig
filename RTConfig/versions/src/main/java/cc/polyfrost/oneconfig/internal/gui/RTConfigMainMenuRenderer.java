@@ -64,7 +64,7 @@ import java.util.Map;
 public class RTConfigMainMenuRenderer {
     public static final RTConfigMainMenuRenderer INSTANCE = new RTConfigMainMenuRenderer();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    public static final int GRID_SIZE = 12;
+    public static final int GRID_SIZE = 16;
 
     public static final int ACTION_SINGLEPLAYER = 1;
     public static final int ACTION_MULTIPLAYER = 2;
@@ -72,6 +72,29 @@ public class RTConfigMainMenuRenderer {
     public static final int ACTION_OPTIONS = 0;
     public static final int ACTION_QUIT = 4;
     public static final int ACTION_RTCONFIG = 901;
+
+    public static final int ACTION_LOGO = 902;
+    public static final int ACTION_BRAND = 903;
+    public static final int ACTION_ACCOUNT = 904;
+    public static final int ACTION_THEME = 905;
+    public static final int ACTION_WELCOME = 906;
+    public static final int ACTION_LANG = 907;
+    public static final int ACTION_STUDIO = 908;
+    public static final int ACTION_SETTINGS = 909;
+
+    public static boolean isMainNavSlot(int id) {
+        return id == ACTION_SINGLEPLAYER || id == ACTION_MULTIPLAYER
+                || id == ACTION_MODS || id == ACTION_RTCONFIG
+                || id == ACTION_OPTIONS || id == ACTION_QUIT;
+    }
+
+    public static boolean isLogoSlot(int id) {
+        return id == ACTION_LOGO;
+    }
+
+    public static boolean isUtilitySlot(int id) {
+        return id >= ACTION_BRAND && id <= ACTION_SETTINGS;
+    }
 
     private static final ResourceLocation[] VANILLA_PANORAMA_FACES = new ResourceLocation[]{
             new ResourceLocation("textures/gui/title/background/panorama_0.png"),
@@ -209,6 +232,7 @@ public class RTConfigMainMenuRenderer {
                     // Migrate untouched legacy defaults (168x24, 192x29 left stack, or 0.38 xPct) to centered 236x30 glass stack
                     boolean allLegacyDefaults = true;
                     for (MenuButtonSlot s : loaded) {
+                        if (!isMainNavSlot(s.id)) continue;
                         boolean old168 = (s.width == 168 && s.height == 24);
                         boolean old192 = (s.width == 192 && s.height == 29 && Math.abs(s.xPct - 0.055f) < 0.01f);
                         boolean old38 = (s.width == 236 && s.height == 30 && Math.abs(s.xPct - 0.38f) < 0.005f && !s.centered);
@@ -218,22 +242,55 @@ public class RTConfigMainMenuRenderer {
                         }
                     }
                     if (allLegacyDefaults) {
+                        int navIdx = 0;
                         for (int i = 0; i < loaded.size(); i++) {
                             MenuButtonSlot s = loaded.get(i);
+                            if (!isMainNavSlot(s.id)) continue;
                             s.width = 236;
                             s.height = 30;
                             s.xPct = 0.50f;
                             s.centered = true;
-                            s.yPct = 0.34f + i * 0.078f;
+                            s.yPct = 0.34f + navIdx * 0.078f;
+                            navIdx++;
                         }
                     }
                     slots.addAll(loaded);
+                    ensureExtendedSlotsPresent();
                     return;
                 }
             } catch (Throwable ignored) {
             }
         }
         resetDefaultSlots();
+    }
+
+    private void ensureExtendedSlotsPresent() {
+        List<MenuButtonSlot> extras = buildDefaultExtendedSlots();
+        for (MenuButtonSlot def : extras) {
+            boolean exists = false;
+            for (MenuButtonSlot s : slots) {
+                if (s.id == def.id) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                slots.add(def);
+            }
+        }
+    }
+
+    private static List<MenuButtonSlot> buildDefaultExtendedSlots() {
+        List<MenuButtonSlot> extras = new ArrayList<>();
+        extras.add(new MenuButtonSlot(ACTION_LOGO, "Logo", "Логотип", 0.50f, 0.145f, 240, 58, false, true));
+        extras.add(new MenuButtonSlot(ACTION_BRAND, "Brand", "Версия", 0.015f, 0.024f, 128, 23, false, false));
+        extras.add(new MenuButtonSlot(ACTION_ACCOUNT, "Account", "Аккаунт", 0.675f, 0.024f, 144, 23, false, false));
+        extras.add(new MenuButtonSlot(ACTION_THEME, "Theme", "Тема", 0.855f, 0.024f, 122, 23, false, false));
+        extras.add(new MenuButtonSlot(ACTION_WELCOME, "Welcome", "Приветствие", 0.015f, 0.922f, 184, 24, false, false));
+        extras.add(new MenuButtonSlot(ACTION_LANG, "Language", "Язык", 0.725f, 0.922f, 94, 24, false, false));
+        extras.add(new MenuButtonSlot(ACTION_STUDIO, "Studio", "Студия", 0.840f, 0.922f, 84, 24, false, false));
+        extras.add(new MenuButtonSlot(ACTION_SETTINGS, "Config", "Настройки", 0.955f, 0.922f, 26, 24, false, false));
+        return extras;
     }
 
     public synchronized void resetDefaultSlots() {
@@ -247,6 +304,7 @@ public class RTConfigMainMenuRenderer {
         slots.add(new MenuButtonSlot(ACTION_RTCONFIG, "RTConfig", "RTConfig", 0.50f, 0.574f, w, h, true, true));
         slots.add(new MenuButtonSlot(ACTION_OPTIONS, "Options", "Настройки", 0.50f, 0.652f, w, h, false, true));
         slots.add(new MenuButtonSlot(ACTION_QUIT, "Quit Game", "Выйти из игры", 0.50f, 0.730f, w, h, false, true));
+        slots.addAll(buildDefaultExtendedSlots());
         saveLayout();
     }
 
@@ -753,8 +811,10 @@ public class RTConfigMainMenuRenderer {
             loadThread.setDaemon(true);
             loadThread.start();
         }
-        if (decodedMedia != null && !decodedMedia.frames.isEmpty() && customBgTexId == 0) {
-            uploadFrameToCustomBgTexture(decodedMedia.frames.get(0));
+        if (decodedMedia != null && !decodedMedia.frames.isEmpty()
+                && (customBgTexId == 0 || !GL11.glIsTexture(customBgTexId))) {
+            int frameIdx = Math.max(0, Math.min(currentGifFrame, decodedMedia.frames.size() - 1));
+            uploadFrameToCustomBgTexture(decodedMedia.frames.get(frameIdx));
             lastGifFrameMs = nowMs;
         }
         if (decodedMedia == null || customBgTexId == 0) {
@@ -844,7 +904,7 @@ public class RTConfigMainMenuRenderer {
             return;
         }
 
-        renderBackgroundLayer(width, height, mouseX, mouseY, false, false);
+        renderBackgroundLayer(width, height, mouseX, mouseY, false, true);
 
         final long now = System.currentTimeMillis();
         float dt = lastAnimMs == 0L ? 0.016f : Math.min(0.08f, Math.max(0.001f, (now - lastAnimMs) / 1000.0f));
@@ -852,147 +912,147 @@ public class RTConfigMainMenuRenderer {
 
         final boolean animateOpen = RTConfigMainMenuConfig.menuAnimationsEnabled;
         final List<MenuButtonSlot> list = getSlots();
-        final boolean ru = RTConfigI18n.isRussian();
-        final String editLabel = ru ? "Студия" : "Studio";
-
         final float uiScale = computeLayoutScale(width, height);
-        final boolean compact = (height < 330 || width < 480);
-        final String themeName = RTConfigI18n.tr(RTConfigTheme.getActivePresetName());
-        final String activeUser = RTConfigAccountManager.INSTANCE.getActiveUsername();
-        final String activeType = RTConfigAccountManager.INSTANCE.getActiveAccountTypeLabel();
-
-        final float dockH = Math.max(20f, Math.round(24f * uiScale));
-        final float dockY = height - dockH - Math.max(8f, Math.round(12f * uiScale));
-        final float topPillY = Math.max(8f, Math.round(12f * uiScale));
-        final float topPillH = Math.max(20f, Math.round(23f * uiScale));
         final boolean leftMouseDown = org.lwjgl.input.Mouse.isButtonDown(0);
         final List<float[]> bloomTargets = new ArrayList<>();
         final RTConfigMenuThemeFX.ThemeVisualProfile activeProf = RTConfigMenuThemeFX.getActiveProfile();
+        final double timeSec = (now % 120000L) / 1000.0;
+
+        computeResponsiveSlotRects(list, width, height, 6, height - 6, lastRenderedSlotRects);
+
+        MenuButtonSlot logoSlot = null;
+        for (MenuButtonSlot s : list) {
+            if (s.id == ACTION_LOGO) {
+                logoSlot = s;
+                break;
+            }
+        }
+        if (logoSlot != null && logoSlot.visible && RTConfigMainMenuConfig.logoStyle == 1) {
+            int[] lRect = lastRenderedSlotRects.get(ACTION_LOGO);
+            if (lRect == null) lRect = computeScaledSlotRect(logoSlot, width, height);
+            float headProgress = animateOpen ? easeOutExpo(Math.min(1f, (now - mainMenuOpenMs) / 420f)) : 1f;
+            float headSlideY = (1f - headProgress) * (-10f * uiScale);
+            draw3DLogoBlock(width, height, lRect[0] + lRect[2] * 0.5f, lRect[1] + lRect[3] * 0.44f + headSlideY,
+                    Math.min(lRect[2], lRect[3]) * 0.62f, timeSec, headProgress);
+        }
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             RTConfigMenuThemeFX.ThemeVisualProfile prof = activeProf;
-            int accent = prof.primary;
-            int accentLight = prof.glowCore;
-
-            // Background Dimming + Vignette + Theme Particles inside same NanoVG frame
-            RTConfigMenuThemeFX.drawBackdropOverlay(nvg, vg, width, height,
-                    RTConfigMainMenuConfig.backgroundDim, RTConfigMainMenuConfig.menuVignetteIntensity, false, prof);
-            RTConfigMenuThemeFX.renderThemeParticles(nvg, vg, width, height, 1.0f);
 
             float topProg = animateOpen ? easeOutExpo(Math.min(1f, (now - mainMenuOpenMs) / 340f)) : 1f;
             float dockProg = animateOpen ? easeOutExpo(Math.max(0f, Math.min(1f, ((now - mainMenuOpenMs) - 90L) / 360f))) : 1f;
-            float dockSlideY = (1f - dockProg) * (10f * uiScale);
-            float topSlideY = (1f - topProg) * (-8f * uiScale);
-            float pillFont = Math.max(8.4f, 9.6f * uiScale);
-            float sidePad = Math.max(10f, Math.round(15f * uiScale));
-            float pillR = topPillH * 0.5f;
-            float curTopY = topPillY + topSlideY;
-
-            // 1A. Top-Left Client Version Capsule ("[Cube] RTConfig v2.43 •")
-            String badgeTxt = "RTConfig v2.43";
-            float badgeW = Math.min(width * 0.34f, nvg.getTextWidth(vg, badgeTxt, pillFont, Fonts.SEMIBOLD) + 38f * uiScale);
-            setRect(brandPillRect, sidePad, topPillY, badgeW, topPillH);
-            float badgeHov = RTConfigStudioWidgets.smoothHover("mm_brand_pill", inBox(mouseX, mouseY, brandPillRect));
-            drawGlassPill(nvg, vg, sidePad, curTopY, badgeW, topPillH, pillR, badgeHov, topProg, prof);
-            float cubeSz = Math.max(9.5f, 11f * uiScale);
-            nvg.drawSvg(vg, SVGs.MENU_CUBE, sidePad + 9f * uiScale, curTopY + (topPillH - cubeSz) * 0.5f, cubeSz, cubeSz,
-                    scaleAlpha(accentLight, topProg));
-            nvg.drawText(vg, badgeTxt, sidePad + 23f * uiScale, curTopY + topPillH * 0.5f + 0.4f,
-                    scaleAlpha(prof.lightSurface ? 0xFF0F172A : RTConfigTheme.text95(), topProg), pillFont, Fonts.SEMIBOLD);
-            double timeSec = (now % 120000L) / 1000.0;
-            float pulseDot = 0.65f + 0.35f * (float) Math.sin(timeSec * 3.0);
-            nvg.drawCircle(vg, sidePad + badgeW - 10f * uiScale, curTopY + topPillH * 0.5f, 2.3f * uiScale,
-                    scaleAlpha(RTConfigTheme.blend(accent, accentLight, pulseDot), topProg));
-
-            // 1B. Top-Right Clickable Account Switcher (IAS) Pill + Theme Pill
-            String themeTextRaw = (compact ? "" : (ru ? "Тема: " : "Theme: ")) + themeName;
-            float maxThemeW = Math.max(76f, width * 0.30f);
-            float pillPadTheme = Math.round(24f * uiScale);
-            String themeText = fitTextWidth(nvg, vg, themeTextRaw, Math.max(36f, maxThemeW - pillPadTheme), pillFont, Fonts.SEMIBOLD);
-            float themeW = Math.min(maxThemeW, nvg.getTextWidth(vg, themeText, pillFont, Fonts.SEMIBOLD) + pillPadTheme);
-            float themeX = width - themeW - sidePad;
-            setRect(themePillRect, themeX, topPillY, themeW, topPillH);
-            boolean themeHov = inBox(mouseX, mouseY, themePillRect);
-            float themeHoverAnim = RTConfigStudioWidgets.smoothHover("mm_theme_pill", themeHov);
-            drawGlassPill(nvg, vg, themeX, curTopY, themeW, topPillH, pillR, themeHoverAnim, topProg, prof);
-            nvg.drawCircle(vg, themeX + 10.5f * uiScale, curTopY + topPillH * 0.5f, 3.0f * uiScale, scaleAlpha(accent, topProg));
-            nvg.drawText(vg, themeText, themeX + 17.5f * uiScale, curTopY + topPillH * 0.5f + 0.4f,
-                    scaleAlpha(themeHov ? RTConfigTheme.text100() : RTConfigTheme.text90(), topProg), pillFont, Fonts.SEMIBOLD);
-
-            if (!RTConfigMainMenuConfig.hideAccountSwitcher) {
-                String accRaw = activeUser + " [" + activeType + "]";
-                float maxAccW = Math.max(72f, themeX - (sidePad + badgeW) - 14f);
-                if (maxAccW >= 68f) {
-                    float pillPadAcc = Math.round(38f * uiScale);
-                    String accText = fitTextWidth(nvg, vg, accRaw, Math.max(32f, maxAccW - pillPadAcc), pillFont, Fonts.SEMIBOLD);
-                    float accW = Math.min(maxAccW, Math.max(Math.round(80f * uiScale), nvg.getTextWidth(vg, accText, pillFont, Fonts.SEMIBOLD) + pillPadAcc));
-                    float accX = Math.max(sidePad + badgeW + 6f, themeX - accW - Math.max(6f, 7f * uiScale));
-                    setRect(accountPillRect, accX, topPillY, accW, topPillH);
-                    boolean accHov = inBox(mouseX, mouseY, accountPillRect);
-                    float accHoverAnim = RTConfigStudioWidgets.smoothHover("mm_acc_pill", accHov);
-                    drawGlassPill(nvg, vg, accX, curTopY, accW, topPillH, pillR, accHoverAnim, topProg, prof);
-                    float avOff = 11f * uiScale;
-                    nvg.drawCircle(vg, accX + avOff, curTopY + topPillH * 0.5f, 6.2f * uiScale,
-                            scaleAlpha(RTConfigTheme.withAlpha(accent, 58), topProg));
-                    String init = (activeUser != null && !activeUser.isEmpty()) ? activeUser.substring(0, 1).toUpperCase() : "P";
-                    nvg.drawCenteredText(vg, init, accX + avOff, curTopY + topPillH * 0.5f + 0.4f,
-                            scaleAlpha(accentLight, topProg), Math.max(7.8f, 8.6f * uiScale), Fonts.BOLD);
-                    nvg.drawText(vg, accText, accX + avOff + 9f * uiScale, curTopY + topPillH * 0.5f + 0.4f,
-                            scaleAlpha(accHov ? RTConfigTheme.text100() : RTConfigTheme.text90(), topProg), pillFont, Fonts.SEMIBOLD);
-                    float swSz = Math.max(7.5f, 9f * uiScale);
-                    nvg.drawSvg(vg, SVGs.USER_SWITCH_FILL, accX + accW - 14f * uiScale, curTopY + (topPillH - swSz) * 0.5f, swSz, swSz,
-                            scaleAlpha(accHov ? accentLight : RTConfigTheme.text60(), topProg));
-                } else {
-                    setRect(accountPillRect, 0f, 0f, 0f, 0f);
-                }
-            } else {
-                setRect(accountPillRect, 0f, 0f, 0f, 0f);
-            }
-
-            // 2. Hero Geometry & Responsive Menu Button Layout
             float headProgress = animateOpen ? easeOutExpo(Math.min(1f, (now - mainMenuOpenMs) / 420f)) : 1f;
             float headSlideY = (1f - headProgress) * (-10f * uiScale);
-            int headAlpha = Math.max(20, Math.round(headProgress * 255f));
-            float breath = animateOpen ? (0.5f + 0.5f * (float) Math.sin(timeSec * 2.3)) : 0.4f;
+            float dockSlideY = (1f - dockProg) * (10f * uiScale);
+            float topSlideY = (1f - topProg) * (-8f * uiScale);
 
-            float titleSize = Math.max(20f, 30f * uiScale);
-            float heroReserveH = Math.max(56f, 76f * uiScale);
-            float minButtonsTop = topPillY + topPillH + heroReserveH;
-            float maxButtonsBot = dockY - Math.max(8f, 10f * uiScale);
-            computeResponsiveSlotRects(list, width, height, Math.round(minButtonsTop), Math.round(maxButtonsBot), lastRenderedSlotRects);
+            setRect(brandPillRect, 0f, 0f, 0f, 0f);
+            setRect(accountPillRect, 0f, 0f, 0f, 0f);
+            setRect(themePillRect, 0f, 0f, 0f, 0f);
+            setRect(langBtnRect, 0f, 0f, 0f, 0f);
+            setRect(editBtnRect, 0f, 0f, 0f, 0f);
+            setRect(settingsBtnRect, 0f, 0f, 0f, 0f);
 
-            boolean alignedColumn = isAlignedVerticalStack(list, lastRenderedSlotRects);
-            int stackMinX = Integer.MAX_VALUE;
-            int stackMaxR = Integer.MIN_VALUE;
-            int stackMinY = Integer.MAX_VALUE;
-            int stackMaxB = Integer.MIN_VALUE;
-            for (MenuButtonSlot slot : list) {
+            // 1. Hero Logo Slot (movable, customizable text + Crystal / 3D Block / Minimal)
+            for (int i = 0; i < list.size(); i++) {
+                MenuButtonSlot slot = list.get(i);
                 if (!slot.visible) continue;
-                int[] r = lastRenderedSlotRects.get(slot.id);
-                if (r == null) continue;
-                stackMinX = Math.min(stackMinX, r[0]);
-                stackMaxR = Math.max(stackMaxR, r[0] + r[2]);
-                stackMinY = Math.min(stackMinY, r[1]);
-                stackMaxB = Math.max(stackMaxB, r[1] + r[3]);
+                int[] rect = lastRenderedSlotRects.get(slot.id);
+                if (rect == null) rect = computeScaledSlotRect(slot, width, height);
+
+                if (isLogoSlot(slot.id)) {
+                    drawHeroSlotVisual(nvg, vg, rect[0], rect[1] + headSlideY, rect[2], rect[3],
+                            uiScale, headProgress, timeSec, animateOpen, prof, false);
+                } else if (isUtilitySlot(slot.id)) {
+                    if (slot.id == ACTION_ACCOUNT && RTConfigMainMenuConfig.hideAccountSwitcher) continue;
+                    if (slot.id == ACTION_STUDIO && RTConfigMainMenuConfig.hideCustomizeButton) continue;
+                    boolean isTop = (rect[1] < height * 0.5f);
+                    float prog = isTop ? topProg : dockProg;
+                    float slide = isTop ? topSlideY : dockSlideY;
+                    boolean hov = mouseX >= rect[0] && mouseX <= rect[0] + rect[2]
+                            && mouseY >= rect[1] && mouseY <= rect[1] + rect[3];
+                    float anim = RTConfigStudioWidgets.smoothHover("mm_util_" + slot.id, hov);
+                    float[] drawnRect = drawUtilitySlotVisual(nvg, vg, slot.id, rect[0], rect[1] + slide,
+                            rect[2], rect[3], uiScale, hov, anim, prog, timeSec, prof);
+                    if (slot.id == ACTION_BRAND) setRect(brandPillRect, drawnRect[0], rect[1], drawnRect[2], drawnRect[3]);
+                    else if (slot.id == ACTION_ACCOUNT) setRect(accountPillRect, drawnRect[0], rect[1], drawnRect[2], drawnRect[3]);
+                    else if (slot.id == ACTION_THEME) setRect(themePillRect, drawnRect[0], rect[1], drawnRect[2], drawnRect[3]);
+                    else if (slot.id == ACTION_LANG) setRect(langBtnRect, drawnRect[0], rect[1], drawnRect[2], drawnRect[3]);
+                    else if (slot.id == ACTION_STUDIO) setRect(editBtnRect, drawnRect[0], rect[1], drawnRect[2], drawnRect[3]);
+                    else if (slot.id == ACTION_SETTINGS) setRect(settingsBtnRect, drawnRect[0], rect[1], drawnRect[2], drawnRect[3]);
+                } else {
+                    float slotProg = animateOpen
+                            ? easeOutExpo(Math.max(0f, Math.min(1f, ((now - mainMenuOpenMs) - (i * 42L)) / 380f)))
+                            : 1f;
+                    int baseX = rect[0];
+                    int y = rect[1];
+                    int slotW = rect[2];
+                    int slotH = rect[3];
+                    boolean hov = mouseX >= baseX && mouseX < baseX + slotW && mouseY >= y && mouseY < y + slotH;
+                    boolean prs = hov && leftMouseDown;
+
+                    float prevAnim = hoverAnims.containsKey(slot.id) ? hoverAnims.get(slot.id) : 0f;
+                    float nextAnim = prevAnim + ((hov ? 1f : 0f) - prevAnim) * Math.min(1f, dt * 16f);
+                    hoverAnims.put(slot.id, nextAnim);
+
+                    float prevPrs = pressAnims.containsKey(slot.id) ? pressAnims.get(slot.id) : 0f;
+                    float nextPrs = prevPrs + ((prs ? 1f : 0f) - prevPrs) * Math.min(1f, dt * 24f);
+                    pressAnims.put(slot.id, nextPrs);
+
+                    float lift = nextAnim * (1.0f * uiScale) - nextPrs * (0.9f * uiScale);
+                    float enterDrop = (1f - slotProg) * (10f * uiScale);
+                    float x = baseX - lift * 0.5f;
+                    float drawY = y + enterDrop + nextPrs * 0.8f - lift * 0.5f;
+                    float drawW = slotW + lift;
+                    float drawH = slotH + lift;
+
+                    drawGlassMenuButton(nvg, vg, x, drawY, drawW, drawH, slot, hov, prs, nextAnim, slotProg, prof);
+                    float bloomStr = (slot.accent ? Math.max(0.55f, nextAnim) : nextAnim) * slotProg;
+                    if (bloomStr > 0.05f && !RTConfigTheme.isButtonSingleColor()) {
+                        bloomTargets.add(new float[]{x, drawY, drawW, drawH, RTConfigTheme.buttonCornerRadiusPx(drawH), bloomStr});
+                    }
+                }
             }
+        });
 
-            // Center Hero emblem & title above the active stack (or center screen when docked at bottom)
-            String brand = "RTConfig";
-            float brandW = nvg.getTextWidth(vg, brand, titleSize, Fonts.BOLD);
-            float stackCenterX = (stackMinX != Integer.MAX_VALUE) ? ((stackMinX + stackMaxR) * 0.5f) : (width * 0.5f);
-            boolean centeredMode = !alignedColumn || Math.abs(stackCenterX - width * 0.5f) <= 72f;
-            float heroCenterX = centeredMode ? (width * 0.5f) : stackCenterX;
-            heroCenterX = Math.max(sidePad + brandW * 0.52f + 16f, Math.min(width - sidePad - brandW * 0.52f - 16f, heroCenterX));
-            float heroBaseY = (stackMinY != Integer.MAX_VALUE && alignedColumn)
-                    ? Math.max(topPillY + topPillH + 34f * uiScale, stackMinY - 36f * uiScale)
-                    : (height * 0.34f);
-            float heroCy = heroBaseY + headSlideY;
+        // GLSL Outer-Edge Additive Bloom on hovered / active glass buttons
+        if (!bloomTargets.isEmpty() && RTConfigShaderPipeline.isAvailable()) {
+            for (int i = 0; i < bloomTargets.size(); i++) {
+                float[] bt = bloomTargets.get(i);
+                RTConfigShaderPipeline.renderAdditiveBloom(
+                        bt[0], bt[1], bt[2], bt[3], bt[4],
+                        activeProf.primary, activeProf.glowCore,
+                        bt[5] * 0.56f, 5.5f * uiScale
+                );
+            }
+        }
 
-            // Signature Crystal Spire + Orbital Ring + 4-Point Stars behind Title (Reference 2)
+        GlStateManager.color(1f, 1f, 1f, 1f);
+    }
+
+    public static void drawHeroSlotVisual(NanoVGHelper nvg, long vg, float x, float y, float w, float h,
+                                          float uiScale, float headProgress, double timeSec,
+                                          boolean animateOpen, RTConfigMenuThemeFX.ThemeVisualProfile prof,
+                                          boolean is3DAlreadyDrawn) {
+        int accent = prof.primary;
+        int accentLight = prof.glowCore;
+        int headAlpha = Math.max(20, Math.round(headProgress * 255f));
+        float breath = animateOpen ? (0.5f + 0.5f * (float) Math.sin(timeSec * 2.3)) : 0.4f;
+        float titleSize = Math.max(16f, Math.min(44f, h * 0.52f));
+        float heroCenterX = x + w * 0.5f;
+        float heroCy = y + h * 0.44f;
+
+        String rawTitle = RTConfigMainMenuConfig.logoTitle != null ? RTConfigMainMenuConfig.logoTitle.trim() : "RTConfig";
+        String brand = rawTitle;
+        String subTxt = RTConfigMainMenuConfig.logoSubtitle != null ? RTConfigMainMenuConfig.logoSubtitle.trim() : "";
+
+        float brandW = brand.isEmpty() ? Math.max(80f, w * 0.5f) : nvg.getTextWidth(vg, brand, titleSize, Fonts.BOLD);
+        if (RTConfigMainMenuConfig.logoStyle == 0) {
             RTConfigMenuThemeFX.drawCrystalHeroOrnament(nvg, vg, heroCenterX, heroCy, brandW, titleSize, headProgress, timeSec);
+        }
 
-            // Stylized animated per-letter "RTConfig" Hero Typography with deep contrast shadow & sheen sweep
+        if (!brand.isEmpty()) {
             float brandStartX = heroCenterX - brandW * 0.5f;
             float sweepPos = animateOpen ? (float) ((timeSec * 2.2) % (brand.length() + 5.0)) - 2.5f : -10f;
             boolean fullRgb = RTConfigTheme.isFullRgbTheme();
@@ -1017,7 +1077,6 @@ public class RTConfigMainMenuRenderer {
                     letterCol = RTConfigTheme.withAlpha(blended, headAlpha);
                 }
 
-                // Deep 3D-style shadow behind letter
                 nvg.drawText(vg, chStr, brandStartX + prefixW, titleYOffset(heroCy, waveY + 1.8f),
                         RTConfigTheme.withAlpha(0xFF040308, Math.round(headProgress * 185f)), titleSize, Fonts.BOLD);
                 if (sheen > 0.06f || i < 2) {
@@ -1027,129 +1086,232 @@ public class RTConfigMainMenuRenderer {
                 }
                 nvg.drawText(vg, chStr, brandStartX + prefixW, titleYOffset(heroCy, waveY), letterCol, titleSize, Fonts.BOLD);
             }
+        }
 
-            // Subtle edition subtitle below crystal title
-            String subTxt = "Minecraft 1.8.9  •  Forge";
-            nvg.drawCenteredText(vg, subTxt, heroCenterX, heroCy + titleSize * 0.64f,
+        if (!subTxt.isEmpty()) {
+            float subY = brand.isEmpty() ? heroCy : (heroCy + titleSize * 0.64f);
+            nvg.drawCenteredText(vg, subTxt, heroCenterX, subY,
                     RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.text80(), accentLight, 0.38f + breath * 0.18f),
                             Math.round(headProgress * 225f)),
                     Math.max(8.2f, 9.4f * uiScale), Fonts.SEMIBOLD);
+        }
+    }
 
-            // 3. Staggered Glowing Frosted Glass Menu Buttons
-            for (int i = 0; i < list.size(); i++) {
-                MenuButtonSlot slot = list.get(i);
-                if (!slot.visible) continue;
+    public static float[] drawUtilitySlotVisual(NanoVGHelper nvg, long vg, int id, float x, float y, float w, float h,
+                                                float uiScale, boolean hov, float hoverAnim, float prog,
+                                                double timeSec, RTConfigMenuThemeFX.ThemeVisualProfile prof) {
+        int accent = prof.primary;
+        int accentLight = prof.glowCore;
+        boolean ru = RTConfigI18n.isRussian();
+        float r = Math.min(RTConfigTheme.buttonCornerRadiusPx(h), h * 0.5f);
+        if (r < 4f) r = h * 0.5f;
+        float font = Math.max(8.2f, Math.min(11.0f, h * 0.42f));
+        String activeUser = RTConfigAccountManager.INSTANCE.getActiveUsername();
+        String activeType = RTConfigAccountManager.INSTANCE.getActiveAccountTypeLabel();
 
-                float slotProg = animateOpen
-                        ? easeOutExpo(Math.max(0f, Math.min(1f, ((now - mainMenuOpenMs) - (i * 42L)) / 380f)))
-                        : 1f;
-                int[] rect = lastRenderedSlotRects.get(slot.id);
-                if (rect == null) rect = computeScaledSlotRect(slot, width, height);
-                int baseX = rect[0];
-                int y = rect[1];
-                int slotW = rect[2];
-                int slotH = rect[3];
-                boolean hov = mouseX >= baseX && mouseX < baseX + slotW && mouseY >= y && mouseY < y + slotH;
-                boolean prs = hov && leftMouseDown;
-
-                float prevAnim = hoverAnims.containsKey(slot.id) ? hoverAnims.get(slot.id) : 0f;
-                float nextAnim = prevAnim + ((hov ? 1f : 0f) - prevAnim) * Math.min(1f, dt * 16f);
-                hoverAnims.put(slot.id, nextAnim);
-
-                float prevPrs = pressAnims.containsKey(slot.id) ? pressAnims.get(slot.id) : 0f;
-                float nextPrs = prevPrs + ((prs ? 1f : 0f) - prevPrs) * Math.min(1f, dt * 24f);
-                pressAnims.put(slot.id, nextPrs);
-
-                float lift = nextAnim * (1.0f * uiScale) - nextPrs * (0.9f * uiScale);
-                float slideOffset = centeredMode ? 0f : (1f - slotProg) * (-14f * uiScale);
-                float enterDrop = centeredMode ? (1f - slotProg) * (10f * uiScale) : 0f;
-                float x = baseX + slideOffset - lift * 0.5f;
-                float drawY = y + enterDrop + nextPrs * 0.8f - lift * 0.5f;
-                float drawW = slotW + lift;
-                float drawH = slotH + lift;
-
-                drawGlassMenuButton(nvg, vg, x, drawY, drawW, drawH, slot, hov, prs, nextAnim, slotProg, prof);
-                float bloomStr = (slot.accent ? Math.max(0.55f, nextAnim) : nextAnim) * slotProg;
-                if (bloomStr > 0.05f && !RTConfigTheme.isButtonSingleColor()) {
-                    bloomTargets.add(new float[]{x, drawY, drawW, drawH, RTConfigTheme.buttonCornerRadiusPx(drawH), bloomStr});
-                }
-            }
-
-            // 4. Bottom-Right Utility Dock (Settings Gear + Studio + Language Capsule matching Reference 2)
-            float curDockY = dockY + dockSlideY;
-            float dockR = dockH * 0.5f;
-            float gearSize = dockH;
-            float gearX = width - gearSize - sidePad;
-            setRect(settingsBtnRect, gearX, dockY, gearSize, dockH);
-            boolean gearHov = inBox(mouseX, mouseY, settingsBtnRect);
-            float gearAnim = RTConfigStudioWidgets.smoothHover("mm_gear_btn", gearHov);
-            drawGlassPill(nvg, vg, gearX, curDockY, gearSize, dockH, dockR, gearAnim, dockProg, prof);
-            float gearSvg = Math.max(9.5f, 11.2f * uiScale);
-            nvg.drawSvg(vg, SVGs.GEAR_SIX_FILL, gearX + (dockH - gearSvg) * 0.5f, curDockY + (dockH - gearSvg) * 0.5f, gearSvg, gearSvg,
-                    scaleAlpha(gearHov ? accentLight : RTConfigTheme.text85(), dockProg));
-
-            float anchorLeftOfGear = gearX;
-            float dockFont = Math.max(8.8f, 9.8f * uiScale);
-            if (!RTConfigMainMenuConfig.hideCustomizeButton) {
-                int ew = Math.max(Math.round(74f * uiScale), Math.round(nvg.getTextWidth(vg, editLabel, dockFont, Fonts.SEMIBOLD) + 28f * uiScale));
-                float ex = gearX - ew - Math.max(5f, 6f * uiScale);
-                anchorLeftOfGear = ex;
-                setRect(editBtnRect, ex, dockY, ew, dockH);
-                boolean eHov = inBox(mouseX, mouseY, editBtnRect);
-                float ePrev = hoverAnims.containsKey(990) ? hoverAnims.get(990) : 0f;
-                float eNext = ePrev + ((eHov ? 1f : 0f) - ePrev) * Math.min(1f, dt * 16f);
-                hoverAnims.put(990, eNext);
-                drawGlassPill(nvg, vg, ex, curDockY, ew, dockH, dockR, eNext, dockProg, prof);
-                float penSz = Math.max(9f, 10.2f * uiScale);
-                nvg.drawSvg(vg, SVGs.NOTE_PENCIL_BOLD, ex + 8.5f * uiScale, curDockY + (dockH - penSz) * 0.5f, penSz, penSz,
-                        scaleAlpha(eHov ? accentLight : RTConfigTheme.text80(), dockProg));
-                nvg.drawText(vg, editLabel, ex + 21f * uiScale, curDockY + dockH * 0.5f + 0.4f,
-                        scaleAlpha(eHov ? RTConfigTheme.text100() : RTConfigTheme.text90(), dockProg), dockFont, Fonts.SEMIBOLD);
-            } else {
-                setRect(editBtnRect, 0f, 0f, 0f, 0f);
-            }
-
-            String langLabel = ru ? "Русский" : "English";
-            float globeSz = Math.max(9.5f, 11f * uiScale);
-            float lw = Math.max(Math.round(74f * uiScale), Math.round(nvg.getTextWidth(vg, langLabel, dockFont, Fonts.SEMIBOLD) + 30f * uiScale));
-            float lx = anchorLeftOfGear - lw - Math.max(5f, 6f * uiScale);
-            setRect(langBtnRect, lx, dockY, lw, dockH);
-            boolean lHov = inBox(mouseX, mouseY, langBtnRect);
-            float lAnim = RTConfigStudioWidgets.smoothHover("mm_lang_btn", lHov);
-            drawGlassPill(nvg, vg, lx, curDockY, lw, dockH, dockR, lAnim, dockProg, prof);
-            nvg.drawSvg(vg, SVGs.MENU_EARTH, lx + 9f * uiScale, curDockY + (dockH - globeSz) * 0.5f, globeSz, globeSz,
-                    scaleAlpha(lHov ? accentLight : RTConfigTheme.text80(), dockProg));
-            nvg.drawText(vg, langLabel, lx + 23f * uiScale, curDockY + dockH * 0.5f + 0.4f,
-                    scaleAlpha(lHov ? RTConfigTheme.text100() : RTConfigTheme.text90(), dockProg), dockFont, Fonts.SEMIBOLD);
-
-            // 5. Bottom-Left Welcome Glass Capsule (Reference 2: "[dot] Добро пожаловать!")
-            String welcomeRaw = ru ? ("Добро пожаловать, " + activeUser + "!") : ("Welcome back, " + activeUser + "!");
-            float maxWelcomeW = Math.max(60f, (lx - sidePad - 10f));
-            if (maxWelcomeW >= 78f) {
-                String welcomeTxt = fitTextWidth(nvg, vg, welcomeRaw, maxWelcomeW - 28f * uiScale, dockFont, Fonts.MEDIUM);
-                float ww = Math.min(maxWelcomeW, nvg.getTextWidth(vg, welcomeTxt, dockFont, Fonts.MEDIUM) + 28f * uiScale);
-                float wHov = RTConfigStudioWidgets.smoothHover("mm_welcome_pill", inBox(mouseX, mouseY, sidePad, dockY, ww, dockH));
-                drawGlassPill(nvg, vg, sidePad, curDockY, ww, dockH, dockR, wHov, dockProg, prof);
-                nvg.drawCircle(vg, sidePad + 11f * uiScale, curDockY + dockH * 0.5f, 3.0f * uiScale,
-                        scaleAlpha(accentLight, dockProg));
-                nvg.drawText(vg, welcomeTxt, sidePad + 19f * uiScale, curDockY + dockH * 0.5f + 0.4f,
-                        scaleAlpha(prof.lightSurface ? 0xFF0F172A : RTConfigTheme.text85(), dockProg), dockFont, Fonts.MEDIUM);
-            }
-        });
-
-        // 6. Layer 2 GLSL Additive Radial Bloom on hovered / active glass buttons (Screenshot 1)
-        if (!bloomTargets.isEmpty() && RTConfigShaderPipeline.isAvailable()) {
-            for (int i = 0; i < bloomTargets.size(); i++) {
-                float[] bt = bloomTargets.get(i);
-                RTConfigShaderPipeline.renderAdditiveBloom(
-                        bt[0], bt[1], bt[2], bt[3], bt[4],
-                        activeProf.primary, activeProf.glowCore,
-                        bt[5] * 0.72f, 12f * uiScale
-                );
-            }
+        if (id == ACTION_SETTINGS) {
+            float sz = Math.min(w, h);
+            drawGlassPill(nvg, vg, x, y, sz, sz, r, hoverAnim, prog, prof);
+            float gearSvg = Math.max(9f, sz * 0.48f);
+            nvg.drawSvg(vg, SVGs.GEAR_SIX_FILL, x + (sz - gearSvg) * 0.5f, y + (sz - gearSvg) * 0.5f, gearSvg, gearSvg,
+                    scaleAlpha(hov ? accentLight : RTConfigTheme.text85(), prog));
+            return new float[]{x, y, sz, sz};
         }
 
-        GlStateManager.color(1f, 1f, 1f, 1f);
+        drawGlassPill(nvg, vg, x, y, w, h, r, hoverAnim, prog, prof);
+        if (id == ACTION_BRAND) {
+            String badgeTxt = fitTextWidth(nvg, vg, "RTConfig v2.43", Math.max(24f, w - 34f), font, Fonts.SEMIBOLD);
+            float cubeSz = Math.max(9f, Math.min(13f, h * 0.48f));
+            nvg.drawSvg(vg, SVGs.MENU_CUBE, x + 8.5f, y + (h - cubeSz) * 0.5f, cubeSz, cubeSz, scaleAlpha(accentLight, prog));
+            nvg.drawText(vg, badgeTxt, x + 12f + cubeSz, y + h * 0.52f,
+                    scaleAlpha(prof.lightSurface ? 0xFF0F172A : RTConfigTheme.text95(), prog), font, Fonts.SEMIBOLD);
+            float pulseDot = 0.65f + 0.35f * (float) Math.sin(timeSec * 3.0);
+            nvg.drawCircle(vg, x + w - 9f, y + h * 0.5f, 2.2f,
+                    scaleAlpha(RTConfigTheme.blend(accent, accentLight, pulseDot), prog));
+        } else if (id == ACTION_ACCOUNT) {
+            String accRaw = activeUser + " [" + activeType + "]";
+            String accTxt = fitTextWidth(nvg, vg, accRaw, Math.max(24f, w - 36f), font, Fonts.SEMIBOLD);
+            float avOff = 11f;
+            nvg.drawCircle(vg, x + avOff, y + h * 0.5f, 6.0f, scaleAlpha(RTConfigTheme.withAlpha(accent, 58), prog));
+            String init = (activeUser != null && !activeUser.isEmpty()) ? activeUser.substring(0, 1).toUpperCase() : "P";
+            nvg.drawCenteredText(vg, init, x + avOff, y + h * 0.52f, scaleAlpha(accentLight, prog), Math.max(7.6f, font * 0.9f), Fonts.BOLD);
+            nvg.drawText(vg, accTxt, x + avOff + 9f, y + h * 0.52f,
+                    scaleAlpha(hov ? RTConfigTheme.text100() : RTConfigTheme.text90(), prog), font, Fonts.SEMIBOLD);
+            float swSz = Math.max(7.5f, Math.min(10f, h * 0.4f));
+            nvg.drawSvg(vg, SVGs.USER_SWITCH_FILL, x + w - 13f, y + (h - swSz) * 0.5f, swSz, swSz,
+                    scaleAlpha(hov ? accentLight : RTConfigTheme.text60(), prog));
+        } else if (id == ACTION_THEME) {
+            String themeName = RTConfigI18n.tr(RTConfigTheme.getActivePresetName());
+            String txt = fitTextWidth(nvg, vg, (ru ? "Тема: " : "Theme: ") + themeName, Math.max(24f, w - 22f), font, Fonts.SEMIBOLD);
+            nvg.drawCircle(vg, x + 10f, y + h * 0.5f, 3.0f, scaleAlpha(accent, prog));
+            nvg.drawText(vg, txt, x + 17f, y + h * 0.52f,
+                    scaleAlpha(hov ? RTConfigTheme.text100() : RTConfigTheme.text90(), prog), font, Fonts.SEMIBOLD);
+        } else if (id == ACTION_WELCOME) {
+            String welcomeRaw = ru ? ("Привет, " + activeUser + "!") : ("Welcome, " + activeUser + "!");
+            String txt = fitTextWidth(nvg, vg, welcomeRaw, Math.max(24f, w - 24f), font, Fonts.MEDIUM);
+            nvg.drawCircle(vg, x + 10.5f, y + h * 0.5f, 3.0f, scaleAlpha(accentLight, prog));
+            nvg.drawText(vg, txt, x + 18f, y + h * 0.52f,
+                    scaleAlpha(prof.lightSurface ? 0xFF0F172A : RTConfigTheme.text85(), prog), font, Fonts.MEDIUM);
+        } else if (id == ACTION_LANG) {
+            String langLabel = ru ? "Русский" : "English";
+            float globeSz = Math.max(9f, Math.min(12f, h * 0.45f));
+            nvg.drawSvg(vg, SVGs.MENU_EARTH, x + 9f, y + (h - globeSz) * 0.5f, globeSz, globeSz,
+                    scaleAlpha(hov ? accentLight : RTConfigTheme.text80(), prog));
+            nvg.drawText(vg, fitTextWidth(nvg, vg, langLabel, Math.max(20f, w - 28f), font, Fonts.SEMIBOLD),
+                    x + 22f, y + h * 0.52f, scaleAlpha(hov ? RTConfigTheme.text100() : RTConfigTheme.text90(), prog), font, Fonts.SEMIBOLD);
+        } else if (id == ACTION_STUDIO) {
+            String editLabel = ru ? "Студия" : "Studio";
+            float penSz = Math.max(8.5f, Math.min(11f, h * 0.42f));
+            nvg.drawSvg(vg, SVGs.NOTE_PENCIL_BOLD, x + 8.5f, y + (h - penSz) * 0.5f, penSz, penSz,
+                    scaleAlpha(hov ? accentLight : RTConfigTheme.text80(), prog));
+            nvg.drawText(vg, fitTextWidth(nvg, vg, editLabel, Math.max(20f, w - 25f), font, Fonts.SEMIBOLD),
+                    x + 20f, y + h * 0.52f, scaleAlpha(hov ? RTConfigTheme.text100() : RTConfigTheme.text90(), prog), font, Fonts.SEMIBOLD);
+        }
+        return new float[]{x, y, w, h};
+    }
+
+    public static void draw3DLogoBlock(int screenW, int screenH, float centerX, float centerY, float sizePx,
+                                       double timeSec, float alpha) {
+        if (sizePx < 10f || alpha <= 0.02f) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || mc.getTextureManager() == null) return;
+
+        int blockIdx = RTConfigMainMenuConfig.logoBlock;
+        int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        GlStateManager.ortho(0.0D, screenW, screenH, 0.0D, -200.0D, 200.0D);
+
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+
+        try {
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableDepth();
+            GlStateManager.depthMask(true);
+            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            GlStateManager.enableCull();
+            GlStateManager.disableLighting();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+
+            float bobY = (float) Math.sin(timeSec * 1.9) * 2.2f;
+            GlStateManager.translate(centerX, centerY + bobY, 0.0F);
+            float hs = sizePx * 0.52f;
+            GlStateManager.scale(hs, -hs, hs);
+            GlStateManager.rotate(24.0F + (float) Math.sin(timeSec * 1.1) * 7.5F, 1.0F, 0.0F, 0.0F);
+            GlStateManager.rotate((float) (timeSec * 36.0 % 360.0), 0.0F, 1.0F, 0.0F);
+
+            ResourceLocation sideTex;
+            ResourceLocation topTex;
+            ResourceLocation botTex;
+            float rMul = 1.0f;
+            float gMul = 1.0f;
+            float bMul = 1.0f;
+
+            switch (blockIdx) {
+                case 0: // Grass
+                    sideTex = new ResourceLocation("textures/blocks/grass_side.png");
+                    topTex = new ResourceLocation("textures/blocks/grass_top.png");
+                    botTex = new ResourceLocation("textures/blocks/dirt.png");
+                    break;
+                case 2: // Redstone
+                    sideTex = topTex = botTex = new ResourceLocation("textures/blocks/redstone_block.png");
+                    break;
+                case 3: // Emerald
+                    sideTex = topTex = botTex = new ResourceLocation("textures/blocks/emerald_block.png");
+                    break;
+                case 4: // Diamond
+                    sideTex = topTex = botTex = new ResourceLocation("textures/blocks/diamond_block.png");
+                    break;
+                case 5: // Obsidian
+                    sideTex = topTex = botTex = new ResourceLocation("textures/blocks/obsidian.png");
+                    break;
+                default: // 1 = Amethyst crystal block look
+                    sideTex = topTex = botTex = new ResourceLocation("textures/blocks/quartz_block_chiseled.png");
+                    rMul = 0.80f;
+                    gMul = 0.48f;
+                    bMul = 1.00f;
+                    break;
+            }
+
+            Tessellator tess = Tessellator.getInstance();
+            WorldRenderer wr = tess.getWorldRenderer();
+            float a = Math.max(0.05f, Math.min(0.95f, alpha * 0.88f));
+
+            // Top (+Y)
+            mc.getTextureManager().bindTexture(topTex);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            float topR = blockIdx == 0 ? 0.55f : rMul;
+            float topG = blockIdx == 0 ? 0.92f : gMul;
+            float topB = blockIdx == 0 ? 0.42f : bMul;
+            GlStateManager.color(topR, topG, topB, a);
+            wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+            wr.pos(-1, 1, -1).tex(0, 0).endVertex();
+            wr.pos(-1, 1, 1).tex(0, 1).endVertex();
+            wr.pos(1, 1, 1).tex(1, 1).endVertex();
+            wr.pos(1, 1, -1).tex(1, 0).endVertex();
+            tess.draw();
+
+            // Bottom (-Y)
+            mc.getTextureManager().bindTexture(botTex);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GlStateManager.color(rMul * 0.50f, gMul * 0.50f, bMul * 0.50f, a);
+            wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+            wr.pos(-1, -1, 1).tex(0, 0).endVertex();
+            wr.pos(-1, -1, -1).tex(0, 1).endVertex();
+            wr.pos(1, -1, -1).tex(1, 1).endVertex();
+            wr.pos(1, -1, 1).tex(1, 0).endVertex();
+            tess.draw();
+
+            // Sides
+            mc.getTextureManager().bindTexture(sideTex);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+
+            // Front (+Z) & Back (-Z)
+            GlStateManager.color(rMul * 0.86f, gMul * 0.86f, bMul * 0.86f, a);
+            wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+            wr.pos(-1, 1, 1).tex(0, 0).endVertex();
+            wr.pos(-1, -1, 1).tex(0, 1).endVertex();
+            wr.pos(1, -1, 1).tex(1, 1).endVertex();
+            wr.pos(1, 1, 1).tex(1, 0).endVertex();
+            wr.pos(1, 1, -1).tex(0, 0).endVertex();
+            wr.pos(1, -1, -1).tex(0, 1).endVertex();
+            wr.pos(-1, -1, -1).tex(1, 1).endVertex();
+            wr.pos(-1, 1, -1).tex(1, 0).endVertex();
+            tess.draw();
+
+            // Left (-X) & Right (+X)
+            GlStateManager.color(rMul * 0.68f, gMul * 0.68f, bMul * 0.68f, a);
+            wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+            wr.pos(-1, 1, -1).tex(0, 0).endVertex();
+            wr.pos(-1, -1, -1).tex(0, 1).endVertex();
+            wr.pos(-1, -1, 1).tex(1, 1).endVertex();
+            wr.pos(-1, 1, 1).tex(1, 0).endVertex();
+            wr.pos(1, 1, 1).tex(0, 0).endVertex();
+            wr.pos(1, -1, 1).tex(0, 1).endVertex();
+            wr.pos(1, -1, -1).tex(1, 1).endVertex();
+            wr.pos(1, 1, -1).tex(1, 0).endVertex();
+            tess.draw();
+        } catch (Throwable ignored) {
+        } finally {
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            GlStateManager.depthMask(false);
+            GlStateManager.disableDepth();
+            GlStateManager.disableCull();
+            GlStateManager.bindTexture(prevTex);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
+            GlStateManager.matrixMode(GL11.GL_PROJECTION);
+            GlStateManager.popMatrix();
+            GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+            GlStateManager.popMatrix();
+        }
     }
 
     private static float titleYOffset(float heroCy, float waveY) {
@@ -1277,116 +1439,17 @@ public class RTConfigMainMenuRenderer {
     public static void computeResponsiveSlotRects(List<MenuButtonSlot> list, int screenW, int screenH,
                                                   int minTopY, int maxBottomY, Map<Integer, int[]> outRects) {
         outRects.clear();
-        List<MenuButtonSlot> visible = new ArrayList<>();
-        List<int[]> rects = new ArrayList<>();
         for (MenuButtonSlot slot : list) {
             if (!slot.visible) continue;
-            visible.add(slot);
-            rects.add(computeScaledSlotRect(slot, screenW, screenH));
-        }
-        int n = visible.size();
-        if (n == 0) return;
-
-        float uiScale = computeLayoutScale(screenW, screenH);
-        int safeTop = Math.max(GRID_SIZE, minTopY);
-        int safeBottom = Math.max(safeTop + 40, maxBottomY);
-        int availH = Math.max(40, safeBottom - safeTop);
-
-        // Check if visible slots represent a cohesive vertical column stack (left, center, or custom stack)
-        boolean verticalColumn = (n >= 2);
-        float firstXPct = visible.get(0).xPct;
-        float prevYPct = -1f;
-        for (int i = 0; i < n; i++) {
-            MenuButtonSlot s = visible.get(i);
-            if (Math.abs(s.xPct - firstXPct) > 0.03f || s.yPct <= prevYPct) {
-                verticalColumn = false;
-                break;
+            int[] r = computeScaledSlotRect(slot, screenW, screenH);
+            if (isMainNavSlot(slot.id)) {
+                int safeTop = Math.max(4, minTopY);
+                int safeBot = Math.max(safeTop + 20, maxBottomY);
+                r[2] = Math.min(r[2], Math.max(60, screenW - 12));
+                r[0] = Math.max(4, Math.min(Math.max(4, screenW - r[2] - 4), r[0]));
+                r[1] = Math.max(safeTop, Math.min(Math.max(safeTop, safeBot - r[3]), r[1]));
             }
-            prevYPct = s.yPct;
-        }
-
-        if (verticalColumn) {
-            int baseH = rects.get(0)[3];
-            int gap = Math.max(4, Math.round(baseH * 0.27f));
-            int totalH = 0;
-            for (int i = 0; i < n; i++) {
-                totalH += rects.get(i)[3];
-                if (i < n - 1) totalH += gap;
-            }
-
-            // Ultra-compact landscape viewports (<~255px logical height): switch to balanced 2-column grid instead of squishing ribbons
-            if (availH < n * 20 + (n - 1) * 3 && screenW >= 320 && n >= 4) {
-                int cols = 2;
-                int rows = (n + 1) / 2;
-                int colGap = Math.max(6, Math.round(8 * uiScale));
-                int rowGap = Math.max(4, Math.round(6 * uiScale));
-                int cellW = Math.min(rects.get(0)[2], Math.max(92, (screenW - 28 - colGap) / cols));
-                int cellH = Math.max(20, Math.min(baseH, (availH - (rows - 1) * rowGap) / rows));
-                int gridH = rows * cellH + (rows - 1) * rowGap;
-                int startX = visible.get(0).centered
-                        ? Math.max(GRID_SIZE, (screenW - (cellW * 2 + colGap)) / 2)
-                        : Math.max(GRID_SIZE, Math.min(screenW - (cellW * 2 + colGap) - GRID_SIZE, rects.get(0)[0]));
-                int startY = safeTop + Math.max(0, (availH - gridH) / 2);
-                for (int i = 0; i < n; i++) {
-                    int row = i / 2;
-                    int col = i % 2;
-                    int[] r = rects.get(i);
-                    r[0] = startX + col * (cellW + colGap);
-                    r[1] = startY + row * (cellH + rowGap);
-                    r[2] = cellW;
-                    r[3] = cellH;
-                }
-            } else {
-                if (totalH > availH) {
-                    gap = Math.max(3, Math.round(gap * 0.55f));
-                    int remainingForBtns = Math.max(n * 18, availH - (n - 1) * gap);
-                    int fitH = Math.max(18, Math.min(baseH, remainingForBtns / n));
-                    totalH = n * fitH + (n - 1) * gap;
-                    for (int i = 0; i < n; i++) {
-                        rects.get(i)[3] = fitH;
-                    }
-                }
-                int desiredTop = Math.round(screenH * visible.get(0).yPct);
-                int clampedTop = Math.max(safeTop, Math.min(Math.max(safeTop, safeBottom - totalH), desiredTop));
-                // Keep comfortably centered when viewport is short
-                if (availH - totalH < gap * 3) {
-                    clampedTop = safeTop + Math.max(0, (availH - totalH) / 2);
-                }
-                int curY = clampedTop;
-                for (int i = 0; i < n; i++) {
-                    int[] r = rects.get(i);
-                    r[2] = Math.min(r[2], Math.max(96, screenW - 24));
-                    r[0] = Math.max(GRID_SIZE, Math.min(Math.max(GRID_SIZE, screenW - r[2] - GRID_SIZE), r[0]));
-                    r[1] = curY;
-                    curY += r[3] + gap;
-                }
-            }
-        } else {
-            // Custom horizontal/free-placed layout: preserve user positions, prevent screen clipping & fix accidental overlaps
-            for (int i = 0; i < n; i++) {
-                int[] r = rects.get(i);
-                r[2] = Math.min(r[2], Math.max(76, screenW - 24));
-                r[0] = Math.max(GRID_SIZE, Math.min(Math.max(GRID_SIZE, screenW - r[2] - GRID_SIZE), r[0]));
-                r[1] = Math.max(safeTop, Math.min(Math.max(safeTop, safeBottom - r[3]), r[1]));
-            }
-            for (int i = 0; i < n; i++) {
-                int[] r1 = rects.get(i);
-                for (int j = i + 1; j < n; j++) {
-                    int[] r2 = rects.get(j);
-                    boolean xOverlap = r1[0] < r2[0] + r2[2] + 2 && r1[0] + r1[2] + 2 > r2[0];
-                    boolean yOverlap = r1[1] < r2[1] + r2[3] + 2 && r1[1] + r1[3] + 2 > r2[1];
-                    if (xOverlap && yOverlap) {
-                        int nudgedY = r1[1] + r1[3] + Math.max(4, Math.round(4 * uiScale));
-                        if (nudgedY + r2[3] <= safeBottom) {
-                            r2[1] = nudgedY;
-                        }
-                    }
-                }
-            }
-        }
-
-        for (int i = 0; i < n; i++) {
-            outRects.put(visible.get(i).id, rects.get(i));
+            outRects.put(slot.id, r);
         }
     }
 
@@ -1399,22 +1462,28 @@ public class RTConfigMainMenuRenderer {
 
     public static int[] computeScaledSlotRect(MenuButtonSlot slot, int screenW, int screenH) {
         float layoutScale = computeLayoutScale(screenW, screenH);
-        int w = Math.max(64, Math.round(slot.width * layoutScale * RTConfigTheme.buttonWidthScale()));
-        int h = Math.max(18, Math.round(slot.height * layoutScale * RTConfigTheme.buttonHeightScale()));
-        w = Math.min(w, Math.max(84, screenW - GRID_SIZE * 2));
+        boolean util = isUtilitySlot(slot.id);
+        boolean logo = isLogoSlot(slot.id);
+        float wScale = (util || logo) ? layoutScale : (layoutScale * RTConfigTheme.buttonWidthScale());
+        float hScale = (util || logo) ? layoutScale : (layoutScale * RTConfigTheme.buttonHeightScale());
+        int minW = util ? 20 : 60;
+        int minH = logo ? 28 : 18;
+        int w = Math.max(minW, Math.round(slot.width * wScale));
+        int h = Math.max(minH, Math.round(slot.height * hScale));
+        w = Math.min(w, Math.max(minW, screenW - 8));
         boolean isCentered = slot.centered || (Math.abs(slot.xPct - 0.38f) < 0.002f && slot.width == 236);
         int x = isCentered ? Math.round((screenW - w) * 0.5f) : Math.round(screenW * slot.xPct);
-        int maxRight = screenW - GRID_SIZE;
+        int maxRight = screenW - 4;
         if (x + w > maxRight) {
-            x = Math.max(GRID_SIZE, maxRight - w);
+            x = Math.max(4, maxRight - w);
         }
-        x = Math.max(GRID_SIZE, x);
+        x = Math.max(4, x);
         int y = Math.round(screenH * slot.yPct);
-        int maxBottom = screenH - GRID_SIZE;
+        int maxBottom = screenH - 4;
         if (y + h > maxBottom) {
-            y = Math.max(GRID_SIZE, maxBottom - h);
+            y = Math.max(4, maxBottom - h);
         }
-        y = Math.max(GRID_SIZE, y);
+        y = Math.max(4, y);
         return new int[]{x, y, w, h};
     }
 
@@ -1446,7 +1515,7 @@ public class RTConfigMainMenuRenderer {
         List<MenuButtonSlot> list = getSlots();
         for (int i = 0; i < list.size(); i++) {
             MenuButtonSlot slot = list.get(i);
-            if (!slot.visible) continue;
+            if (!slot.visible || !isMainNavSlot(slot.id)) continue;
             int[] rect = lastRenderedSlotRects.get(slot.id);
             if (rect == null) rect = computeScaledSlotRect(slot, width, height);
             if (mouseX >= rect[0] && mouseX < rect[0] + rect[2] && mouseY >= rect[1] && mouseY < rect[1] + rect[3]) {

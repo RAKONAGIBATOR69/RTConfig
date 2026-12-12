@@ -38,6 +38,7 @@
     "InventoryEffectRendererMixin",
     "InventoryPlayerMixin",
     "ItemRendererMixin",
+    "LoadingScreenRendererMixin",
     "MinecraftMixin",
     "NetworkManagerMixin",
     "NetworkPlayerInfoMixin",
@@ -53,6 +54,7 @@
     "ShaderGroupAccessor",
     "SkyClientMainMenuMixin",
     "SkyClientUpdaterMixin",
+    "TileEntityRendererDispatcherMixin",
     "VigilantMixin",
     "WorldClientMixin",
     "WorldMixin"

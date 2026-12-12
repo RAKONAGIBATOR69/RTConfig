@@ -83,16 +83,15 @@ public final class RTConfigShaderPipeline {
             + "void main() {\n"
             + "    vec2 p = gl_TexCoord[0].xy;\n"
             + "    float d = sdRoundBox(p, uHalfSize, uRadius);\n"
-            + "    float sp = max(2.0, uSpread);\n"
+            + "    float sp = max(1.5, uSpread);\n"
             + "    float outDist = max(0.0, d);\n"
-            + "    float softHalo = exp(-outDist / (sp * 0.36)) * 0.52;\n"
-            + "    float tightHalo = exp(-(outDist * outDist) / max(1.5, sp * 0.9)) * 0.72;\n"
-            + "    float edgeBand = exp(-(d * d) / 2.2) * 0.82;\n"
-            + "    float innerWash = (d < 0.0) ? (0.14 + 0.16 * exp(d / 7.5)) : 0.0;\n"
-            + "    float total = (softHalo + tightHalo + edgeBand + innerWash) * uIntensity;\n"
-            + "    float coreMix = clamp(edgeBand * 1.15 + tightHalo * 0.45, 0.0, 1.0);\n"
+            + "    float tightHalo = exp(-(outDist * outDist) / max(1.0, sp * 0.58)) * 0.52;\n"
+            + "    float edgeBand = exp(-(d * d) / 1.35) * 0.66;\n"
+            + "    float outMask = smoothstep(-0.75, 0.45, d);\n"
+            + "    float total = (tightHalo + edgeBand) * outMask * uIntensity;\n"
+            + "    float coreMix = clamp(edgeBand * 1.1 + tightHalo * 0.4, 0.0, 1.0);\n"
             + "    vec3 col = mix(uGlowColor.rgb, uCoreColor.rgb, coreMix);\n"
-            + "    gl_FragColor = vec4(col, clamp(total, 0.0, 0.95));\n"
+            + "    gl_FragColor = vec4(col, clamp(total, 0.0, 0.85));\n"
             + "}\n";
 
     private static boolean compiledAttempted = false;
@@ -105,8 +104,15 @@ public final class RTConfigShaderPipeline {
     private static Framebuffer blurFboB = null;
     private static int blurW = 0;
     private static int blurH = 0;
+    private static long lastFboResizeMs = 0L;
+    private static int pendingResizeW = 0;
+    private static int pendingResizeH = 0;
 
     private RTConfigShaderPipeline() {
+    }
+
+    public static void onDisplayResized() {
+        lastFboResizeMs = System.currentTimeMillis();
     }
 
     public static boolean isAvailable() {
@@ -171,23 +177,39 @@ public final class RTConfigShaderPipeline {
         return shader;
     }
 
-    private static void ensureBlurFbos(int displayW, int displayH) {
+    private static boolean ensureBlurFbos(int displayW, int displayH) {
+        if (displayW < 64 || displayH < 64) return false;
         int targetW = Math.max(64, displayW / 2);
         int targetH = Math.max(64, displayH / 2);
-        if (blurFboA == null || blurFboB == null || blurW != targetW || blurH != targetH) {
-            if (blurFboA != null) {
-                blurFboA.deleteFramebuffer();
-            }
-            if (blurFboB != null) {
-                blurFboB.deleteFramebuffer();
-            }
-            blurFboA = new Framebuffer(targetW, targetH, false);
-            blurFboA.setFramebufferFilter(GL11.GL_LINEAR);
-            blurFboB = new Framebuffer(targetW, targetH, false);
-            blurFboB.setFramebufferFilter(GL11.GL_LINEAR);
-            blurW = targetW;
-            blurH = targetH;
+        if (blurFboA != null && blurFboB != null && blurW == targetW && blurH == targetH) {
+            return true;
         }
+        long now = System.currentTimeMillis();
+        if (targetW != pendingResizeW || targetH != pendingResizeH) {
+            pendingResizeW = targetW;
+            pendingResizeH = targetH;
+            if (blurFboA != null && blurFboB != null) {
+                lastFboResizeMs = now;
+                return false;
+            }
+        }
+        if (blurFboA != null && blurFboB != null && (now - lastFboResizeMs) < 110L) {
+            return false;
+        }
+        if (blurFboA != null) {
+            blurFboA.deleteFramebuffer();
+        }
+        if (blurFboB != null) {
+            blurFboB.deleteFramebuffer();
+        }
+        blurFboA = new Framebuffer(targetW, targetH, false);
+        blurFboA.setFramebufferFilter(GL11.GL_LINEAR);
+        blurFboB = new Framebuffer(targetW, targetH, false);
+        blurFboB.setFramebufferFilter(GL11.GL_LINEAR);
+        blurW = targetW;
+        blurH = targetH;
+        lastFboResizeMs = now;
+        return true;
     }
 
     /**
@@ -206,7 +228,7 @@ public final class RTConfigShaderPipeline {
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         boolean wasScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         try {
-            ensureBlurFbos(mc.displayWidth, mc.displayHeight);
+            if (!ensureBlurFbos(mc.displayWidth, mc.displayHeight)) return false;
             if (blurFboA == null || blurFboB == null) return false;
 
             if (wasScissor) {

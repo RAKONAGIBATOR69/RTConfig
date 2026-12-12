@@ -5,6 +5,7 @@ import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.mixin.GuiScreenAccessor;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiDownloadTerrain;
@@ -13,6 +14,7 @@ import net.minecraft.client.gui.GuiScreenWorking;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -127,6 +129,116 @@ public final class RTConfigLoadingRenderer {
             GlStateManager.enableAlpha();
             GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
             mc.updateDisplay();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static boolean renderLoadingScreenProgress(Minecraft mc, String titleText, String stageText, int progress, Framebuffer fb) {
+        if (mc == null || mc.displayWidth <= 0 || mc.displayHeight <= 0) {
+            return false;
+        }
+        try {
+            ScaledResolution sr = new ScaledResolution(mc);
+            int sf = Math.max(1, sr.getScaleFactor());
+            int w = Math.max(1, sr.getScaledWidth());
+            int h = Math.max(1, sr.getScaledHeight());
+
+            boolean useFbo = fb != null && OpenGlHelper.isFramebufferEnabled();
+            if (useFbo) {
+                int targetW = Math.max(1, w * sf);
+                int targetH = Math.max(1, h * sf);
+                if (fb.framebufferWidth != targetW || fb.framebufferHeight != targetH) {
+                    fb.createBindFramebuffer(targetW, targetH);
+                }
+                fb.framebufferClear();
+                fb.bindFramebuffer(false);
+            } else {
+                GlStateManager.viewport(0, 0, mc.displayWidth, mc.displayHeight);
+                GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+            }
+
+            GlStateManager.matrixMode(GL11.GL_PROJECTION);
+            GlStateManager.loadIdentity();
+            GlStateManager.ortho(0.0D, w, h, 0.0D, 100.0D, 300.0D);
+            GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+            GlStateManager.loadIdentity();
+            GlStateManager.translate(0.0F, 0.0F, -200.0F);
+            GlStateManager.disableLighting();
+            GlStateManager.disableFog();
+            GlStateManager.disableDepth();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+
+            RTConfigMainMenuRenderer.INSTANCE.renderSubmenuPanoramaLayer(w, h, w / 2, h / 2);
+
+            final boolean ru = RTConfigI18n.isRussian();
+            final String title = (titleText != null && !titleText.trim().isEmpty())
+                    ? titleText.trim()
+                    : (ru ? "Загрузка мира..." : "Loading world...");
+            final String stage = (stageText != null && !stageText.trim().isEmpty())
+                    ? stageText.trim()
+                    : (progress >= 0 ? (progress + "%") : (ru ? "Подготовка..." : "Preparing..."));
+            final String[] pool = ru ? TIPS_RU : TIPS_EN;
+            final int idx = (int) ((System.currentTimeMillis() / 5500L) % pool.length);
+            final String rawTip = pool[idx];
+            final float cx = w * 0.5f;
+            final float cardW = Math.min(368f, Math.max(196f, w - 56f));
+            final float bottomY = h - 14f;
+            final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
+            final boolean showTip = RTConfigMainMenuConfig.betterLoadingShowTips;
+            final boolean showBar = RTConfigMainMenuConfig.betterLoadingAccentBar;
+            final int clampedProg = Math.max(-1, Math.min(100, progress));
+
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+                RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+                int titleCol = prof.lightSurface ? 0xFF0F172A : 0xFFF8FAFC;
+                int subCol = prof.lightSurface ? 0xFF475569 : 0xFFCBD5E1;
+
+                String fitTitle = fitText(nvg, vg, title, Math.max(120f, w - 48f), 13.5f, Fonts.SEMIBOLD);
+                String fitStage = fitText(nvg, vg, stage, Math.max(120f, w - 48f), 9.6f, Fonts.REGULAR);
+                nvg.drawCenteredText(vg, fitTitle, cx, h * 0.5f - 48f, titleCol, 13.5f, Fonts.SEMIBOLD);
+                nvg.drawCenteredText(vg, fitStage, cx, h * 0.5f - 28f, subCol, 9.6f, Fonts.REGULAR);
+
+                RTConfigMenuThemeFX.drawCrystalSpinner(nvg, vg, cx, h * 0.5f + 10f, 10.5f, timeSec);
+
+                if (clampedProg >= 0) {
+                    float pw = Math.min(164f, Math.max(96f, w * 0.28f));
+                    float px = cx - pw * 0.5f;
+                    float py = h * 0.5f + 33f;
+                    nvg.drawRoundedRect(vg, px, py, pw, 3.6f, 0x30FFFFFF, 1.8f);
+                    float fillW = Math.max(4f, pw * (clampedProg / 100f));
+                    nvg.drawGradientRoundedRect(vg, px, py, fillW, 3.6f,
+                            RTConfigTheme.withAlpha(prof.primary, 240),
+                            RTConfigTheme.withAlpha(prof.glowCore, 255),
+                            1.8f, NanoVGHelper.GradientDirection.RIGHT);
+                }
+
+                RTConfigMenuThemeFX.drawTipBannerCard(nvg, vg, cx, bottomY, cardW,
+                        title, rawTip, showTip, showBar, timeSec);
+            });
+
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.enableAlpha();
+            GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
+            GlStateManager.color(1f, 1f, 1f, 1f);
+
+            if (useFbo) {
+                fb.unbindFramebuffer();
+                fb.framebufferRender(w * sf, h * sf);
+                GlStateManager.enableAlpha();
+                GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
+            }
+
+            mc.updateDisplay();
+            try {
+                Thread.yield();
+            } catch (Exception ignored) {
+            }
             return true;
         } catch (Throwable ignored) {
             return false;

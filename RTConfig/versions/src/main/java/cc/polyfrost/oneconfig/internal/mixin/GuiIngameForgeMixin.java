@@ -28,6 +28,7 @@ package cc.polyfrost.oneconfig.internal.mixin;
 import cc.polyfrost.oneconfig.events.EventManager;
 import cc.polyfrost.oneconfig.events.event.HudRenderEvent;
 import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigHudThemeRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigOverlayRenderer;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import net.minecraft.client.Minecraft;
@@ -42,6 +43,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = GuiIngameForge.class, remap = false)
@@ -50,6 +52,8 @@ public class GuiIngameForgeMixin {
     private boolean rtconfig$chatPushed = false;
     @Unique
     private boolean rtconfig$tabPushed = false;
+    @Unique
+    private int rtconfig$savedHealthLeftHeight = 39;
 
     @Inject(method = "renderGameOverlay", at = @At("HEAD"), remap = true, require = 0)
     private void rtconfig$onRenderOverlayHead(float partialTicks, CallbackInfo ci) {
@@ -168,6 +172,108 @@ public class GuiIngameForgeMixin {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.popMatrix();
             rtconfig$tabPushed = false;
+        }
+    }
+
+    @Redirect(
+            method = "renderTooltip",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraftforge/client/GuiIngameForge;drawTexturedModalRect(IIIIII)V"
+            ),
+            remap = true,
+            require = 0
+    )
+    private void rtconfig$replaceHotbarQuads(GuiIngameForge instance, int x, int y, int textureX, int textureY, int width, int height) {
+        if (RTConfigHudThemeRenderer.isCustomHotbarActive()) {
+            if (textureX == 0 && textureY == 0 && width == 182) {
+                RTConfigHudThemeRenderer.renderHotbarBackground(x, y, width, height);
+                return;
+            }
+            if (textureX == 0 && textureY == 22 && width == 24) {
+                RTConfigHudThemeRenderer.renderHotbarSelectedSlot(x, y, width, height);
+                return;
+            }
+        }
+        instance.drawTexturedModalRect(x, y, textureX, textureY, width, height);
+    }
+
+    @Inject(
+            method = "renderHealth",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/profiler/Profiler;startSection(Ljava/lang/String;)V",
+                    remap = true
+            ),
+            remap = false,
+            require = 0
+    )
+    private void rtconfig$captureHealthLeftHeight(int width, int height, CallbackInfo ci) {
+        this.rtconfig$savedHealthLeftHeight = GuiIngameForge.left_height;
+    }
+
+    @Redirect(
+            method = "renderHealth",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraftforge/client/GuiIngameForge;drawTexturedModalRect(IIIIII)V",
+                    remap = true
+            ),
+            remap = false,
+            require = 0
+    )
+    private void rtconfig$suppressVanillaHearts(GuiIngameForge instance, int x, int y, int textureX, int textureY, int width, int height) {
+        if (!RTConfigHudThemeRenderer.isCustomHeartsActive()) {
+            instance.drawTexturedModalRect(x, y, textureX, textureY, width, height);
+        }
+    }
+
+    @Inject(
+            method = "renderHealth",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/profiler/Profiler;endSection()V",
+                    remap = true
+            ),
+            remap = false,
+            require = 0
+    )
+    private void rtconfig$drawCustomHearts(int width, int height, CallbackInfo ci) {
+        if (RTConfigHudThemeRenderer.isCustomHeartsActive()) {
+            RTConfigHudThemeRenderer.renderCustomHearts(width, height, this.rtconfig$savedHealthLeftHeight);
+        }
+    }
+
+    @Redirect(
+            method = "renderExperience",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraftforge/client/GuiIngameForge;drawTexturedModalRect(IIIIII)V",
+                    remap = true
+            ),
+            remap = false,
+            require = 0
+    )
+    private void rtconfig$suppressVanillaXpBar(GuiIngameForge instance, int x, int y, int textureX, int textureY, int width, int height) {
+        if (!RTConfigHudThemeRenderer.isCustomXpBarActive()) {
+            instance.drawTexturedModalRect(x, y, textureX, textureY, width, height);
+        }
+    }
+
+    @Inject(
+            method = "renderExperience",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/profiler/Profiler;endSection()V",
+                    ordinal = 0,
+                    remap = true
+            ),
+            remap = false,
+            require = 0
+    )
+    private void rtconfig$drawCustomXpBar(int width, int height, CallbackInfo ci) {
+        if (RTConfigHudThemeRenderer.isCustomXpBarActive()) {
+            RTConfigHudThemeRenderer.renderCustomXpBar(width, height);
         }
     }
 }

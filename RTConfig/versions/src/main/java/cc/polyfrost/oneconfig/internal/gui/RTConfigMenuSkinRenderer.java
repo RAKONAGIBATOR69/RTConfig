@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiControls;
+import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiLanguage;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -23,12 +24,14 @@ import net.minecraft.client.gui.GuiOptions;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenOptionsSounds;
 import net.minecraft.client.gui.GuiScreenResourcePacks;
+import net.minecraft.client.gui.GuiScreenWorking;
 import net.minecraft.client.gui.GuiSelectWorld;
 import net.minecraft.client.gui.GuiSleepMP;
 import net.minecraft.client.gui.GuiSnooper;
 import net.minecraft.client.gui.GuiVideoSettings;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraftforge.fml.client.GuiModList;
 import org.lwjgl.BufferUtils;
@@ -148,8 +151,21 @@ public final class RTConfigMenuSkinRenderer {
         return mc != null && shouldSkinScreen(mc.currentScreen);
     }
 
+    public static boolean isLoadingTransitionScreen(GuiScreen screen) {
+        return screen instanceof GuiConnecting
+                || screen instanceof GuiDownloadTerrain
+                || screen instanceof GuiScreenWorking;
+    }
+
     public static boolean shouldSkinScreen(GuiScreen screen) {
         if (screen == null) return false;
+        boolean loadingScreen = isLoadingTransitionScreen(screen);
+        if (loadingScreen) {
+            if (!RTConfigMainMenuConfig.isUniversalMenusActive() && !RTConfigMainMenuConfig.isBetterLoadingActive()) {
+                return false;
+            }
+            return true;
+        }
         if (!RTConfigMainMenuConfig.isUniversalMenusActive()) return false;
         if (screen instanceof OneUIScreen) return false;
         if (screen instanceof GuiMainMenu) return false;
@@ -178,7 +194,7 @@ public final class RTConfigMenuSkinRenderer {
         int mx = mc.displayWidth > 0 ? (Mouse.getX() * sw / mc.displayWidth) : (sw / 2);
         int my = mc.displayHeight > 0 ? (sh - Mouse.getY() * sh / mc.displayHeight - 1) : (sh / 2);
 
-        if (mc.theWorld != null) {
+        if (mc.theWorld != null && !isLoadingTransitionScreen(screen)) {
             final float openProg = getScreenOpenProgress();
             final RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
             final int scaledDim = Math.round(RTConfigMainMenuConfig.menuBackdropTint * openProg);
@@ -196,7 +212,7 @@ public final class RTConfigMenuSkinRenderer {
             restoreMinecraftGuiState(false, 0, 0, 0, 0);
             return true;
         } else {
-            RTConfigMainMenuRenderer.INSTANCE.renderSubmenuPanoramaLayer(screen.width, screen.height, mx, my);
+            RTConfigMainMenuRenderer.INSTANCE.renderSubmenuPanoramaLayer(sw, sh, mx, my);
             restoreMinecraftGuiState(false, 0, 0, 0, 0);
             return true;
         }
@@ -212,7 +228,7 @@ public final class RTConfigMenuSkinRenderer {
         int mx = mc.displayWidth > 0 ? (Mouse.getX() * sw / mc.displayWidth) : (sw / 2);
         int my = mc.displayHeight > 0 ? (sh - Mouse.getY() * sh / mc.displayHeight - 1) : (sh / 2);
 
-        RTConfigMainMenuRenderer.INSTANCE.renderSubmenuPanoramaLayer(screen.width, screen.height, mx, my);
+        RTConfigMainMenuRenderer.INSTANCE.renderSubmenuPanoramaLayer(sw, sh, mx, my);
         restoreMinecraftGuiState(false, 0, 0, 0, 0);
         return true;
     }
@@ -269,7 +285,7 @@ public final class RTConfigMenuSkinRenderer {
             if (listBottom < listTop + 26f) {
                 listBottom = Math.max(listTop + 20f, Math.round(frameY + frameH - 14f));
             }
-            float scrollBarX = Math.round(frameX + frameW - 10.5f);
+            float scrollBarX = Math.round(frameX + frameW - 14f);
             return new float[]{frameX, frameY, frameW, frameH, listTop, listBottom, scrollBarX};
         }
         float frameW = Math.max(40f, sw - 12f);
@@ -462,21 +478,28 @@ public final class RTConfigMenuSkinRenderer {
         final SVG crownIcon = (cur instanceof GuiMultiplayer) ? SVGs.MENU_EARTH : SVGs.MENU_PLAY;
         final float[] crownBox = new float[4];
 
+        final float[] sbGeom = computeScrollbarGeometry(slotTop, slotBottom, scrollBarX, amountScrolled, contentHeight);
+
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
 
-            // 1. Sleek Glowing Pill Scrollbar inside right border
-            int viewH = Math.max(1, slotBottom - slotTop);
-            if (contentHeight > viewH && scrollBarX > 0) {
-                float trackTop = slotTop + 2f;
-                float trackH = Math.max(8f, viewH - 4f);
-                float maxScroll = Math.max(1f, contentHeight - viewH);
-                float thumbH = Math.max(20f, Math.min(trackH, viewH * trackH / Math.max(1f, contentHeight)));
-                float frac = Math.max(0f, Math.min(1f, amountScrolled / maxScroll));
-                float thumbTop = trackTop + frac * Math.max(0f, trackH - thumbH);
-                boolean hovBar = mouseX >= scrollBarX - 5 && mouseX <= scrollBarX + 8
-                        && mouseY >= trackTop && mouseY <= trackTop + trackH;
-                RTConfigMenuThemeFX.drawGlassScrollbar(nvg, vg, scrollBarX - 2f, trackTop, trackH, thumbTop, thumbH, hovBar);
+            // 1. Sleek Glowing Pill Scrollbar + minimalist up/down arrows inside right border
+            if (sbGeom != null) {
+                float trackTop = sbGeom[0];
+                float trackH = sbGeom[1];
+                float innerTop = sbGeom[2];
+                float innerH = sbGeom[3];
+                float thumbTop = sbGeom[4];
+                float thumbH = sbGeom[5];
+                float barX = sbGeom[6];
+                boolean hasArrows = sbGeom[7] > 0.5f;
+
+                boolean inX = mouseX >= barX - 5f && mouseX <= barX + 9f;
+                boolean hovUp = hasArrows && inX && mouseY >= trackTop - 2f && mouseY <= innerTop;
+                boolean hovDown = hasArrows && inX && mouseY >= innerTop + innerH && mouseY <= trackTop + trackH + 2f;
+                boolean hovThumb = inX && mouseY >= innerTop && mouseY <= innerTop + innerH;
+                RTConfigMenuThemeFX.drawGlassScrollbar(nvg, vg, barX, trackTop, trackH, thumbTop, thumbH,
+                        hovThumb, hovUp, hovDown);
             }
 
             // 2. Lower Glass Sub-Capsule (LAN Scan with pulsing rings on Multiplayer / Local Saves on Singleplayer)
@@ -513,6 +536,25 @@ public final class RTConfigMenuSkinRenderer {
                     prof.primary, prof.glowCore, 0.52f * openProg, 10f
             );
         }
+    }
+
+    public static float[] computeScrollbarGeometry(int slotTop, int slotBottom, int scrollBarX,
+                                                   float amountScrolled, int contentHeight) {
+        int viewH = Math.max(1, slotBottom - slotTop);
+        if (contentHeight <= viewH || scrollBarX <= 0) {
+            return null;
+        }
+        float trackTop = slotTop + 2f;
+        float trackH = Math.max(12f, viewH - 4f);
+        boolean hasArrows = trackH >= 28f;
+        float arrowZone = hasArrows ? 10f : 0f;
+        float innerTop = trackTop + arrowZone;
+        float innerH = Math.max(6f, trackH - arrowZone * 2f);
+        float maxScroll = Math.max(1f, contentHeight - viewH);
+        float thumbH = Math.max(18f, Math.min(innerH, viewH * innerH / Math.max(1f, contentHeight)));
+        float frac = Math.max(0f, Math.min(1f, amountScrolled / maxScroll));
+        float thumbTop = innerTop + frac * Math.max(0f, innerH - thumbH);
+        return new float[]{trackTop, trackH, innerTop, innerH, thumbTop, thumbH, scrollBarX - 2f, hasArrows ? 1f : 0f};
     }
 
     public static boolean renderSlotOverlayBar(int width, int startY, int endY) {
@@ -611,8 +653,7 @@ public final class RTConfigMenuSkinRenderer {
         final float bx = button.xPosition;
         final float by = (isSlider ? button.yPosition : (button.yPosition + (button.height - bh) * 0.5f)) + slideY + hoverLift;
         final float bw = button.width;
-        final boolean pillStyled = isServerOrWorldScreen(mc.currentScreen);
-        final float r = pillStyled ? (bh * 0.5f) : RTConfigTheme.buttonCornerRadiusPx(bh);
+        final float r = RTConfigTheme.buttonCornerRadiusPx(bh);
 
         final float alphaScale = wasScissor ? 1f : Math.max(0.15f, openProg);
 
@@ -770,7 +811,7 @@ public final class RTConfigMenuSkinRenderer {
             RTConfigShaderPipeline.renderAdditiveBloom(
                     bx, by, bw, bh, r,
                     prof.primary, prof.glowCore,
-                    hoverAnim * 0.62f * alphaScale, 10f
+                    hoverAnim * 0.42f * alphaScale, 4.5f
             );
         }
         return true;

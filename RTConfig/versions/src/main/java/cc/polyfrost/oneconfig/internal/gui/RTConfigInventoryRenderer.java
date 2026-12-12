@@ -19,6 +19,7 @@ import net.minecraft.client.gui.inventory.GuiChest;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.gui.inventory.GuiCrafting;
+import net.minecraft.client.gui.inventory.GuiFurnace;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -276,6 +277,7 @@ public final class RTConfigInventoryRenderer {
             }
         }
 
+        final int prevTex = captureBoundTexture2D();
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             for (int i = 0; i < visible.size(); i++) {
@@ -311,7 +313,7 @@ public final class RTConfigInventoryRenderer {
         });
 
         // Draw crisp 14x14 status icons (or custom mod effect icons) cleanly over the card left slot
-        restoreMinecraftGuiState();
+        restoreMinecraftGuiState(prevTex);
         for (int i = 0; i < visible.size(); i++) {
             float cx = cardXs[i];
             float cy = cardYs[i];
@@ -341,7 +343,7 @@ public final class RTConfigInventoryRenderer {
                 }
             }
         }
-        restoreMinecraftGuiState();
+        restoreMinecraftGuiState(prevTex);
         return true;
     }
 
@@ -378,7 +380,12 @@ public final class RTConfigInventoryRenderer {
      */
     public static boolean renderScreenBackdrop(GuiContainer gui) {
         if (!isActiveFor(gui)) return false;
-        if (!RTConfigVisualsConfig.inventoryDarkenBackground || RTConfigVisualsConfig.inventoryBackgroundDim <= 0) {
+        int preset = RTConfigVisualsConfig.inventoryStylePreset;
+        boolean doDim = RTConfigVisualsConfig.inventoryDarkenBackground
+                && RTConfigVisualsConfig.inventoryBackgroundDim > 0
+                && preset != PRESET_TRANSPARENT;
+        boolean doParticles = RTConfigVisualsConfig.inventoryParticlesEnabled;
+        if (!doDim && !doParticles) {
             return true;
         }
 
@@ -389,10 +396,6 @@ public final class RTConfigInventoryRenderer {
         float h = sr.getScaledHeight();
 
         float dimFactor = Math.max(0f, Math.min(0.92f, RTConfigVisualsConfig.inventoryBackgroundDim / 100f));
-        int preset = RTConfigVisualsConfig.inventoryStylePreset;
-        if (preset == PRESET_TRANSPARENT) {
-            return true;
-        }
         int baseBg = preset == PRESET_RTCONFIG
                 ? RTConfigTheme.bgMain()
                 : 0xFF0A080C;
@@ -403,10 +406,18 @@ public final class RTConfigInventoryRenderer {
         int topCol = RTConfigTheme.withAlpha(baseBg, Math.round(dimFactor * 225f));
         int botCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(baseBg, accent, 0.06f), Math.round(dimFactor * 245f));
 
+        final int prevTex = captureBoundTexture2D();
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-            NanoVGHelper.INSTANCE.drawGradientRoundedRect(vg, 0f, 0f, w, h, topCol, botCol, 0f, NanoVGHelper.GradientDirection.DOWN);
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            if (doDim) {
+                nvg.drawGradientRoundedRect(vg, 0f, 0f, w, h, topCol, botCol, 0f, NanoVGHelper.GradientDirection.DOWN);
+            }
+            if (doParticles) {
+                RTConfigMenuThemeFX.renderAmbientParticles(nvg, vg, w, h, 0.55f,
+                        RTConfigVisualsConfig.inventoryParticleStyle, 24, 0.72f);
+            }
         });
-        restoreMinecraftGuiState();
+        restoreMinecraftGuiState(prevTex);
         return true;
     }
 
@@ -426,7 +437,6 @@ public final class RTConfigInventoryRenderer {
         // Fallback interception for vanilla 140x32 potion card sprite if drawn by a subclass
         if (texX == 0 && texY == 166 && w == 140 && h == 32 && RTConfigVisualsConfig.inventoryStylePreset != PRESET_VANILLA) {
             drawStyledPotionCardFallback(x, y, w, h);
-            restoreMinecraftGuiState();
             return true;
         }
 
@@ -447,15 +457,25 @@ public final class RTConfigInventoryRenderer {
                 && texX >= 0 && texX <= 140 && (texX % 28) == 0
                 && (texY == 0 || texY == 32 || texY == 64 || texY == 96)) {
             drawStyledCreativeTabPlate(x, y, texY, guiTop, ySize);
-            restoreMinecraftGuiState();
             return true;
         }
 
         // GuiContainerCreative scrollbar thumb (12x15 at texY=0, texX=232 or 244)
         if (gui instanceof GuiContainerCreative && w == 12 && h == 15 && texY == 0 && (texX == 232 || texX == 244)) {
             drawStyledCreativeScrollbarThumb(x, y, texX == 232);
-            restoreMinecraftGuiState();
             return true;
+        }
+
+        // GuiFurnace fuel flame & smelting arrow progress overlays
+        if (gui instanceof GuiFurnace) {
+            if (texX == 176 && texY >= 0 && texY <= 13 && w == 14 && h >= 1 && h <= 14) {
+                drawStyledFurnaceFlame(x, y, w, h, guiLeft, guiTop);
+                return true;
+            }
+            if (texX == 176 && texY == 14 && h == 16 && w >= 1 && w <= 24) {
+                drawStyledFurnaceArrow(x, y, w, guiLeft, guiTop);
+                return true;
+            }
         }
 
         // GuiChest draws its bottom half separately at texX=0, texY=126, w=xSize, h=96 -> skip because main draw covers full ySize
@@ -466,7 +486,6 @@ public final class RTConfigInventoryRenderer {
         // Main panel draw (all standard 1.8.9 containers call drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ...))
         if (x == guiLeft && y == guiTop && texX == 0 && texY == 0 && w == xSize) {
             drawStyledContainerPanel(gui, guiLeft, guiTop, xSize, ySize, acc.rtconfig$getInventorySlots());
-            restoreMinecraftGuiState();
             return true;
         }
 
@@ -494,11 +513,13 @@ public final class RTConfigInventoryRenderer {
         }
         final float finalW = drawW;
 
+        final int prevTex = captureBoundTexture2D();
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             nvg.drawGradientRoundedRect(vg, x, y, finalW, h, bgTop, bgBot, r, NanoVGHelper.GradientDirection.DOWN);
             nvg.drawHollowRoundRect(vg, x, y, finalW, h, border, r, 0.8f);
         });
+        restoreMinecraftGuiState(prevTex);
     }
 
     private static void drawStyledCreativeTabPlate(int x, int y, int texY, int guiTop, int ySize) {
@@ -508,6 +529,7 @@ public final class RTConfigInventoryRenderer {
 
         if (preset == PRESET_TRANSPARENT) {
             if (!selected) return;
+            final int prevTex = captureBoundTexture2D();
             NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                 float px = x + 2f;
                 float pw = 24f;
@@ -515,6 +537,7 @@ public final class RTConfigInventoryRenderer {
                 float ph = 26f;
                 NanoVGHelper.INSTANCE.drawHollowRoundRect(vg, px, py, pw, ph, 0x30FFFFFF, 5f, 0.8f);
             });
+            restoreMinecraftGuiState(prevTex);
             return;
         }
 
@@ -527,6 +550,7 @@ public final class RTConfigInventoryRenderer {
 
         float tabRadius = Math.min(6f, Math.max(3f, RTConfigVisualsConfig.inventoryCornerRadius * 0.65f));
 
+        final int prevTex = captureBoundTexture2D();
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             if (selected) {
@@ -568,6 +592,7 @@ public final class RTConfigInventoryRenderer {
                 }
             }
         });
+        restoreMinecraftGuiState(prevTex);
     }
 
     private static void drawStyledCreativeScrollbarThumb(int x, int y, boolean enabled) {
@@ -575,6 +600,7 @@ public final class RTConfigInventoryRenderer {
         int accent = getEffectiveAccent(preset);
         boolean darkPanel = isDarkPanel(preset, resolvePanelTopColor(preset, accent, 0.9f));
 
+        final int prevTex = captureBoundTexture2D();
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             float tx = x + 3f;
             float ty = y + 1f;
@@ -585,6 +611,42 @@ public final class RTConfigInventoryRenderer {
                     : (darkPanel ? 0x26FFFFFF : 0x1E000000);
             NanoVGHelper.INSTANCE.drawRoundedRect(vg, tx, ty, tw, th, thumbCol, 3f);
         });
+        restoreMinecraftGuiState(prevTex);
+    }
+
+    private static void drawStyledFurnaceFlame(int x, int y, int w, int h, int guiLeft, int guiTop) {
+        float fx = guiLeft + 56f;
+        float fy = guiTop + 36f;
+        float pct = Math.max(0f, Math.min(1f, h / 14f));
+        float fillH = 12f * pct;
+        final int prevTex = captureBoundTexture2D();
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            float barY = fy + 13f - fillH;
+            nvg.drawRoundedRect(vg, fx + 2f, barY, 2.8f, Math.max(2f, fillH * 0.82f), 0xFFFF882A, 1.3f);
+            nvg.drawRoundedRect(vg, fx + 5.6f, barY - 1f, 3.0f, Math.max(2f, fillH), 0xFFFFCF48, 1.4f);
+            nvg.drawRoundedRect(vg, fx + 9.4f, barY + 0.5f, 2.6f, Math.max(2f, fillH * 0.78f), 0xFFFF7A26, 1.2f);
+        });
+        restoreMinecraftGuiState(prevTex);
+    }
+
+    private static void drawStyledFurnaceArrow(int x, int y, int w, int guiLeft, int guiTop) {
+        int preset = RTConfigVisualsConfig.inventoryStylePreset;
+        int accent = getEffectiveAccent(preset);
+        float pct = Math.max(0f, Math.min(1f, w / 24f));
+        float ax = guiLeft + 81f;
+        float ay = guiTop + 42f;
+        final int prevTex = captureBoundTexture2D();
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            float shaftFill = Math.min(15f, 21f * pct);
+            nvg.drawRoundedRect(vg, ax, ay - 1.6f, shaftFill, 3.2f, RTConfigTheme.ensureAlpha(accent, 235), 1.4f);
+            if (pct > 0.72f) {
+                nvg.drawTriangle(vg, ax + 14.5f, ay - 4.4f, ax + 21.0f, ay, ax + 14.5f, ay + 4.4f,
+                        RTConfigTheme.ensureAlpha(accent, 235));
+            }
+        });
+        restoreMinecraftGuiState(prevTex);
     }
 
     private static void drawStyledContainerPanel(GuiContainer gui, int gx, int gy, int gw, int gh, Container container) {
@@ -608,6 +670,7 @@ public final class RTConfigInventoryRenderer {
             creativeSearchTab = false;
         }
 
+        final int prevTex = captureBoundTexture2D();
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
 
@@ -647,11 +710,21 @@ public final class RTConfigInventoryRenderer {
                 nvg.drawHollowRoundRect(vg, gx, gy, gw, gh, borderCol, radius, 0.9f);
             }
 
-            // 5. Minimalist crafting arrow (no heavy player showcase box or extra divider clutter)
+            // 5. Minimalist crafting / furnace indicators
+            int guideCol = (preset == PRESET_TRANSPARENT || darkPanel) ? 0x76FFFFFF : 0x762A2026;
             if (gui instanceof GuiInventory) {
-                drawCraftArrow(nvg, vg, gx + 125f, gy + 44f, (preset == PRESET_TRANSPARENT || darkPanel) ? 0x88FFFFFF : 0x882A2026);
+                drawCraftArrow(nvg, vg, gx + 140f, gy + 36f, guideCol);
             } else if (gui instanceof GuiCrafting) {
-                drawCraftArrow(nvg, vg, gx + 92f, gy + 43f, (preset == PRESET_TRANSPARENT || darkPanel) ? 0x88FFFFFF : 0x882A2026);
+                drawCraftArrow(nvg, vg, gx + 96f, gy + 43f, guideCol);
+            } else if (gui instanceof GuiFurnace) {
+                int muted = (preset == PRESET_TRANSPARENT || darkPanel) ? 0x26FFFFFF : 0x26000000;
+                // Unlit fuel flame track
+                nvg.drawRoundedRect(vg, gx + 58f, gy + 37f, 2.8f, 11f, muted, 1.3f);
+                nvg.drawRoundedRect(vg, gx + 61.6f, gy + 36f, 3.0f, 12f, muted, 1.4f);
+                nvg.drawRoundedRect(vg, gx + 65.4f, gy + 37.5f, 2.6f, 10.5f, muted, 1.2f);
+                // Unlit cook arrow outline track
+                nvg.drawRoundedRect(vg, gx + 81f, gy + 40.4f, 15f, 3.2f, muted, 1.4f);
+                nvg.drawTriangle(vg, gx + 95.5f, gy + 37.6f, gx + 102.0f, gy + 42f, gx + 95.5f, gy + 46.4f, muted);
             }
 
             // 6. GuiContainerCreative scrollbar track & search input capsule
@@ -689,6 +762,7 @@ public final class RTConfigInventoryRenderer {
                 }
             }
         });
+        restoreMinecraftGuiState(prevTex);
     }
 
     private static void drawCraftArrow(NanoVGHelper nvg, long vg, float cx, float cy, int color) {
@@ -789,6 +863,7 @@ public final class RTConfigInventoryRenderer {
 
         boolean hovered = mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh;
 
+        final int prevTex = captureBoundTexture2D();
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             if (style == 1) {
@@ -824,7 +899,7 @@ public final class RTConfigInventoryRenderer {
                         hovered ? accent : 0xAAFFFFFF);
             }
         });
-        restoreMinecraftGuiState();
+        restoreMinecraftGuiState(prevTex);
     }
 
     /**
@@ -1021,6 +1096,7 @@ public final class RTConfigInventoryRenderer {
         int solid = RTConfigTheme.ensureAlpha(hoverColor, 255);
         float slotR = RTConfigVisualsConfig.inventorySlotStyle == SLOT_VANILLA ? 0f : 3f;
 
+        final int prevTex = captureBoundTexture2D();
         GlStateManager.colorMask(true, true, true, true);
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
@@ -1086,7 +1162,7 @@ public final class RTConfigInventoryRenderer {
                 }
             }
         });
-        restoreMinecraftGuiState();
+        restoreMinecraftGuiState(prevTex);
         GlStateManager.colorMask(true, true, true, false);
         return true;
     }
@@ -1226,6 +1302,11 @@ public final class RTConfigInventoryRenderer {
         return true;
     }
 
+    private static int captureBoundTexture2D() {
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        return GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+    }
+
     private static void restoreMinecraftGuiState() {
         GlStateManager.disableTexture2D();
         GlStateManager.enableTexture2D();
@@ -1240,6 +1321,18 @@ public final class RTConfigInventoryRenderer {
         GlStateManager.enableCull();
         GlStateManager.disableLighting();
         GlStateManager.colorMask(true, true, true, true);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private static void restoreMinecraftGuiState(int prevTex) {
+        restoreMinecraftGuiState();
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        GlStateManager.enableTexture2D();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        // Invalidate GlStateManager's internal cached textureName before restoring prevTex
+        GlStateManager.bindTexture(prevTex == 0 ? 1 : 0);
+        GlStateManager.bindTexture(prevTex);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 }

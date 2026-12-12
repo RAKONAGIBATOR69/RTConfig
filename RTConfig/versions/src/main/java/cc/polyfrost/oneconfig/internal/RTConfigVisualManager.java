@@ -89,6 +89,7 @@ public class RTConfigVisualManager {
         motionFboWidth = -1;
         motionFboHeight = -1;
         lastMotionBlurNs = 0L;
+        cc.polyfrost.oneconfig.internal.gui.RTConfigShaderPipeline.onDisplayResized();
     }
 
     /**

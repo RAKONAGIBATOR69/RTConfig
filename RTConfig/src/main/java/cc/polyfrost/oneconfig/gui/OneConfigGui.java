@@ -290,6 +290,14 @@ public class OneConfigGui extends OneUIScreen {
                 nanoVGHelper.drawRoundedRect(vg, x + 224 - 20, y, 1056 + 20, 800, RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), scrimAlpha), 20f);
             }
         }
+        if (Preferences.configParticlesEnabled && !isMc) {
+            RTConfigClientBridge particleBridge = RTConfigClientBridge.get();
+            if (particleBridge != null) {
+                nanoVGHelper.translate(vg, x + 224f - 20f, y);
+                particleBridge.renderUiParticles(vg, 1056f + 20f, 800f, 0.48f * transparencyFactor, Preferences.configParticleStyle, 18, 0.75f);
+                nanoVGHelper.translate(vg, -(x + 224f - 20f), -y);
+            }
+        }
         scissorHelper.resetScissor(vg, contentPanel);
 
         if (isMc) {

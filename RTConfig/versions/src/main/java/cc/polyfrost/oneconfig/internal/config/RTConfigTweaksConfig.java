@@ -472,6 +472,15 @@ public class RTConfigTweaksConfig extends Config {
     )
     public static int minigameThemePreset = 0;
 
+    @Dropdown(
+            name = "Flappy Theme",
+            description = "Visual atmosphere for Flappy Bird.",
+            category = "Mini-Game",
+            subcategory = "Appearance",
+            options = {"Classic", "Arcade", "Neon"}
+    )
+    public static int minigameFlappyTheme = 0;
+
     @Color(
             name = "Arena Bg",
             description = "Board background color when Arcade Color Theme is set to Custom.",
@@ -585,6 +594,7 @@ public class RTConfigTweaksConfig extends Config {
         addDependency("minigamePongDifficulty", "minigameEnabled");
         addDependency("minigameSnakeWrapWalls", "minigameEnabled");
         addDependency("minigameThemePreset", "minigameEnabled");
+        addDependency("minigameFlappyTheme", "minigameEnabled");
         addDependency("minigameCustomBgColor", () -> minigameEnabled && minigameThemePreset == 5);
         addDependency("minigameCustomAccentColor", () -> minigameEnabled && minigameThemePreset == 5);
         addDependency("minigameCustomSecondaryColor", () -> minigameEnabled && minigameThemePreset == 5);

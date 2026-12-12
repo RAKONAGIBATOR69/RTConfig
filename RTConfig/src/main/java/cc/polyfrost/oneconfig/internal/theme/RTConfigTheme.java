@@ -41,8 +41,8 @@ public final class RTConfigTheme {
 
     public static final ThemePreset[] PRESETS = new ThemePreset[]{
             new ThemePreset(
-                    "Crimson",
-                    "Ruby dark",
+                    "Redstone",
+                    "Ruby glow",
                     0xFFE11D38,
                     0xFF0E0B0E,
                     0xEB080608,
@@ -51,8 +51,8 @@ public final class RTConfigTheme {
                     0xFFFFFFFF
             ),
             new ThemePreset(
-                    "Obsidian",
-                    "Clean slate",
+                    "Bedrock",
+                    "Dark slate",
                     0xFF7B8798,
                     0xFF0A0A0D,
                     0xEB060608,
@@ -61,7 +61,7 @@ public final class RTConfigTheme {
                     0xFFFAFAFA
             ),
             new ThemePreset(
-                    "Cobalt",
+                    "Lapis",
                     "Blue frost",
                     0xFF3B82F6,
                     0xFF0B1018,
@@ -72,7 +72,7 @@ public final class RTConfigTheme {
             ),
             new ThemePreset(
                     "Amethyst",
-                    "Violet dusk",
+                    "Crystal dusk",
                     0xFFA855F7,
                     0xFF0F0B16,
                     0xEB0A0710,
@@ -82,7 +82,7 @@ public final class RTConfigTheme {
             ),
             new ThemePreset(
                     "Emerald",
-                    "Mint pine",
+                    "Jade glow",
                     0xFF10B981,
                     0xFF08100D,
                     0xEB050B08,
@@ -91,8 +91,8 @@ public final class RTConfigTheme {
                     0xFFECFDF5
             ),
             new ThemePreset(
-                    "Light",
-                    "Clean daylight",
+                    "White",
+                    "Quartz light",
                     0xFFE11D48,
                     0xFFF4F5F7,
                     0xF2E8EBF0,
@@ -102,7 +102,7 @@ public final class RTConfigTheme {
             ),
             new ThemePreset(
                     "RGB",
-                    "Spectrum wave",
+                    "Chroma wave",
                     0xFFFF2A55,
                     0xFF0B0910,
                     0xEB07050A,
@@ -137,7 +137,7 @@ public final class RTConfigTheme {
     private static boolean buttonSingleColor = false;
     private static int customButtonColor = 0xFFE11D2E;
     private static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
-    private static int buttonCornerRadius = 1; // 0 = 4px, 1 = 7px, 2 = Pill
+    private static int buttonCornerRadiusPx = 4; // 0..14 px (default 4px = lightly rounded)
 
     // Derived runtime palette
     private static int accentPrimary;
@@ -180,11 +180,11 @@ public final class RTConfigTheme {
         return revision;
     }
 
-    public static void setButtonStyle(boolean singleColor, int argb, int resolution, int cornerRadius, int presetIdx) {
+    public static void setButtonStyle(boolean singleColor, int argb, int resolution, int cornerRadiusPx, int presetIdx) {
         buttonSingleColor = singleColor;
         customButtonColor = argb;
         buttonResolution = Math.max(0, Math.min(2, resolution));
-        buttonCornerRadius = Math.max(0, Math.min(2, cornerRadius));
+        buttonCornerRadiusPx = Math.max(0, Math.min(14, cornerRadiusPx));
         activePresetIndex = presetIdx;
         revision++;
     }
@@ -201,8 +201,8 @@ public final class RTConfigTheme {
         return buttonResolution;
     }
 
-    public static int getButtonCornerRadiusMode() {
-        return buttonCornerRadius;
+    public static int getButtonCornerRadiusPx() {
+        return buttonCornerRadiusPx;
     }
 
     public static float buttonWidthScale() {
@@ -243,15 +243,7 @@ public final class RTConfigTheme {
 
     public static float buttonCornerRadiusPx(float buttonHeight) {
         float h = Math.max(8f, buttonHeight);
-        switch (buttonCornerRadius) {
-            case 0:
-                return Math.min(4.0f, h * 0.35f);
-            case 2:
-                return h * 0.5f;
-            case 1:
-            default:
-                return Math.min(7.0f, h * 0.38f);
-        }
+        return Math.max(0f, Math.min(buttonCornerRadiusPx, h * 0.5f));
     }
 
     public static boolean isFullRgbTheme() {

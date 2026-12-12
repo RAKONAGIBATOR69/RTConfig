@@ -35,6 +35,8 @@ import cc.polyfrost.oneconfig.gui.animations.EaseInOutQuart;
 import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
 import cc.polyfrost.oneconfig.gui.elements.IFocusable;
 import cc.polyfrost.oneconfig.gui.elements.text.NumberInputField;
+import cc.polyfrost.oneconfig.internal.assets.SVGs;
+import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
@@ -109,8 +111,13 @@ public class ConfigSlider extends BasicOption implements IFocusable {
         if (!isEnabled()) nanoVGHelper.setAlpha(vg, 0.5f);
 
         boolean isMouseDown = Platform.getMousePlatform().isButtonDown(0);
-        if (hovered && isMouseDown && !mouseWasDown) dragging = true;
-        boolean startedDragging = !mouseWasDown && isMouseDown;
+        boolean startedDragging = false;
+        if (hovered && isMouseDown && !mouseWasDown) {
+            dragging = true;
+            startedDragging = true;
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
+            if (bridge != null) bridge.playUiSound(1.06f);
+        }
         mouseWasDown = isMouseDown;
         if (dragging) {
             float rawX = MathUtils.clamp(inputHandler.mouseX(), x + 352f, x + 864f);
@@ -126,6 +133,8 @@ public class ConfigSlider extends BasicOption implements IFocusable {
         if (dragging && (!isMouseDown || inputHandler.isClicked())) {
             dragging = false;
             setValue(value);
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
+            if (bridge != null) bridge.playUiSound(0.95f);
         } else if ((inputField.isToggled() || inputField.arrowsClicked()) && inputField.isValidValue()) {
             setValue(value);
         } else if (dragging && instant) {

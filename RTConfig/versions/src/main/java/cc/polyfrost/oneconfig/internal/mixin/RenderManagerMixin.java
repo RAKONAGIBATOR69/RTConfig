@@ -69,10 +69,11 @@ public class RenderManagerMixin {
         }
 
         int frameIndex = cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.nextFrameEntityIndex();
-        if (RTConfigOptimizationConfig.microFreezeOptimizerEnabled
+        if ((RTConfigOptimizationConfig.microFreezeOptimizerEnabled || RTConfigOptimizationConfig.smartFpsBoost)
                 && RTConfigOptimizationConfig.entitySpikeGuard
                 && !(entityIn instanceof EntityPlayer)) {
-            boolean stabilizing = cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing();
+            boolean stabilizing = cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing()
+                    || cc.polyfrost.oneconfig.internal.gui.RTConfigPerformanceEngine.isSmartSpikeGuardActive();
             if ((stabilizing || frameIndex > 24)
                     && (entityIn instanceof EntityArmorStand || entityIn instanceof EntityXPOrb || entityIn instanceof EntityItem)) {
                 double clutterSq = stabilizing ? (12.0 * 12.0) : (18.0 * 18.0);

@@ -593,6 +593,63 @@ public class RTConfigInterfaceConfig extends Config {
     @Slider(name = "Hotbar Scale", category = "HUD Layout", subcategory = "Hotbar Layout", min = 0.4f, max = 2.0f)
     public static float hotbarScale = 1.0f;
 
+    // ==================== HUD Style (Hotbar, Hearts, XP Bar) ====================
+    @Dropdown(
+            name = "Hotbar Style",
+            description = "Customize hotbar backdrop preset.",
+            category = "HUD Style",
+            subcategory = "Hotbar",
+            options = {"Vanilla", "Theme", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "Clear", "RGB"}
+    )
+    public static int hotbarStyle = 0;
+
+    @Slider(
+            name = "Hotbar Opacity",
+            description = "Background opacity for custom hotbar styles.",
+            category = "HUD Style",
+            subcategory = "Hotbar",
+            min = 10f,
+            max = 100f,
+            step = 5
+    )
+    public static int hotbarBgOpacity = 75;
+
+    @Slider(
+            name = "Hotbar Radius",
+            description = "Corner rounding radius for the custom hotbar.",
+            category = "HUD Style",
+            subcategory = "Hotbar",
+            min = 0f,
+            max = 10f
+    )
+    public static float hotbarCornerRadius = 4.0f;
+
+    @Switch(
+            name = "Slot Glow",
+            description = "Add smooth glow and sliding highlight on the selected hotbar slot.",
+            category = "HUD Style",
+            subcategory = "Hotbar"
+    )
+    public static boolean hotbarSlotGlow = true;
+
+    @Dropdown(
+            name = "Hearts Theme",
+            description = "Visual style for health and absorption hearts.",
+            category = "HUD Style",
+            subcategory = "Bars",
+            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+    )
+    public static int heartsTheme = 0;
+
+    @Dropdown(
+            name = "XP Theme",
+            description = "Visual style for the experience bar.",
+            category = "HUD Style",
+            subcategory = "Bars",
+            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+    )
+    public static int xpBarTheme = 0;
+
     public RTConfigInterfaceConfig() {
         super(new Mod("Interface", ModType.HUD, SVGs.LAYOUT_ALT.filePath), "rtconfig_interface.json");
         initialize();
@@ -627,6 +684,10 @@ public class RTConfigInterfaceConfig extends Config {
         addDependency("scoreboardTextShadow", "scoreboardCustomEnabled");
         addDependency("scoreboardAccentHeader", "scoreboardCustomEnabled");
         addDependency("minecraftFontMode", "customGameFontEnabled");
+
+        addDependency("hotbarBgOpacity", () -> hotbarStyle > 0 && hotbarStyle != 6);
+        addDependency("hotbarCornerRadius", () -> hotbarStyle > 0);
+        addDependency("hotbarSlotGlow", () -> hotbarStyle > 0);
         INSTANCE = this;
     }
 

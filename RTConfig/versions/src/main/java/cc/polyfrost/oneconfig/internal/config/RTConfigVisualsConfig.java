@@ -821,6 +821,23 @@ public class RTConfigVisualsConfig extends Config {
 
     public static String inventoryCustomBgPath = "";
 
+    @Switch(
+            name = "Particles",
+            description = "Show floating ambient particles behind open inventory containers.",
+            category = "Inventory",
+            subcategory = "Background Image"
+    )
+    public static boolean inventoryParticlesEnabled = true;
+
+    @Dropdown(
+            name = "Particle Style",
+            description = "Choose floating particle style shown in open inventory screens.",
+            category = "Inventory",
+            subcategory = "Background Image",
+            options = {"Theme", "Sparkles", "Embers", "Frost", "Fireflies", "RGB"}
+    )
+    public static int inventoryParticleStyle = 0;
+
     // ==================== 10. Custom Hand / Viewmodel ====================
     @Switch(
             name = "Custom Viewmodel",
@@ -1168,6 +1185,8 @@ public class RTConfigVisualsConfig extends Config {
         addDependency("pickInventoryBackground", () -> inventoryStyleEnabled && inventoryStylePreset != 6);
         addDependency("clearInventoryBackground", () -> inventoryStyleEnabled && inventoryStylePreset != 6);
         addDependency("inventoryCustomBgOpacity", () -> inventoryStyleEnabled && inventoryStylePreset != 6);
+        addDependency("inventoryParticlesEnabled", "inventoryStyleEnabled");
+        addDependency("inventoryParticleStyle", () -> inventoryStyleEnabled && inventoryParticlesEnabled);
 
         addDependency("viewmodelHandX", "viewmodelEnabled");
         addDependency("viewmodelHandY", "viewmodelEnabled");

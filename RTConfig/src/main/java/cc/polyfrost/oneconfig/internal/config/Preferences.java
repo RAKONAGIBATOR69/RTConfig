@@ -175,6 +175,21 @@ public class Preferences extends InternalConfig {
         save();
     }
 
+    @Switch(
+            name = "Particles",
+            subcategory = "Custom Background",
+            description = "Show subtle floating theme particles inside RTConfig menus."
+    )
+    public static boolean configParticlesEnabled = true;
+
+    @Dropdown(
+            name = "Particle Style",
+            subcategory = "Custom Background",
+            description = "Choose floating particle style inside RTConfig menus.",
+            options = {"Theme", "Sparkles", "Embers", "Frost", "Fireflies", "RGB"}
+    )
+    public static int configParticleStyle = 0;
+
     @Dropdown(
             name = "Opening Behavior",
             category = "Behavior",
@@ -347,6 +362,7 @@ public class Preferences extends InternalConfig {
         addDependency("timeUntilReset", "Smart Opening Behavior", () -> openingBehavior == 3);
         addDependency("pageAnimationDuration", "showPageAnimations");
         addDependency("customConfigBgOpacity", "customConfigBgEnabled");
+        addDependency("configParticleStyle", "configParticlesEnabled");
         addDependency("uiSoundVolume", "uiSoundFeedback");
         addDependency("hudSafeZoneMargin", "hudSafeZoneEnabled");
         INSTANCE = this;

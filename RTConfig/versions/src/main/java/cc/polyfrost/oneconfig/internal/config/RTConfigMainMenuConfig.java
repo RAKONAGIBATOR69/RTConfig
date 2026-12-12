@@ -5,6 +5,7 @@ import cc.polyfrost.oneconfig.config.annotations.Button;
 import cc.polyfrost.oneconfig.config.annotations.Dropdown;
 import cc.polyfrost.oneconfig.config.annotations.Slider;
 import cc.polyfrost.oneconfig.config.annotations.Switch;
+import cc.polyfrost.oneconfig.config.annotations.Text;
 import cc.polyfrost.oneconfig.config.data.Mod;
 import cc.polyfrost.oneconfig.config.data.ModType;
 import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
@@ -64,6 +65,58 @@ public class RTConfigMainMenuConfig extends Config {
         RTConfigAssetBridgeImpl.INSTANCE.openAccountSwitcher();
     }
 
+    @Text(
+            name = "Logo Title",
+            description = "Main heading text displayed in the custom title screen.",
+            placeholder = "RTConfig",
+            category = "Main Menu",
+            subcategory = "Logo"
+    )
+    public static String logoTitle = "RTConfig";
+
+    @Text(
+            name = "Logo Subtitle",
+            description = "Subtitle text shown below the title (leave blank to hide).",
+            placeholder = "Minecraft 1.8.9 • Forge",
+            category = "Main Menu",
+            subcategory = "Logo"
+    )
+    public static String logoSubtitle = "Minecraft 1.8.9 • Forge";
+
+    @Dropdown(
+            name = "Logo Object",
+            description = "Choose Crystal spire, rotating 3D Block, or None behind the title.",
+            category = "Main Menu",
+            subcategory = "Logo",
+            options = {"Crystal", "3D Block", "None"}
+    )
+    public static int logoStyle = 0;
+
+    @Dropdown(
+            name = "3D Block",
+            description = "Select which rotating 3D Minecraft block renders behind the title.",
+            category = "Main Menu",
+            subcategory = "Logo",
+            options = {"Grass", "Amethyst", "Redstone", "Emerald", "Diamond", "Obsidian"}
+    )
+    public static int logoBlock = 1;
+
+    @Switch(
+            name = "Grid Snap",
+            description = "Snap dragged and resized elements to the square grid in Menu Studio.",
+            category = "Main Menu",
+            subcategory = "Studio"
+    )
+    public static boolean editorGridSnap = false;
+
+    @Switch(
+            name = "Hide Hints",
+            description = "Hide the right-side controls hint card inside Menu Studio.",
+            category = "Main Menu",
+            subcategory = "Studio"
+    )
+    public static boolean editorHideHints = false;
+
     @Switch(
             name = "Custom Menus",
             description = "Apply the RTConfig style to Singleplayer, Multiplayer, Options, Pause, Controls, and Mods menus.",
@@ -89,18 +142,18 @@ public class RTConfigMainMenuConfig extends Config {
     public static int menuBackdropTint = 50;
 
     @Dropdown(
-            name = "Backdrop Preset",
+            name = "Backdrop",
             description = "Select a built-in theme backdrop or 360° panorama.",
             category = "Background",
             options = {
                 "Default",
                 "Emerald",
-                "Crimson",
+                "Redstone",
                 "Amethyst",
-                "Cobalt",
-                "Active Theme",
-                "Obsidian",
-                "Light",
+                "Lapis",
+                "Theme",
+                "Bedrock",
+                "White",
                 "RGB",
                 "Glass"
             }
@@ -232,6 +285,7 @@ public class RTConfigMainMenuConfig extends Config {
         initialize();
         addDependency("hideAccountSwitcher", "customMenuEnabled");
         addDependency("hideCustomizeButton", "customMenuEnabled");
+        addDependency("logoBlock", () -> customMenuEnabled && logoStyle == 1);
         addDependency("backgroundDim", "customMenuEnabled");
         addDependency("panoramaStyle", "panoramaEnabled");
         addDependency("panoramaSpeed", "panoramaEnabled");

@@ -571,6 +571,7 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
             GlStateManager.popMatrix();
             hotbarPushed = false;
         } else if (event.type == RenderGameOverlayEvent.ElementType.ALL) {
+            RTConfigPerformanceEngine.renderProfilerOverlay(event.resolution);
             Minecraft mc = Minecraft.getMinecraft();
             if (mc != null && mc.currentScreen == null && !activeToasts.isEmpty()) {
                 renderToasts(mc, event.resolution);

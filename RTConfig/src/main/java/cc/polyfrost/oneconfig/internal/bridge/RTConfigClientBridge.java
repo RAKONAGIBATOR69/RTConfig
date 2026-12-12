@@ -482,4 +482,7 @@ public interface RTConfigClientBridge {
 
     default void renderOutOfWorldBackdrop() {
     }
+
+    default void renderUiParticles(long vg, float width, float height, float alphaScale, int styleOverride, int maxParticles, float speedScale) {
+    }
 }
