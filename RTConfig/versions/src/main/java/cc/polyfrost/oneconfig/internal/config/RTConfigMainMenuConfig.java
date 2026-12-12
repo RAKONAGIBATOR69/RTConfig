@@ -90,15 +90,19 @@ public class RTConfigMainMenuConfig extends Config {
 
     @Dropdown(
             name = "Backdrop Preset",
-            description = "Select a built-in shader-style gradient or 360° panorama backdrop.",
+            description = "Select a built-in theme backdrop or 360° panorama.",
             category = "Background",
             options = {
                 "Default",
                 "Emerald",
                 "Crimson",
                 "Amethyst",
-                "Warped",
-                "Active Theme"
+                "Cobalt",
+                "Active Theme",
+                "Obsidian",
+                "Light",
+                "RGB",
+                "Glass"
             }
     )
     public static int backgroundPreset = 0;

@@ -246,6 +246,108 @@ public final class RTConfigMenuSkinRenderer {
                 RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF0F172A : RTConfigTheme.text85(), Math.round(openProg * 235f)), 9.5f, Fonts.BOLD);
     }
 
+    public static boolean isServerOrWorldScreen(GuiScreen screen) {
+        return (screen instanceof GuiMultiplayer || screen instanceof GuiSelectWorld);
+    }
+
+    /**
+     * Returns [frameX, frameY, frameW, frameH, listTop, listBottom, scrollBarX] for list screens.
+     */
+    public static float[] computeGlassFrameRect(GuiScreen screen, int sw, int sh) {
+        if (isServerOrWorldScreen(screen)) {
+            float frameW = Math.min(sw - 20f, Math.max(280f, Math.min(372f, sw * 0.62f)));
+            float frameX = (sw - frameW) * 0.5f;
+            int btnH = 20;
+            int rowGap = 5;
+            int botPad = 9;
+            int row2Y = sh - botPad - btnH;
+            int row1Y = row2Y - rowGap - btnH;
+            float frameY = 24f;
+            float frameH = Math.max(88f, (row1Y - 9f) - frameY);
+            float listTop = Math.round(frameY + 14f);
+            float listBottom = Math.round(frameY + frameH - 36f);
+            if (listBottom < listTop + 26f) {
+                listBottom = Math.max(listTop + 20f, Math.round(frameY + frameH - 14f));
+            }
+            float scrollBarX = Math.round(frameX + frameW - 10.5f);
+            return new float[]{frameX, frameY, frameW, frameH, listTop, listBottom, scrollBarX};
+        }
+        float frameW = Math.max(40f, sw - 12f);
+        float frameX = 6f;
+        float frameY = Math.max(4f, 30f);
+        float frameH = Math.max(40f, sh - 64f);
+        return new float[]{frameX, frameY, frameW, frameH, frameY + 2f, frameY + frameH - 2f, sw - 12f};
+    }
+
+    public static void layoutMultiplayerButtons(List<GuiButton> buttons, int sw, int sh) {
+        if (buttons == null || buttons.isEmpty()) return;
+        float[] frame = computeGlassFrameRect(Minecraft.getMinecraft() != null ? Minecraft.getMinecraft().currentScreen : null, sw, sh);
+        if (!isServerOrWorldScreen(Minecraft.getMinecraft() != null ? Minecraft.getMinecraft().currentScreen : null)) {
+            float frameW = Math.min(sw - 20f, Math.max(280f, Math.min(372f, sw * 0.62f)));
+            frame[2] = frameW;
+        }
+        int rowW = Math.min(sw - 16, Math.max(240, Math.round(frame[2] + 4f)));
+        int startX = (sw - rowW) / 2;
+        int btnH = 20;
+        int rowGap = 5;
+        int botPad = 9;
+        int row2Y = sh - botPad - btnH;
+        int row1Y = row2Y - rowGap - btnH;
+        int gap = 6;
+
+        int[] row1Ids = {1, 4, 3}; // Join Server, Direct Connect, Add Server
+        layoutButtonRowByIds(buttons, row1Ids, startX, row1Y, rowW, btnH, gap);
+
+        int[] row2Ids = {7, 2, 8, 0}; // Edit, Delete, Refresh, Cancel
+        layoutButtonRowByIds(buttons, row2Ids, startX, row2Y, rowW, btnH, gap);
+    }
+
+    public static void layoutSelectWorldButtons(List<GuiButton> buttons, int sw, int sh) {
+        if (buttons == null || buttons.isEmpty()) return;
+        float frameW = Math.min(sw - 20f, Math.max(280f, Math.min(372f, sw * 0.62f)));
+        int rowW = Math.min(sw - 16, Math.max(240, Math.round(frameW + 4f)));
+        int startX = (sw - rowW) / 2;
+        int btnH = 20;
+        int rowGap = 5;
+        int botPad = 9;
+        int row2Y = sh - botPad - btnH;
+        int row1Y = row2Y - rowGap - btnH;
+        int gap = 6;
+
+        int[] row1Ids = {1, 3}; // Play Selected World, Create New World
+        layoutButtonRowByIds(buttons, row1Ids, startX, row1Y, rowW, btnH, gap);
+
+        int[] row2Ids = {6, 2, 7, 0}; // Rename, Delete, Re-Create, Cancel
+        layoutButtonRowByIds(buttons, row2Ids, startX, row2Y, rowW, btnH, gap);
+    }
+
+    private static void layoutButtonRowByIds(List<GuiButton> buttons, int[] ids, int startX, int y, int totalW, int h, int gap) {
+        List<GuiButton> rowBtns = new ArrayList<>(ids.length);
+        for (int id : ids) {
+            for (GuiButton b : buttons) {
+                if (b != null && b.id == id) {
+                    rowBtns.add(b);
+                    break;
+                }
+            }
+        }
+        int n = rowBtns.size();
+        if (n == 0) return;
+        int avail = Math.max(n * 36, totalW - gap * (n - 1));
+        int baseW = avail / n;
+        int rem = avail % n;
+        int curX = startX;
+        for (int i = 0; i < n; i++) {
+            GuiButton b = rowBtns.get(i);
+            int bw = baseW + (i < rem ? 1 : 0);
+            b.xPosition = curX;
+            b.yPosition = y;
+            b.width = bw;
+            b.height = h;
+            curX += bw + gap;
+        }
+    }
+
     public static boolean renderSlotContainerBackground(int left, int top, int right, int bottom) {
         if (!shouldSkinCurrentScreen()) return false;
         int w = right - left;
@@ -256,33 +358,170 @@ public final class RTConfigMenuSkinRenderer {
         GuiScreen cur = mc != null ? mc.currentScreen : null;
         float openProg = getScreenOpenProgress();
         double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
+        final RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
 
-        final boolean serverOrWorldScreen = (cur instanceof GuiMultiplayer || cur instanceof GuiSelectWorld);
-        final float frameW = (serverOrWorldScreen && w >= 330)
-                ? Math.min(w - 20f, 344f)
-                : Math.max(40f, w - 8f);
-        final float frameX = left + (w - frameW) * 0.5f;
-        final float frameY = Math.max(4f, top - 1f);
-        final float frameH = Math.max(24f, h + 2f);
-        final String crownTitle;
-        if (cur instanceof GuiMultiplayer) {
-            crownTitle = RTConfigI18n.isRussian() ? "Сетевая игра" : "Play Multiplayer";
-        } else if (cur instanceof GuiSelectWorld) {
-            crownTitle = RTConfigI18n.isRussian() ? "Одиночная игра" : "Select World";
+        final float frameX;
+        final float frameY;
+        final float frameW;
+        final float frameH;
+        if (isServerOrWorldScreen(cur)) {
+            ScaledResolution sr = new ScaledResolution(mc);
+            float[] rect = computeGlassFrameRect(cur, sr.getScaledWidth(), sr.getScaledHeight());
+            frameX = rect[0];
+            frameY = rect[1];
+            frameW = rect[2];
+            frameH = rect[3];
         } else {
-            crownTitle = null;
+            frameW = Math.max(40f, w - 8f);
+            frameX = left + (w - frameW) * 0.5f;
+            frameY = Math.max(4f, top - 1f);
+            frameH = Math.max(24f, h + 2f);
         }
+
+        // Layer 2: Real-time dual-pass GLSL Gaussian FBO blur behind the glass container
+        int blurTint = prof.lightSurface
+                ? 0x60F4F7FC
+                : RTConfigTheme.withAlpha(RTConfigTheme.blend(0xFF0A0814, prof.primary, 0.14f), 118);
+        final boolean blurred = RTConfigShaderPipeline.renderFrostedGlassBackdrop(
+                frameX, frameY, frameW, frameH, 14f, 5.5f, blurTint, 0.94f * openProg);
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             RTConfigMenuThemeFX.drawGlassFrameContainer(NanoVGHelper.INSTANCE, vg,
-                    frameX, frameY, frameW, frameH, 12f, crownTitle, timeSec, openProg);
+                    frameX, frameY, frameW, frameH, 14f, timeSec, openProg, blurred);
         });
         restoreMinecraftGuiState(false, 0, 0, 0, 0);
         return true;
     }
 
+    public static void renderSlotRowCard(int slotIndex, int x, int y, int w, int h,
+                                         int mouseX, int mouseY, boolean isSelected) {
+        if (!shouldSkinCurrentScreen()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null) return;
+
+        final boolean wasScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        int glX = 0, glY = 0, glW = 0, glH = 0;
+        if (wasScissor) {
+            SCISSOR_BOX.clear();
+            GL11.glGetInteger(GL11.GL_SCISSOR_BOX, SCISSOR_BOX);
+            glX = SCISSOR_BOX.get(0);
+            glY = SCISSOR_BOX.get(1);
+            glW = SCISSOR_BOX.get(2);
+            glH = SCISSOR_BOX.get(3);
+            if (glW <= 0 || glH <= 0) return;
+        }
+
+        final float cx = x - 4f;
+        final float cy = y - 1f;
+        final float cw = w + 8f;
+        final float ch = h + 2f;
+        final boolean hovered = mouseX >= cx && mouseX <= cx + cw && mouseY >= cy && mouseY <= cy + ch;
+        final float hoverAnim = RTConfigStudioWidgets.smoothHover("slot_row_" + slotIndex, hovered);
+
+        final ScaledResolution sr = new ScaledResolution(mc);
+        final int sf = Math.max(1, sr.getScaleFactor());
+        final float scX = glX / (float) sf;
+        final float scW = glW / (float) sf;
+        final float scH = glH / (float) sf;
+        final float scY = (mc.displayHeight - (glY + glH)) / (float) sf;
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            Scissor sc = null;
+            if (wasScissor) {
+                sc = ScissorHelper.INSTANCE.scissor(vg, scX, scY, scW, scH);
+            }
+            RTConfigMenuThemeFX.drawSlotRowGlassCard(NanoVGHelper.INSTANCE, vg,
+                    cx, cy, cw, ch, 8.5f, hovered, isSelected, hoverAnim);
+            if (sc != null) {
+                ScissorHelper.INSTANCE.resetScissor(vg, sc);
+            }
+        });
+        restoreMinecraftGuiState(wasScissor, glX, glY, glW, glH);
+    }
+
+    public static void renderSlotPostOverlay(int screenW, int screenH, int slotTop, int slotBottom,
+                                             int scrollBarX, float amountScrolled, int contentHeight,
+                                             int itemCount, int mouseX, int mouseY) {
+        if (!shouldSkinCurrentScreen()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        GuiScreen cur = mc != null ? mc.currentScreen : null;
+        if (!isServerOrWorldScreen(cur)) return;
+
+        float[] rect = computeGlassFrameRect(cur, screenW, screenH);
+        final float frameX = rect[0];
+        final float frameY = rect[1];
+        final float frameW = rect[2];
+        final float frameH = rect[3];
+        final float openProg = getScreenOpenProgress();
+        final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
+        final RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+
+        final String crownTitle = (cur instanceof GuiMultiplayer)
+                ? RTConfigI18n.tr("Play Multiplayer")
+                : RTConfigI18n.tr("Singleplayer");
+        final SVG crownIcon = (cur instanceof GuiMultiplayer) ? SVGs.MENU_EARTH : SVGs.MENU_PLAY;
+        final float[] crownBox = new float[4];
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+
+            // 1. Sleek Glowing Pill Scrollbar inside right border
+            int viewH = Math.max(1, slotBottom - slotTop);
+            if (contentHeight > viewH && scrollBarX > 0) {
+                float trackTop = slotTop + 2f;
+                float trackH = Math.max(8f, viewH - 4f);
+                float maxScroll = Math.max(1f, contentHeight - viewH);
+                float thumbH = Math.max(20f, Math.min(trackH, viewH * trackH / Math.max(1f, contentHeight)));
+                float frac = Math.max(0f, Math.min(1f, amountScrolled / maxScroll));
+                float thumbTop = trackTop + frac * Math.max(0f, trackH - thumbH);
+                boolean hovBar = mouseX >= scrollBarX - 5 && mouseX <= scrollBarX + 8
+                        && mouseY >= trackTop && mouseY <= trackTop + trackH;
+                RTConfigMenuThemeFX.drawGlassScrollbar(nvg, vg, scrollBarX - 2f, trackTop, trackH, thumbTop, thumbH, hovBar);
+            }
+
+            // 2. Lower Glass Sub-Capsule (LAN Scan with pulsing rings on Multiplayer / Local Saves on Singleplayer)
+            if (cur instanceof GuiMultiplayer) {
+                String lanTxt = RTConfigI18n.tr("Scanning for games on your local network");
+                float boxW = Math.min(frameW - 22f, 248f);
+                float boxH = 26f;
+                float boxY = frameY + frameH - boxH - 7f;
+                RTConfigMenuThemeFX.drawGlassSubCapsule(nvg, vg, frameX + frameW * 0.5f, boxY, boxW, boxH, lanTxt, true, timeSec, openProg);
+            } else {
+                String worldsTxt = RTConfigI18n.tr("Local Saves") + ": " + Math.max(0, itemCount);
+                float boxW = Math.min(frameW - 32f, 192f);
+                float boxH = 21f;
+                float boxY = frameY + frameH - boxH - 8f;
+                RTConfigMenuThemeFX.drawGlassSubCapsule(nvg, vg, frameX + frameW * 0.5f, boxY, boxW, boxH, worldsTxt, false, timeSec, openProg);
+            }
+
+            // 3. Top Centered Protruding Crown Capsule Pill ("Play Multiplayer" / "Singleplayer")
+            RTConfigMenuThemeFX.drawCrownHeaderPill(nvg, vg, frameX, frameY, frameW, crownTitle, crownIcon, timeSec, openProg);
+
+            float textW = nvg.getTextWidth(vg, crownTitle, 10.6f, Fonts.SEMIBOLD);
+            float pillW = Math.min(frameW - 32f, Math.max(132f, textW + 10.5f + 6.5f + 34f));
+            crownBox[0] = frameX + (frameW - pillW) * 0.5f;
+            crownBox[1] = Math.max(3f, frameY - 21f * 0.52f);
+            crownBox[2] = pillW;
+            crownBox[3] = 21f;
+        });
+
+        restoreMinecraftGuiState(false, 0, 0, 0, 0);
+
+        if (RTConfigShaderPipeline.isAvailable() && crownBox[2] > 0f && !RTConfigTheme.isButtonSingleColor()) {
+            RTConfigShaderPipeline.renderAdditiveBloom(
+                    crownBox[0], crownBox[1], crownBox[2], crownBox[3], 10.5f,
+                    prof.primary, prof.glowCore, 0.52f * openProg, 10f
+            );
+        }
+    }
+
     public static boolean renderSlotOverlayBar(int width, int startY, int endY) {
         if (!shouldSkinCurrentScreen()) return false;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc != null && isServerOrWorldScreen(mc.currentScreen)) {
+            // Keep backdrop crisp behind protruding top crown pill and bottom 2-row pill buttons
+            return true;
+        }
         int h = endY - startY;
         if (width <= 0 || h <= 0) return false;
 
@@ -372,7 +611,8 @@ public final class RTConfigMenuSkinRenderer {
         final float bx = button.xPosition;
         final float by = (isSlider ? button.yPosition : (button.yPosition + (button.height - bh) * 0.5f)) + slideY + hoverLift;
         final float bw = button.width;
-        final float r = RTConfigTheme.buttonCornerRadiusPx(bh);
+        final boolean pillStyled = isServerOrWorldScreen(mc.currentScreen);
+        final float r = pillStyled ? (bh * 0.5f) : RTConfigTheme.buttonCornerRadiusPx(bh);
 
         final float alphaScale = wasScissor ? 1f : Math.max(0.15f, openProg);
 
@@ -524,6 +764,15 @@ public final class RTConfigMenuSkinRenderer {
         });
 
         restoreMinecraftGuiState(wasScissor, glX, glY, glW, glH);
+
+        if (!wasScissor && button.enabled && hoverAnim > 0.04f && !singleBtn && RTConfigShaderPipeline.isAvailable()) {
+            RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+            RTConfigShaderPipeline.renderAdditiveBloom(
+                    bx, by, bw, bh, r,
+                    prof.primary, prof.glowCore,
+                    hoverAnim * 0.62f * alphaScale, 10f
+            );
+        }
         return true;
     }
 

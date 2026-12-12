@@ -608,23 +608,24 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
         final int bgMain = RTConfigTheme.bgMain();
         final int bgCard = RTConfigTheme.bgCard();
         final int borderBase = RTConfigTheme.controlBorder();
-        final float uiScale = Math.max(0.82f, Math.min(1.55f, Math.min(screenW / 640f, screenH / 360f)));
-        final float titleSize = Math.max(9.0f, 10.2f * uiScale);
-        final float msgSize = Math.max(8.2f, 9.2f * uiScale);
+        final float textScale = Math.max(0.74f, Math.min(0.96f, Math.min(screenW / 640f, screenH / 360f)));
+        final float titleSize = 8.4f * textScale;
+        final float msgSize = 7.4f * textScale;
+        final double timeSec = (now % 60000L) / 1000.0;
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            float curBottomY = screenH - Math.max(8f, 12f * uiScale);
-            float maxCardW = Math.min(238f * uiScale, screenW - 20f);
-            float minCardW = Math.min(maxCardW, Math.max(132f, 156f * uiScale));
-            float maxBodyW = Math.max(80f, maxCardW - 28f * uiScale);
+            float curBottomY = screenH - Math.max(7f, 10f * textScale);
+            float maxCardW = Math.min(182f, Math.max(114f, screenW * 0.23f));
+            float minCardW = Math.min(maxCardW, Math.max(96f, screenW * 0.15f));
+            float maxBodyW = Math.max(64f, maxCardW - 22f * textScale);
 
             for (int i = 0; i < visibleToasts.size(); i++) {
                 ToastEntry toast = visibleToasts.get(i);
                 long elapsed = now - toast.createdMs;
-                float inT = Math.min(1f, elapsed / 220f);
-                float outT = elapsed > toast.durationMs - 240L
-                        ? Math.max(0f, (toast.durationMs - elapsed) / 240f)
+                float inT = Math.min(1f, elapsed / 210f);
+                float outT = elapsed > toast.durationMs - 220L
+                        ? Math.max(0f, (toast.durationMs - elapsed) / 220f)
                         : 1f;
                 float slide = applyEasing(inT, 0) * applyEasing(outT, 1);
 
@@ -637,53 +638,62 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
                 for (int l = 0; l < lineCount; l++) {
                     longestW = Math.max(longestW, nvg.getTextWidth(vg, lines[l], msgSize, Fonts.REGULAR));
                 }
-                float cardW = Math.max(minCardW, Math.min(maxCardW, longestW + 26f * uiScale));
-                float lineStep = msgSize * 1.25f;
-                float cardH = Math.max(34f, 22f * uiScale + lineCount * lineStep + 6f * uiScale);
-                float radius = Math.max(6.5f, 8.5f * uiScale);
+                float cardW = Math.max(minCardW, Math.min(maxCardW, longestW + 22f * textScale));
+                float lineStep = msgSize * 1.24f;
+                float cardH = Math.max(26f, 17.5f * textScale + lineCount * lineStep + 4.5f * textScale);
+                float radius = Math.max(6.0f, 8.0f * textScale);
 
-                float x = screenW - Math.max(8f, 10f * uiScale) - cardW * slide + (1f - slide) * (14f * uiScale);
+                float x = screenW - Math.max(7f, 9f * textScale) - cardW * slide + (1f - slide) * (12f * textScale);
                 float top = curBottomY - cardH;
                 if (top < 8f) break;
 
+                // Soft outer theme glow halo
+                nvg.drawRoundedRect(vg, x - 2f, top - 2f, cardW + 4f, cardH + 4f,
+                        RTConfigTheme.withAlpha(accent, Math.round(30 * slide)), radius + 2f);
+
                 int topCol = RTConfigTheme.isTransparentTheme()
-                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(42 * slide))
-                        : RTConfigTheme.withAlpha(RTConfigTheme.blend(bgCard, accent, 0.10f), Math.round(234 * slide));
+                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(44 * slide))
+                        : RTConfigTheme.withAlpha(RTConfigTheme.blend(bgCard, accent, 0.14f), Math.round(218 * slide));
                 int botCol = RTConfigTheme.isTransparentTheme()
                         ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(24 * slide))
-                        : RTConfigTheme.withAlpha(bgMain, Math.round(240 * slide));
+                        : RTConfigTheme.withAlpha(RTConfigTheme.blend(bgMain, accent, 0.05f), Math.round(230 * slide));
                 nvg.drawGradientRoundedRect(vg, x, top, cardW, cardH, topCol, botCol, radius, NanoVGHelper.GradientDirection.DOWN);
-                nvg.drawLine(vg, x + radius, top + 0.9f, x + cardW - radius, top + 0.9f, 0.85f,
-                        RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(42 * slide)));
+                nvg.drawLine(vg, x + radius, top + 0.85f, x + cardW - radius, top + 0.85f, 0.8f,
+                        RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(48 * slide)));
                 nvg.drawHollowRoundRect(vg, x + 0.5f, top + 0.5f, cardW - 1f, cardH - 1f,
-                        RTConfigTheme.withAlpha(RTConfigTheme.blend(borderBase, accent, 0.35f), Math.round(205 * slide)), radius, 1.0f);
+                        RTConfigTheme.withAlpha(RTConfigTheme.blend(borderBase, accentLight, 0.52f), Math.round(210 * slide)), radius, 0.95f);
 
-                // Left accent capsule indicator
-                nvg.drawRoundedRect(vg, x + 5.5f * uiScale, top + 6f * uiScale, 2.4f, Math.max(8f, cardH - 14f * uiScale),
-                        RTConfigTheme.withAlpha(accentLight, Math.round(245 * slide)), 1.2f);
+                // Left accent capsule + pulsing glow dot
+                nvg.drawRoundedRect(vg, x + 4.5f * textScale, top + 5f * textScale, 2.0f, Math.max(6f, cardH - 11f * textScale),
+                        RTConfigTheme.withAlpha(accentLight, Math.round(245 * slide)), 1.0f);
+                float pulse = 0.65f + 0.35f * (float) Math.sin(timeSec * 4.5 + i);
+                float dotX = x + cardW - 7.5f * textScale;
+                float dotY = top + 7.5f * textScale;
+                nvg.drawCircle(vg, dotX, dotY, 3.2f, RTConfigTheme.withAlpha(accent, Math.round(75 * pulse * slide)));
+                nvg.drawCircle(vg, dotX, dotY, 1.6f, RTConfigTheme.withAlpha(accentLight, Math.round(245 * slide)));
 
                 // Smooth decaying progress bar
                 float frac = 1f - Math.max(0f, Math.min(1f, (float) elapsed / (float) toast.durationMs));
-                float barX = x + 10f * uiScale;
-                float barW = Math.max(12f, cardW - 18f * uiScale);
-                float barY = top + cardH - 3.6f * uiScale;
-                nvg.drawRoundedRect(vg, barX, barY, barW, 1.8f, RTConfigTheme.withAlpha(borderBase, Math.round(90 * slide)), 0.9f);
+                float barX = x + 9f * textScale;
+                float barW = Math.max(10f, cardW - 16f * textScale);
+                float barY = top + cardH - 3.2f * textScale;
+                nvg.drawRoundedRect(vg, barX, barY, barW, 1.4f, RTConfigTheme.withAlpha(borderBase, Math.round(80 * slide)), 0.7f);
                 if (barW * frac >= 2f) {
-                    nvg.drawGradientRoundedRect(vg, barX, barY, barW * frac, 1.8f,
+                    nvg.drawGradientRoundedRect(vg, barX, barY, barW * frac, 1.4f,
                             RTConfigTheme.withAlpha(accent, Math.round(225 * slide)),
-                            RTConfigTheme.withAlpha(accentLight, Math.round(245 * slide)),
-                            0.9f, NanoVGHelper.GradientDirection.RIGHT);
+                            RTConfigTheme.withAlpha(accentLight, Math.round(250 * slide)),
+                            0.7f, NanoVGHelper.GradientDirection.RIGHT);
                 }
 
-                float textX = x + 12.5f * uiScale;
+                float textX = x + 10.5f * textScale;
                 int titleCol = RTConfigTheme.withAlpha(RTConfigTheme.text100(), Math.round(255 * slide));
                 int bodyCol = RTConfigTheme.withAlpha(RTConfigTheme.text75(), Math.round(240 * slide));
-                nvg.drawText(vg, titleTr, textX, top + 10f * uiScale, titleCol, titleSize, Fonts.SEMIBOLD);
+                nvg.drawText(vg, titleTr, textX, top + 8.2f * textScale, titleCol, titleSize, Fonts.SEMIBOLD);
                 for (int l = 0; l < lineCount; l++) {
-                    nvg.drawText(vg, lines[l], textX, top + 21f * uiScale + l * lineStep, bodyCol, msgSize, Fonts.REGULAR);
+                    nvg.drawText(vg, lines[l], textX, top + 16.5f * textScale + l * lineStep, bodyCol, msgSize, Fonts.REGULAR);
                 }
 
-                curBottomY -= (cardH + Math.max(5f, 6f * uiScale));
+                curBottomY -= (cardH + Math.max(4f, 5f * textScale));
             }
         });
         GlStateManager.color(1f, 1f, 1f, 1f);

@@ -170,47 +170,50 @@ public final class Notification {
 
         renderer.scale(vg, scale, scale);
         inputHandler.scale(scale, scale);
-        float cardW = 276f;
-        float x = (UResolution.getWindowWidth() / scale - animation.get(hovered ? 0 : deltaTime) * (cardW + 16f) / 330f);
-        float textX = icon == null ? x + 20f : x + 54f;
-        float textMaxLength = icon == null ? cardW - 34f : cardW - 68f;
-        float messageHeight = renderer.getWrappedStringHeight(vg, message, textMaxLength, 11f, 1.16f, Fonts.REGULAR);
+        float viewW = Math.max(200f, UResolution.getWindowWidth() / Math.max(0.25f, scale));
+        float cardW = Math.min(198f, Math.max(122f, viewW * 0.23f));
+        float x = (viewW - animation.get(hovered ? 0 : deltaTime) * (cardW + 14f) / 330f);
+        float textX = icon == null ? x + 14f : x + 40f;
+        float textMaxLength = icon == null ? cardW - 24f : cardW - 50f;
+        float messageHeight = renderer.getWrappedStringHeight(vg, message, textMaxLength, 9.4f, 1.15f, Fonts.REGULAR);
         float height = getHeight(messageHeight);
         y -= height;
         hovered = inputHandler.isAreaHovered(x, y, cardW, height);
         if (hovered && inputHandler.isClicked() && action != null) action.run();
         int bgRaw = this.bgColor.getColor(hovered, hovered && inputHandler.isMouseDown());
-        int topCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(bgRaw, RTConfigTheme.accent(), 0.08f), 232);
-        int botCol = RTConfigTheme.withAlpha(bgRaw, 224);
+        int topCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(bgRaw, RTConfigTheme.accent(), 0.12f), 220);
+        int botCol = RTConfigTheme.withAlpha(bgRaw, 214);
         int titleColor = this.titleColor.getColor(hovered, hovered && inputHandler.isMouseDown());
         int messageColor = this.messageColor.getColor(hovered, hovered && inputHandler.isMouseDown());
-        int borderColor = hovered ? RTConfigTheme.blend(RTConfigTheme.controlBorder(), RTConfigTheme.accent(), 0.65f) : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 175);
+        int borderColor = hovered ? RTConfigTheme.blend(RTConfigTheme.controlBorder(), RTConfigTheme.accentLight(), 0.72f) : RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.controlBorder(), RTConfigTheme.accent(), 0.35f), 195);
 
-        renderer.drawGradientRoundedRect(vg, x, y, cardW, height, topCol, botCol, 11f, NanoVGHelper.GradientDirection.DOWN);
-        renderer.drawGradientRoundedRect(vg, x + 1f, y + 1f, cardW - 2f, 14f, 0x16FFFFFF, 0x00FFFFFF, 10f, NanoVGHelper.GradientDirection.DOWN);
-        renderer.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, cardW - 1f, height - 1f, borderColor, 11f, hovered ? 1.15f : 0.95f);
-        renderer.drawRoundedRect(vg, x + 6f, y + 9f, 2.5f, Math.max(12f, height - 18f), RTConfigTheme.accent(), 1.25f);
+        renderer.drawRoundedRect(vg, x - 2f, y - 2f, cardW + 4f, height + 4f,
+                RTConfigTheme.withAlpha(RTConfigTheme.accent(), hovered ? 44 : 26), 11f);
+        renderer.drawGradientRoundedRect(vg, x, y, cardW, height, topCol, botCol, 9f, NanoVGHelper.GradientDirection.DOWN);
+        renderer.drawGradientRoundedRect(vg, x + 1f, y + 1f, cardW - 2f, 10f, 0x1AFFFFFF, 0x00FFFFFF, 8f, NanoVGHelper.GradientDirection.DOWN);
+        renderer.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, cardW - 1f, height - 1f, borderColor, 9f, hovered ? 1.1f : 0.95f);
+        renderer.drawRoundedRect(vg, x + 5f, y + 7f, 2.2f, Math.max(10f, height - 14f), RTConfigTheme.accentLight(), 1.1f);
 
         if (icon != null) {
-            float badgeSize = 28f;
-            float badgeX = x + 15f;
-            float badgeY = y + (height - (progressBar == null ? 0f : 4f)) / 2f - badgeSize * 0.5f;
-            renderer.drawRoundedRect(vg, badgeX, badgeY, badgeSize, badgeSize, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 30), 8f);
-            renderer.drawHollowRoundRect(vg, badgeX, badgeY, badgeSize, badgeSize, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 105), 8f, 0.85f);
-            icon.draw(vg, badgeX + 5f, badgeY + 5f, 18f, 18f, RTConfigTheme.accentLight(), scale);
+            float badgeSize = 21f;
+            float badgeX = x + 12f;
+            float badgeY = y + (height - (progressBar == null ? 0f : 3f)) / 2f - badgeSize * 0.5f;
+            renderer.drawRoundedRect(vg, badgeX, badgeY, badgeSize, badgeSize, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 36), 6.5f);
+            renderer.drawHollowRoundRect(vg, badgeX, badgeY, badgeSize, badgeSize, RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 118), 6.5f, 0.8f);
+            icon.draw(vg, badgeX + 4f, badgeY + 4f, 13f, 13f, RTConfigTheme.accentLight(), scale);
         }
-        renderer.drawText(vg, title, textX, y + 19f, titleColor, 12.8f, Fonts.SEMIBOLD);
-        renderer.drawWrappedString(vg, message, textX, y + 33f, textMaxLength, messageColor, 11f, 1.16f, Fonts.REGULAR);
+        renderer.drawText(vg, title, textX, y + 14.5f, titleColor, 10.8f, Fonts.SEMIBOLD);
+        renderer.drawWrappedString(vg, message, textX, y + 25.5f, textMaxLength, messageColor, 9.4f, 1.15f, Fonts.REGULAR);
         if (progressBar != null) {
             try {
                 float progress = MathUtils.clamp(progressBar.call());
-                float barX = x + 15f;
-                float barY = y + height - 6.5f;
-                float barW = cardW - 30f;
-                renderer.drawRoundedRect(vg, barX, barY, barW, 2.5f, RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 110), 1.25f);
+                float barX = x + 12f;
+                float barY = y + height - 5.2f;
+                float barW = cardW - 24f;
+                renderer.drawRoundedRect(vg, barX, barY, barW, 2.0f, RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 100), 1.0f);
                 if (barW * progress > 2f) {
-                    renderer.drawGradientRoundedRect(vg, barX, barY, barW * progress, 2.5f,
-                            RTConfigTheme.accentDark(), RTConfigTheme.accentLight(), 1.25f, NanoVGHelper.GradientDirection.RIGHT);
+                    renderer.drawGradientRoundedRect(vg, barX, barY, barW * progress, 2.0f,
+                            RTConfigTheme.accentDark(), RTConfigTheme.accentLight(), 1.0f, NanoVGHelper.GradientDirection.RIGHT);
                 }
             } catch (Exception ignored) {
             }
@@ -220,8 +223,8 @@ public final class Notification {
     }
 
     private float getHeight(float messageHeight) {
-        float height = Math.max(50f, 43f + messageHeight);
-        if (progressBar != null) height += 6f;
+        float height = Math.max(38f, 32f + messageHeight);
+        if (progressBar != null) height += 5f;
         return height;
     }
 

@@ -2,16 +2,29 @@ package cc.polyfrost.oneconfig.internal.mixin;
 
 //#if MC<=11202
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuSkinRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiListExtended;
 import net.minecraft.client.gui.GuiSlot;
+import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.gui.ServerListEntryLanScan;
+import net.minecraft.client.gui.ServerSelectionList;
 import net.minecraft.client.renderer.Tessellator;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.nio.IntBuffer;
 
 @Mixin(GuiSlot.class)
-public class GuiSlotMixin {
+public abstract class GuiSlotMixin {
     @Shadow
     protected int left;
     @Shadow
@@ -22,6 +35,227 @@ public class GuiSlotMixin {
     protected int bottom;
     @Shadow
     public int width;
+    @Shadow
+    public int height;
+    @Shadow
+    protected int slotHeight;
+    @Shadow
+    protected int mouseX;
+    @Shadow
+    protected int mouseY;
+    @Shadow
+    protected float amountScrolled;
+    @Shadow
+    protected boolean showSelectionBox;
+
+    @Shadow
+    protected abstract int getSize();
+
+    @Shadow
+    protected abstract int getContentHeight();
+
+    @Shadow
+    public abstract int getListWidth();
+
+    @Shadow
+    protected abstract int getScrollBarX();
+
+    @Shadow
+    protected abstract boolean isSelected(int slotIndex);
+
+    @Shadow
+    protected abstract void drawSlot(int entryID, int p_180791_2_, int p_180791_3_, int p_180791_4_, int mouseXIn, int mouseYIn);
+
+    @Unique
+    private boolean rtconfig$prevScissorEnabled = false;
+    @Unique
+    private final IntBuffer rtconfig$prevScissorBox = BufferUtils.createIntBuffer(16);
+    @Unique
+    private boolean rtconfig$hiddenVanillaChrome = false;
+
+    @Unique
+    private void rtconfig$syncSlotBounds() {
+        if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || !RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) return;
+        float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
+        this.top = Math.round(rect[4]);
+        this.bottom = Math.round(rect[5]);
+    }
+
+    @Inject(method = "handleMouseInput", at = @At("HEAD"), require = 0)
+    private void rtconfig$syncBoundsOnMouseInput(CallbackInfo ci) {
+        rtconfig$syncSlotBounds();
+    }
+
+    @Inject(method = "drawScreen", at = @At("HEAD"), require = 0)
+    private void rtconfig$onDrawScreenHead(int mouseXIn, int mouseYIn, float partialTicks, CallbackInfo ci) {
+        rtconfig$hiddenVanillaChrome = false;
+        rtconfig$prevScissorEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        if (rtconfig$prevScissorEnabled) {
+            rtconfig$prevScissorBox.clear();
+            GL11.glGetInteger(GL11.GL_SCISSOR_BOX, rtconfig$prevScissorBox);
+        }
+        rtconfig$syncSlotBounds();
+    }
+
+    @Inject(
+            method = "drawScreen",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/GuiSlot;overlayBackground(IIII)V",
+                    ordinal = 1,
+                    shift = At.Shift.AFTER
+            ),
+            require = 0
+    )
+    private void rtconfig$hideVanillaFadeAndScrollbar(int mouseXIn, int mouseYIn, float partialTicks, CallbackInfo ci) {
+        if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc != null && RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) {
+            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            GL11.glScissor(0, 0, 0, 0);
+            rtconfig$hiddenVanillaChrome = true;
+        }
+    }
+
+    @Inject(method = "drawScreen", at = @At("RETURN"), require = 0)
+    private void rtconfig$onDrawScreenReturn(int mouseXIn, int mouseYIn, float partialTicks, CallbackInfo ci) {
+        if (rtconfig$hiddenVanillaChrome) {
+            if (rtconfig$prevScissorEnabled) {
+                GL11.glEnable(GL11.GL_SCISSOR_TEST);
+                GL11.glScissor(
+                        rtconfig$prevScissorBox.get(0),
+                        rtconfig$prevScissorBox.get(1),
+                        rtconfig$prevScissorBox.get(2),
+                        rtconfig$prevScissorBox.get(3)
+                );
+            } else {
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            }
+            rtconfig$hiddenVanillaChrome = false;
+        }
+        if (RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) {
+            RTConfigMenuSkinRenderer.renderSlotPostOverlay(
+                    this.width, this.height,
+                    this.top, this.bottom,
+                    this.getScrollBarX(),
+                    this.amountScrolled,
+                    this.getContentHeight(),
+                    this.getSize(),
+                    mouseXIn, mouseYIn
+            );
+        }
+    }
+
+    @Inject(method = "getListWidth", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$adjustListWidth(CallbackInfoReturnable<Integer> cir) {
+        if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || !RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) return;
+        float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
+        int targetW = Math.max(180, Math.round(rect[2] - 32f));
+        if ((Object) this instanceof ServerSelectionList) {
+            cir.setReturnValue(Math.max(100, targetW - 85));
+        } else {
+            cir.setReturnValue(targetW);
+        }
+    }
+
+    @Inject(method = "getScrollBarX", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$adjustScrollBarX(CallbackInfoReturnable<Integer> cir) {
+        if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || !RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) return;
+        float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
+        int targetX = Math.round(rect[6]);
+        if ((Object) this instanceof ServerSelectionList) {
+            cir.setReturnValue(targetX - 30);
+        } else {
+            cir.setReturnValue(targetX);
+        }
+    }
+
+    @Redirect(
+            method = "drawSelectionBox",
+            at = @At(
+                    value = "FIELD",
+                    target = "Lnet/minecraft/client/gui/GuiSlot;showSelectionBox:Z",
+                    opcode = Opcodes.GETFIELD
+            ),
+            require = 0
+    )
+    private boolean rtconfig$hideVanillaSelectionBox(GuiSlot instance) {
+        if (RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) {
+            return false;
+        }
+        return this.showSelectionBox;
+    }
+
+    @Redirect(
+            method = "drawSelectionBox",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/GuiSlot;drawSlot(IIIIII)V"
+            ),
+            require = 0
+    )
+    private void rtconfig$drawGlassSlotEntry(GuiSlot instance, int entryID, int xPos, int yPos,
+                                           int slotHeightIn, int mouseXIn, int mouseYIn) {
+        if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) {
+            this.drawSlot(entryID, xPos, yPos, slotHeightIn, mouseXIn, mouseYIn);
+            return;
+        }
+        if (((Object) this) instanceof GuiListExtended) {
+            GuiListExtended.IGuiListEntry entry = ((GuiListExtended) (Object) this).getListEntry(entryID);
+            if (entry instanceof ServerListEntryLanScan) {
+                return;
+            }
+        }
+        if (yPos + slotHeightIn < this.top - 2 || yPos > this.bottom + 2) {
+            return;
+        }
+
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null) {
+            this.drawSlot(entryID, xPos, yPos, slotHeightIn, mouseXIn, mouseYIn);
+            return;
+        }
+
+        boolean prevSc = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        IntBuffer prevBox = prevSc ? BufferUtils.createIntBuffer(16) : null;
+        if (prevSc) {
+            GL11.glGetInteger(GL11.GL_SCISSOR_BOX, prevBox);
+        }
+
+        ScaledResolution sr = new ScaledResolution(mc);
+        int sf = Math.max(1, sr.getScaleFactor());
+        float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(
+                mc.currentScreen, sr.getScaledWidth(), sr.getScaledHeight());
+        int clipX = Math.max(0, Math.round((rect[0] + 6f) * sf));
+        int clipW = Math.max(1, Math.round((rect[2] - 12f) * sf));
+        int clipTop = this.top + 1;
+        int clipBottom = this.bottom - 1;
+        int clipH = Math.max(1, (clipBottom - clipTop) * sf);
+        int clipY = Math.max(0, mc.displayHeight - clipBottom * sf);
+
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(clipX, clipY, clipW, clipH);
+        try {
+            RTConfigMenuSkinRenderer.renderSlotRowCard(
+                    entryID, xPos, yPos, this.getListWidth(), slotHeightIn,
+                    mouseXIn, mouseYIn, this.isSelected(entryID)
+            );
+            this.drawSlot(entryID, xPos, yPos, slotHeightIn, mouseXIn, mouseYIn);
+        } finally {
+            if (prevSc) {
+                GL11.glEnable(GL11.GL_SCISSOR_TEST);
+                GL11.glScissor(prevBox.get(0), prevBox.get(1), prevBox.get(2), prevBox.get(3));
+            } else {
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            }
+        }
+    }
 
     @Inject(method = "drawContainerBackground", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void rtconfig$replaceSlotContainerBackground(Tessellator tessellator, CallbackInfo ci) {

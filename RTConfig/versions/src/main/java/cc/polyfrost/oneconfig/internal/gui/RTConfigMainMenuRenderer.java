@@ -280,8 +280,33 @@ public class RTConfigMainMenuRenderer {
         renderBackgroundLayer(width, height, mouseX, mouseY, true);
     }
 
+    /**
+     * Resolves static JPG theme backdrops and maps Active Theme (5) accurately across all 8 presets:
+     *  0 Crimson -> 2 (BG_CRIMSON_ABYSS), 1 Obsidian -> 6 (procedural), 2 Cobalt -> 4 (BG_WARPED_FOREST),
+     *  3 Amethyst -> 3 (BG_AMETHYST_HOLLOW), 4 Emerald -> 1 (BG_NETHER_VINES),
+     *  5 Light -> 7 (procedural), 6 RGB -> 8 (procedural), 7 Glass -> 9 (crystal/panorama).
+     */
+    public static int resolveEffectivePresetIndex(int configuredPreset) {
+        if (configuredPreset != 5) {
+            return configuredPreset;
+        }
+        int theme = RTConfigTheme.getActivePresetIndex();
+        switch (theme) {
+            case 0: return 2; // Crimson
+            case 1: return 6; // Obsidian
+            case 2: return 4; // Cobalt
+            case 3: return 3; // Amethyst
+            case 4: return 1; // Emerald
+            case 5: return 7; // Light
+            case 6: return 8; // RGB
+            case 7: return 9; // Glass
+            default: return 3;
+        }
+    }
+
     public ResourceLocation getPresetTexture(int preset) {
-        switch (preset) {
+        int eff = resolveEffectivePresetIndex(preset);
+        switch (eff) {
             case 1:
                 return BG_NETHER_VINES;
             case 2:
@@ -290,13 +315,6 @@ public class RTConfigMainMenuRenderer {
                 return BG_AMETHYST_HOLLOW;
             case 4:
                 return BG_WARPED_FOREST;
-            case 5: {
-                int theme = RTConfigTheme.getActivePresetIndex();
-                if (theme == 0) return BG_CRIMSON_ABYSS;
-                if (theme == 2 || theme == 4) return BG_WARPED_FOREST;
-                if (theme == 1) return BG_AMETHYST_HOLLOW;
-                return BG_NETHER_VINES;
-            }
             default:
                 return null;
         }
@@ -392,25 +410,34 @@ public class RTConfigMainMenuRenderer {
         boolean drewPanorama = false;
 
         boolean lowSpec = RTConfigOptimizationConfig.getInstance().enabled && RTConfigOptimizationConfig.lowSpecModeEnabled;
+        int effPreset = resolveEffectivePresetIndex(RTConfigMainMenuConfig.backgroundPreset);
+        boolean proceduralBackdrop = (effPreset == 6 || effPreset == 7 || effPreset == 8);
 
-        // Custom wallpaper / preset always renders even in Low-Spec Mode (GIF animation pauses to frame 0 in lowSpec)
+        // Custom wallpaper / JPG preset renders first
         ResourceLocation presetTex = getPresetTexture(RTConfigMainMenuConfig.backgroundPreset);
         if (presetTex != null) {
             drewCustom = drawResourceWallpaper(presetTex, width, height);
-        } else if (!path.isEmpty()) {
+        } else if (!proceduralBackdrop && !path.isEmpty()) {
             drewCustom = drawCustomWallpaper(path, width, height, !lowSpec);
         }
 
-        if (!drewCustom && !lowSpec && RTConfigMainMenuConfig.panoramaEnabled) {
+        if (!drewCustom && !proceduralBackdrop && !lowSpec && RTConfigMainMenuConfig.panoramaEnabled) {
             drewPanorama = draw360Panorama(width, height, mouseX, mouseY);
         }
 
         if (!drewCustom && !drewPanorama) {
-            int topCol = RTConfigTheme.blend(RTConfigTheme.bgMain(), RTConfigTheme.accentDark(), 0.34f);
-            int botCol = RTConfigTheme.bgMain();
-            drawVerticalGradient(0, 0, width, height, topCol, botCol);
-            drawVerticalGradient(0, Math.round(height * 0.18f), width, Math.round(height * 0.76f),
-                    RTConfigTheme.withAlpha(RTConfigTheme.accent(), 26), 0x00000000);
+            final double bgTimeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
+            final int mode = proceduralBackdrop ? effPreset : (effPreset == 9 ? 9 : 0);
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                RTConfigMenuThemeFX.drawPresetAtmosphereBackdrop(NanoVGHelper.INSTANCE, vg, width, height, mode, bgTimeSec);
+            });
+            GlStateManager.color(1f, 1f, 1f, 1f);
+        } else if (effPreset == 9) {
+            final double bgTimeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                RTConfigMenuThemeFX.drawPresetAtmosphereBackdrop(NanoVGHelper.INSTANCE, vg, width, height, 9, bgTimeSec);
+            });
+            GlStateManager.color(1f, 1f, 1f, 1f);
         }
 
         if (drawOverlayEffects) {
@@ -839,10 +866,12 @@ public class RTConfigMainMenuRenderer {
         final float topPillY = Math.max(8f, Math.round(12f * uiScale));
         final float topPillH = Math.max(20f, Math.round(23f * uiScale));
         final boolean leftMouseDown = org.lwjgl.input.Mouse.isButtonDown(0);
+        final List<float[]> bloomTargets = new ArrayList<>();
+        final RTConfigMenuThemeFX.ThemeVisualProfile activeProf = RTConfigMenuThemeFX.getActiveProfile();
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+            RTConfigMenuThemeFX.ThemeVisualProfile prof = activeProf;
             int accent = prof.primary;
             int accentLight = prof.glowCore;
 
@@ -860,8 +889,8 @@ public class RTConfigMainMenuRenderer {
             float pillR = topPillH * 0.5f;
             float curTopY = topPillY + topSlideY;
 
-            // 1A. Top-Left Client Version Capsule ("[Cube] RTConfig v2.41 •")
-            String badgeTxt = "RTConfig v2.41";
+            // 1A. Top-Left Client Version Capsule ("[Cube] RTConfig v2.43 •")
+            String badgeTxt = "RTConfig v2.43";
             float badgeW = Math.min(width * 0.34f, nvg.getTextWidth(vg, badgeTxt, pillFont, Fonts.SEMIBOLD) + 38f * uiScale);
             setRect(brandPillRect, sidePad, topPillY, badgeW, topPillH);
             float badgeHov = RTConfigStudioWidgets.smoothHover("mm_brand_pill", inBox(mouseX, mouseY, brandPillRect));
@@ -1040,6 +1069,10 @@ public class RTConfigMainMenuRenderer {
                 float drawH = slotH + lift;
 
                 drawGlassMenuButton(nvg, vg, x, drawY, drawW, drawH, slot, hov, prs, nextAnim, slotProg, prof);
+                float bloomStr = (slot.accent ? Math.max(0.55f, nextAnim) : nextAnim) * slotProg;
+                if (bloomStr > 0.05f && !RTConfigTheme.isButtonSingleColor()) {
+                    bloomTargets.add(new float[]{x, drawY, drawW, drawH, RTConfigTheme.buttonCornerRadiusPx(drawH), bloomStr});
+                }
             }
 
             // 4. Bottom-Right Utility Dock (Settings Gear + Studio + Language Capsule matching Reference 2)
@@ -1103,6 +1136,18 @@ public class RTConfigMainMenuRenderer {
                         scaleAlpha(prof.lightSurface ? 0xFF0F172A : RTConfigTheme.text85(), dockProg), dockFont, Fonts.MEDIUM);
             }
         });
+
+        // 6. Layer 2 GLSL Additive Radial Bloom on hovered / active glass buttons (Screenshot 1)
+        if (!bloomTargets.isEmpty() && RTConfigShaderPipeline.isAvailable()) {
+            for (int i = 0; i < bloomTargets.size(); i++) {
+                float[] bt = bloomTargets.get(i);
+                RTConfigShaderPipeline.renderAdditiveBloom(
+                        bt[0], bt[1], bt[2], bt[3], bt[4],
+                        activeProf.primary, activeProf.glowCore,
+                        bt[5] * 0.72f, 12f * uiScale
+                );
+            }
+        }
 
         GlStateManager.color(1f, 1f, 1f, 1f);
     }

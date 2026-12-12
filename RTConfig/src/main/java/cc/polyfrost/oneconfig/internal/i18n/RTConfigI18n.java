@@ -2039,6 +2039,20 @@ public final class RTConfigI18n {
         put("Zoom", "Зум");
         put("Zoom Curve", "Кривая зума");
         put("b/s", "бл/с");
+
+        // Menu Studio, Multiplayer/Singleplayer Glass UI & Theme Presets
+        put("Default", "Стандарт");
+        put("Select a built-in theme backdrop or 360° panorama.", "Выберите фон в стиле темы или 360° панораму.");
+        put("Play Multiplayer", "Сетевая игра");
+        put("Select World", "Одиночная игра");
+        put("Singleplayer", "Одиночная игра");
+        put("Multiplayer", "Сетевая игра");
+        put("Drag elements", "Перетаскивайте элементы");
+        put("Scanning for games on your local network", "Поиск игр в локальной сети");
+        put("Local Saves", "Локальные миры");
+        put("Align: L", "Макет: L");
+        put("Align: C", "Макет: C");
+        put("Align: Dock", "Макет: Док");
     }
 
     private RTConfigI18n() {
