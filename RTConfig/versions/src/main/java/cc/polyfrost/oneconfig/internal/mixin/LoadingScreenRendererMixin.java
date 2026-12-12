@@ -31,7 +31,7 @@ public class LoadingScreenRendererMixin {
 
     @Inject(method = "setLoadingProgress", at = @At("HEAD"), cancellable = true, require = 0)
     private void rtconfig$replaceLoadingProgress(int progress, CallbackInfo ci) {
-        if (this.mc == null || !this.mc.running) {
+        if (this.mc == null) {
             return;
         }
         if (!RTConfigMainMenuConfig.isBetterLoadingActive() && !RTConfigMainMenuConfig.isUniversalMenusActive()) {
