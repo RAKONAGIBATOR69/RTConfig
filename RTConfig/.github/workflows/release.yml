@@ -124,12 +124,12 @@ jobs:
         run: |
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
           sed 's/^          //' <<'EOF' >> release_notes.md
-          ### What's New in v243
-          - **GLSL Blur & Button Bloom**: Added a dual-pass FBO frosted glass blur pipeline and radial additive button/frame bloom across menus, with automatic OptiFine shader & low-spec bypass.
-          - **Multiplayer & Singleplayer Overhaul**: Rebuilt server and world lists with a frosted glass frame, top crown header pill, themed glass row cards, glowing scrollbar, bottom status/LAN capsule, and 2-row pill buttons across all 8 themes.
-          - **Menu Studio Redesign**: Deepened studio backdrop dimming, added persistent grid snapping for both button position and `W×H` size, 40-step Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), and a compact right-side `Controls` card.
-          - **Theme Preset Alignment**: Fixed mismatched theme names and backdrops across all 8 presets (`Crimson`, `Obsidian`, `Cobalt`, `Amethyst`, `Emerald`, `Light`, `RGB`, `Glass`).
-          - **Compact Glass Notifications**: Scaled toast notifications down proportionally to screen resolution (`<= 23%` width) with frosted glass styling, outer glow halo, and smooth progress indicator.
+          ### What's New in v244
+          - **RTConfig Performance Engine & Live Profiler**: Added a real-time performance monitor HUD (`FPS`, `1% Low`, `Frame Time`, `CPU/GPU Load`, `Chunk Updates`), Smart Boost, Tile Culling, Chunk Throttle, and OptiFine Sync.
+          - **Hotbar, Hearts & XP Bar Customizer**: Restyle your hotbar with 8 presets, Amethyst/Terrarian hearts, and experience bar themes with smooth glow and texture cache safety.
+          - **Multiplayer & Loading Screen Overhaul**: Rebuilt multiplayer server list with 32x32 icons, clean double-glass borders, themed scrollbar arrows, and unified themed world-loading screen with crystal spinner.
+          - **Mixin & Compilation Fixes**: Resolved Minecraft `running` field accessibility in `LoadingScreenRendererMixin` for robust Java 8 / 21 compilation.
+          - **Localization & Polish**: Added concise 1-2 word EN/RU translations for all new optimization and HUD settings.
           EOF
 
           PRERELEASE_FLAG=""
