@@ -50,10 +50,10 @@ public class RTConfigBuiltinHudsConfig extends Config {
     private static RTConfigBuiltinHudsConfig INSTANCE;
 
     @Button(
-            name = "Sync Style From FPS HUD",
+            name = "Copy FPS",
             description = "Copy the colors, border, radius, scale, and brackets from your FPS counter to every other built-in HUD.",
-            text = "Sync All HUDs",
-            category = "HUD Style & Copy",
+            text = "Sync All",
+            category = "HUD Style",
             subcategory = "Quick Copy",
             size = 2
     )
@@ -62,19 +62,19 @@ public class RTConfigBuiltinHudsConfig extends Config {
     }
 
     @Dropdown(
-            name = "Global HUD Preset",
+            name = "HUD Preset",
             description = "Apply a cohesive visual style to all built-in HUD counters at once.",
-            category = "HUD Style & Copy",
+            category = "HUD Style",
             subcategory = "Theme Presets",
-            options = {"Crimson Nocturne", "Frosted Glass", "Neon Accent", "Clean Minimal", "Left Accent Bar", "Classic Stone", "Prismatic RGB", "Clear Glass"}
+            options = {"Crimson", "Frosted", "Neon", "Minimal", "Accent Bar", "Stone", "RGB", "Glass"}
     )
     public static int hudThemePreset = 0;
 
     @Button(
-            name = "Apply Preset to All HUDs",
+            name = "Apply Preset",
             description = "Instantly apply the selected visual preset across all built-in HUD elements.",
             text = "Apply Preset",
-            category = "HUD Style & Copy",
+            category = "HUD Style",
             subcategory = "Theme Presets",
             size = 2
     )
@@ -107,7 +107,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
     public CoordsHud coordsHud = new CoordsHud();
 
     @HUD(
-            name = "Speed (b/s)",
+            name = "Speed Meter",
             category = "Movement"
     )
     public SpeedHud speedHud = new SpeedHud();
@@ -131,7 +131,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
     public BedwarsResourcesHud bwResourcesHud = new BedwarsResourcesHud();
 
     public RTConfigBuiltinHudsConfig() {
-        super(new cc.polyfrost.oneconfig.config.data.Mod("RTConfig HUDs", cc.polyfrost.oneconfig.config.data.ModType.HUD, SVGs.GAUGE_FILL.filePath), "rtconfig_huds.json");
+        super(new cc.polyfrost.oneconfig.config.data.Mod("HUDs", cc.polyfrost.oneconfig.config.data.ModType.HUD, SVGs.GAUGE_FILL.filePath), "rtconfig_huds.json");
         initialize();
         INSTANCE = this;
     }
@@ -156,7 +156,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
         public boolean dynamicColor = false;
 
         @Switch(
-                name = "Show Indicator Dot"
+                name = "Status Dot"
         )
         public boolean showDot = false;
 
@@ -196,12 +196,12 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     public static class CpsHud extends SingleTextHud {
         @Switch(
-                name = "Show Right Click (RMB)"
+                name = "Show RMB"
         )
         public boolean showRmb = true;
 
         @Switch(
-                name = "Highlight Active Clicks"
+                name = "Click Highlight"
         )
         public boolean highlightClicks = true;
 
@@ -240,7 +240,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
         public boolean colorCodePing = true;
 
         @Switch(
-                name = "Show Signal Dot"
+                name = "Signal Dot"
         )
         public boolean showSignalDot = true;
 
@@ -291,12 +291,12 @@ public class RTConfigBuiltinHudsConfig extends Config {
         public boolean compact = false;
 
         @Switch(
-                name = "Show Facing Direction"
+                name = "Show Facing"
         )
         public boolean showFacing = true;
 
         @Switch(
-                name = "Show Nether Coords"
+                name = "Nether Coords"
         )
         public boolean showNether = false;
 
@@ -344,13 +344,13 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     public static class SpeedHud extends SingleTextHud {
         @Switch(
-                name = "Include Vertical (Y)"
+                name = "Include Y"
         )
         public boolean includeVertical = false;
 
         @Dropdown(
                 name = "Speed Unit",
-                options = {"Blocks/s (b/s)", "km/h"}
+                options = {"b/s", "km/h"}
         )
         public int unitMode = 0;
 
@@ -371,7 +371,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
     public static class SessionHud extends SingleTextHud {
         @Dropdown(
                 name = "Display Mode",
-                options = {"Session + Server", "Session + Total", "Session Only", "Full (S | Srv | All)"}
+                options = {"Srv Time", "Total Time", "Session", "Full"}
         )
         public int displayMode = 0;
 
@@ -405,25 +405,25 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     public static class PotionStatusHud extends TextHud {
         @Dropdown(
-                name = "Indicator Style",
+                name = "Icon Style",
                 options = {"Potion Icon", "Colored Dot", "Effect Letter", "Text Format", "Custom Image"}
         )
         public int indicatorStyle = 0;
 
         @Dropdown(
-                name = "Effect Text Format",
-                options = {"Name + Roman (Speed II)", "Name + Level (Speed 2)", "Short Tag (SPD II)", "Name Only"}
+                name = "Text Format",
+                options = {"Roman", "Numeric", "Short Tag", "Name Only"}
         )
         public int effectTextFormat = 0;
 
         @Text(
-                name = "Custom Indicator Text",
+                name = "Custom Tag",
                 placeholder = "EFX"
         )
         public String customBadgeText = "";
 
         @Button(
-                name = "Custom Indicator Image (.png)",
+                name = "Custom Icon",
                 text = "Choose PNG",
                 size = 1
         )
@@ -443,7 +443,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
         }
 
         @Button(
-                name = "Clear Indicator Image",
+                name = "Clear Icon",
                 text = "Clear",
                 size = 1
         )
@@ -464,17 +464,17 @@ public class RTConfigBuiltinHudsConfig extends Config {
         public boolean showDuration = true;
 
         @Switch(
-                name = "Show Duration Bar"
+                name = "Duration Bar"
         )
         public boolean showDurationBar = true;
 
         @Switch(
-                name = "Show Pill Badges"
+                name = "Timer Pills"
         )
         public boolean showDurationPill = true;
 
         @Switch(
-                name = "Blink When Expiring (<5s)"
+                name = "Expire Blink"
         )
         public boolean blinkExpiring = true;
 
@@ -484,7 +484,7 @@ public class RTConfigBuiltinHudsConfig extends Config {
         public boolean compactMode = false;
 
         @Switch(
-                name = "Show Ambient Beacons"
+                name = "Beacon Effects"
         )
         public boolean showAmbient = true;
 
@@ -897,17 +897,17 @@ public class RTConfigBuiltinHudsConfig extends Config {
         public boolean horizontal = true;
 
         @Switch(
-                name = "Show Item Icons"
+                name = "Item Icons"
         )
         public boolean showIcons = true;
 
         @Switch(
-                name = "Hide Zero Counts"
+                name = "Hide Zeros"
         )
         public boolean hideZeros = false;
 
         @Switch(
-                name = "Show Resource Labels"
+                name = "Resource Labels"
         )
         public boolean showLabels = false;
 

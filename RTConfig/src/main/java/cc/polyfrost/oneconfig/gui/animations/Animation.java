@@ -58,6 +58,7 @@ public abstract class Animation {
      * @return The new value
      */
     public float get(float deltaTime) {
+        if (duration <= 0f) return start + change;
         timePassed += deltaTime;
         if (timePassed >= duration) return start + change;
         return animate(timePassed / duration) * change + start;
@@ -74,7 +75,7 @@ public abstract class Animation {
      * @return If the animation is finished or not
      */
     public boolean isFinished() {
-        return timePassed >= duration;
+        return duration <= 0f || timePassed >= duration;
     }
 
     /**

@@ -18,10 +18,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Glass Dock minimalistic Main Menu Layout Studio (100% NanoVG):
+ * Menu Studio (100% NanoVG):
  * - Shares identical GUI-scale-responsive button sizing and positions with the live Main Menu
  * - Clean unobstructed live canvas; contextual magnetic alignment guides appear ONLY while dragging/resizing
- * - Floating glass bottom dock pill for Wallpaper, Dim slider, Alignment presets, Uniform size, Visibility, Reset & Done
+ * - Floating bottom toolbar for Wallpaper, Dim slider, Alignment presets, Uniform size, Visibility, Reset & Done
  */
 public class RTConfigMainMenuEditorGui extends GuiScreen {
     private static final int GRID = RTConfigMainMenuRenderer.GRID_SIZE;
@@ -124,7 +124,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        RTConfigMainMenuRenderer.INSTANCE.renderBackgroundLayer(this.width, this.height);
+        RTConfigMainMenuRenderer.INSTANCE.renderBackgroundLayer(this.width, this.height, mouseX, mouseY, false, true);
         final boolean ru = RTConfigI18n.isRussian();
         final int accent = RTConfigTheme.accent();
         final int accentLight = RTConfigTheme.accentLight();
@@ -141,7 +141,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
 
         if (draggingDimSlider && dimTrackW > 1f) {
             float df = Math.max(0f, Math.min(1f, (dMouseX - dimTrackX) / dimTrackW));
-            RTConfigMainMenuConfig.backgroundDim = Math.round(df * 85f);
+            RTConfigMainMenuConfig.backgroundDim = Math.round(df * 95f);
         }
 
         final List<RTConfigMainMenuRenderer.MenuButtonSlot> list = RTConfigMainMenuRenderer.INSTANCE.getSlots();
@@ -203,8 +203,8 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             // 2. Minimal Top Hint Badge
             float hintFont = Math.max(8.4f, Math.min(10.0f, 9.4f * uiScale));
             String topHint = ru
-                    ? "Glass Dock Studio  •  Края/Угол или Колёсико/Shift+Колёсико: Ш×В  •  ЛКМ: двигать  •  ПКМ: скрыть"
-                    : "Glass Dock Studio  •  Edges/Corner or Wheel/Shift+Wheel: W×H  •  Drag: Move  •  RMB: Hide";
+                    ? "Menu Studio  •  Края/Угол или Колёсико/Shift+Колёсико: Ш×В  •  ЛКМ: двигать  •  ПКМ: скрыть"
+                    : "Menu Studio  •  Edges/Corner or Wheel/Shift+Wheel: W×H  •  Drag: Move  •  RMB: Hide";
             float hintW = Math.min(this.width - 24f, nvg.getTextWidth(vg, topHint, hintFont, Fonts.MEDIUM) + 24f);
             float hintH = Math.max(18f, 20f * uiScale);
             float hintX = (this.width - hintW) * 0.5f;
@@ -230,9 +230,9 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 float btnFont = Math.max(8.8f, Math.min(15.5f, bh * 0.44f)) * RTConfigTheme.buttonFontScale();
 
                 if (slot.visible) {
-                    RTConfigStudioWidgets.drawStudioButton(vg, x, y, bw, bh, RTConfigTheme.buttonCornerRadiusPx(bh),
-                            slot.getDisplayLabel(), btnFont, Fonts.SEMIBOLD, true, hov || activeDrag,
-                            (hov || activeDrag) ? 1f : 0f, slot.accent, false);
+                    float hAnim = RTConfigStudioWidgets.smoothHover("mm_edit_slot_" + slot.id, hov || activeDrag);
+                    RTConfigMainMenuRenderer.drawMenuButtonVisual(nvg, vg, x, y, bw, bh,
+                            slot, hov || activeDrag, false, activeDrag ? 1f : hAnim, 1.0f);
                 } else {
                     nvg.drawRoundedRect(vg, x, y, bw, bh, 0x5212131A, 6.5f);
                     nvg.drawHollowRoundRect(vg, x, y, bw, bh, RTConfigTheme.withAlpha(0xFFFFFFFF, 38), 6.5f, 1.0f);
@@ -291,15 +291,15 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             nvg.drawLine(vg, cx, 9f, cx, dockH - 9f, 1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 26));
             cx += 9f;
 
-            String dimLabel = (ru ? "Тень " : "Dim ") + RTConfigMainMenuConfig.backgroundDim + "%";
+            String dimLabel = (ru ? "Затемн. " : "Dim ") + RTConfigMainMenuConfig.backgroundDim + "%";
             float dimLblW = nvg.getTextWidth(vg, dimLabel, 9.6f, Fonts.MEDIUM);
             nvg.drawText(vg, dimLabel, cx, by + 12.5f, RTConfigTheme.text75(), 9.6f, Fonts.MEDIUM);
             dimTrackX = cx + dimLblW + 7f;
             dimTrackY = by + 12f;
-            dimTrackW = 64f;
+            dimTrackW = 60f;
             boolean hDim = inBox(dMouseX, dMouseY, dimTrackX - 4f, by, dimTrackW + 8f, bh);
             RTConfigStudioWidgets.drawStudioSlider(vg, dimTrackX, by, dimTrackW, dimTrackY,
-                    RTConfigMainMenuConfig.backgroundDim / 85f, hDim, draggingDimSlider);
+                    RTConfigMainMenuConfig.backgroundDim / 95f, hDim, draggingDimSlider);
             cx = dimTrackX + dimTrackW + 10f;
 
             nvg.drawLine(vg, cx, 9f, cx, dockH - 9f, 1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 26));
@@ -351,7 +351,9 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                         RTConfigStudioWidgets.smoothHover("mm_dock_" + i, hov && enabled), highlight, destructive);
             }
 
-            nvg.resetTransform(vg);
+            float invDock = 1.0f / Math.max(0.05f, dockScale);
+            nvg.scale(vg, invDock, invDock);
+            nvg.translate(vg, -dockX, -dockY);
         });
 
         GlStateManager.color(1f, 1f, 1f, 1f);
@@ -403,7 +405,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 if (inBox(dMouseX, dMouseY, dimTrackX - 4f, dimTrackY - 11f, dimTrackW + 8f, 22f)) {
                     draggingDimSlider = true;
                     float df = Math.max(0f, Math.min(1f, (dMouseX - dimTrackX) / Math.max(1f, dimTrackW)));
-                    RTConfigMainMenuConfig.backgroundDim = Math.round(df * 85f);
+                    RTConfigMainMenuConfig.backgroundDim = Math.round(df * 95f);
                     return;
                 }
                 if (hitBtn(dMouseX, dMouseY, BTN_LAYOUT_CYCLE)) {
@@ -494,20 +496,20 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             float xPct = 0.055f;
             for (int i = 0; i < list.size(); i++) {
                 RTConfigMainMenuRenderer.MenuButtonSlot s = list.get(i);
-                s.width = 192;
-                s.height = 29;
+                s.width = 216;
+                s.height = 30;
                 s.xPct = xPct;
-                s.yPct = 0.34f + i * 0.075f;
+                s.centered = false;
+                s.yPct = 0.34f + i * 0.078f;
             }
         } else if (mode == 1) {
-            int baseScaledW = Math.round(192 * uiScale * RTConfigTheme.buttonWidthScale());
-            float centerXPct = Math.max(0.05f, ((w - baseScaledW) * 0.5f) / w);
             for (int i = 0; i < list.size(); i++) {
                 RTConfigMainMenuRenderer.MenuButtonSlot s = list.get(i);
-                s.width = 192;
-                s.height = 29;
-                s.xPct = centerXPct;
-                s.yPct = 0.30f + i * 0.075f;
+                s.width = 236;
+                s.height = 30;
+                s.xPct = 0.50f;
+                s.centered = true;
+                s.yPct = 0.34f + i * 0.078f;
             }
         } else {
             int count = list.size();
@@ -522,6 +524,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 RTConfigMainMenuRenderer.MenuButtonSlot s = list.get(i);
                 s.width = rawBtnW;
                 s.height = 28;
+                s.centered = false;
                 s.xPct = Math.min(w - scaledBtnW - GRID, startX + i * (scaledBtnW + gap)) / w;
                 s.yPct = rowY / h;
             }
@@ -549,7 +552,9 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
 
         if (resizeMode != 0) {
             if (resizeMode == 1 || resizeMode == 3) {
-                int rawW = Math.round((mouseX - curX) / wFactor);
+                int rawW = draggingSlot.centered
+                        ? Math.round((mouseX - (this.width * 0.5f)) * 2.0f / wFactor)
+                        : Math.round((mouseX - curX) / wFactor);
                 draggingSlot.width = Math.max(72, Math.min(420, rawW));
             }
             if (resizeMode == 2 || resizeMode == 3) {
@@ -560,14 +565,16 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             int rawLeft = mouseX - dragOffsetX;
             int rawTop = mouseY - dragOffsetY;
             int centerDiff = (rawLeft + curW / 2) - (this.width / 2);
-            int snappedLeft = Math.abs(centerDiff) <= 10
+            boolean snapCenter = Math.abs(centerDiff) <= 10;
+            int snappedLeft = snapCenter
                     ? ((this.width - curW) / 2)
                     : snapToGrid(rawLeft);
             snappedLeft = Math.max(GRID, Math.min(this.width - curW - GRID, snappedLeft));
             int minTop = 36;
             int maxTop = Math.max(minTop, Math.round(dockY - curH - 10));
             int snappedTop = Math.max(minTop, Math.min(maxTop, snapToGrid(rawTop)));
-            draggingSlot.xPct = snappedLeft / (float) Math.max(1, this.width);
+            draggingSlot.centered = snapCenter;
+            draggingSlot.xPct = snapCenter ? 0.50f : (snappedLeft / (float) Math.max(1, this.width));
             draggingSlot.yPct = snappedTop / (float) Math.max(1, this.height);
         }
     }

@@ -2,10 +2,11 @@ package cc.polyfrost.oneconfig.internal.gui;
 
 import cc.polyfrost.oneconfig.internal.config.RTConfigMainMenuConfig;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
+import cc.polyfrost.oneconfig.internal.mixin.GuiScreenAccessor;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
-import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenWorking;
@@ -21,10 +22,13 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.lwjgl.opengl.GL11;
 
+import java.util.List;
+
 /**
  * Better Loading Screen renderer for RTConfig 1.8.9:
  * - Pure-GL early Mojang splash (safe before NanoVG or FontRenderer initialization)
- * - NanoVG bottom glass card with status label, animated accent bar & rotating tips on GuiConnecting / GuiDownloadTerrain / GuiScreenWorking
+ * - Rotating crystal spinner + luminous frosted tip banner card with side flares on GuiConnecting / GuiDownloadTerrain / GuiScreenWorking
+ * - Also dispatches post-draw symmetrical title ornaments (`────✦────`) for skinned Options/Controls subscreens
  */
 public final class RTConfigLoadingRenderer {
     public static final RTConfigLoadingRenderer INSTANCE = new RTConfigLoadingRenderer();
@@ -137,10 +141,12 @@ public final class RTConfigLoadingRenderer {
     }
 
     public static void onGuiDrawPost(GuiScreen screen) {
-        if (screen == null || !RTConfigMainMenuConfig.isBetterLoadingActive()) return;
+        if (screen == null) return;
         if (!(screen instanceof GuiConnecting || screen instanceof GuiDownloadTerrain || screen instanceof GuiScreenWorking)) {
+            RTConfigMenuSkinRenderer.renderScreenPostDecor(screen);
             return;
         }
+        if (!RTConfigMainMenuConfig.isBetterLoadingActive()) return;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null) return;
 
@@ -151,12 +157,6 @@ public final class RTConfigLoadingRenderer {
         final float w = Math.max(1f, sr.getScaledWidth());
         final float h = Math.max(1f, sr.getScaledHeight());
         final float cx = w * 0.5f;
-
-        final int accent = RTConfigTheme.accent();
-        final int accentLight = RTConfigTheme.accentLight();
-        final int bgTop = RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgCard(), 0xFF0A090E, 0.35f), 226);
-        final int bgBot = RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgMain(), 0xFF050408, 0.45f), 236);
-        final int border = RTConfigTheme.withAlpha(accent, 145);
 
         final boolean ru = RTConfigI18n.isRussian();
         final String statusText;
@@ -174,49 +174,36 @@ public final class RTConfigLoadingRenderer {
         final String[] pool = ru ? TIPS_RU : TIPS_EN;
         final int idx = (int) ((System.currentTimeMillis() / 5500L) % pool.length);
         final String rawTip = pool[idx];
+        final float cardW = Math.min(368f, Math.max(196f, w - 56f));
+        final float bottomY = h - 14f;
+        final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
 
-        final float cardW = Math.min(360f, Math.max(180f, w - 32f));
-        final float cardH = showTip ? (showBar ? 50f : 40f) : (showBar ? 30f : 24f);
-        final float cardX = cx - cardW * 0.5f;
-        final float cardY = h - cardH - 18f;
-        final float radius = 8f;
+        // Compute crystal spinner position cleanly between vanilla status text and Cancel button
+        float cancelBtnTop = (h * 0.25f) + 132f;
+        if (screen instanceof GuiConnecting && (Object) screen instanceof GuiScreenAccessor) {
+            List<GuiButton> btns = ((GuiScreenAccessor) (Object) screen).getButtonList();
+            if (btns != null && !btns.isEmpty()) {
+                cancelBtnTop = btns.get(0).yPosition;
+            }
+        }
+        float vanillaTextBot = (h * 0.5f) - 38f;
+        final float spinY;
+        final float spinRadius;
+        if (screen instanceof GuiConnecting) {
+            float gap = Math.max(18f, cancelBtnTop - vanillaTextBot);
+            spinY = vanillaTextBot + gap * 0.48f;
+            spinRadius = Math.max(6.5f, Math.min(10.5f, gap * 0.30f));
+        } else {
+            spinY = (h * 0.5f) + 14f;
+            spinRadius = 10.5f;
+        }
 
         try {
             NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                 NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-                nvg.drawDropShadow(vg, cardX, cardY + 1f, cardW, cardH, 12f, 1.5f, radius);
-                nvg.drawGradientRoundedRect(vg, cardX, cardY, cardW, cardH, bgTop, bgBot, radius, NanoVGHelper.GradientDirection.DOWN);
-                nvg.drawHollowRoundRect(vg, cardX, cardY, cardW, cardH, border, radius, 1.0f);
-
-                // Status header with pulsing accent dot
-                float dotPulse = (float) (0.55 + 0.45 * Math.sin(System.currentTimeMillis() / 220.0));
-                float statusY = cardY + 12.5f;
-                nvg.drawCircle(vg, cardX + 14f, statusY, 3.5f, RTConfigTheme.withAlpha(accent, Math.round(70f * dotPulse)));
-                nvg.drawCircle(vg, cardX + 14f, statusY, 2.0f, RTConfigTheme.withAlpha(accentLight, Math.round(210f + 45f * dotPulse)));
-
-                String fitStatus = fitText(nvg, vg, statusText, cardW - 36f, 8.8f, Fonts.SEMIBOLD);
-                nvg.drawText(vg, fitStatus, cardX + 22f, statusY + 0.5f, 0xFFF2F5FA, 8.8f, Fonts.SEMIBOLD);
-
-                if (showTip) {
-                    String tip = fitText(nvg, vg, rawTip, cardW - 26f, 8.2f, Fonts.REGULAR);
-                    nvg.drawText(vg, tip, cardX + 13f, cardY + 27.5f, 0xFFB8C0D0, 8.2f, Fonts.REGULAR);
-                }
-
-                if (showBar) {
-                    float trackW = cardW - 26f;
-                    float trackX = cardX + 13f;
-                    float trackY = cardY + cardH - 10.5f;
-                    float trackH = 3.5f;
-                    nvg.drawRoundedRect(vg, trackX, trackY, trackW, trackH, 0x26FFFFFF, trackH * 0.5f);
-
-                    double phase = (System.currentTimeMillis() % 1400L) / 1400.0;
-                    float pulseW = Math.max(42f, trackW * 0.30f);
-                    float travel = Math.max(0f, trackW - pulseW);
-                    float px = trackX + (float) (0.5 - 0.5 * Math.cos(phase * Math.PI * 2.0)) * travel;
-                    nvg.drawGradientRoundedRect(vg, px, trackY, pulseW, trackH,
-                            RTConfigTheme.withAlpha(accent, 245), RTConfigTheme.withAlpha(accentLight, 255),
-                            trackH * 0.5f, NanoVGHelper.GradientDirection.RIGHT);
-                }
+                RTConfigMenuThemeFX.drawCrystalSpinner(nvg, vg, cx, spinY, spinRadius, timeSec);
+                RTConfigMenuThemeFX.drawTipBannerCard(nvg, vg, cx, bottomY, cardW,
+                        statusText, rawTip, showTip, showBar, timeSec);
             });
         } catch (Throwable ignored) {
         } finally {

@@ -63,7 +63,7 @@ public abstract class TextHud extends BasicHud {
     protected int textType = 1;
 
     @Switch(
-            name = "Config Vector Font"
+            name = "Vector Font"
     )
     protected boolean modernFont = true;
 

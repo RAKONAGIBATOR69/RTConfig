@@ -56,9 +56,9 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean customCrosshairEnabled = false;
 
     @Button(
-            name = "Draw Custom Crosshair",
+            name = "Crosshair Studio",
             description = "Open the multi-color pixel & frame-animation studio (15x15, 30x30, 60x60, 120x120 and up to 16 frames).",
-            text = "Open Painter",
+            text = "Open Studio",
             category = "Crosshair",
             subcategory = "Crosshair",
             size = 2
@@ -73,11 +73,11 @@ public class RTConfigVisualsConfig extends Config {
     }
 
     @Dropdown(
-            name = "Crosshair Grid Size",
+            name = "Grid Size",
             description = "Canvas size for drawing your crosshair (15x15, 30x30, 60x60, or 120x120).",
             category = "Crosshair",
             subcategory = "Crosshair",
-            options = {"15x15 (Vanilla)", "30x30 (HD)", "60x60 (Large)", "120x120 (Extra)"}
+            options = {"15x15", "30x30", "60x60", "120x120"}
     )
     public static int crosshairGridSizeMode = 0;
 
@@ -86,7 +86,7 @@ public class RTConfigVisualsConfig extends Config {
             description = "Use a static crosshair or cycle through 8 or 16 frames.",
             category = "Crosshair",
             subcategory = "Crosshair",
-            options = {"Static (1 Frame)", "8 Frames", "16 Frames"}
+            options = {"Static", "8 Frames", "16 Frames"}
     )
     public static int crosshairAnimFramesMode = 0;
 
@@ -102,7 +102,7 @@ public class RTConfigVisualsConfig extends Config {
     public static int crosshairAnimFps = 8;
 
     @Switch(
-            name = "Vanilla Color Inversion",
+            name = "Color Inversion",
             description = "Use Minecraft's color inversion so the crosshair stays readable on any block.",
             category = "Crosshair",
             subcategory = "Crosshair"
@@ -127,7 +127,7 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean crosshairOutline = false;
 
     @Slider(
-            name = "Crosshair Pixel Scale",
+            name = "Pixel Scale",
             description = "1.0x matches vanilla pixel size (0.5x recommended for 30x30, 0.25x for 60x60/120x120).",
             category = "Crosshair",
             subcategory = "Crosshair",
@@ -149,7 +149,7 @@ public class RTConfigVisualsConfig extends Config {
 
     // ==================== 2. Custom Hit Color ====================
     @Switch(
-            name = "Custom Hit Color",
+            name = "Hit Color",
             description = "Replace the red damage flash on entities with a custom color & alpha.",
             category = "Hit Color",
             subcategory = "Hit Color"
@@ -157,7 +157,7 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean customHitColorEnabled = false;
 
     @Color(
-            name = "Hit Tint Color",
+            name = "Hit Tint",
             description = "Color and opacity applied to entities taking damage.",
             category = "Hit Color",
             subcategory = "Hit Color",
@@ -166,7 +166,7 @@ public class RTConfigVisualsConfig extends Config {
     public static OneColor hitColor = new OneColor(230, 38, 48, 125);
 
     @Switch(
-            name = "Apply to Self",
+            name = "Include Self",
             description = "Also tint your own player model with the custom hit color.",
             category = "Hit Color",
             subcategory = "Hit Color"
@@ -175,27 +175,27 @@ public class RTConfigVisualsConfig extends Config {
 
     // ==================== 3. Time & Weather Changer ====================
     @Switch(
-            name = "Enable Time Changer",
+            name = "Time Changer",
             description = "Override the client-side sky and world time without server-packet flickering.",
-            category = "Time & Weather",
-            subcategory = "Time & Weather"
+            category = "Atmosphere",
+            subcategory = "Atmosphere"
     )
     public static boolean timeChangerEnabled = false;
 
     @Dropdown(
             name = "Time Preset",
             description = "Quick preset or use custom slider time below.",
-            category = "Time & Weather",
-            subcategory = "Time & Weather",
-            options = {"Custom Slider", "Sunrise (0)", "Noon (6000)", "Sunset (12500)", "Midnight (18000)"}
+            category = "Atmosphere",
+            subcategory = "Atmosphere",
+            options = {"Custom", "Sunrise", "Noon", "Sunset", "Midnight"}
     )
     public static int timePreset = 4;
 
     @Slider(
-            name = "Custom World Time",
+            name = "World Time",
             description = "Exact world time in ticks (0 = dawn, 6000 = noon, 18000 = midnight).",
-            category = "Time & Weather",
-            subcategory = "Time & Weather",
+            category = "Atmosphere",
+            subcategory = "Atmosphere",
             min = 0f,
             max = 24000f,
             step = 250
@@ -203,45 +203,45 @@ public class RTConfigVisualsConfig extends Config {
     public static int customWorldTime = 18000;
 
     @Switch(
-            name = "Enable Weather Changer",
+            name = "Weather Changer",
             description = "Override client-side weather appearance.",
-            category = "Time & Weather",
-            subcategory = "Time & Weather"
+            category = "Atmosphere",
+            subcategory = "Atmosphere"
     )
     public static boolean weatherChangerEnabled = false;
 
     @Dropdown(
             name = "Weather Type",
             description = "Forced client weather mode.",
-            category = "Time & Weather",
-            subcategory = "Time & Weather",
+            category = "Atmosphere",
+            subcategory = "Atmosphere",
             options = {"Clear", "Rain", "Thunder"}
     )
     public static int customWeather = 0;
 
     // ==================== 4. PvP View & Smooth FOV Zoom ====================
     @Switch(
-            name = "Enable Smooth Zoom",
+            name = "Smooth Zoom",
             description = "Smoothly zooms FOV in and out symmetrically while holding the keybind.",
-            category = "PvP View & Smooth Zoom",
-            subcategory = "Zoom & Camera"
+            category = "Camera",
+            subcategory = "Zoom"
     )
     public static boolean zoomEnabled = true;
 
     @KeyBind(
             name = "Zoom Keybind",
             description = "Hold this key in-game to smoothly zoom FOV.",
-            category = "PvP View & Smooth Zoom",
-            subcategory = "Zoom & Camera",
+            category = "Camera",
+            subcategory = "Zoom",
             size = 2
     )
     public static OneKeyBind zoomKeyBind = new OneKeyBind(UKeyboard.KEY_C);
 
     @Slider(
-            name = "Zoom Target FOV",
+            name = "Target FOV",
             description = "Target camera FOV while holding the zoom key.",
-            category = "PvP View & Smooth Zoom",
-            subcategory = "Zoom & Camera",
+            category = "Camera",
+            subcategory = "Zoom",
             min = 10f,
             max = 50f,
             step = 1
@@ -251,8 +251,8 @@ public class RTConfigVisualsConfig extends Config {
     @Slider(
             name = "Zoom Smoothness",
             description = "Controls how smoothly and quickly FOV zooms in and out.",
-            category = "PvP View & Smooth Zoom",
-            subcategory = "Zoom & Camera",
+            category = "Camera",
+            subcategory = "Zoom",
             min = 1f,
             max = 25f,
             step = 1
@@ -260,27 +260,27 @@ public class RTConfigVisualsConfig extends Config {
     public static float zoomSmoothSpeed = 9f;
 
     @Dropdown(
-            name = "Zoom Animation Curve",
+            name = "Zoom Curve",
             description = "Easing curve used when zooming FOV in and out.",
-            category = "PvP View & Smooth Zoom",
-            subcategory = "Zoom & Camera",
+            category = "Camera",
+            subcategory = "Zoom",
             options = {"Smooth Expo", "Cubic Ease", "Linear"}
     )
     public static int zoomEasingMode = 0;
 
     @Switch(
-            name = "Mouse Wheel Magnification",
+            name = "Scroll Zoom",
             description = "Adjust zoom magnification with the mouse wheel while holding Zoom (locks hotbar slot).",
-            category = "PvP View & Smooth Zoom",
-            subcategory = "Zoom & Camera"
+            category = "Camera",
+            subcategory = "Zoom"
     )
     public static boolean zoomScrollEnabled = true;
 
     @Slider(
-            name = "Min Scroll FOV",
+            name = "Min FOV",
             description = "Closest zoom FOV reachable via mouse wheel.",
-            category = "PvP View & Smooth Zoom",
-            subcategory = "Zoom & Camera",
+            category = "Camera",
+            subcategory = "Zoom",
             min = 4f,
             max = 20f,
             step = 1
@@ -288,10 +288,10 @@ public class RTConfigVisualsConfig extends Config {
     public static float zoomMinFov = 5f;
 
     @Slider(
-            name = "Max Scroll FOV",
+            name = "Max FOV",
             description = "Widest zoom FOV reachable when scrolling back out.",
-            category = "PvP View & Smooth Zoom",
-            subcategory = "Zoom & Camera",
+            category = "Camera",
+            subcategory = "Zoom",
             min = 30f,
             max = 80f,
             step = 1
@@ -301,15 +301,15 @@ public class RTConfigVisualsConfig extends Config {
     @Switch(
             name = "Motion Blur",
             description = "Smooth world-only camera motion blur rendered via an accumulation FBO before the HUD.",
-            category = "PvP View & Smooth Zoom",
+            category = "Camera",
             subcategory = "Motion Blur"
     )
     public static boolean motionBlurEnabled = false;
 
     @Slider(
-            name = "Motion Blur Strength",
+            name = "Blur Strength",
             description = "Controls previous-frame blending intensity for world motion blur.",
-            category = "PvP View & Smooth Zoom",
+            category = "Camera",
             subcategory = "Motion Blur",
             min = 5f,
             max = 85f,
@@ -318,35 +318,35 @@ public class RTConfigVisualsConfig extends Config {
     public static float motionBlurStrength = 45f;
 
     @Switch(
-            name = "Fullbright (Night Gamma)",
+            name = "Fullbright",
             description = "Boosts client gamma so caves and shadows stay clearly visible.",
-            category = "PvP View & Smooth Zoom",
+            category = "Camera",
             subcategory = "Visibility"
     )
     public static boolean fullbrightEnabled = false;
 
     @Switch(
-            name = "Disable Hurt Camera Shake",
+            name = "No HurtCam",
             description = "Removes camera tilt when taking damage.",
-            category = "PvP View & Smooth Zoom",
+            category = "Camera",
             subcategory = "Visibility"
     )
     public static boolean noHurtCamEnabled = false;
 
     // ==================== 5. FreeLook (360°) ====================
     @Switch(
-            name = "Enable FreeLook",
+            name = "FreeLook",
             description = "Orbit the camera 360 degrees around your player while keeping movement/aim locked.",
-            category = "FreeLook (360°)",
-            subcategory = "FreeLook (360°)"
+            category = "FreeLook",
+            subcategory = "FreeLook"
     )
     public static boolean freeLookEnabled = true;
 
     @KeyBind(
             name = "FreeLook Keybind",
             description = "Keybind to activate 360-degree FreeLook camera (default F7).",
-            category = "FreeLook (360°)",
-            subcategory = "FreeLook (360°)",
+            category = "FreeLook",
+            subcategory = "FreeLook",
             size = 2
     )
     public static OneKeyBind freeLookKeyBind = new OneKeyBind(UKeyboard.KEY_F7);
@@ -354,23 +354,23 @@ public class RTConfigVisualsConfig extends Config {
     @Dropdown(
             name = "FreeLook Mode",
             description = "Choose between Hold-to-orbit or Toggle press.",
-            category = "FreeLook (360°)",
-            subcategory = "FreeLook (360°)",
+            category = "FreeLook",
+            subcategory = "FreeLook",
             options = {"Hold", "Toggle"}
     )
     public static int freeLookMode = 0;
 
     @Switch(
-            name = "Invert Vertical Pitch",
+            name = "Invert Pitch",
             description = "Invert vertical mouse movement inside FreeLook.",
-            category = "FreeLook (360°)",
-            subcategory = "FreeLook (360°)"
+            category = "FreeLook",
+            subcategory = "FreeLook"
     )
     public static boolean freeLookInvertPitch = false;
 
     // ==================== 6. Shader-Safe Block Overlay + Blinking Pattern ====================
     @Switch(
-            name = "Custom Block Highlight",
+            name = "Block Overlay",
             description = "Highlight the aimed block with shader-compatible styles, animated gradients, and a faint pattern.",
             category = "Block Overlay",
             subcategory = "Block Overlay"
@@ -378,11 +378,11 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean blockOverlayEnabled = false;
 
     @Dropdown(
-            name = "Block Overlay Style",
+            name = "Overlay Style",
             description = "Visual effect for block selection outline & fill (works with OptiFine Shaders).",
             category = "Block Overlay",
             subcategory = "Block Overlay",
-            options = {"Solid", "Enchant Glint Gradient", "Animated Rainbow", "Inverted Contrast", "Pulsing Glow", "Corner Brackets"}
+            options = {"Solid", "Glint Gradient", "Rainbow", "Inverted", "Pulsing", "Brackets"}
     )
     public static int blockOverlayStyle = 0;
 
@@ -396,7 +396,7 @@ public class RTConfigVisualsConfig extends Config {
     public static OneColor blockOverlayColor = new OneColor(224, 36, 52, 220);
 
     @Color(
-            name = "Secondary Gradient Color",
+            name = "Secondary Color",
             description = "Second palette color used for 2-Color Gradient & Pulsing styles.",
             category = "Block Overlay",
             subcategory = "Block Overlay",
@@ -425,7 +425,7 @@ public class RTConfigVisualsConfig extends Config {
     public static float blockOverlayWidth = 2.5f;
 
     @Switch(
-            name = "Fill Selected Block",
+            name = "Fill Block",
             description = "Render a translucent colored fill on the targeted block faces.",
             category = "Block Overlay",
             subcategory = "Block Overlay"
@@ -442,7 +442,7 @@ public class RTConfigVisualsConfig extends Config {
     public static OneColor blockOverlayFillColor = new OneColor(224, 36, 52, 48);
 
     @Switch(
-            name = "Blinking Surface Drawing",
+            name = "Blinking Pattern",
             description = "Project a faint, gently blinking custom pixel pattern onto the aimed block face.",
             category = "Block Overlay",
             subcategory = "Surface Pattern"
@@ -450,9 +450,9 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean blockOverlayPatternEnabled = false;
 
     @Button(
-            name = "Draw Block Surface Pattern",
+            name = "Pattern Studio",
             description = "Open the 16x16 painter to draw your custom faint blinking block emblem.",
-            text = "Draw Pattern",
+            text = "Open Studio",
             category = "Block Overlay",
             subcategory = "Surface Pattern",
             size = 2
@@ -476,7 +476,7 @@ public class RTConfigVisualsConfig extends Config {
     public static OneColor blockOverlayPatternColor = new OneColor(255, 255, 255, 255);
 
     @Slider(
-            name = "Pattern Max Opacity",
+            name = "Pattern Opacity",
             description = "Keeps the pattern subtle and barely visible (default 15%).",
             category = "Block Overlay",
             subcategory = "Surface Pattern",
@@ -486,7 +486,7 @@ public class RTConfigVisualsConfig extends Config {
     public static float blockOverlayPatternAlpha = 0.15f;
 
     @Slider(
-            name = "Pattern Blink Speed",
+            name = "Blink Speed",
             description = "Rate at which the faint block drawing pulses/blinks.",
             category = "Block Overlay",
             subcategory = "Surface Pattern",
@@ -499,7 +499,7 @@ public class RTConfigVisualsConfig extends Config {
 
     // ==================== 7. Entity Reach Overlay ====================
     @Switch(
-            name = "Enable Entity Overlay",
+            name = "Entity Overlay",
             description = "Highlight players and mobs inside your attack reach with animated styles.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay"
@@ -507,7 +507,7 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean entityOverlayEnabled = false;
 
     @Slider(
-            name = "Trigger Distance (Blocks)",
+            name = "Reach Distance",
             description = "Maximum reach distance to entity hitbox for highlighting (3.0 = melee reach).",
             category = "Entity Overlay",
             subcategory = "Entity Overlay",
@@ -521,30 +521,30 @@ public class RTConfigVisualsConfig extends Config {
             description = "Choose which entities receive the reach highlight overlay.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay",
-            options = {"Players & Mobs", "Players Only", "Mobs Only"}
+            options = {"All Entities", "Players Only", "Mobs Only"}
     )
     public static int entityOverlayFilter = 0;
 
     @Dropdown(
-            name = "Entity Overlay Mode",
+            name = "Overlay Mode",
             description = "Choose between outlining the 3D articulated entity model silhouette or hitbox box.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay",
-            options = {"3D Model Outline", "Hitbox Box"}
+            options = {"3D Outline", "Hitbox"}
     )
     public static int entityOverlayShape = 0;
 
     @Dropdown(
-            name = "Entity Overlay Style",
+            name = "Overlay Style",
             description = "Visual style for entities in range.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay",
-            options = {"Solid", "Enchant Glint Gradient", "Animated Rainbow", "Inverted Contrast", "Pulsing Glow", "Corner Brackets"}
+            options = {"Solid", "Glint Gradient", "Rainbow", "Inverted", "Pulsing", "Brackets"}
     )
     public static int entityOverlayStyle = 4;
 
     @Color(
-            name = "Entity Outline Color",
+            name = "Outline Color",
             description = "Primary color of entity hitbox highlight.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay",
@@ -553,7 +553,7 @@ public class RTConfigVisualsConfig extends Config {
     public static OneColor entityOverlayColor = new OneColor(225, 29, 46, 225);
 
     @Color(
-            name = "Entity Secondary Color",
+            name = "Secondary Color",
             description = "Secondary color for gradient & animated entity highlight modes.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay",
@@ -562,7 +562,7 @@ public class RTConfigVisualsConfig extends Config {
     public static OneColor entityOverlayColor2 = new OneColor(255, 180, 56, 225);
 
     @Slider(
-            name = "Entity Outline Width",
+            name = "Outline Width",
             description = "Line thickness around entities within reach.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay",
@@ -572,7 +572,7 @@ public class RTConfigVisualsConfig extends Config {
     public static float entityOverlayWidth = 2.2f;
 
     @Switch(
-            name = "Entity Translucent Fill",
+            name = "Entity Fill",
             description = "Also render a soft translucent box fill over entities within reach.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay"
@@ -580,7 +580,7 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean entityOverlayFill = false;
 
     @Color(
-            name = "Entity Fill Color",
+            name = "Fill Color",
             description = "Fill tint color for entities inside reach.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay",
@@ -590,7 +590,7 @@ public class RTConfigVisualsConfig extends Config {
 
     // ==================== 8. 3D Kill Effects ====================
     @Switch(
-            name = "Enable Kill Effects",
+            name = "Kill Effects",
             description = "Spawn 3D particle/shader effects when you eliminate a player or mob.",
             category = "Kill Effects",
             subcategory = "Kill Effects"
@@ -598,16 +598,16 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean killEffectsEnabled = false;
 
     @Dropdown(
-            name = "Kill Effect Style",
+            name = "Effect Style",
             description = "Choose between Cube Shatter, Lightning & Shockwave, or Soul Vortex.",
             category = "Kill Effects",
             subcategory = "Kill Effects",
-            options = {"Cube Shatter", "Lightning & Shockwave", "Soul Vortex"}
+            options = {"Cube Shatter", "Lightning", "Soul Vortex"}
     )
     public static int killEffectType = 0;
 
     @Color(
-            name = "Kill Effect Color",
+            name = "Effect Color",
             description = "Primary accent color of the kill animation.",
             category = "Kill Effects",
             subcategory = "Kill Effects",
@@ -616,7 +616,7 @@ public class RTConfigVisualsConfig extends Config {
     public static OneColor killEffectColor = new OneColor(225, 29, 46, 240);
 
     @Slider(
-            name = "Effect Duration (s)",
+            name = "Duration (s)",
             description = "Duration of the kill effect animation in seconds.",
             category = "Kill Effects",
             subcategory = "Kill Effects",
@@ -627,45 +627,45 @@ public class RTConfigVisualsConfig extends Config {
 
     // ==================== 9. Custom Inventory & Containers ====================
     @Switch(
-            name = "Enable Custom Inventory",
+            name = "Custom Inventory",
             description = "Style Minecraft's inventory and containers to match RTConfig's theme with customizable backgrounds, slots, and top branding.",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance"
+            category = "Inventory",
+            subcategory = "Appearance"
     )
     public static boolean inventoryStyleEnabled = true;
 
     @Dropdown(
-            name = "Inventory Style Preset",
+            name = "Inventory Style",
             description = "Visual theme for inventory panels (RTConfig Theme follows your active palette).",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance",
-            options = {"RTConfig Theme", "Liquid Glass", "Frosted Glass", "Dark", "Neon Accent", "Transparent", "Vanilla", "Full RGB"}
+            category = "Inventory",
+            subcategory = "Appearance",
+            options = {"Active Theme", "Liquid Glass", "Frosted Glass", "Dark", "Neon", "Transparent", "Vanilla", "RGB"}
     )
     public static int inventoryStylePreset = 0;
 
     @Dropdown(
             name = "Slot Style",
             description = "Visual style for item slots inside inventory and containers.",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance",
-            options = {"Dark Rounded", "Frosted Rounded", "Accent Outline", "Grid", "Vanilla"}
+            category = "Inventory",
+            subcategory = "Appearance",
+            options = {"Dark Rounded", "Frosted", "Accent Outline", "Grid", "Vanilla"}
     )
     public static int inventorySlotStyle = 0;
 
     @Dropdown(
-            name = "Styled Containers Scope",
+            name = "Scope",
             description = "Apply custom styling only to your player inventory or to all containers (chests, crafting, furnaces).",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance",
-            options = {"Player Inventory Only", "All Containers (Chests, etc.)"}
+            category = "Inventory",
+            subcategory = "Appearance",
+            options = {"Player Only", "All Containers"}
     )
     public static int inventoryScope = 1;
 
     @Slider(
-            name = "Panel Opacity (%)",
+            name = "Panel Opacity",
             description = "Opacity of the custom inventory panel.",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance",
+            category = "Inventory",
+            subcategory = "Appearance",
             min = 25f,
             max = 100f,
             step = 5
@@ -673,10 +673,10 @@ public class RTConfigVisualsConfig extends Config {
     public static int inventoryOpacity = 90;
 
     @Slider(
-            name = "Corner Radius (px)",
+            name = "Corner Radius",
             description = "Roundness of inventory window corners.",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance",
+            category = "Inventory",
+            subcategory = "Appearance",
             min = 0f,
             max = 16f,
             step = 1
@@ -684,35 +684,35 @@ public class RTConfigVisualsConfig extends Config {
     public static int inventoryCornerRadius = 10;
 
     @Switch(
-            name = "Custom Tint / Border Color",
+            name = "Custom Tint",
             description = "Use a custom color instead of the active theme accent for inventory highlights and borders.",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance"
+            category = "Inventory",
+            subcategory = "Appearance"
     )
     public static boolean inventoryCustomTintEnabled = false;
 
     @Color(
-            name = "Inventory Accent / Tint",
+            name = "Accent Color",
             description = "Custom RGBA color used for inventory borders and slot accents.",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance",
+            category = "Inventory",
+            subcategory = "Appearance",
             allowAlpha = true
     )
     public static OneColor inventoryTintColor = new OneColor(225, 29, 46, 220);
 
     @Switch(
-            name = "Darken Screen Backdrop",
+            name = "Darken Backdrop",
             description = "Dim the screen behind the open inventory.",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance"
+            category = "Inventory",
+            subcategory = "Appearance"
     )
     public static boolean inventoryDarkenBackground = true;
 
     @Slider(
-            name = "Screen Dim Opacity (%)",
+            name = "Backdrop Dim",
             description = "How dark the background appears behind the open inventory.",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance",
+            category = "Inventory",
+            subcategory = "Appearance",
             min = 0f,
             max = 90f,
             step = 5
@@ -720,62 +720,62 @@ public class RTConfigVisualsConfig extends Config {
     public static int inventoryBackgroundDim = 55;
 
     @Switch(
-            name = "Adaptive Container Labels",
+            name = "Adaptive Labels",
             description = "Adjust container title text (Crafting, Chest, Inventory) to stay readable on dark or light panels.",
-            category = "Custom Inventory",
-            subcategory = "Style & Appearance"
+            category = "Inventory",
+            subcategory = "Appearance"
     )
     public static boolean inventoryStyleContainerText = true;
 
     @Dropdown(
-            name = "Slot Hover Highlight",
+            name = "Hover Style",
             description = "Highlight style drawn on the inventory slot under your cursor.",
-            category = "Custom Inventory",
-            subcategory = "Slot Hover Highlight",
-            options = {"Vanilla Translucent", "Classic White Frame", "Soft Tint Fill", "Accent Outline & Glow", "Corner Brackets", "Neon Underline", "Full RGB"}
+            category = "Inventory",
+            subcategory = "Hover Highlight",
+            options = {"Vanilla", "White Frame", "Soft Fill", "Accent Glow", "Brackets", "Neon Line", "RGB"}
     )
     public static int inventorySlotHoverPreset = 3;
 
     @Switch(
-            name = "Hover Follows Theme Accent",
+            name = "Theme Accent",
             description = "Use the active RTConfig theme accent for slot hover highlights.",
-            category = "Custom Inventory",
-            subcategory = "Slot Hover Highlight"
+            category = "Inventory",
+            subcategory = "Hover Highlight"
     )
     public static boolean inventorySlotHoverFollowTheme = true;
 
     @Color(
-            name = "Slot Hover Color",
+            name = "Hover Color",
             description = "Custom RGBA color used for inventory slot hover highlights.",
-            category = "Custom Inventory",
-            subcategory = "Slot Hover Highlight",
+            category = "Inventory",
+            subcategory = "Hover Highlight",
             allowAlpha = true
     )
     public static OneColor inventorySlotHoverColor = new OneColor(255, 255, 255, 195);
 
     @Switch(
-            name = "RTConfig Top Brand Header",
+            name = "Brand Header",
             description = "Show the RTConfig logo bar above the inventory with a quick settings button.",
-            category = "Custom Inventory",
-            subcategory = "Top Header (RTConfig)"
+            category = "Inventory",
+            subcategory = "Top Header"
     )
     public static boolean inventoryBrandHeader = true;
 
     @Dropdown(
-            name = "Top Header Style",
+            name = "Header Style",
             description = "Choose how the RTConfig header bar is displayed above the inventory.",
-            category = "Custom Inventory",
-            subcategory = "Top Header (RTConfig)",
-            options = {"Top Pill", "Attached Header", "Compact Pill"}
+            category = "Inventory",
+            subcategory = "Top Header",
+            options = {"Top Pill", "Attached", "Compact"}
     )
     public static int inventoryHeaderStyle = 0;
 
     @Button(
-            name = "Choose Inventory Background",
+            name = "Choose Background",
             description = "Pick a local .png, .jpg, .jpeg, .gif, .bmp, or .tga image to display inside your inventory panel.",
             text = "Choose Image",
-            category = "Custom Inventory",
-            subcategory = "Custom Background Image",
+            category = "Inventory",
+            subcategory = "Background Image",
             size = 1
     )
     public void pickInventoryBackground() {
@@ -795,11 +795,11 @@ public class RTConfigVisualsConfig extends Config {
     }
 
     @Button(
-            name = "Clear Inventory Background",
+            name = "Clear Background",
             description = "Remove the custom background image from the inventory panel.",
             text = "Clear",
-            category = "Custom Inventory",
-            subcategory = "Custom Background Image",
+            category = "Inventory",
+            subcategory = "Background Image",
             size = 1
     )
     public void clearInventoryBackground() {
@@ -809,10 +809,10 @@ public class RTConfigVisualsConfig extends Config {
     }
 
     @Slider(
-            name = "Custom Image Opacity (%)",
+            name = "Image Opacity",
             description = "Adjust brightness/opacity of your custom inventory wallpaper.",
-            category = "Custom Inventory",
-            subcategory = "Custom Background Image",
+            category = "Inventory",
+            subcategory = "Background Image",
             min = 10f,
             max = 100f,
             step = 5
@@ -823,38 +823,38 @@ public class RTConfigVisualsConfig extends Config {
 
     // ==================== 10. Custom Hand / Viewmodel ====================
     @Switch(
-            name = "Enable Custom Hand / Viewmodel",
+            name = "Custom Viewmodel",
             description = "Customize 3D first-person hand & held item offset, scale, rotation, and swing speed.",
             category = "Viewmodel",
-            subcategory = "Hand & Item Position"
+            subcategory = "Hand Position"
     )
     public static boolean viewmodelEnabled = false;
 
     @Slider(
-            name = "Hand Offset X",
+            name = "Offset X",
             description = "Horizontal position of your hand and held item (-left / +right).",
             category = "Viewmodel",
-            subcategory = "Hand & Item Position",
+            subcategory = "Hand Position",
             min = -1.5f,
             max = 1.5f
     )
     public static float viewmodelHandX = 0.0f;
 
     @Slider(
-            name = "Hand Offset Y",
+            name = "Offset Y",
             description = "Vertical position of your hand and held item (-down / +up).",
             category = "Viewmodel",
-            subcategory = "Hand & Item Position",
+            subcategory = "Hand Position",
             min = -1.5f,
             max = 1.5f
     )
     public static float viewmodelHandY = 0.0f;
 
     @Slider(
-            name = "Hand Offset Z",
+            name = "Offset Z",
             description = "Depth position of your hand and held item (-closer / +further).",
             category = "Viewmodel",
-            subcategory = "Hand & Item Position",
+            subcategory = "Hand Position",
             min = -1.5f,
             max = 1.5f
     )
@@ -864,17 +864,17 @@ public class RTConfigVisualsConfig extends Config {
             name = "Hand Scale",
             description = "Overall 3D size multiplier of held items and first-person hand.",
             category = "Viewmodel",
-            subcategory = "Hand & Item Position",
+            subcategory = "Hand Position",
             min = 0.25f,
             max = 2.0f
     )
     public static float viewmodelScale = 1.0f;
 
     @Slider(
-            name = "Rotation X (Pitch)",
+            name = "Rotation X",
             description = "Pitch angle adjustment for held items in first person.",
             category = "Viewmodel",
-            subcategory = "Rotation & Swing",
+            subcategory = "Rotation",
             min = -180f,
             max = 180f,
             step = 1
@@ -882,10 +882,10 @@ public class RTConfigVisualsConfig extends Config {
     public static float viewmodelRotX = 0.0f;
 
     @Slider(
-            name = "Rotation Y (Yaw)",
+            name = "Rotation Y",
             description = "Yaw angle adjustment for held items in first person.",
             category = "Viewmodel",
-            subcategory = "Rotation & Swing",
+            subcategory = "Rotation",
             min = -180f,
             max = 180f,
             step = 1
@@ -893,10 +893,10 @@ public class RTConfigVisualsConfig extends Config {
     public static float viewmodelRotY = 0.0f;
 
     @Slider(
-            name = "Rotation Z (Roll)",
+            name = "Rotation Z",
             description = "Roll tilt adjustment for held items in first person.",
             category = "Viewmodel",
-            subcategory = "Rotation & Swing",
+            subcategory = "Rotation",
             min = -180f,
             max = 180f,
             step = 1
@@ -907,7 +907,7 @@ public class RTConfigVisualsConfig extends Config {
             name = "Swing Speed",
             description = "Adjust hand swing animation speed multiplier.",
             category = "Viewmodel",
-            subcategory = "Rotation & Swing",
+            subcategory = "Rotation",
             min = 0.3f,
             max = 2.5f
     )
@@ -915,7 +915,7 @@ public class RTConfigVisualsConfig extends Config {
 
     // ==================== 11. Chunk Animator ====================
     @Switch(
-            name = "Enable Chunk Animator",
+            name = "Chunk Animator",
             description = "Smoothly animate newly loaded world chunks gliding into place instead of popping in.",
             category = "Chunk Animator",
             subcategory = "Chunk Animator"
@@ -923,11 +923,11 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean chunkAnimatorEnabled = false;
 
     @Dropdown(
-            name = "Animation Direction",
+            name = "Direction",
             description = "Direction newly loaded chunks slide in from.",
             category = "Chunk Animator",
             subcategory = "Chunk Animator",
-            options = {"From Below", "From Above", "From Player", "Horizontal Slide"}
+            options = {"From Below", "From Above", "From Player", "Horizontal"}
     )
     public static int chunkAnimMode = 0;
 
@@ -936,12 +936,12 @@ public class RTConfigVisualsConfig extends Config {
             description = "Easing curve applied to chunk appearance animations.",
             category = "Chunk Animator",
             subcategory = "Chunk Animator",
-            options = {"Ease Out Expo", "Ease Out Quad", "Ease Out Cubic", "Ease Out Back", "Linear"}
+            options = {"Expo Out", "Quad Out", "Cubic Out", "Back Out", "Linear"}
     )
     public static int chunkAnimEasing = 0;
 
     @Slider(
-            name = "Animation Duration (ms)",
+            name = "Duration (ms)",
             description = "Duration of the chunk entrance animation in milliseconds.",
             category = "Chunk Animator",
             subcategory = "Chunk Animator",
@@ -952,7 +952,7 @@ public class RTConfigVisualsConfig extends Config {
     public static int chunkAnimDurationMs = 550;
 
     @Slider(
-            name = "Slide Distance (Blocks)",
+            name = "Slide Distance",
             description = "Starting offset distance in blocks when a chunk begins animating.",
             category = "Chunk Animator",
             subcategory = "Chunk Animator",
@@ -964,37 +964,37 @@ public class RTConfigVisualsConfig extends Config {
 
     // ==================== 12. CustomSkinLoader ====================
     @Switch(
-            name = "Enable Skin & Cape Changer",
+            name = "Custom Skins",
             description = "Override your in-game Minecraft skin and cape via licensed nickname or local PNG (client-side).",
-            category = "CustomSkinLoader",
-            subcategory = "Skin Changer"
+            category = "Skins",
+            subcategory = "Skins"
     )
     public static boolean customSkinEnabled = false;
 
     @Dropdown(
             name = "Skin Source",
             description = "Choose between fetching a skin from a licensed username or a local PNG file.",
-            category = "CustomSkinLoader",
-            subcategory = "Skin Changer",
-            options = {"Licensed Username", "Custom PNG File"}
+            category = "Skins",
+            subcategory = "Skins",
+            options = {"Username", "Custom PNG"}
     )
     public static int customSkinSource = 0;
 
     @Text(
-            name = "Licensed Username",
+            name = "Username",
             placeholder = "Notch",
             description = "Licensed Minecraft nickname whose skin you want to display visually.",
-            category = "CustomSkinLoader",
-            subcategory = "Skin Changer"
+            category = "Skins",
+            subcategory = "Skins"
     )
     public static String customSkinUsername = "";
 
     @Button(
-            name = "Apply Username Skin",
+            name = "Apply Skin",
             description = "Fetch and equip the skin for the entered Minecraft nickname immediately.",
             text = "Apply Skin",
-            category = "CustomSkinLoader",
-            subcategory = "Skin Changer",
+            category = "Skins",
+            subcategory = "Skins",
             size = 1
     )
     public void applyUsernameSkinBtn() {
@@ -1006,11 +1006,11 @@ public class RTConfigVisualsConfig extends Config {
     }
 
     @Button(
-            name = "Upload Custom Skin (.png)",
+            name = "Upload Skin",
             description = "Pick a local 64x64 or 64x32 skin .png texture from your computer.",
             text = "Choose PNG",
-            category = "CustomSkinLoader",
-            subcategory = "Skin Changer",
+            category = "Skins",
+            subcategory = "Skins",
             size = 1
     )
     public void pickCustomSkinFileBtn() {
@@ -1018,11 +1018,11 @@ public class RTConfigVisualsConfig extends Config {
     }
 
     @Button(
-            name = "Skin & Cape Manager (Prism UI)",
+            name = "Skin Studio",
             description = "Open the interactive Prism-style Skin & Cape Manager with saved profiles and Elytra preview.",
-            text = "Open Skin Menu",
-            category = "CustomSkinLoader",
-            subcategory = "Skin Changer",
+            text = "Open Studio",
+            category = "Skins",
+            subcategory = "Skins",
             size = 2
     )
     public void openSkinMenuBtn() {
@@ -1030,28 +1030,28 @@ public class RTConfigVisualsConfig extends Config {
     }
 
     @Switch(
-            name = "Enable Custom Cape",
+            name = "Custom Cape",
             description = "Equip a built-in, Mojang, OptiFine, or local .png cape alongside your skin.",
-            category = "CustomSkinLoader",
-            subcategory = "Capes & Model"
+            category = "Skins",
+            subcategory = "Cape Model"
     )
     public static boolean customSkinCapeEnabled = false;
 
     @Dropdown(
             name = "Cape Source",
             description = "Select a built-in Minecraft cape, remote account cape, or custom local PNG.",
-            category = "CustomSkinLoader",
-            subcategory = "Capes & Model",
+            category = "Skins",
+            subcategory = "Cape Model",
             options = {"None", "Mojang", "OptiFine", "Custom PNG", "Copper", "Migrator", "Vanilla", "Cherry"}
     )
     public static int customSkinCapeMode = 1;
 
     @Button(
-            name = "Upload Custom Cape (.png)",
+            name = "Upload Cape",
             description = "Pick a local 64x32 or HD cape .png texture from your computer.",
-            text = "Choose Cape PNG",
-            category = "CustomSkinLoader",
-            subcategory = "Capes & Model",
+            text = "Choose PNG",
+            category = "Skins",
+            subcategory = "Cape Model",
             size = 1
     )
     public void pickCustomCapeFileBtn() {
@@ -1061,27 +1061,27 @@ public class RTConfigVisualsConfig extends Config {
     @Dropdown(
             name = "Arm Model",
             description = "Select Classic (Steve 4px), Slim (Alex 3px), or Auto-detect from the skin texture.",
-            category = "CustomSkinLoader",
-            subcategory = "Capes & Model",
-            options = {"Auto (Detect)", "Classic (Steve)", "Slim (Alex)"}
+            category = "Skins",
+            subcategory = "Cape Model",
+            options = {"Auto", "Classic", "Slim"}
     )
     public static int customSkinArmModel = 0;
 
     @Dropdown(
-            name = "Apply Skin To",
+            name = "Scope",
             description = "Apply your selected skin only to yourself or across all visible players.",
-            category = "CustomSkinLoader",
-            subcategory = "Capes & Model",
+            category = "Skins",
+            subcategory = "Cape Model",
             options = {"Self Only", "All Players"}
     )
     public static int customSkinScope = 0;
 
     @Button(
-            name = "Reset / Clear Custom Skin",
+            name = "Reset Skin",
             description = "Remove active skin overrides and restore the default account skin.",
             text = "Reset Skin",
-            category = "CustomSkinLoader",
-            subcategory = "Capes & Model",
+            category = "Skins",
+            subcategory = "Cape Model",
             size = 2
     )
     public void clearCustomSkinBtn() {
@@ -1092,7 +1092,7 @@ public class RTConfigVisualsConfig extends Config {
     public static String customSkinCapePath = "";
 
     public RTConfigVisualsConfig() {
-        super(new Mod("RTConfig Visuals", ModType.PVP, SVGs.APERTURE_FILL.filePath), "rtconfig_visuals.json");
+        super(new Mod("Visuals", ModType.PVP, SVGs.APERTURE_FILL.filePath), "rtconfig_visuals.json");
         initialize();
 
         addDependency("crosshairGridSizeMode", "customCrosshairEnabled");

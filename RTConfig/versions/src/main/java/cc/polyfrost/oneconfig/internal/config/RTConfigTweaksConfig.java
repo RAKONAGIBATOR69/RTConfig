@@ -48,7 +48,7 @@ public class RTConfigTweaksConfig extends Config {
     }
 
     @Switch(
-            name = "Enable Keybind Auto-GG",
+            name = "Auto-GG",
             description = "Send your configured GG message immediately when pressing the keybind.",
             category = "Macro",
             subcategory = "Quick Auto-GG"
@@ -74,7 +74,7 @@ public class RTConfigTweaksConfig extends Config {
     public static String autoGgMessage = "gg";
 
     @Slider(
-            name = "Auto-GG Cooldown (ms)",
+            name = "Cooldown (ms)",
             min = 0f,
             max = 5000f,
             step = 100,
@@ -94,24 +94,24 @@ public class RTConfigTweaksConfig extends Config {
 
     // ==================== Chat Mention & CPS Alerts ====================
     @Switch(
-            name = "Highlight Mentions in Chat (10s)",
+            name = "Highlight Mentions",
             description = "Highlight your IGN or keyword directly inside chat messages for 10 seconds, then smoothly fade out.",
-            category = "Chat & Alerts"
+            category = "Alerts"
     )
     public static boolean mentionHighlightEnabled = true;
 
     @Color(
-            name = "Mention Highlight Color",
+            name = "Highlight Color",
             description = "Color used to highlight mentioned words and the message accent in chat.",
-            category = "Chat & Alerts",
+            category = "Alerts",
             allowAlpha = false
     )
     public static OneColor mentionHighlightColor = new OneColor(255, 196, 56, 255);
 
     @Switch(
-            name = "Chat Mention Alert",
+            name = "Mention Alert",
             description = "Show a toast notification when your IGN or custom keyword is mentioned in chat.",
-            category = "Chat & Alerts"
+            category = "Alerts"
     )
     public static boolean mentionAlertEnabled = true;
 
@@ -119,15 +119,15 @@ public class RTConfigTweaksConfig extends Config {
             name = "Custom Keyword",
             placeholder = "Optional keyword...",
             description = "Optional extra keyword to trigger a chat mention alert.",
-            category = "Chat & Alerts"
+            category = "Alerts"
     )
     public static String mentionKeyword = "";
 
     @Button(
-            name = "Test Toast Notification",
+            name = "Test Alert",
             description = "Send a test notification toast to verify on-screen alerts.",
             text = "Test Toast",
-            category = "Chat & Alerts",
+            category = "Alerts",
             size = 2
     )
     public void sendTestNotification() {
@@ -140,14 +140,14 @@ public class RTConfigTweaksConfig extends Config {
     }
 
     @Switch(
-            name = "CPS Peak Toast",
+            name = "Peak Alert",
             description = "Display a toast notification when your left-click CPS reaches the threshold.",
             category = "CPS Alert"
     )
     public static boolean cpsPeakToastEnabled = false;
 
     @Slider(
-            name = "CPS Peak Threshold",
+            name = "CPS Threshold",
             min = 8f,
             max = 30f,
             step = 1,
@@ -158,7 +158,7 @@ public class RTConfigTweaksConfig extends Config {
 
     // ==================== Screenshot Viewer & Snapper ====================
     @Switch(
-            name = "Screenshot Toast & Clipboard",
+            name = "Screenshot Toast",
             description = "Show modern toast notifications when capturing screenshots (F2).",
             category = "Screenshots",
             subcategory = "Screenshots"
@@ -166,7 +166,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean screenshotHelperEnabled = true;
 
     @Switch(
-            name = "Auto-Copy Screenshot to Clipboard",
+            name = "Auto Copy",
             description = "Automatically copy every new F2 screenshot image to your OS clipboard.",
             category = "Screenshots",
             subcategory = "Screenshots"
@@ -174,7 +174,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean screenshotCopyOnCapture = false;
 
     @KeyBind(
-            name = "Screenshot Gallery Keybind",
+            name = "Gallery Keybind",
             description = "Open the in-game RTConfig Screenshot Viewer & Manager.",
             category = "Screenshots",
             subcategory = "Screenshots",
@@ -183,7 +183,7 @@ public class RTConfigTweaksConfig extends Config {
     public static OneKeyBind screenshotViewerKeyBind = new OneKeyBind(UKeyboard.KEY_NONE);
 
     @Button(
-            name = "Open Screenshot Viewer",
+            name = "Screenshot Gallery",
             description = "Browse, zoom, copy to clipboard, or delete screenshots inside Minecraft.",
             text = "Open Gallery",
             category = "Screenshots",
@@ -196,7 +196,7 @@ public class RTConfigTweaksConfig extends Config {
 
     // ==================== Fast Buy (Bedwars Shop) ====================
     @Switch(
-            name = "Enable Fast Buy",
+            name = "Fast Buy",
             description = "Hold a customizable keybind (default Shift + LMB) over a Bedwars shop slot to purchase repeatedly without clicking.",
             category = "Fast Buy",
             subcategory = "Fast Buy"
@@ -204,7 +204,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean fastBuyEnabled = true;
 
     @KeyBind(
-            name = "Fast Buy Hold Bind",
+            name = "Hold Bind",
             description = "Hold this key or mouse combo over a shop item to continuously purchase it.",
             category = "Fast Buy",
             subcategory = "Fast Buy",
@@ -213,7 +213,7 @@ public class RTConfigTweaksConfig extends Config {
     public static OneKeyBind fastBuyHoldBind = createDefaultFastBuyBind();
 
     @Switch(
-            name = "Require Shift Key",
+            name = "Require Shift",
             description = "Also require holding Shift when using a custom single-button bind without Shift.",
             category = "Fast Buy",
             subcategory = "Fast Buy"
@@ -225,21 +225,21 @@ public class RTConfigTweaksConfig extends Config {
             description = "Choose whether Fast Buy triggers only in detected Bedwars shops or in any chest container.",
             category = "Fast Buy",
             subcategory = "Fast Buy",
-            options = {"Smart Shop Detection", "Any Chest GUI"}
+            options = {"Smart Shop", "Any Chest"}
     )
     public static int fastBuyShopDetection = 0;
 
     @Dropdown(
-            name = "Shop Click Packet",
+            name = "Click Mode",
             description = "Click mode sent when Fast Buy purchases an item from the shop.",
             category = "Fast Buy",
             subcategory = "Fast Buy",
-            options = {"Left Click (Normal)", "Shift + Left Click"}
+            options = {"Normal Click", "Shift Click"}
     )
     public static int fastBuyClickMode = 0;
 
     @Slider(
-            name = "Purchase Delay (ms)",
+            name = "Buy Delay",
             min = 25f,
             max = 350f,
             step = 5,
@@ -250,7 +250,7 @@ public class RTConfigTweaksConfig extends Config {
     public static int fastBuyDelayMs = 75;
 
     @Switch(
-            name = "Show Shop Cap Overlay",
+            name = "Cap Overlay",
             description = "Show a compact counter above chest shops displaying your current blocks vs target limit.",
             category = "Fast Buy",
             subcategory = "Fast Buy"
@@ -258,30 +258,30 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean fastBuyShowOverlay = true;
 
     @Switch(
-            name = "Enable Exact Block Limit",
+            name = "Block Limit",
             description = "Stop purchasing blocks once your inventory (including in-flight packets) reaches the exact target limit.",
             category = "Fast Buy",
-            subcategory = "Block Limit (Exact Count)"
+            subcategory = "Block Limit"
     )
     public static boolean fastBuyBlockLimitEnabled = true;
 
     @Slider(
-            name = "Target Max Blocks",
+            name = "Max Blocks",
             min = 1f,
             max = 256f,
             step = 1,
             description = "Exact target number of blocks to buy (e.g., 64 for 1 stack, 32, or 48).",
             category = "Fast Buy",
-            subcategory = "Block Limit (Exact Count)"
+            subcategory = "Block Limit"
     )
     public static int fastBuyMaxBlocks = 64;
 
     @Dropdown(
-            name = "Block Count Mode",
+            name = "Count Mode",
             description = "Count only blocks of the same Bedwars family (wool, clay, glass, planks) or all building blocks.",
             category = "Fast Buy",
-            subcategory = "Block Limit (Exact Count)",
-            options = {"Same Block Type", "All Building Blocks"}
+            subcategory = "Block Limit",
+            options = {"Same Type", "All Blocks"}
     )
     public static int fastBuyCountMode = 0;
 
@@ -289,51 +289,51 @@ public class RTConfigTweaksConfig extends Config {
             name = "Prevent Overbuying",
             description = "Stop before purchasing if adding the next bundle would exceed your Target Max Blocks limit.",
             category = "Fast Buy",
-            subcategory = "Block Limit (Exact Count)"
+            subcategory = "Block Limit"
     )
     public static boolean fastBuyPreventOvercap = true;
 
     @Slider(
-            name = "Non-Block Item Cap (0 = Off)",
+            name = "Item Cap",
             min = 0f,
             max = 64f,
             step = 1,
             description = "Optional maximum count for non-block items (0 = unlimited).",
             category = "Fast Buy",
-            subcategory = "Block Limit (Exact Count)"
+            subcategory = "Block Limit"
     )
     public static int fastBuyNonBlockLimit = 0;
 
     // ==================== Hit Delay Fix (1.8.9) ====================
     @Switch(
-            name = "Enable Hit Delay Fix",
+            name = "Hit Delay",
             description = "Fixes the 1.8.9 leftClickCounter bug so missing an attack never causes a 10-tick delay on the next hit.",
-            category = "Hit Delay Fix",
-            subcategory = "Hit Delay Fix"
+            category = "Hit Delay",
+            subcategory = "Hit Delay"
     )
     public static boolean hitDelayFixEnabled = true;
 
     @Switch(
-            name = "Reset on Air Miss",
+            name = "Air Miss",
             description = "Reset leftClickCounter to 0 immediately after swinging at air (MISS).",
-            category = "Hit Delay Fix",
-            subcategory = "Hit Delay Fix"
+            category = "Hit Delay",
+            subcategory = "Hit Delay"
     )
     public static boolean hitDelayResetOnAirMiss = true;
 
     @Switch(
-            name = "Reset on Block Miss",
+            name = "Block Miss",
             description = "Reset leftClickCounter to 0 when hitting a block so switching to an enemy registers immediately.",
-            category = "Hit Delay Fix",
-            subcategory = "Hit Delay Fix"
+            category = "Hit Delay",
+            subcategory = "Hit Delay"
     )
     public static boolean hitDelayResetOnBlockMiss = true;
 
     @Switch(
-            name = "Clear Delay Before Attack",
+            name = "Clear Delay",
             description = "Clear any remaining leftClickCounter before processing clickMouse so rapid clicks never get dropped.",
-            category = "Hit Delay Fix",
-            subcategory = "Hit Delay Fix"
+            category = "Hit Delay",
+            subcategory = "Hit Delay"
     )
     public static boolean hitDelayClearBeforeAttack = true;
 
@@ -347,7 +347,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean mouseTweaksEnabled = true;
 
     @Switch(
-            name = "Shift + LMB Drag",
+            name = "Shift Drag",
             description = "Hold Shift and Left Click while dragging across slots to quick-move each hovered stack.",
             category = "MouseTweaks",
             subcategory = "MouseTweaks"
@@ -355,7 +355,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean mouseTweaksLmbDrag = true;
 
     @Switch(
-            name = "Scroll Wheel Quick Move",
+            name = "Scroll Move",
             description = "Hover over an inventory or chest slot and scroll the mouse wheel to quickly move items.",
             category = "MouseTweaks",
             subcategory = "MouseTweaks"
@@ -363,16 +363,16 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean mouseTweaksWheel = true;
 
     @Dropdown(
-            name = "Wheel Transfer Mode",
+            name = "Scroll Mode",
             description = "Choose how scrolling moves items when hovering a slot.",
             category = "MouseTweaks",
             subcategory = "MouseTweaks",
-            options = {"Quick-Move Stack (Any Scroll)", "Directional Push / Pull (Stack)", "1 Item per Scroll"}
+            options = {"Move Stack", "Push/Pull", "Single Item"}
     )
     public static int mouseTweaksWheelMode = 0;
 
     @Switch(
-            name = "Invert Scroll Direction",
+            name = "Invert Scroll",
             description = "Reverse the mouse wheel push/pull direction.",
             category = "MouseTweaks",
             subcategory = "MouseTweaks"
@@ -380,7 +380,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean mouseTweaksWheelInvert = false;
 
     @Switch(
-            name = "Shift + RMB Mass Transfer",
+            name = "Mass Transfer",
             description = "Hold Shift and Right Click an item to transfer all matching stacks from that inventory section.",
             category = "MouseTweaks",
             subcategory = "MouseTweaks"
@@ -388,7 +388,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean mouseTweaksShiftRmb = true;
 
     @Switch(
-            name = "Shift + RMB Drag",
+            name = "RMB Drag",
             description = "Hold Shift and Right Click while dragging across slots to quick-move each hovered item.",
             category = "MouseTweaks",
             subcategory = "MouseTweaks"
@@ -396,7 +396,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean mouseTweaksRmbDrag = true;
 
     @Switch(
-            name = "Match Item NBT / Enchants",
+            name = "Match NBT",
             description = "Require matching NBT tags and enchantments when mass-transferring stacks with Shift + RMB.",
             category = "MouseTweaks",
             subcategory = "MouseTweaks"
@@ -404,7 +404,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean mouseTweaksMatchNbt = true;
 
     @Switch(
-            name = "Work Inside Player Inventory",
+            name = "Player Inventory",
             description = "Allow MouseTweaks between your hotbar and main inventory when no chest is open.",
             category = "MouseTweaks",
             subcategory = "MouseTweaks"
@@ -421,7 +421,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean minigameEnabled = true;
 
     @KeyBind(
-            name = "Open Mini-Game Keybind",
+            name = "Arcade Keybind",
             description = "Press this keybind in-game to open or close the RTConfig Mini-Game Arcade.",
             category = "Mini-Game",
             subcategory = "Mini-Game",
@@ -430,7 +430,7 @@ public class RTConfigTweaksConfig extends Config {
     public static OneKeyBind minigameOpenKeyBind = new OneKeyBind(UKeyboard.KEY_K);
 
     @Dropdown(
-            name = "Default Arcade Game",
+            name = "Default Game",
             description = "Choose which mini-game focuses first inside the horizontal console carousel.",
             category = "Mini-Game",
             subcategory = "Mini-Game",
@@ -439,7 +439,7 @@ public class RTConfigTweaksConfig extends Config {
     public static int minigameDefaultGame = 0;
 
     @Switch(
-            name = "Arcade Sound Effects",
+            name = "Arcade SFX",
             description = "Play tactile Minecraft audio cues on line clears, bounces, jumps, and scores.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
@@ -447,7 +447,7 @@ public class RTConfigTweaksConfig extends Config {
     public static boolean minigameSoundsEnabled = true;
 
     @Dropdown(
-            name = "Ping-Pong AI Difficulty",
+            name = "Bot Difficulty",
             description = "Adjust bot reaction speed and prediction accuracy in solo Ping-Pong.",
             category = "Mini-Game",
             subcategory = "Mini-Game",
@@ -456,7 +456,7 @@ public class RTConfigTweaksConfig extends Config {
     public static int minigamePongDifficulty = 1;
 
     @Switch(
-            name = "Snake Portal Borders",
+            name = "Portal Walls",
             description = "Allow the snake to wrap cleanly across opposite arena walls instead of crashing.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
@@ -467,74 +467,74 @@ public class RTConfigTweaksConfig extends Config {
             name = "Arcade Palette",
             description = "Pick an arcade color theme or customize the board colors below.",
             category = "Mini-Game",
-            subcategory = "Appearance & Theme",
-            options = {"Active Theme", "Cyber Neon", "Retro Handheld", "Crimson Nocturne", "Amber Dusk", "Custom"}
+            subcategory = "Appearance",
+            options = {"Active Theme", "Cyber Neon", "Retro Handheld", "Crimson", "Amber Dusk", "Custom"}
     )
     public static int minigameThemePreset = 0;
 
     @Color(
-            name = "Custom Arena Background",
+            name = "Arena Bg",
             description = "Board background color when Arcade Color Theme is set to Custom.",
             category = "Mini-Game",
-            subcategory = "Appearance & Theme",
+            subcategory = "Appearance",
             allowAlpha = false
     )
     public static OneColor minigameCustomBgColor = new OneColor(16, 17, 25, 255);
 
     @Color(
-            name = "Custom Primary Element Color",
+            name = "Primary Color",
             description = "Primary paddle, snake, and active accent color when Theme is Custom.",
             category = "Mini-Game",
-            subcategory = "Appearance & Theme",
+            subcategory = "Appearance",
             allowAlpha = false
     )
     public static OneColor minigameCustomAccentColor = new OneColor(124, 92, 255, 255);
 
     @Color(
-            name = "Custom Secondary Highlight",
+            name = "Secondary Color",
             description = "Secondary ball, badge, and highlight color when Theme is Custom.",
             category = "Mini-Game",
-            subcategory = "Appearance & Theme",
+            subcategory = "Appearance",
             allowAlpha = false
     )
     public static OneColor minigameCustomSecondaryColor = new OneColor(56, 214, 245, 255);
 
     @Switch(
-            name = "Detect Bedwars Waiting Lobby",
+            name = "Detect Lobby",
             description = "Automatically detect when a Bedwars pre-game waiting lobby or countdown is active.",
             category = "Mini-Game",
-            subcategory = "Bedwars Lobby Integration"
+            subcategory = "Lobby Sync"
     )
     public static boolean minigameLobbyDetect = true;
 
     @Switch(
-            name = "Show Lobby Quick Prompt",
+            name = "Lobby Prompt",
             description = "Show a compact HUD pill with your mini-game keybind while waiting for Bedwars to start.",
             category = "Mini-Game",
-            subcategory = "Bedwars Lobby Integration"
+            subcategory = "Lobby Sync"
     )
     public static boolean minigameLobbyPrompt = true;
 
     @Switch(
-            name = "Auto-Open in Waiting Lobby",
+            name = "Auto Open",
             description = "Automatically launch the mini-game window when entering a Bedwars waiting lobby.",
             category = "Mini-Game",
-            subcategory = "Bedwars Lobby Integration"
+            subcategory = "Lobby Sync"
     )
     public static boolean minigameAutoOpenInLobby = false;
 
     @Switch(
-            name = "Auto-Close When Game Starts",
+            name = "Auto Close",
             description = "Automatically close the mini-game screen the moment Bedwars begins so you never stand AFK.",
             category = "Mini-Game",
-            subcategory = "Bedwars Lobby Integration"
+            subcategory = "Lobby Sync"
     )
     public static boolean minigameAutoCloseOnStart = true;
 
     @Button(
-            name = "Launch Mini-Game Now",
+            name = "Open Arcade",
             description = "Open the RTConfig Mini-Game Arcade immediately.",
-            text = "Play Mini-Game",
+            text = "Play",
             category = "Mini-Game",
             subcategory = "Mini-Game",
             size = 2
@@ -544,7 +544,7 @@ public class RTConfigTweaksConfig extends Config {
     }
 
     public RTConfigTweaksConfig() {
-        super(new Mod("RTConfig Tweaks", ModType.UTIL_QOL, SVGs.KEYSTROKE.filePath), "rtconfig_tweaks.json");
+        super(new Mod("Tweaks", ModType.UTIL_QOL, SVGs.KEYSTROKE.filePath), "rtconfig_tweaks.json");
         initialize();
         addDependency("autoGgKeyBind", "autoGgEnabled");
         addDependency("autoGgMessage", "autoGgEnabled");

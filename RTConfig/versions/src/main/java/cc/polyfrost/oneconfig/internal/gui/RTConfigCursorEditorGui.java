@@ -223,7 +223,7 @@ public class RTConfigCursorEditorGui extends GuiScreen {
 
             // Header with OneConfig SVG badge + Enable Switch + Done
             RTConfigStudioWidgets.drawStudioHeader(vg, left, top, PANEL_W, SVGs.PICKER,
-                    ru ? "Студия курсора (16x16)" : "Custom Cursor Studio (16x16)",
+                    ru ? "Студия курсора" : "Cursor Studio",
                     ru ? "Нарисуйте свой курсор, укажите точку клика или выберите стиль" : "Draw pixel cursor, pick click hotspot, or choose a vector style");
 
             // Top-right Enable Switch & Done

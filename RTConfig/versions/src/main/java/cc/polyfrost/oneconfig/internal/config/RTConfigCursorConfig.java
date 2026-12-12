@@ -32,14 +32,14 @@ public class RTConfigCursorConfig extends Config {
     public transient static final int PRESET_CUSTOM_PNG = 6;
 
     @Switch(
-            name = "Custom Vector Cursor",
+            name = "Custom Cursor",
             description = "Replace the OS pointer inside Minecraft menus with a crisp vector, pixel-art, or PNG cursor.",
             category = "Cursor"
     )
     public static boolean customCursorEnabled = false;
 
     @Button(
-            name = "Cursor Drawing Studio",
+            name = "Cursor Studio",
             description = "Open the pixel canvas to paint your own 16x16 cursor, adjust click hotspot, or upload PNGs.",
             text = "Open Studio",
             category = "Cursor",
@@ -59,7 +59,7 @@ public class RTConfigCursorConfig extends Config {
                     "Minimal Ring",
                     "Precision Cross",
                     "Neon Blade",
-                    "Studio Canvas (16x16)",
+                    "Custom Art",
                     "Custom PNG"
             }
     )
@@ -75,45 +75,45 @@ public class RTConfigCursorConfig extends Config {
     public static float cursorScale = 1.0f;
 
     @Switch(
-            name = "Click Pulse Feedback",
+            name = "Click Pulse",
             description = "Trigger a responsive scale bounce and subtle ripple when clicking.",
             category = "Cursor"
     )
     public static boolean clickAnimation = true;
 
     @Switch(
-            name = "Cursor Soft Shadow",
+            name = "Cursor Shadow",
             description = "Render a crisp drop shadow behind the custom cursor for higher contrast.",
             category = "Cursor"
     )
     public static boolean cursorShadow = true;
 
     @Switch(
-            name = "Sync With Theme Accent",
+            name = "Theme Accent",
             description = "Automatically tint the cursor outline to match the active RTConfig theme accent.",
             category = "Colors",
-            subcategory = "Vector & Tint"
+            subcategory = "Tint"
     )
     public static boolean followThemeAccent = true;
 
     @Color(
-            name = "Cursor Primary Color",
+            name = "Primary Color",
             description = "Main fill color used for vector cursor styles.",
             category = "Colors",
-            subcategory = "Vector & Tint"
+            subcategory = "Tint"
     )
     public static OneColor primaryColor = new OneColor(255, 255, 255, 255);
 
     @Color(
-            name = "Cursor Accent / Outline Color",
+            name = "Outline Color",
             description = "Outline and highlight color used when Theme Accent sync is disabled.",
             category = "Colors",
-            subcategory = "Vector & Tint"
+            subcategory = "Tint"
     )
     public static OneColor outlineColor = new OneColor(225, 29, 46, 255);
 
     @Button(
-            name = "Upload Custom Cursor Image",
+            name = "Upload PNG",
             description = "Pick a local .png image file to use as your custom GUI mouse cursor.",
             text = "Upload PNG",
             category = "Custom Art",
@@ -137,8 +137,8 @@ public class RTConfigCursorConfig extends Config {
     }
 
     @Button(
-            name = "Reset Drawn Cursor",
-            description = "Restore the default 16x16 pixel pointer inside the Cursor Drawing Studio.",
+            name = "Reset Art",
+            description = "Restore the default 16x16 pixel pointer inside the Cursor Studio.",
             text = "Reset Art",
             category = "Custom Art",
             size = 1

@@ -36,8 +36,8 @@ public class ThemesPage extends Page {
             "Accent Color",
             "Window Background",
             "Sidebar Background",
-            "Surface / Cards",
-            "Borders & Dividers",
+            "Card Surface",
+            "Borders",
             "Primary Text"
     };
 
@@ -103,7 +103,7 @@ public class ThemesPage extends Page {
         String activeName = RTConfigThemeConfig.presetIndex >= 0 && RTConfigThemeConfig.presetIndex < RTConfigTheme.PRESETS.length
                 ? RTConfigI18n.tr(RTConfigTheme.PRESETS[RTConfigThemeConfig.presetIndex].name)
                 : RTConfigI18n.tr("Custom Palette");
-        nvg.drawText(vg, RTConfigI18n.tr("Style & Buttons"), padX + 28, curY + 20, RTConfigTheme.text100(), 16f, Fonts.SEMIBOLD);
+        nvg.drawText(vg, RTConfigI18n.tr("Theme Style"), padX + 28, curY + 20, RTConfigTheme.text100(), 16f, Fonts.SEMIBOLD);
         nvg.drawText(vg, activeName + "  •  " + RTConfigTheme.toHex(RTConfigTheme.accent()), padX + 28, curY + 38, RTConfigTheme.text60(), 11.5f, Fonts.REGULAR);
         resetButton.draw(vg, padX + fullW - 144, curY + 11, inputHandler);
         curY += 68;
@@ -132,7 +132,7 @@ public class ThemesPage extends Page {
 
         // Row 1 inside Button Card: 1-Color toggle & Button RGBA picker
         int r1Y = curY + 18;
-        nvg.drawText(vg, RTConfigI18n.tr("Single Button Color"), padX + 16, r1Y + 7, RTConfigTheme.text95(), 13f, Fonts.MEDIUM);
+        nvg.drawText(vg, RTConfigI18n.tr("Unified Color"), padX + 16, r1Y + 7, RTConfigTheme.text95(), 13f, Fonts.MEDIUM);
         nvg.drawText(vg, RTConfigI18n.tr("All menu & action buttons share one unified color"), padX + 16, r1Y + 23, RTConfigTheme.text60(), 10.5f, Fonts.REGULAR);
 
         singleColorToggle.update(padX + 356, r1Y + 6, inputHandler);
@@ -202,7 +202,7 @@ public class ThemesPage extends Page {
         curY += btnCardH + 14;
 
         // 4. Compact 2-Column Custom UI Palette
-        nvg.drawText(vg, RTConfigI18n.tr("Custom UI Palette"), padX, curY + 8, RTConfigTheme.text85(), 14f, Fonts.SEMIBOLD);
+        nvg.drawText(vg, RTConfigI18n.tr("Custom Palette"), padX, curY + 8, RTConfigTheme.text85(), 14f, Fonts.SEMIBOLD);
         curY += 22;
 
         int gridH = 16 + 3 * 46;

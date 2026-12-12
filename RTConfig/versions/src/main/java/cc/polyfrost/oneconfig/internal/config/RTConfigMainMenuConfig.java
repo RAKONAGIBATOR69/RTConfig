@@ -22,29 +22,29 @@ public class RTConfigMainMenuConfig extends Config {
     private static RTConfigMainMenuConfig INSTANCE;
 
     @Switch(
-            name = "Custom Main Menu",
-            description = "Replace the vanilla title screen with the customizable Glass Dock layout and dynamic backdrops.",
+            name = "Main Menu",
+            description = "Replace the vanilla title screen with the customizable Menu Studio layout and dynamic backdrops.",
             category = "Main Menu"
     )
     public static boolean customMenuEnabled = true;
 
     @Switch(
-            name = "Hide Account Switcher",
+            name = "Hide Accounts",
             description = "Hide the quick account switcher badge in the top-right corner.",
             category = "Main Menu"
     )
     public static boolean hideAccountSwitcher = false;
 
     @Switch(
-            name = "Hide Studio Button",
-            description = "Hide the Layout Studio shortcut button in the bottom-right corner.",
+            name = "Hide Studio",
+            description = "Hide the Menu Studio shortcut button in the bottom-right corner.",
             category = "Main Menu"
     )
     public static boolean hideCustomizeButton = false;
 
     @Button(
-            name = "Glass Dock Layout Studio",
-            description = "Drag, resize, align, or hide title screen buttons inside the minimalist Glass Dock Studio.",
+            name = "Menu Studio",
+            description = "Drag, resize, align, or hide title screen buttons inside Menu Studio.",
             text = "Open Studio",
             category = "Main Menu",
             size = 2
@@ -54,7 +54,7 @@ public class RTConfigMainMenuConfig extends Config {
     }
 
     @Button(
-            name = "Account Switcher (IAS)",
+            name = "Accounts",
             description = "Switch between offline and Microsoft accounts instantly without restarting.",
             text = "Manage Accounts",
             category = "Main Menu",
@@ -65,46 +65,46 @@ public class RTConfigMainMenuConfig extends Config {
     }
 
     @Switch(
-            name = "Custom Menus Everywhere",
+            name = "Custom Menus",
             description = "Apply the RTConfig style to Singleplayer, Multiplayer, Options, Pause, Controls, and Mods menus.",
-            category = "Universal Menus"
+            category = "Menus"
     )
     public static boolean universalMenusEnabled = true;
 
     @Switch(
-            name = "Smooth Menu Animations",
+            name = "Menu Animations",
             description = "Animate screen transitions, cards, and buttons across menus.",
-            category = "Universal Menus"
+            category = "Menus"
     )
     public static boolean menuAnimationsEnabled = true;
 
     @Slider(
-            name = "Menu Backdrop Dim (%)",
+            name = "Menu Dim",
             description = "Darkness tint applied behind Singleplayer, Multiplayer, Options, and Pause menus.",
-            category = "Universal Menus",
-            min = 10f,
-            max = 90f,
-            step = 5
+            category = "Menus",
+            min = 0f,
+            max = 95f,
+            step = 1
     )
-    public static int menuBackdropTint = 55;
+    public static int menuBackdropTint = 50;
 
     @Dropdown(
             name = "Backdrop Preset",
             description = "Select a built-in shader-style gradient or 360° panorama backdrop.",
             category = "Background",
             options = {
-                "Default (Panorama / Studio)",
-                "Emerald Vines",
-                "Volcanic Crimson",
-                "Crystal Amethyst",
-                "Abyssal Warped",
-                "Sync Active Theme"
+                "Default",
+                "Emerald",
+                "Crimson",
+                "Amethyst",
+                "Warped",
+                "Active Theme"
             }
     )
     public static int backgroundPreset = 0;
 
     @Switch(
-            name = "360° Rotating Panorama",
+            name = "360° Panorama",
             description = "Render a smooth 360-degree panorama skybox behind the title screen.",
             category = "Background"
     )
@@ -114,12 +114,12 @@ public class RTConfigMainMenuConfig extends Config {
             name = "Panorama World",
             description = "Switch between your Resource Pack 360° panorama and the built-in Crimson panorama.",
             category = "Background",
-            options = {"Vanilla / Pack 360°", "Crimson Nether 360°"}
+            options = {"Vanilla", "Nether"}
     )
     public static int panoramaStyle = 0;
 
     @Slider(
-            name = "Panorama Rotation Speed",
+            name = "Panorama Speed",
             description = "Orbit speed for the 360° title screen panorama.",
             category = "Background",
             min = 0.2f,
@@ -128,9 +128,9 @@ public class RTConfigMainMenuConfig extends Config {
     public static float panoramaSpeed = 1.0f;
 
     @Button(
-            name = "Custom Wallpaper (Image / GIF)",
+            name = "Custom Wallpaper",
             description = "Choose any local .png, .jpg, or animated .gif wallpaper for your main menu.",
-            text = "Select Wallpaper",
+            text = "Choose File",
             category = "Background",
             size = 1
     )
@@ -168,14 +168,31 @@ public class RTConfigMainMenuConfig extends Config {
     }
 
     @Slider(
-            name = "Wallpaper Darkening (%)",
+            name = "Wallpaper Dim",
             description = "Subtle dark vignette layered over your title screen wallpaper for crisp legibility.",
             category = "Background",
             min = 0f,
-            max = 85f,
-            step = 5
+            max = 95f,
+            step = 1
     )
-    public static int backgroundDim = 35;
+    public static int backgroundDim = 38;
+
+    @Slider(
+            name = "Vignette",
+            description = "Adjust dark edge vignette and atmospheric theme mist behind custom menus.",
+            category = "Background",
+            min = 0f,
+            max = 100f,
+            step = 1
+    )
+    public static int menuVignetteIntensity = 58;
+
+    @Switch(
+            name = "Theme Particles",
+            description = "Render animated ambient particles, sparks, crystals, or fireflies matching your active UI theme.",
+            category = "Background"
+    )
+    public static boolean menuParticlesEnabled = true;
 
     public static String backgroundPath = "";
     public static String lastServerIp = "";
@@ -183,31 +200,31 @@ public class RTConfigMainMenuConfig extends Config {
 
     // ==================== Better Loading Screen ====================
     @Switch(
-            name = "Better Loading Screen",
+            name = "Loading Screen",
             description = "Replace the Mojang splash and world-loading screen with a themed RTConfig screen.",
-            category = "Loading Screen",
-            subcategory = "Loading Screen"
+            category = "Loading",
+            subcategory = "Loading"
     )
     public static boolean betterLoadingEnabled = true;
 
     @Switch(
-            name = "Show Loading Tips",
+            name = "Loading Tips",
             description = "Show short hints on world loading and connection screens.",
-            category = "Loading Screen",
-            subcategory = "Loading Screen"
+            category = "Loading",
+            subcategory = "Loading"
     )
     public static boolean betterLoadingShowTips = true;
 
     @Switch(
-            name = "Animated Accent Progress Bar",
+            name = "Progress Bar",
             description = "Show an animated progress bar while connecting or loading terrain.",
-            category = "Loading Screen",
-            subcategory = "Loading Screen"
+            category = "Loading",
+            subcategory = "Loading"
     )
     public static boolean betterLoadingAccentBar = true;
 
     public RTConfigMainMenuConfig() {
-        super(new Mod("RTConfig Main Menu", ModType.UTIL_QOL, SVGs.LAYOUT_ALT.filePath), "rtconfig_mainmenu.json");
+        super(new Mod("Main Menu", ModType.UTIL_QOL, SVGs.LAYOUT_ALT.filePath), "rtconfig_mainmenu.json");
         initialize();
         addDependency("hideAccountSwitcher", "customMenuEnabled");
         addDependency("hideCustomizeButton", "customMenuEnabled");

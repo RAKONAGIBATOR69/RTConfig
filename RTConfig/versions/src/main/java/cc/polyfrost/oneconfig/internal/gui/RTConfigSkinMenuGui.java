@@ -249,7 +249,7 @@ public class RTConfigSkinMenuGui extends GuiScreen {
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 250), RTConfigTheme.controlBorder());
 
             RTConfigStudioWidgets.drawStudioHeader(vg, 0, 0, PANEL_W, SVGs.USERS_02,
-                    ru ? "Менеджер скинов и плащей" : "Skin & Cape Manager",
+                    ru ? "Студия скинов" : "Skin Studio",
                     ru ? "Профили в стиле Prism Launcher: модель, плащ, Элитры и быстрые пресеты"
                             : "Prism-style skin library: classic/slim model, capes, Elytra & instant profiles");
 

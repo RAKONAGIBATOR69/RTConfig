@@ -131,6 +131,15 @@ public final class RTConfigStudioWidgets {
         int fill = enabled ? RTConfigTheme.blend(baseBg, hoverBg, ha) : baseBg;
         int border = RTConfigTheme.buttonBorder(activeHighlight, hovered && enabled, !enabled, destructive);
 
+        float glowPow = enabled ? (activeHighlight ? Math.max(0.45f, ha) : ha) : 0f;
+        if (glowPow > 0.04f && !RTConfigTheme.isButtonSingleColor()) {
+            int bloomCol = destructive ? 0xFFEF4444 : RTConfigTheme.accent();
+            nvg.drawRoundedRect(vg, x - 2.5f, y - 2.5f, w + 5f, h + 5f,
+                    RTConfigTheme.withAlpha(bloomCol, Math.round(glowPow * 34f)), r + 2.5f);
+            nvg.drawRoundedRect(vg, x - 1.0f, y - 1.0f, w + 2f, h + 2f,
+                    RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), Math.round(glowPow * 48f)), r + 1.0f);
+        }
+
         nvg.drawRoundedRect(vg, x, y, w, h, fill, r);
         if (enabled && !RTConfigTheme.isButtonSingleColor() && h >= 14f) {
             nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, Math.max(2f, w - 2f), Math.min(10f, h * 0.42f),

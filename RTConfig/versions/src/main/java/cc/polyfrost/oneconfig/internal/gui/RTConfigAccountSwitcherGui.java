@@ -165,7 +165,7 @@ public class RTConfigAccountSwitcherGui extends GuiScreen {
             RTConfigStudioWidgets.drawStudioPanel(vg, panelX, panelY, panelW, panelH, 14f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 246), RTConfigTheme.controlBorder());
 
-            String title = ru ? "Менеджер аккаунтов (IAS)" : "Account Switcher (IAS)";
+            String title = ru ? "Аккаунты" : "Accounts";
             String sub = (ru ? "Текущая сессия: " : "Active Session: ") + activeUser + "  [" + activeType + "]";
             RTConfigStudioWidgets.drawStudioHeader(vg, panelX, panelY, panelW, SVGs.USERS_02, title, sub);
 

@@ -1552,7 +1552,7 @@ public class RTConfigMinigameGui extends GuiScreen {
             nvg.drawRoundedRect(vg, 16f, 11f, 24f, 24f, RTConfigTheme.withAlpha(themeAcc, 36), 6.5f);
             nvg.drawHollowRoundRect(vg, 16f, 11f, 24f, 24f, RTConfigTheme.withAlpha(themeSec, 125), 6.5f, 1.0f);
             nvg.drawSvg(vg, SVGs.BOX, 20f, 15f, 16f, 16f, themeSec);
-            nvg.drawText(vg, ru ? "RTConfig Аркада" : "RTConfig Arcade", 46f, 23f, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
+            nvg.drawText(vg, ru ? "Аркада" : "Arcade", 46f, 23f, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
 
             String inviter = RTConfigMinigameNetwork.INSTANCE.getIncomingInviter();
             if (!inviter.isEmpty()) {
@@ -1566,7 +1566,7 @@ public class RTConfigMinigameGui extends GuiScreen {
             } else {
                 String badgeText = inLobby
                         ? ("BEDWARS" + (lobbyHint.isEmpty() ? "" : " • " + lobbyHint))
-                        : (ru ? "КОНСОЛЬ ИГР" : "ARCADE HUB");
+                        : (ru ? "АРКАДА" : "ARCADE");
                 int badgeCol = inLobby ? 0xFFF5A623 : RTConfigTheme.text60();
                 nvg.drawRoundedRect(vg, 152f, 13f, 132f, 20f, RTConfigTheme.withAlpha(badgeCol, 26), 6f);
                 nvg.drawCenteredText(vg, badgeText, 218f, 23.5f, badgeCol, 8.6f, Fonts.SEMIBOLD);
@@ -2406,11 +2406,11 @@ public class RTConfigMinigameGui extends GuiScreen {
     }
 
     private void drawLeaderboardOverlay(NanoVGHelper nvg, long vg, boolean ru, RTConfigMinigameManager.MinigameStats stats, int acc, int sec) {
-        nvg.drawText(vg, ru ? "Таблица лидеров и статистика" : "Arcade Leaderboard & Records",
+        nvg.drawText(vg, ru ? "Рекорды" : "Leaderboard",
                 ARENA_X + 18f, ARENA_Y + 22f, RTConfigTheme.text100(), 12.5f, Fonts.SEMIBOLD);
 
         RTConfigStudioWidgets.drawStudioButton(vg, ARENA_X + ARENA_W - 104f, ARENA_Y + 12f, 90f, 22f, 6f,
-                ru ? "Назад к игре" : "Back to Game", 9.0f, Fonts.SEMIBOLD, true, false, 0f, true, false);
+                ru ? "Назад" : "Back", 9.0f, Fonts.SEMIBOLD, true, false, 0f, true, false);
 
         String[] titles = ru
                 ? new String[]{"Тетрис", "Пинг-Понг", "Flappy", "Змейка", "Сапёр"}
@@ -2453,12 +2453,12 @@ public class RTConfigMinigameGui extends GuiScreen {
     }
 
     private void drawThemesOverlay(NanoVGHelper nvg, long vg, boolean ru, int acc, int sec, int mx, int my) {
-        nvg.drawText(vg, ru ? "Цветовая тема и настройка элементов:" : "Arcade Color Theme & Element Customizer:",
+        nvg.drawText(vg, ru ? "Тема аркады:" : "Arcade Theme:",
                 ARENA_X + 18f, ARENA_Y + 22f, RTConfigTheme.text100(), 12.2f, Fonts.SEMIBOLD);
 
         String[] names = ru
-                ? new String[]{"Активная тема", "Cyber Neon", "Retro Handheld", "Crimson Nocturne", "Amber Dusk", "Своя палитра"}
-                : new String[]{"Active Theme", "Cyber Neon", "Retro Handheld", "Crimson Nocturne", "Amber Dusk", "Custom"};
+                ? new String[]{"Активная", "Cyber Neon", "Retro", "Crimson", "Amber Dusk", "Своя"}
+                : new String[]{"Active Theme", "Cyber Neon", "Retro", "Crimson", "Amber Dusk", "Custom"};
         int[] prevBg = {RTConfigTheme.bgCard(), 0xFF0C0918, 0xFF1A2818, 0xFF170B10, 0xFF151023, resolveThemeBg()};
         int[] prevAc = {RTConfigTheme.accent(), 0xFF00E8FF, 0xFF8BAC0F, 0xFFFF3A5C, 0xFFFF7A45, resolveThemeAccent()};
         int[] prevSc = {RTConfigTheme.accentLight(), 0xFFFF3EB5, 0xFFBBCF32, 0xFFFFBA38, 0xFFFFD148, resolveThemeSecondary()};

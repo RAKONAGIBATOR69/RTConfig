@@ -129,7 +129,7 @@ jobs:
           - **Zero-Lag Precision Sliders**: Instant cursor-tracking sliders with subtle `1..100` micro-stops and free manual decimal/numeric text entry.
           - **Micro-Freeze Optimizer**: Particle burst limiter, heavy spell/portal/smoke effect reduction, world-transition stabilization, and spike-aware ambient entity culling.
           - **Arcade Updates**: Added **Minesweeper** (3 difficulties, safe first click, flood-fill, flag mode, timer & records), fixed **Ping-Pong** to strict keyboard-only controls (`W`/`S` and `↑`/`↓`) plus improved multiplayer sync/rematch, and removed the **Tetris** landing ghost.
-          - **Glass Dock Studio, Prism Skin/Cape Manager & Performance**: Floating-glass Layout Studio, split-pane Skin & Cape browser, OptiFine shader guards, async screenshot pre-queue, and Mojangles font cache optimizations.
+          - **Menu Studio, Skin Manager & Performance**: Clean Menu Studio editor, split-pane Skin & Cape browser, OptiFine shader guards, async screenshot pre-queue, and Mojangles font cache optimizations.
           EOF
 
           PRERELEASE_FLAG=""

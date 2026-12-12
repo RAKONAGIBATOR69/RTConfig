@@ -63,7 +63,7 @@ public class ModsPage extends Page {
         ALL("All"),
         HUD("HUD"),
         COMBAT("Combat"),
-        UTIL("Utility & QoL"),
+        UTIL("Utility"),
         THIRD_PARTY("3rd Party"),
         FAVORITES("Favorites");
 
@@ -75,6 +75,12 @@ public class ModsPage extends Page {
     }
 
     private static final Set<String> INTERNAL_CONFIG_NAMES = new HashSet<>(Arrays.asList(
+            "HUDs",
+            "Visuals",
+            "Tweaks",
+            "Interface",
+            "Optimizer",
+            "Main Menu",
             "RTConfig HUDs",
             "RTConfig Visuals",
             "RTConfig Tweaks",

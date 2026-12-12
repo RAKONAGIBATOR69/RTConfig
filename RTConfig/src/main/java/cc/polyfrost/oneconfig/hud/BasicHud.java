@@ -49,8 +49,8 @@ public abstract class BasicHud extends Hud {
     public OneColor borderColor = new OneColor(225, 29, 46, 145);
 
     @Dropdown(
-            name = "HUD Card Style",
-            options = {"Classic Solid", "Frosted Glass", "Dark Gradient", "Neon Glow", "Left Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
+            name = "Card Style",
+            options = {"Classic Solid", "Frosted Glass", "Dark Gradient", "Neon Glow", "Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
     )
     public int cardStyle = 1;
 

@@ -79,4 +79,19 @@ public class SVGs {
     public static final SVG PASTE = new SVG("/assets/oneconfig/old-icons/Paste.svg");
     public static final SVG POP_OUT = new SVG("/assets/oneconfig/old-icons/PopOut.svg");
     public static final SVG WARNING = new SVG("/assets/oneconfig/old-icons/Warning.svg");
+
+    // Menu & Option Icons
+    public static final SVG MENU_PLAY = new SVG("/assets/oneconfig/old-icons/AudioPlay.svg");
+    public static final SVG MENU_EARTH = new SVG("/assets/oneconfig/old-icons/Earth.svg");
+    public static final SVG MENU_CUBE = new SVG("/assets/oneconfig/old-icons/Cube.svg");
+    public static final SVG MENU_MODS = new SVG("/assets/oneconfig/old-icons/Mods.svg");
+    public static final SVG MENU_SETTINGS = new SVG("/assets/oneconfig/old-icons/Settings.svg");
+    public static final SVG MENU_VOLUME = new SVG("/assets/oneconfig/old-icons/VolumeHigh.svg");
+    public static final SVG MENU_MONITOR = new SVG("/assets/oneconfig/old-icons/HUDSettings.svg");
+    public static final SVG MENU_PROFILES = new SVG("/assets/oneconfig/old-icons/Profiles.svg");
+    public static final SVG MENU_KEYSTROKE = new SVG("/assets/oneconfig/old-icons/Keystroke.svg");
+    public static final SVG MENU_CHAT = new SVG("/assets/oneconfig/old-icons/Send.svg");
+    public static final SVG MENU_PERFORMANCE = new SVG("/assets/oneconfig/old-icons/Performance.svg");
+    public static final SVG MENU_THEME = new SVG("/assets/oneconfig/old-icons/Theme.svg");
+    public static final SVG MENU_LINK = new SVG("/assets/oneconfig/old-icons/LinkHorizontal.svg");
 }

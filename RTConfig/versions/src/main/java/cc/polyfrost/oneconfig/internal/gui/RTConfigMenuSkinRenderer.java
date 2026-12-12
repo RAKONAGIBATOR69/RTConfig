@@ -6,21 +6,31 @@ import cc.polyfrost.oneconfig.internal.config.RTConfigMainMenuConfig;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.asset.SVG;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
 import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiChat;
+import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.gui.GuiLanguage;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiOptionSlider;
+import net.minecraft.client.gui.GuiOptions;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenOptionsSounds;
+import net.minecraft.client.gui.GuiScreenResourcePacks;
+import net.minecraft.client.gui.GuiSelectWorld;
 import net.minecraft.client.gui.GuiSleepMP;
+import net.minecraft.client.gui.GuiSnooper;
+import net.minecraft.client.gui.GuiVideoSettings;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraftforge.fml.client.GuiModList;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
@@ -36,10 +46,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Universal Custom Menu Skin & Animation Engine for all Minecraft screens (1.8.9 Forge):
  * - Replaces dirt backgrounds across Singleplayer, Multiplayer, Options, Controls, Resource Packs, ModList, etc.
- *   with continuous 360° rotating panorama + themed glass scrim
- * - Styles GuiIngameMenu (Pause screen) with a centered RTConfig glass panel
- * - Skins GuiButton & GuiOptionSlider with animated NanoVG glass controls, hover glow, and GL_SCISSOR_BOX sync
- * - Skins GuiSlot scrollable areas and GuiTextField borders consistently across all vanilla & Forge screens
+ *   with continuous 360° rotating panorama, configurable dimming/vignette, and theme-matched ambient particles
+ * - Styles GuiIngameMenu (Pause screen) with a centered glowing glass panel
+ * - Skins GuiButton & GuiOptionSlider with luminous NanoVG glass controls, hover bloom, SVG icons, and GL_SCISSOR_BOX sync
+ * - Skins GuiSlot scrollable areas with a glowing crystal-framed container & header crown capsule
  */
 public final class RTConfigMenuSkinRenderer {
 
@@ -152,7 +162,7 @@ public final class RTConfigMenuSkinRenderer {
     public static float getScreenOpenProgress() {
         if (!RTConfigMainMenuConfig.menuAnimationsEnabled) return 1.0f;
         long elapsed = Math.max(0L, System.currentTimeMillis() - screenOpenMs);
-        float t = Math.min(1.0f, elapsed / 220.0f);
+        float t = Math.min(1.0f, elapsed / 240.0f);
         float inv = 1.0f - t;
         return 1.0f - inv * inv * inv;
     }
@@ -169,20 +179,18 @@ public final class RTConfigMenuSkinRenderer {
         int my = mc.displayHeight > 0 ? (sh - Mouse.getY() * sh / mc.displayHeight - 1) : (sh / 2);
 
         if (mc.theWorld != null) {
-            float openProg = getScreenOpenProgress();
-            int accent = RTConfigTheme.accent();
-            int tintPct = Math.max(10, Math.min(90, RTConfigMainMenuConfig.menuBackdropTint));
-            float dimAlpha = (tintPct / 100.0f) * openProg;
-            int baseBg = RTConfigTheme.blend(RTConfigTheme.bgMain(), 0xFF060408, 0.65f);
-            int topCol = RTConfigTheme.withAlpha(baseBg, Math.round(dimAlpha * 215f));
-            int botCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(baseBg, accent, 0.12f), Math.round(dimAlpha * 238f));
+            final float openProg = getScreenOpenProgress();
+            final RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+            final int scaledDim = Math.round(RTConfigMainMenuConfig.menuBackdropTint * openProg);
+            final int scaledVig = Math.round(RTConfigMainMenuConfig.menuVignetteIntensity * openProg);
 
             NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                 NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-                nvg.drawGradientRoundedRect(vg, 0f, 0f, sw, sh, topCol, botCol, 0f, NanoVGHelper.GradientDirection.DOWN);
+                RTConfigMenuThemeFX.drawBackdropOverlay(nvg, vg, sw, sh, scaledDim, scaledVig, true, prof);
+                RTConfigMenuThemeFX.renderThemeParticles(nvg, vg, sw, sh, openProg);
 
                 if (screen instanceof GuiIngameMenu) {
-                    drawPauseMenuGlassCard(nvg, vg, sw, sh, openProg, accent);
+                    drawPauseMenuGlassCard(nvg, vg, sw, sh, openProg, prof);
                 }
             });
             restoreMinecraftGuiState(false, 0, 0, 0, 0);
@@ -209,31 +217,33 @@ public final class RTConfigMenuSkinRenderer {
         return true;
     }
 
-    private static void drawPauseMenuGlassCard(NanoVGHelper nvg, long vg, int sw, int sh, float openProg, int accent) {
-        float cardW = Math.min(244f, Math.max(188f, sw - 28f));
-        float cardH = 198f;
+    private static void drawPauseMenuGlassCard(NanoVGHelper nvg, long vg, int sw, int sh, float openProg,
+                                               RTConfigMenuThemeFX.ThemeVisualProfile prof) {
+        float cardW = Math.min(252f, Math.max(192f, sw - 28f));
+        float cardH = 204f;
         float slideY = (1f - openProg) * 10f;
         float cardX = (sw - cardW) * 0.5f;
-        float cardY = Math.max(14f, (sh / 4.0f) - 18f) + slideY;
-        boolean transparent = RTConfigTheme.isTransparentTheme();
-        int alpha = transparent ? Math.max(14, Math.round(openProg * 38f)) : Math.max(20, Math.round(openProg * 238f));
+        float cardY = Math.max(12f, (sh / 4.0f) - 20f) + slideY;
 
-        int topFill = transparent ? RTConfigTheme.withAlpha(0xFFFFFFFF, alpha) : RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), alpha);
-        int botFill = transparent ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.max(8, alpha - 10)) : RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), alpha);
+        nvg.drawRoundedRect(vg, cardX - 4f, cardY - 4f, cardW + 8f, cardH + 8f,
+                RTConfigTheme.withAlpha(prof.primary, Math.round(openProg * 28f)), 18f);
+        int topFill = RTConfigMenuThemeFX.scaleAlpha(prof.glassTop, openProg);
+        int botFill = RTConfigMenuThemeFX.scaleAlpha(prof.glassBot, openProg);
         nvg.drawGradientRoundedRect(vg, cardX, cardY, cardW, cardH, topFill, botFill, 14f, NanoVGHelper.GradientDirection.DOWN);
         nvg.drawLine(vg, cardX + 14f, cardY + 0.9f, cardX + cardW - 14f, cardY + 0.9f, 0.95f,
-                RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(openProg * (transparent ? 65f : 38f))));
+                RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(openProg * 48f)));
         nvg.drawHollowRoundRect(vg, cardX + 0.5f, cardY + 0.5f, cardW - 1f, cardH - 1f,
-                RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.controlBorder(), accent, 0.45f), Math.round(openProg * 210f)),
-                14f, 1.1f);
+                RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.25f), Math.round(openProg * 200f)),
+                14f, 1.15f);
 
-        nvg.drawRoundedRect(vg, cardX + 24f, cardY + 1f, cardW - 48f, 2f,
-                RTConfigTheme.withAlpha(accent, Math.round(openProg * 225f)), 1f);
+        nvg.drawGradientRoundedRect(vg, cardX + 28f, cardY + 1f, cardW - 56f, 2f,
+                RTConfigTheme.withAlpha(prof.primary, Math.round(openProg * 235f)),
+                RTConfigTheme.withAlpha(prof.glowCore, Math.round(openProg * 235f)), 1f, NanoVGHelper.GradientDirection.RIGHT);
         String badge = RTConfigI18n.isRussian() ? "ПАУЗА  •  RTConfig" : "PAUSED  •  RTConfig";
-        nvg.drawSvg(vg, SVGs.ONECONFIG_HEAD_DARK, cardX + 12f, cardY + 9f, 11f, 11f,
-                RTConfigTheme.withAlpha(accent, Math.round(openProg * 240f)));
+        nvg.drawSvg(vg, SVGs.MENU_CUBE, cardX + 12f, cardY + 9f, 11f, 11f,
+                RTConfigTheme.withAlpha(prof.glowCore, Math.round(openProg * 240f)));
         nvg.drawText(vg, badge, cardX + 27f, cardY + 14.5f,
-                RTConfigTheme.withAlpha(RTConfigTheme.text75(), Math.round(openProg * 235f)), 9.5f, Fonts.BOLD);
+                RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF0F172A : RTConfigTheme.text85(), Math.round(openProg * 235f)), 9.5f, Fonts.BOLD);
     }
 
     public static boolean renderSlotContainerBackground(int left, int top, int right, int bottom) {
@@ -242,17 +252,30 @@ public final class RTConfigMenuSkinRenderer {
         int h = bottom - top;
         if (w <= 0 || h <= 0) return false;
 
-        int accent = RTConfigTheme.accent();
+        Minecraft mc = Minecraft.getMinecraft();
+        GuiScreen cur = mc != null ? mc.currentScreen : null;
         float openProg = getScreenOpenProgress();
-        int fillCol = RTConfigTheme.isTransparentTheme()
-                ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(openProg * 22f))
-                : RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), Math.round(openProg * 68f));
+        double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
+
+        final boolean serverOrWorldScreen = (cur instanceof GuiMultiplayer || cur instanceof GuiSelectWorld);
+        final float frameW = (serverOrWorldScreen && w >= 330)
+                ? Math.min(w - 20f, 344f)
+                : Math.max(40f, w - 8f);
+        final float frameX = left + (w - frameW) * 0.5f;
+        final float frameY = Math.max(4f, top - 1f);
+        final float frameH = Math.max(24f, h + 2f);
+        final String crownTitle;
+        if (cur instanceof GuiMultiplayer) {
+            crownTitle = RTConfigI18n.isRussian() ? "Сетевая игра" : "Play Multiplayer";
+        } else if (cur instanceof GuiSelectWorld) {
+            crownTitle = RTConfigI18n.isRussian() ? "Одиночная игра" : "Select World";
+        } else {
+            crownTitle = null;
+        }
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            nvg.drawRect(vg, left, top, w, h, fillCol);
-            nvg.drawLine(vg, left, top + 0.5f, right, top + 0.5f, 1f, RTConfigTheme.withAlpha(accent, 90));
-            nvg.drawLine(vg, left, bottom - 0.5f, right, bottom - 0.5f, 1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 30));
+            RTConfigMenuThemeFX.drawGlassFrameContainer(NanoVGHelper.INSTANCE, vg,
+                    frameX, frameY, frameW, frameH, 12f, crownTitle, timeSec, openProg);
         });
         restoreMinecraftGuiState(false, 0, 0, 0, 0);
         return true;
@@ -263,22 +286,55 @@ public final class RTConfigMenuSkinRenderer {
         int h = endY - startY;
         if (width <= 0 || h <= 0) return false;
 
-        int barCol = RTConfigTheme.isTransparentTheme()
-                ? 0x18FFFFFF
-                : RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 135);
-        int accent = RTConfigTheme.accent();
+        RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+        int topEdge = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFE2E8F0 : 0xFF06040C, 90);
+        int clear = 0x00000000;
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            nvg.drawRect(vg, 0f, startY, width, h, barCol);
             if (startY <= 2) {
-                nvg.drawLine(vg, 0f, endY - 0.5f, width, endY - 0.5f, 1f, RTConfigTheme.withAlpha(accent, 85));
+                nvg.drawGradientRect(vg, 0f, startY, width, h, topEdge, clear, NanoVGHelper.GradientDirection.DOWN);
             } else {
-                nvg.drawLine(vg, 0f, startY + 0.5f, width, startY + 0.5f, 1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 32));
+                nvg.drawGradientRect(vg, 0f, startY, width, h, clear, topEdge, NanoVGHelper.GradientDirection.DOWN);
             }
         });
         restoreMinecraftGuiState(false, 0, 0, 0, 0);
         return true;
+    }
+
+    /**
+     * Draws luminous symmetrical `────✦────` title ornaments on Settings / Options / Controls screens
+     * matching Reference 4 after vanilla draws the screen title.
+     */
+    public static void renderScreenPostDecor(GuiScreen screen) {
+        if (!shouldSkinScreen(screen)) return;
+        boolean hasCenteredTitle = (screen instanceof GuiOptions)
+                || (screen instanceof GuiVideoSettings)
+                || (screen instanceof GuiControls)
+                || (screen instanceof GuiScreenOptionsSounds)
+                || (screen instanceof GuiLanguage)
+                || (screen instanceof GuiScreenResourcePacks);
+        if (!hasCenteredTitle && !(screen instanceof GuiSnooper)) {
+            String cls = screen.getClass().getSimpleName();
+            if (!cls.contains("ChatOptions") && !cls.contains("CustomizeSkin") && !cls.contains("Stream")) {
+                return;
+            }
+        }
+
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null) return;
+        ScaledResolution sr = new ScaledResolution(mc);
+        final float sw = Math.max(1f, sr.getScaledWidth());
+        final float cx = sw * 0.5f;
+        final float titleY = (screen instanceof GuiControls || screen instanceof GuiSnooper) ? 12.5f : 19.5f;
+        final float gapHalf = Math.min(108f, Math.max(54f, sw * 0.135f));
+        final float lineLen = Math.min(82f, Math.max(24f, sw * 0.11f));
+        final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            RTConfigMenuThemeFX.drawTitleDividerOrnaments(NanoVGHelper.INSTANCE, vg, cx, titleY, gapHalf, lineLen, timeSec);
+        });
+        restoreMinecraftGuiState(false, 0, 0, 0, 0);
     }
 
     public static boolean renderAnimatedButton(GuiButton button, Minecraft mc, int mouseX, int mouseY,
@@ -312,13 +368,12 @@ public final class RTConfigMenuSkinRenderer {
         final float openProg = getScreenOpenProgress();
         final float slideY = wasScissor ? 0f : (1f - openProg) * 7f;
         final float bh = isSlider ? button.height : Math.max(15f, button.height * RTConfigTheme.buttonHeightScale());
+        final float hoverLift = (!isSlider && !wasScissor) ? (-hoverAnim * 0.55f) : 0f;
         final float bx = button.xPosition;
-        final float by = (isSlider ? button.yPosition : (button.yPosition + (button.height - bh) * 0.5f)) + slideY;
+        final float by = (isSlider ? button.yPosition : (button.yPosition + (button.height - bh) * 0.5f)) + slideY + hoverLift;
         final float bw = button.width;
         final float r = RTConfigTheme.buttonCornerRadiusPx(bh);
 
-        final int accent = RTConfigTheme.accent();
-        final int accentLight = RTConfigTheme.accentLight();
         final float alphaScale = wasScissor ? 1f : Math.max(0.15f, openProg);
 
         final ScaledResolution sr = new ScaledResolution(mc);
@@ -331,9 +386,11 @@ public final class RTConfigMenuSkinRenderer {
         final String rawText = button.displayString == null ? "" : button.displayString;
         final ParsedLabel parsed = parseMinecraftLabel(rawText);
         final boolean singleBtn = RTConfigTheme.isButtonSingleColor();
+        final SVG btnIcon = isSlider ? null : RTConfigMenuThemeFX.resolveScreenButtonIcon(mc.currentScreen, button, parsed.cleanText);
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
             Scissor sc = null;
             if (wasScissor) {
                 sc = ScissorHelper.INSTANCE.scissor(vg, scX, scY, scW, scH);
@@ -342,7 +399,7 @@ public final class RTConfigMenuSkinRenderer {
             if (isSlider) {
                 float targetFrac = Math.max(0f, Math.min(1f, sliderFraction));
                 Float prevFracObj = SLIDER_VALUES.get(button);
-                boolean draggingNow = button.enabled && org.lwjgl.input.Mouse.isButtonDown(0) && hovered;
+                boolean draggingNow = button.enabled && Mouse.isButtonDown(0) && hovered;
                 float frac;
                 if (prevFracObj == null || draggingNow) {
                     frac = targetFrac;
@@ -353,104 +410,75 @@ public final class RTConfigMenuSkinRenderer {
                 }
                 SLIDER_VALUES.put(button, frac);
 
-                int bgTop = RTConfigTheme.isTransparentTheme()
-                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (hovered ? 44f : 28f)))
-                        : RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.bgCard(), RTConfigTheme.accent(), hovered ? 0.14f : 0.05f), Math.round(alphaScale * 212f));
-                int bgBot = RTConfigTheme.isTransparentTheme()
-                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (hovered ? 32f : 18f)))
-                        : RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), Math.round(alphaScale * 218f));
-                int disabledFill = RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), Math.round(alphaScale * 145f));
-                int border = button.enabled
-                        ? RTConfigTheme.blend(RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 190), accent, 0.28f + hoverAnim * 0.65f)
-                        : RTConfigTheme.withAlpha(RTConfigTheme.divider(), 120);
-
-                if (button.enabled) {
-                    nvg.drawGradientRoundedRect(vg, bx, by, bw, bh, bgTop, bgBot, r, NanoVGHelper.GradientDirection.DOWN);
-                    if (!RTConfigTheme.isTransparentTheme()) {
-                        nvg.drawGradientRoundedRect(vg, bx + 1f, by + 1f, bw - 2f, Math.min(7f, bh * 0.36f),
-                                RTConfigTheme.withAlpha(0xFFFFFFFF, 18),
-                                0x00FFFFFF, Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.DOWN);
-                    }
-                    if (bw > r * 2.2f) {
-                        nvg.drawLine(vg, bx + r, by + 0.85f, bx + bw - r, by + 0.85f, 0.8f,
-                                RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (18f + hoverAnim * 36f))));
-                    }
+                if (singleBtn) {
+                    int fill = scaleAlpha(RTConfigTheme.buttonFill(false, hovered, false, !button.enabled, false, 0), alphaScale);
+                    nvg.drawRoundedRect(vg, bx, by, bw, bh, fill, r);
+                    nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f,
+                            scaleAlpha(RTConfigTheme.buttonBorder(false, hovered, !button.enabled, false), alphaScale), r, 1.0f);
                 } else {
-                    nvg.drawRoundedRect(vg, bx, by, bw, bh, disabledFill, r);
-                }
-                nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, border, r, hovered ? 1.15f : 0.95f);
-
-                // Soft ambient wash across filled portion of the slider control
-                float padX = 9f;
-                float trackW = Math.max(12f, bw - padX * 2f);
-                if (frac > 0.006f) {
-                    float washW = Math.max(4f, (bw - 2f) * frac);
-                    nvg.drawGradientRoundedRect(vg, bx + 1f, by + 1f, washW, bh - 2f,
-                            RTConfigTheme.withAlpha(accent, Math.round(alphaScale * (22f + hoverAnim * 20f))),
-                            RTConfigTheme.withAlpha(accent, Math.round(alphaScale * (8f + hoverAnim * 12f))),
-                            Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.RIGHT);
+                    RTConfigMenuThemeFX.drawGlowingGlassButton(nvg, vg, bx, by, bw, bh, r,
+                            hoverAnim * 0.85f, alphaScale, button.enabled, false, false);
                 }
 
-                // Crisp modern slider groove along the bottom third so text stays 100% legible
-                float trackH = 3.6f;
-                float trackY = by + bh - 5.4f;
-                nvg.drawRoundedRect(vg, bx + padX, trackY, trackW, trackH, RTConfigTheme.withAlpha(0xFF000000, 125), 1.8f);
-                nvg.drawHollowRoundRect(vg, bx + padX, trackY, trackW, trackH, RTConfigTheme.withAlpha(0xFFFFFFFF, 26), 1.8f, 0.7f);
+                // Glowing bottom-track slider + haloed white orb thumb matching Reference 4
+                float padX = 11f;
+                float trackW = Math.max(14f, bw - padX * 2f);
+                float trackH = 3.2f;
+                float trackY = by + bh - 5.2f;
+                nvg.drawRoundedRect(vg, bx + padX, trackY, trackW, trackH,
+                        RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFCBD5E1 : 0xFF000000, 120), 1.6f);
+                nvg.drawHollowRoundRect(vg, bx + padX, trackY, trackW, trackH,
+                        RTConfigTheme.withAlpha(0xFFFFFFFF, 30), 1.6f, 0.7f);
                 if (frac > 0.004f) {
                     float fillW = Math.max(trackH, trackW * frac);
+                    nvg.drawRoundedRect(vg, bx + padX - 1f, trackY - 1.2f, fillW + 2f, trackH + 2.4f,
+                            RTConfigTheme.withAlpha(prof.primary, Math.round(alphaScale * (45f + hoverAnim * 45f))), 2.5f);
                     nvg.drawGradientRoundedRect(vg, bx + padX, trackY, fillW, trackH,
-                            RTConfigTheme.withAlpha(RTConfigTheme.accentDark(), Math.round(alphaScale * 245f)),
-                            RTConfigTheme.withAlpha(accentLight, Math.round(alphaScale * 255f)),
-                            1.8f, NanoVGHelper.GradientDirection.RIGHT);
+                            RTConfigTheme.withAlpha(prof.primary, Math.round(alphaScale * 245f)),
+                            RTConfigTheme.withAlpha(prof.glowCore, Math.round(alphaScale * 255f)),
+                            1.6f, NanoVGHelper.GradientDirection.RIGHT);
                 }
 
                 float thumbCx = bx + padX + trackW * frac;
                 float thumbCy = trackY + trackH * 0.5f;
-                if (button.enabled && hoverAnim > 0.04f) {
-                    nvg.drawCircle(vg, thumbCx, thumbCy, 5.8f + hoverAnim * 1.5f,
-                            RTConfigTheme.withAlpha(accent, Math.round(hoverAnim * alphaScale * 82f)));
+                if (button.enabled) {
+                    nvg.drawCircle(vg, thumbCx, thumbCy, 6.8f + hoverAnim * 2.2f,
+                            RTConfigTheme.withAlpha(prof.primary, Math.round(alphaScale * (70f + hoverAnim * 75f))));
+                    nvg.drawCircle(vg, thumbCx, thumbCy, 4.8f + hoverAnim * 0.9f,
+                            RTConfigTheme.withAlpha(prof.glowCore, Math.round(alphaScale * 135f)));
                 }
-                float knobR = button.enabled ? (3.5f + hoverAnim * 0.7f) : 2.9f;
+                float knobR = button.enabled ? (3.4f + hoverAnim * 0.65f) : 2.8f;
                 nvg.drawCircle(vg, thumbCx, thumbCy, knobR,
-                        RTConfigTheme.withAlpha(hovered ? 0xFFFFFFFF : RTConfigTheme.text95(), Math.round(alphaScale * 250f)));
-                nvg.drawCircle(vg, thumbCx, thumbCy, knobR * 0.45f,
-                        RTConfigTheme.withAlpha(accent, Math.round(alphaScale * 245f)));
+                        RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (button.enabled ? 255f : 165f))));
             } else {
-                int restRaw = RTConfigTheme.buttonFill(false, false, false, !button.enabled, false, 0);
-                int hovRaw = RTConfigTheme.buttonFill(false, true, false, !button.enabled, false, 0);
-                int fillBase = button.enabled ? RTConfigTheme.blend(restRaw, hovRaw, hoverAnim) : restRaw;
-                int fill = scaleAlpha(fillBase, alphaScale);
-
-                int borderRest = RTConfigTheme.buttonBorder(false, false, !button.enabled, false);
-                int borderHov = RTConfigTheme.buttonBorder(false, true, !button.enabled, false);
-                int border = scaleAlpha(button.enabled ? RTConfigTheme.blend(borderRest, borderHov, hoverAnim) : borderRest, alphaScale);
-
-                nvg.drawRoundedRect(vg, bx, by, bw, bh, fill, r);
-                if (!singleBtn && button.enabled && !RTConfigTheme.isTransparentTheme()) {
-                    nvg.drawGradientRoundedRect(vg, bx + 1f, by + 1f, bw - 2f, Math.min(8f, bh * 0.4f),
-                            RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (14f + hoverAnim * 14f))),
-                            0x00FFFFFF, Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.DOWN);
-                }
-                if (!singleBtn && button.enabled && bw > r * 2.2f) {
-                    nvg.drawLine(vg, bx + r, by + 0.85f, bx + bw - r, by + 0.85f, 0.85f,
-                            RTConfigTheme.withAlpha(accentLight, Math.round(alphaScale * (14f + hoverAnim * 50f))));
-                }
-                nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, border, r,
-                        (button.enabled && hovered) ? 1.15f : 0.95f);
-
-                if (!singleBtn && button.enabled && hoverAnim > 0.04f && bw >= 64f) {
-                    float barH = bh * (0.36f + hoverAnim * 0.28f);
-                    nvg.drawRoundedRect(vg, bx + 3.5f, by + (bh - barH) * 0.5f, 2f, barH,
-                            RTConfigTheme.withAlpha(accentLight, Math.round(hoverAnim * alphaScale * 240f)), 1f);
+                if (singleBtn) {
+                    int restRaw = RTConfigTheme.buttonFill(false, false, false, !button.enabled, false, 0);
+                    int hovRaw = RTConfigTheme.buttonFill(false, true, false, !button.enabled, false, 0);
+                    int fill = scaleAlpha(button.enabled ? RTConfigTheme.blend(restRaw, hovRaw, hoverAnim) : restRaw, alphaScale);
+                    int borderRest = RTConfigTheme.buttonBorder(false, false, !button.enabled, false);
+                    int borderHov = RTConfigTheme.buttonBorder(false, true, !button.enabled, false);
+                    int border = scaleAlpha(button.enabled ? RTConfigTheme.blend(borderRest, borderHov, hoverAnim) : borderRest, alphaScale);
+                    nvg.drawRoundedRect(vg, bx, by, bw, bh, fill, r);
+                    nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, border, r,
+                            (button.enabled && hovered) ? 1.15f : 0.95f);
+                } else {
+                    RTConfigMenuThemeFX.drawGlowingGlassButton(nvg, vg, bx, by, bw, bh, r,
+                            hoverAnim, alphaScale, button.enabled, false, false);
                 }
             }
 
             if (!parsed.cleanText.isEmpty()) {
-                int defaultTextCol = isSlider
-                        ? (!button.enabled
-                                ? RTConfigTheme.withAlpha(RTConfigTheme.text50(), Math.round(alphaScale * 195f))
-                                : RTConfigTheme.withAlpha(hovered ? RTConfigTheme.text100() : RTConfigTheme.text95(), Math.round(alphaScale * 255f)))
-                        : scaleAlpha(RTConfigTheme.buttonTextColor(false, hovered && button.enabled, !button.enabled, false), alphaScale);
+                int defaultTextCol;
+                if (singleBtn) {
+                    defaultTextCol = scaleAlpha(RTConfigTheme.buttonTextColor(false, hovered && button.enabled, !button.enabled, false), alphaScale);
+                } else if (!button.enabled) {
+                    defaultTextCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF64748B : 0xFF94A3B8, Math.round(alphaScale * 185f));
+                } else if (prof.lightSurface) {
+                    defaultTextCol = RTConfigTheme.withAlpha(hovered ? 0xFF020617 : 0xFF0F172A, Math.round(alphaScale * 255f));
+                } else {
+                    defaultTextCol = RTConfigTheme.withAlpha(hovered ? 0xFFFFFFFF : 0xFFF1F5F9, Math.round(alphaScale * 255f));
+                }
+
                 int finalCol = parsed.hasCustomColor
                         ? RTConfigTheme.withAlpha(parsed.customRgb, Math.round(alphaScale * (button.enabled ? 255f : 150f)))
                         : defaultTextCol;
@@ -460,7 +488,33 @@ public final class RTConfigMenuSkinRenderer {
                 float labelBy = isSlider ? (by - 2.0f) : by;
                 float labelBh = isSlider ? Math.max(10f, bh - 4.5f) : bh;
                 Scissor innerTextSc = ScissorHelper.INSTANCE.scissor(vg, bx + 3f, by + 1f, Math.max(4f, bw - 6f), Math.max(4f, bh - 2f));
-                drawWrappedButtonLabel(nvg, vg, parsed.cleanText, bx, labelBy, bw, labelBh, finalCol, fontSize);
+
+                if (btnIcon != null && bw >= 92f) {
+                    float iconSz = Math.max(8.5f, Math.min(12.0f, bh * 0.50f));
+                    int iconCol = button.enabled
+                            ? RTConfigTheme.withAlpha(RTConfigTheme.blend(finalCol, prof.glowCore, hovered ? 0.15f : 0.35f), Math.round(alphaScale * 245f))
+                            : finalCol;
+
+                    float rawTextW = nvg.getTextWidth(vg, parsed.cleanText, fontSize, Fonts.SEMIBOLD);
+                    boolean inlineCentered = (button.id == 200 || bw >= 175f) && (rawTextW + iconSz + 26f <= bw);
+                    if (inlineCentered) {
+                        String fitLbl = fitTextToWidth(nvg, vg, parsed.cleanText, bw - iconSz - 24f, fontSize);
+                        float fitW = nvg.getTextWidth(vg, fitLbl, fontSize, Fonts.SEMIBOLD);
+                        float groupW = iconSz + 6f + fitW;
+                        float groupX = bx + (bw - groupW) * 0.5f;
+                        nvg.drawSvg(vg, btnIcon, groupX, labelBy + (labelBh - iconSz) * 0.5f, iconSz, iconSz, iconCol);
+                        nvg.drawText(vg, fitLbl, groupX + iconSz + 6f, labelBy + labelBh * 0.5f + 0.5f, finalCol, fontSize, Fonts.SEMIBOLD);
+                    } else {
+                        float iconX = bx + 11f;
+                        nvg.drawSvg(vg, btnIcon, iconX, labelBy + (labelBh - iconSz) * 0.5f, iconSz, iconSz, iconCol);
+                        float textLeft = iconX + iconSz + 6f;
+                        float textBoxW = Math.max(20f, (bx + bw - 6f) - textLeft);
+                        drawWrappedButtonLabel(nvg, vg, parsed.cleanText, textLeft, labelBy, textBoxW, labelBh, finalCol, fontSize);
+                    }
+                } else {
+                    drawWrappedButtonLabel(nvg, vg, parsed.cleanText, bx, labelBy, bw, labelBh, finalCol, fontSize);
+                }
+
                 ScissorHelper.INSTANCE.resetScissor(vg, innerTextSc);
             }
 

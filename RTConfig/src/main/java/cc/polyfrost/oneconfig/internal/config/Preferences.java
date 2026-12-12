@@ -62,7 +62,7 @@ public class Preferences extends InternalConfig {
     public static OneKeyBind oneConfigKeyBind = new OneKeyBind(UKeyboard.KEY_RSHIFT);
 
     @Switch(
-            name = "Use New Menu HUD",
+            name = "New Menu",
             category = "Behavior",
             subcategory = "GUI Settings",
             description = "Switch between the modern menu (HUD / Visual / Misc) and the classic OneConfig Mods layout"
@@ -76,13 +76,13 @@ public class Preferences extends InternalConfig {
     public static boolean enableBlur = true;
 
     @Switch(
-            name = "Use custom GUI scale",
+            name = "Custom Scale",
             subcategory = "GUI Settings"
     )
     public static boolean enableCustomScale = false;
 
     @Slider(
-            name = "Custom GUI scale",
+            name = "GUI Scale",
             subcategory = "GUI Settings",
             min = 0.5f,
             max = 2f
@@ -90,7 +90,7 @@ public class Preferences extends InternalConfig {
     public static float customScale = 1f;
 
     @Switch(
-            name = "UI Sound Feedback",
+            name = "UI Sounds",
             category = "Behavior",
             subcategory = "GUI Settings",
             description = "Play click and toggle sounds in RTConfig menus."
@@ -98,7 +98,7 @@ public class Preferences extends InternalConfig {
     public static boolean uiSoundFeedback = true;
 
     @Slider(
-            name = "UI Sound Volume (%)",
+            name = "Sound Volume",
             category = "Behavior",
             subcategory = "GUI Settings",
             description = "Volume for RTConfig UI sounds.",
@@ -108,17 +108,17 @@ public class Preferences extends InternalConfig {
     public static int uiSoundVolume = 45;
 
     @Switch(
-            name = "HUD Safe Zone",
+            name = "Safe Zone",
             category = "Behavior",
-            subcategory = "HUD Safe Zone",
+            subcategory = "Safe Zone",
             description = "Keep dragged HUD elements inside screen-edge margins in Edit HUD."
     )
     public static boolean hudSafeZoneEnabled = true;
 
     @Slider(
-            name = "Safe Zone Margin (px)",
+            name = "Safe Margin",
             category = "Behavior",
-            subcategory = "HUD Safe Zone",
+            subcategory = "Safe Zone",
             description = "Minimum distance in pixels from screen edges when moving HUDs.",
             min = 4f,
             max = 32f
@@ -126,7 +126,7 @@ public class Preferences extends InternalConfig {
     public static int hudSafeZoneMargin = 10;
 
     @Switch(
-            name = "Custom Config Background",
+            name = "Menu Background",
             subcategory = "Custom Background",
             description = "Render a custom static image or animated GIF as the RTConfig menu background",
             size = 2
@@ -136,7 +136,7 @@ public class Preferences extends InternalConfig {
     public static String customConfigBgPath = "";
 
     @Slider(
-            name = "Background Image Opacity",
+            name = "Image Opacity",
             subcategory = "Custom Background",
             description = "Visibility of the custom image or animated GIF inside the config window",
             min = 10f,
@@ -145,7 +145,7 @@ public class Preferences extends InternalConfig {
     public static int customConfigBgOpacity = 45;
 
     @Button(
-            name = "Select Background (PNG / JPG / GIF)",
+            name = "Select Image",
             subcategory = "Custom Background",
             description = "Choose an image or animated GIF file for your RTConfig background",
             text = "Browse..."
@@ -164,7 +164,7 @@ public class Preferences extends InternalConfig {
     }
 
     @Button(
-            name = "Clear Custom Background",
+            name = "Clear Background",
             subcategory = "Custom Background",
             description = "Reset RTConfig background back to the solid theme color",
             text = "Clear"
@@ -191,7 +191,7 @@ public class Preferences extends InternalConfig {
     public static int openingBehavior = 3;
 
     @Switch(
-            name = "Show opening page animation",
+            name = "Open Transition",
             category = "Behavior",
             subcategory = "GUI Settings",
             description = "Whether or not to show the page switch animation when opening RTConfig",
@@ -200,7 +200,7 @@ public class Preferences extends InternalConfig {
     public static boolean showPageAnimationOnOpen = false;
 
     @Slider(
-            name = "Time before reset",
+            name = "Reset Delay",
             category = "Behavior",
             subcategory = "GUI Settings",
             description = "How much time (in seconds) before opening back to the \"Mods\" page",
@@ -256,7 +256,7 @@ public class Preferences extends InternalConfig {
     public static int animationType = 0;
 
     @Switch(
-            name = "Show Page Animations",
+            name = "Page Animations",
             description = "Enables or disables the page switch animation",
             category = "Animations",
             subcategory = "Pages"
@@ -264,7 +264,7 @@ public class Preferences extends InternalConfig {
     public static boolean showPageAnimations = true;
 
     @Slider(
-            name = "Page Animation Duration",
+            name = "Page Duration",
             description = "The duration of the page switch animation, in seconds",
             category = "Animations",
             subcategory = "Pages",
@@ -274,7 +274,7 @@ public class Preferences extends InternalConfig {
     public static float pageAnimationDuration = .3f;
 
     @Switch(
-            name = "Toggle Switch Bounce",
+            name = "Switch Bounce",
             description = "Enables or disables the bounce animation on toggle switches",
             category = "Animations",
             subcategory = "Toggles"
@@ -282,7 +282,7 @@ public class Preferences extends InternalConfig {
     public static boolean toggleSwitchBounce = true;
 
     @Slider(
-            name = "Tracker Response Time",
+            name = "Slider Response",
             description = "The time it takes for the slider tracker to move, in milliseconds",
             category = "Animations",
             subcategory = "Sliders",
@@ -309,7 +309,7 @@ public class Preferences extends InternalConfig {
     public static boolean DEBUG = false;
 
     @Button(
-            name = "Show First Launch Message",
+            name = "Welcome Popup",
             description = "Shows the first launch message again",
             text = "Show"
     )

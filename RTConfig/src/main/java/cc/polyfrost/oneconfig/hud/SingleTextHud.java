@@ -286,17 +286,17 @@ public abstract class SingleTextHud extends TextHud {
     }
 
     @Switch(
-        name = "Split Title & Value Color"
+        name = "Split Color"
     )
     public boolean splitTitleColor = true;
 
     @Switch(
-        name = "Title Follows Theme Accent"
+        name = "Accent Title"
     )
     public boolean titleFollowsAccent = true;
 
     @Color(
-        name = "Custom Title Color"
+        name = "Title Color"
     )
     public OneColor titleColor = new OneColor(225, 29, 46, 255);
 

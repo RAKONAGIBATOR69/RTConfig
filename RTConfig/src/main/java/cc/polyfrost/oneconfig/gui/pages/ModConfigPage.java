@@ -359,18 +359,14 @@ public class ModConfigPage extends Page {
                 returned += 48;
                 categoryY += 48;
             }
-            if (searching) {
-                String q = OneConfigGui.INSTANCE.getSearchValue();
-                boolean similar = SearchUtils.isSimilar(button.getText(), q) || SearchUtils.isSimilar(RTConfigI18n.tr(button.getText()), q);
-                boolean selected = button.isToggled();
-                button.setToggled(similar);
-                button.draw(vg, buttonX, y + 16 + returned, inputHandler);
-                buttonX += button.getWidth() + 16;
-                button.setToggled(selected);
-            } else {
-                button.draw(vg, buttonX, y + 16 + returned, inputHandler);
-                buttonX += button.getWidth() + 16;
+            boolean targetToggled = searching
+                    ? (SearchUtils.isSimilar(button.getText(), q) || SearchUtils.isSimilar(RTConfigI18n.tr(button.getText()), q))
+                    : button.getText().equals(selectedCategory);
+            if (button.isToggled() != targetToggled) {
+                button.setToggled(targetToggled);
             }
+            button.draw(vg, buttonX, y + 16 + returned, inputHandler);
+            buttonX += button.getWidth() + 16;
         }
         return 60 + returned;
     }
@@ -433,11 +429,10 @@ public class ModConfigPage extends Page {
         if (!page.categories.containsKey(newCategory)) return;
         selectedCategory = newCategory;
         for (BasicButton button : categories) {
-            if (button.getText().equals(newCategory)) continue;
-            button.setToggled(false);
-            scrollTarget = 0;
-            scrollAnimation = null;
+            button.setToggled(button.getText().equals(newCategory));
         }
+        scrollTarget = 0;
+        scrollAnimation = null;
         OneConfigGui.INSTANCE.closeColorSelector();
     }
 

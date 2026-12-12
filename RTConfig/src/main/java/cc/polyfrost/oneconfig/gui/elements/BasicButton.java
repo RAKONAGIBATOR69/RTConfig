@@ -58,6 +58,7 @@ public class BasicButton extends BasicElement {
     public static final int SIZE_40 = 40;
     public static final int SIZE_48 = 48;
     private boolean toggleable = false;
+    private boolean activeTextHighlight = false;
     private Page page;
     private Runnable runnable;
 
@@ -137,7 +138,11 @@ public class BasicButton extends BasicElement {
                 color = 0xFFE0E0E0;
             }
         } else if (isTertiary) {
-            color = currentColor;
+            if (activeTextHighlight) {
+                color = RTConfigTheme.buttonTextColor(true, hovered, disabled, colorPalette == ColorPalette.TERTIARY_DESTRUCTIVE);
+            } else {
+                color = currentColor;
+            }
         } else {
             boolean destructive = (colorPalette == ColorPalette.PRIMARY_DESTRUCTIVE || colorPalette == ColorPalette.SECONDARY_DESTRUCTIVE);
             boolean active = (colorPalette == ColorPalette.PRIMARY) || (toggleable && toggled);
@@ -206,7 +211,10 @@ public class BasicButton extends BasicElement {
             if (icon2 != null)
                 drawIcon(vg, icon2, drawX + drawW - xPadding - iconSize, middleYIcon, iconSize, iconSize, color);
         }
-        if (disabled) nanoVGHelper.setAlpha(vg, 1f);
+        if (disabled) {
+            float restoreAlpha = (OneConfigGui.INSTANCE != null && OneConfigGui.INSTANCE.isDrawing()) ? OneConfigGui.INSTANCE.transparencyFactor : 1f;
+            nanoVGHelper.setAlpha(vg, restoreAlpha);
+        }
     }
 
     private void drawButtonText(NanoVGHelper nvg, long vg, String text, float tx, float ty, int col, float fSize, boolean isMc) {
@@ -249,6 +257,10 @@ public class BasicButton extends BasicElement {
 
     public void setToggleable(boolean state) {
         this.toggleable = state;
+    }
+
+    public void setActiveTextHighlight(boolean activeTextHighlight) {
+        this.activeTextHighlight = activeTextHighlight;
     }
 
     public void setClickAction(Page page) {

@@ -60,7 +60,7 @@ import static cc.polyfrost.oneconfig.gui.elements.BasicButton.SIZE_36;
 public class SideBar {
     private final List<BasicButton> newButtons = new ArrayList<>();
     private final List<BasicButton> oldButtons = new ArrayList<>();
-    private final BasicButton chatTabButton = new BasicButton(192, SIZE_36, "Chat & Tab", SVGs.FADERS_HORIZONTAL_BOLD, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY);
+    private final BasicButton chatTabButton = new BasicButton(192, SIZE_36, "Interface", SVGs.FADERS_HORIZONTAL_BOLD, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY);
     private final BasicButton hudButton = new BasicButton(192, SIZE_36, "Edit HUD", SVGs.LAYOUT_ALT, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY);
     private final BasicButton closeButton = new BasicButton(192, SIZE_36, "Close", SVGs.X_CLOSE, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY_DESTRUCTIVE);
     private final ShadersPage shadersPage;
@@ -173,6 +173,8 @@ public class SideBar {
             }
         }
         selected = idx;
+        for (BasicButton b : newButtons) b.setActiveTextHighlight(false);
+        for (BasicButton b : oldButtons) b.setActiveTextHighlight(false);
         buttons.get(selected).setColorPalette(ColorPalette.PRIMARY);
         moveAnimation = null;
         sizeAnimation = null;
@@ -197,18 +199,27 @@ public class SideBar {
         }
 
         List<BasicButton> buttons = getActiveButtons();
-        for (BasicButton button : buttons) {
-            if (!button.isClicked()) continue;
-            moveSideBar(button, false);
-            break;
-        }
         if (moveAnimation != null) {
-            nanoVGHelper.drawRoundedRect(vg, x + 16, y + moveAnimation.get() - (sizeAnimation.get() - 36) / 2f, 192, sizeAnimation.get(0), RTConfigTheme.accent(), 12);
-            if (moveAnimation.isFinished() && sizeAnimation.isFinished()) {
+            boolean isMc = RTConfigTheme.isMinecraftTheme();
+            float pillH = isMc ? 36f : Math.max(18f, 36f * RTConfigTheme.buttonHeightScale());
+            float curRelY = moveAnimation.get();
+            float drawY = y + curRelY + (36f - pillH) * 0.5f;
+            if (isMc) {
+                RTConfigTheme.drawMinecraftCobbleButton(nanoVGHelper, vg, x + 16, drawY, 192f, pillH, true, false, false);
+            } else {
+                float rad = RTConfigTheme.buttonCornerRadiusPx(pillH);
+                int fill = RTConfigTheme.buttonFill(true, false, false, false, false, RTConfigTheme.accent());
+                int border = RTConfigTheme.buttonBorder(true, false, false, false);
+                nanoVGHelper.drawRoundedRect(vg, x + 16, drawY, 192f, pillH, fill, rad);
+                nanoVGHelper.drawHollowRoundRect(vg, x + 16.5f, drawY + 0.5f, 191f, pillH - 1f, border, rad, 1.0f);
+            }
+            if (moveAnimation.isFinished() && (sizeAnimation == null || sizeAnimation.isFinished())) {
                 moveAnimation = null;
                 sizeAnimation = null;
                 if (selected >= 0 && selected < buttons.size()) {
-                    buttons.get(selected).setColorPalette(ColorPalette.PRIMARY);
+                    BasicButton sel = buttons.get(selected);
+                    sel.setActiveTextHighlight(false);
+                    sel.setColorPalette(ColorPalette.PRIMARY);
                 }
             }
         }
@@ -251,6 +262,11 @@ public class SideBar {
         }
     }
 
+    private int getButtonRelY(int idx) {
+        int splitIdx = Preferences.useNewMenuHud ? 5 : 3;
+        return idx <= splitIdx ? (142 + idx * 36) : (142 + (idx + 1) * 36);
+    }
+
     private void moveSideBar(BasicButton button) {
         moveSideBar(button, false);
     }
@@ -258,15 +274,32 @@ public class SideBar {
     private void moveSideBar(BasicButton button, boolean instant) {
         List<BasicButton> buttons = getActiveButtons();
         if (selected < 0 || selected >= buttons.size()) selected = 0;
-        if (button.equals(buttons.get(selected))) return;
-        buttons.get(selected).setColorPalette(ColorPalette.TERTIARY);
-        if (instant) {
-            moveAnimation = new DummyAnimation(button.y - y);
-        } else {
-            moveAnimation = new EaseOutExpo(300, buttons.get(selected).y - y, button.y - y, false);
+        int nextIdx = buttons.indexOf(button);
+        if (nextIdx < 0) return;
+        if (nextIdx == selected) {
+            if (moveAnimation == null) {
+                button.setActiveTextHighlight(false);
+                button.setColorPalette(ColorPalette.PRIMARY);
+            }
+            return;
         }
-        sizeAnimation = new DummyAnimation(36);
-        selected = buttons.indexOf(button);
+        BasicButton prevBtn = buttons.get(selected);
+        float fromRelY = moveAnimation != null ? moveAnimation.get(0) : getButtonRelY(selected);
+        float toRelY = getButtonRelY(nextIdx);
+        prevBtn.setActiveTextHighlight(false);
+        prevBtn.setColorPalette(ColorPalette.TERTIARY);
+        selected = nextIdx;
+        if (instant || !Preferences.showPageAnimations) {
+            moveAnimation = null;
+            sizeAnimation = null;
+            button.setActiveTextHighlight(false);
+            button.setColorPalette(ColorPalette.PRIMARY);
+        } else {
+            button.setColorPalette(ColorPalette.TERTIARY);
+            button.setActiveTextHighlight(true);
+            moveAnimation = new EaseOutExpo(220, fromRelY, toRelY, false);
+            sizeAnimation = new DummyAnimation(36);
+        }
     }
 
     private int calcAndIncrementLn(int n) {

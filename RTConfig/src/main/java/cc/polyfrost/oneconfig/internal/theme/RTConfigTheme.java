@@ -41,8 +41,8 @@ public final class RTConfigTheme {
 
     public static final ThemePreset[] PRESETS = new ThemePreset[]{
             new ThemePreset(
-                    "Crimson Nocturne",
-                    "Ruby core on obsidian",
+                    "Crimson",
+                    "Ruby dark",
                     0xFFE11D38,
                     0xFF0E0B0E,
                     0xEB080608,
@@ -51,9 +51,9 @@ public final class RTConfigTheme {
                     0xFFFFFFFF
             ),
             new ThemePreset(
-                    "Obsidian Mono",
-                    "Clean slate & frost",
-                    0xFFF4F4F5,
+                    "Obsidian",
+                    "Clean slate",
+                    0xFF7B8798,
                     0xFF0A0A0D,
                     0xEB060608,
                     0xFF131318,
@@ -61,8 +61,8 @@ public final class RTConfigTheme {
                     0xFFFAFAFA
             ),
             new ThemePreset(
-                    "Azure Cobalt",
-                    "Midnight sapphire & ice",
+                    "Cobalt",
+                    "Blue frost",
                     0xFF3B82F6,
                     0xFF0B1018,
                     0xEB070B11,
@@ -71,8 +71,8 @@ public final class RTConfigTheme {
                     0xFFF8FAFC
             ),
             new ThemePreset(
-                    "Velvet Amethyst",
-                    "Violet dusk & plum",
+                    "Amethyst",
+                    "Violet dusk",
                     0xFFA855F7,
                     0xFF0F0B16,
                     0xEB0A0710,
@@ -81,8 +81,8 @@ public final class RTConfigTheme {
                     0xFFF6F2FF
             ),
             new ThemePreset(
-                    "Jade Emerald",
-                    "Forest pine & mint",
+                    "Emerald",
+                    "Mint pine",
                     0xFF10B981,
                     0xFF08100D,
                     0xEB050B08,
@@ -91,8 +91,8 @@ public final class RTConfigTheme {
                     0xFFECFDF5
             ),
             new ThemePreset(
-                    "Alabaster Light",
-                    "Clean studio daylight",
+                    "Light",
+                    "Clean daylight",
                     0xFFE11D48,
                     0xFFF4F5F7,
                     0xF2E8EBF0,
@@ -101,8 +101,8 @@ public final class RTConfigTheme {
                     0xFF111827
             ),
             new ThemePreset(
-                    "Prismatic RGB",
-                    "Dynamic spectrum wave",
+                    "RGB",
+                    "Spectrum wave",
                     0xFFFF2A55,
                     0xFF0B0910,
                     0xEB07050A,
@@ -111,8 +111,8 @@ public final class RTConfigTheme {
                     0xFFFFFFFF
             ),
             new ThemePreset(
-                    "Crystal Glass",
-                    "Translucent frosted UI",
+                    "Glass",
+                    "Frosted UI",
                     0xFFFFFFFF,
                     0x1609090D,
                     0x1A09090D,
@@ -462,8 +462,12 @@ public final class RTConfigTheme {
             return disabled ? withAlpha(base, 115) : base;
         }
         int base;
-        if (isTransparentTheme() && !active) {
-            base = hovered ? 0x34FFFFFF : 0x1AFFFFFF;
+        if (isTransparentTheme() && !buttonSingleColor && !isFullRgbTheme()) {
+            if (active) {
+                base = pressed ? 0x38FFFFFF : (hovered ? 0x58FFFFFF : 0x44FFFFFF);
+            } else {
+                base = pressed ? 0x22FFFFFF : (hovered ? 0x34FFFFFF : 0x1AFFFFFF);
+            }
             return disabled ? 0x10FFFFFF : base;
         }
         if (buttonSingleColor) {
@@ -514,6 +518,9 @@ public final class RTConfigTheme {
     public static int buttonTextColor(boolean active, boolean hovered, boolean disabled, boolean destructive) {
         if (destructive) {
             return disabled ? 0x88FFFFFF : 0xFFFFFFFF;
+        }
+        if (isTransparentTheme() && !buttonSingleColor && !isFullRgbTheme()) {
+            return disabled ? 0x80FFFFFF : 0xFFFFFFFF;
         }
         if (buttonSingleColor && !(isTransparentTheme() && !active)) {
             int base = isFullRgbTheme() ? rainbowColor(25f, 255) : customButtonColor;

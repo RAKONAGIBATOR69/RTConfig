@@ -154,10 +154,18 @@ public class BasicElement {
     }
 
     public void setColorPalette(ColorPalette colorPalette) {
-        if (this.colorPalette.equals(ColorPalette.TERTIARY) || this.colorPalette.equals(ColorPalette.TERTIARY_DESTRUCTIVE))
-            this.colorAnimation.setColors(colorPalette.getNormalColorf());
+        if (colorPalette == null || this.colorPalette.equals(colorPalette)) return;
+        boolean oldTertiary = this.colorPalette.equals(ColorPalette.TERTIARY) || this.colorPalette.equals(ColorPalette.TERTIARY_DESTRUCTIVE);
+        boolean newTertiary = colorPalette.equals(ColorPalette.TERTIARY) || colorPalette.equals(ColorPalette.TERTIARY_DESTRUCTIVE);
         this.colorPalette = colorPalette;
         this.colorAnimation.setPalette(colorPalette);
+        if (oldTertiary || newTertiary) {
+            float[] target = pressed ? colorPalette.getPressedColorf()
+                    : (hovered && hoverFx) ? colorPalette.getHoveredColorf()
+                    : colorPalette.getNormalColorf();
+            this.colorAnimation.setColors(target);
+            this.currentColor = this.colorAnimation.getColor(hovered && hoverFx, pressed && hoverFx);
+        }
     }
 
     public ColorPalette getColorPalette() {

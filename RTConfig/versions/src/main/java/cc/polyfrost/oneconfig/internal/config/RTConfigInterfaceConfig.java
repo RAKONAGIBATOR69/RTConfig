@@ -31,11 +31,11 @@ public class RTConfigInterfaceConfig extends Config {
 
     // ==================== Animated Chat ====================
     @Button(
-            name = "Move & Resize Chat / Tab (Edit HUD)",
+            name = "Edit Layout",
             description = "Open interactive Edit-HUD editor: LMB drag to move, mouse wheel to resize, RMB to reset.",
-            text = "Open Layout Editor",
+            text = "Layout Editor",
             category = "Animated Chat",
-            subcategory = "Quick Studios",
+            subcategory = "Studios",
             size = 2
     )
     public void openChatLayoutShortcut() {
@@ -43,11 +43,11 @@ public class RTConfigInterfaceConfig extends Config {
     }
 
     @Button(
-            name = "Animation Speed & Curve Studio",
+            name = "Animation Studio",
             description = "Open visual bar & easing-curve editor for Chat and Tab animations with live preview.",
             text = "Open Studio",
             category = "Animated Chat",
-            subcategory = "Quick Studios",
+            subcategory = "Studios",
             size = 2
     )
     public void openChatAnimationStudio() {
@@ -63,7 +63,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean hideChat = false;
 
     @Switch(
-            name = "Enable Animated Chat",
+            name = "Animated Chat",
             description = "Animate chat opening and incoming messages.",
             category = "Animated Chat",
             subcategory = "Animated Chat"
@@ -71,7 +71,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean animatedChat = false;
 
     @Slider(
-            name = "Chat Open Duration (ms)",
+            name = "Open Duration",
             description = "Duration of the chat open/close animation in milliseconds.",
             category = "Animated Chat",
             subcategory = "Animated Chat",
@@ -86,21 +86,21 @@ public class RTConfigInterfaceConfig extends Config {
             description = "Easing curve used for chat animation.",
             category = "Animated Chat",
             subcategory = "Animated Chat",
-            options = {"Ease Out Expo", "Ease Out Quad", "Ease Out Cubic", "Ease Out Back", "Linear"}
+            options = {"Expo Out", "Quad Out", "Cubic Out", "Back Out", "Linear"}
     )
     public static int chatEasing = 0;
 
     @Dropdown(
-            name = "Chat Open Direction",
-            description = "Direction the chat slides from when opening.",
+            name = "Open Direction",
+            description = "Direction the chat glides from when opening.",
             category = "Animated Chat",
             subcategory = "Animated Chat",
-            options = {"Bottom -> Up", "Left -> Right", "Top -> Down", "Center Pop"}
+            options = {"From Bottom", "From Left", "From Top", "Center"}
     )
     public static int chatOpenDirection = 0;
 
     @Slider(
-            name = "Chat Slide Distance (px)",
+            name = "Slide Distance",
             description = "Pixel offset applied during chat open animation.",
             category = "Animated Chat",
             subcategory = "Animated Chat",
@@ -111,7 +111,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static int chatSlideOffsetPx = 24;
 
     @Switch(
-            name = "Fade Chat Alpha",
+            name = "Fade Alpha",
             description = "Fade chat opacity while opening.",
             category = "Animated Chat",
             subcategory = "Animated Chat"
@@ -119,7 +119,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean chatFadeAlpha = true;
 
     @Switch(
-            name = "Chat Scale Pop",
+            name = "Scale Pop",
             description = "Scale chat up slightly when opening.",
             category = "Animated Chat",
             subcategory = "Animated Chat"
@@ -127,7 +127,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean chatScalePop = false;
 
     @Slider(
-            name = "Incoming Message Slide (ms)",
+            name = "Message Slide",
             description = "Duration in milliseconds for new chat messages sliding in (0 = off).",
             category = "Animated Chat",
             subcategory = "Animated Chat",
@@ -139,19 +139,19 @@ public class RTConfigInterfaceConfig extends Config {
 
     // ==================== Chat Style, Backgrounds, Copy & Font Fix ====================
     @Dropdown(
-            name = "Chat Backdrop Style",
+            name = "Backdrop Style",
             description = "Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.",
             category = "Animated Chat",
-            subcategory = "Chat Style & Font",
-            options = {"Vanilla", "Clean (None)", "Liquid Glass", "Frosted Glass", "Obsidian Dark", "Neon Accent", "Prismatic RGB"}
+            subcategory = "Chat Style",
+            options = {"Vanilla", "Clear", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "RGB"}
     )
     public static int chatBackgroundStyle = 0;
 
     @Slider(
-            name = "Chat Backdrop Opacity (%)",
+            name = "Backdrop Opacity",
             description = "Control transparency of custom Chat backdrop styles.",
             category = "Animated Chat",
-            subcategory = "Chat Style & Font",
+            subcategory = "Chat Style",
             min = 10f,
             max = 100f,
             step = 5
@@ -159,69 +159,69 @@ public class RTConfigInterfaceConfig extends Config {
     public static int chatBgOpacity = 65;
 
     @Switch(
-            name = "Double-Click to Copy Line",
+            name = "Double-Click Copy",
             description = "Double-click any message in open chat to copy its plain text directly to clipboard.",
             category = "Animated Chat",
-            subcategory = "Chat Style & Font"
+            subcategory = "Chat Style"
     )
     public static boolean chatDoubleClickCopy = true;
 
     @Dropdown(
-            name = "Scaled Font Clarity (Chat & Tab)",
+            name = "Font Clarity",
             description = "Eliminate blurry or jagged Cyrillic and Latin glyphs when downscaling Chat or Tab below 1.0x.",
             category = "Animated Chat",
-            subcategory = "Chat Style & Font",
-            options = {"Auto Smooth Filter (Recommended)", "Unicode Smooth GL", "Vanilla Unfiltered"}
+            subcategory = "Chat Style",
+            options = {"Auto Smooth", "Smooth GL", "Vanilla"}
     )
     public static int chatTabFontMode = 0;
 
     // ==================== Chat QoL (1.8.9 - 1.21 Style) ====================
     @Switch(
-            name = "Compact Duplicate Chat [xN]",
+            name = "Compact Spam",
             description = "Collapse repeated consecutive messages (spam/server notices) into a single line with [xN].",
             category = "Animated Chat",
-            subcategory = "Chat QoL (BedWars)"
+            subcategory = "Chat QoL"
     )
     public static boolean compactChatDuplicates = true;
 
     @Switch(
-            name = "Extended Chat History (1000 Lines)",
+            name = "Extended History",
             description = "Increase chat scrollback history from 100 to 1000 lines like modern 1.21 chat mods.",
             category = "Animated Chat",
-            subcategory = "Chat QoL (BedWars)"
+            subcategory = "Chat QoL"
     )
     public static boolean extendedChatHistory = true;
 
     @Switch(
-            name = "Chat Timestamps [HH:mm]",
+            name = "Timestamps",
             description = "Prefix incoming chat messages with subtle gray [HH:mm] timestamps.",
             category = "Animated Chat",
-            subcategory = "Chat QoL (BedWars)"
+            subcategory = "Chat QoL"
     )
     public static boolean chatTimestamps = false;
 
     @Switch(
-            name = "View-Only Chat Peek",
+            name = "Chat Peek",
             description = "Hold a keybind to peek at full chat history without opening the text input bar.",
             category = "Animated Chat",
-            subcategory = "Chat QoL (BedWars)"
+            subcategory = "Chat QoL"
     )
     public static boolean chatPeekEnabled = true;
 
     @KeyBind(
-            name = "Chat Peek Keybind",
+            name = "Peek Keybind",
             description = "Hold this key in-game to read chat history without locking movement or opening chat input.",
             category = "Animated Chat",
-            subcategory = "Chat QoL (BedWars)",
+            subcategory = "Chat QoL",
             size = 2
     )
     public static OneKeyBind chatPeekKeyBind = new OneKeyBind(UKeyboard.KEY_Z);
 
     @Slider(
-            name = "Chat Peek Lines",
+            name = "Peek Lines",
             description = "Number of chat lines displayed while holding the Chat Peek key.",
             category = "Animated Chat",
-            subcategory = "Chat QoL (BedWars)",
+            subcategory = "Chat QoL",
             min = 8f,
             max = 30f,
             step = 1
@@ -230,11 +230,11 @@ public class RTConfigInterfaceConfig extends Config {
 
     // ==================== Animated Tab ====================
     @Button(
-            name = "Move & Resize Tab (Edit HUD)",
+            name = "Tab Layout",
             description = "Open interactive Edit-HUD editor to drag or scale the Tab list cleanly.",
-            text = "Open Layout Editor",
+            text = "Layout Editor",
             category = "Animated Tab",
-            subcategory = "Quick Studios",
+            subcategory = "Studios",
             size = 2
     )
     public void openTabLayoutShortcut() {
@@ -242,11 +242,11 @@ public class RTConfigInterfaceConfig extends Config {
     }
 
     @Button(
-            name = "Tab Animation Studio (Bar & Curve)",
+            name = "Tab Studio",
             description = "Tune Tab animation speed and smoothness on an interactive bar with live preview.",
             text = "Open Studio",
             category = "Animated Tab",
-            subcategory = "Quick Studios",
+            subcategory = "Studios",
             size = 2
     )
     public void openTabAnimationStudio() {
@@ -262,7 +262,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean hideTab = false;
 
     @Switch(
-            name = "Enable Animated Tab",
+            name = "Animated Tab",
             description = "Disabled by default. Enable to smoothly animate opening and closing the player list (Tab).",
             category = "Animated Tab",
             subcategory = "Animated Tab"
@@ -270,7 +270,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean animatedTab = false;
 
     @Slider(
-            name = "Tab Open Duration (ms)",
+            name = "Tab Duration",
             description = "Duration of Tab open and close animations in milliseconds.",
             category = "Animated Tab",
             subcategory = "Animated Tab",
@@ -285,21 +285,21 @@ public class RTConfigInterfaceConfig extends Config {
             description = "Smoothness curve used for Tab list animation.",
             category = "Animated Tab",
             subcategory = "Animated Tab",
-            options = {"Ease Out Expo", "Ease Out Quad", "Ease Out Cubic", "Ease Out Back", "Linear"}
+            options = {"Expo Out", "Quad Out", "Cubic Out", "Back Out", "Linear"}
     )
     public static int tabEasing = 0;
 
     @Dropdown(
-            name = "Tab Open Direction",
+            name = "Tab Direction",
             description = "Direction the player list slides from when opening.",
             category = "Animated Tab",
             subcategory = "Animated Tab",
-            options = {"Top -> Down", "Bottom -> Up", "Center Scale", "Left -> Right"}
+            options = {"From Top", "From Bottom", "Center", "From Left"}
     )
     public static int tabOpenDirection = 0;
 
     @Slider(
-            name = "Tab Slide Distance (px)",
+            name = "Tab Distance",
             description = "Pixel offset applied when animating the Tab list.",
             category = "Animated Tab",
             subcategory = "Animated Tab",
@@ -310,7 +310,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static int tabSlideOffsetPx = 22;
 
     @Switch(
-            name = "Fade Tab Alpha",
+            name = "Fade Tab",
             description = "Smoothly fade Tab list opacity during open/close animations.",
             category = "Animated Tab",
             subcategory = "Animated Tab"
@@ -318,7 +318,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean tabFadeAlpha = true;
 
     @Switch(
-            name = "Tab Scale Pop",
+            name = "Tab Pop",
             description = "Add subtle scale zoom when opening and closing Tab.",
             category = "Animated Tab",
             subcategory = "Animated Tab"
@@ -326,16 +326,16 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean tabScalePop = true;
 
     @Dropdown(
-            name = "Tab Backdrop Style",
+            name = "Tab Backdrop",
             description = "Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.",
             category = "Animated Tab",
             subcategory = "Tab Style",
-            options = {"Vanilla", "Clean (None)", "Liquid Glass", "Frosted Glass", "Obsidian Dark", "Neon Accent", "Prismatic RGB"}
+            options = {"Vanilla", "Clear", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "RGB"}
     )
     public static int tabBackgroundStyle = 0;
 
     @Slider(
-            name = "Tab Backdrop Opacity (%)",
+            name = "Tab Opacity",
             description = "Control transparency of custom Tab backdrop styles.",
             category = "Animated Tab",
             subcategory = "Tab Style",
@@ -346,7 +346,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static int tabBgOpacity = 70;
 
     @Switch(
-            name = "Custom Tab Background Color",
+            name = "Custom Bg",
             description = "Add or tint the Tab list backdrop with any custom RGBA color.",
             category = "Animated Tab",
             subcategory = "Tab Style"
@@ -354,7 +354,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean tabCustomBgColorEnabled = false;
 
     @Color(
-            name = "Tab Background Color",
+            name = "Bg Color",
             description = "Custom RGBA background color applied to the Tab player list.",
             category = "Animated Tab",
             subcategory = "Tab Style",
@@ -363,7 +363,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static OneColor tabCustomBgColor = new OneColor(16, 12, 18, 175);
 
     @Switch(
-            name = "Custom Tab Font Color",
+            name = "Custom Text",
             description = "Override default Tab player name & header text color.",
             category = "Animated Tab",
             subcategory = "Tab Style"
@@ -371,8 +371,8 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean tabTextColorEnabled = false;
 
     @Color(
-            name = "Tab Font Color",
-            description = "Text color applied to Tab player names when Custom Tab Font Color is enabled.",
+            name = "Text Color",
+            description = "Text color applied to Tab player names when Custom Text is enabled.",
             category = "Animated Tab",
             subcategory = "Tab Style",
             allowAlpha = true
@@ -380,7 +380,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static OneColor tabTextColor = new OneColor(255, 255, 255, 255);
 
     @Dropdown(
-            name = "Tab Font Outline",
+            name = "Font Outline",
             description = "Choose text edge style for Tab names: None, Shadow, 4-Way Outline, or Neon Glow.",
             category = "Animated Tab",
             subcategory = "Tab Style",
@@ -389,7 +389,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static int tabFontOutlineMode = 0;
 
     @Color(
-            name = "Tab Outline / Glow Color",
+            name = "Outline Color",
             description = "Color of the 4-way outline or glow around Tab text.",
             category = "Animated Tab",
             subcategory = "Tab Style",
@@ -399,7 +399,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     // ==================== Tab Numeric Ping ====================
     @Switch(
-            name = "Numeric Ping in Tab",
+            name = "Numeric Ping",
             description = "Display exact ping in ms next to players instead of signal bars.",
             category = "Tab Ping",
             subcategory = "Tab Ping"
@@ -415,7 +415,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean tabColorPing = true;
 
     @Switch(
-            name = "Ping Text Shadow",
+            name = "Ping Shadow",
             description = "Render drop shadow on numeric Tab ping values.",
             category = "Tab Ping",
             subcategory = "Tab Ping"
@@ -423,7 +423,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean tabPingShadow = true;
 
     @Switch(
-            name = "Show Your Own Ping Header",
+            name = "Self Ping",
             description = "Draw a compact latency badge with your own ping above the Tab list.",
             category = "Tab Ping",
             subcategory = "Tab Ping"
@@ -432,7 +432,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     // ==================== Custom Scoreboard ====================
     @Switch(
-            name = "Enable Custom Scoreboard",
+            name = "Custom Scoreboard",
             description = "Restyle the sidebar scoreboard with a custom background and cleaner formatting.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
@@ -440,16 +440,16 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean scoreboardCustomEnabled = false;
 
     @Dropdown(
-            name = "Scoreboard Backdrop Style",
+            name = "Scoreboard Bg",
             description = "Apply Clean Transparent, Liquid Glass, Frosted Glass, Obsidian, Neon, or Prismatic RGB to the sidebar.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style",
-            options = {"Vanilla", "Clean (None)", "Liquid Glass", "Frosted Glass", "Obsidian Dark", "Neon Accent", "Prismatic RGB"}
+            options = {"Vanilla", "Clear", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "RGB"}
     )
     public static int scoreboardBgStyle = 4;
 
     @Slider(
-            name = "Scoreboard Opacity (%)",
+            name = "Scoreboard Opacity",
             description = "Adjust backdrop intensity for custom scoreboard styles.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style",
@@ -460,7 +460,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static int scoreboardBgOpacity = 75;
 
     @Switch(
-            name = "Hide Red Numbers",
+            name = "Hide Numbers",
             description = "Remove the red score column along the right edge of the scoreboard.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
@@ -468,7 +468,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean scoreboardHideRedNumbers = true;
 
     @Switch(
-            name = "Scoreboard Text Shadow",
+            name = "Text Shadow",
             description = "Render crisp drop shadow behind sidebar lines.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
@@ -476,7 +476,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean scoreboardTextShadow = true;
 
     @Switch(
-            name = "Scoreboard Accent Header",
+            name = "Accent Bar",
             description = "Highlight the top edge of the scoreboard with your theme accent bar.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
@@ -485,7 +485,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     // ==================== Minecraft Font (Mojangles 1.13 - 1.21) ====================
     @Switch(
-            name = "Modern Mojangles Font (RU + EN)",
+            name = "Mojangles Font",
             description = "Enable crisp modern Minecraft 1.21 Mojangles typography in-game with full Russian & English glyphs.",
             category = "Minecraft Font",
             subcategory = "Minecraft Font"
@@ -512,7 +512,7 @@ public class RTConfigInterfaceConfig extends Config {
     public static boolean hideHud = false;
 
     @Button(
-            name = "Open Vanilla Layout Editor",
+            name = "Layout Editor",
             description = "Open interactive Edit-HUD editor to drag (LMB) and resize (Mouse Wheel) Chat, Tab, F3, Scoreboard, BossBar, and Hotbar.",
             text = "Open Editor",
             category = "HUD Layout",
@@ -529,7 +529,7 @@ public class RTConfigInterfaceConfig extends Config {
     }
 
     @Button(
-            name = "Reset All Vanilla Positions",
+            name = "Reset Positions",
             description = "Restore default vanilla positions and 1.0x scales for all vanilla elements.",
             text = "Reset All",
             category = "HUD Layout",
@@ -546,55 +546,55 @@ public class RTConfigInterfaceConfig extends Config {
     }
 
     // Chat Layout
-    @Slider(name = "Chat Offset X", category = "HUD Layout", subcategory = "Chat Layout", min = -400f, max = 600f, step = 1)
+    @Slider(name = "Chat X", category = "HUD Layout", subcategory = "Chat Layout", min = -400f, max = 600f, step = 1)
     public static float chatOffsetX = 0f;
-    @Slider(name = "Chat Offset Y", category = "HUD Layout", subcategory = "Chat Layout", min = -400f, max = 300f, step = 1)
+    @Slider(name = "Chat Y", category = "HUD Layout", subcategory = "Chat Layout", min = -400f, max = 300f, step = 1)
     public static float chatOffsetY = 0f;
     @Slider(name = "Chat Scale", category = "HUD Layout", subcategory = "Chat Layout", min = 0.4f, max = 2.0f)
     public static float chatScale = 1.0f;
 
     // Tab Layout
-    @Slider(name = "Tab Offset X", category = "HUD Layout", subcategory = "Tab Layout", min = -500f, max = 500f, step = 1)
+    @Slider(name = "Tab X", category = "HUD Layout", subcategory = "Tab Layout", min = -500f, max = 500f, step = 1)
     public static float tabOffsetX = 0f;
-    @Slider(name = "Tab Offset Y", category = "HUD Layout", subcategory = "Tab Layout", min = -200f, max = 400f, step = 1)
+    @Slider(name = "Tab Y", category = "HUD Layout", subcategory = "Tab Layout", min = -200f, max = 400f, step = 1)
     public static float tabOffsetY = 0f;
     @Slider(name = "Tab Scale", category = "HUD Layout", subcategory = "Tab Layout", min = 0.4f, max = 2.0f)
     public static float tabScale = 1.0f;
 
     // F3 Layout
-    @Slider(name = "F3 Offset X", category = "HUD Layout", subcategory = "F3 Debug Layout", min = -300f, max = 500f, step = 1)
+    @Slider(name = "F3 X", category = "HUD Layout", subcategory = "F3 Layout", min = -300f, max = 500f, step = 1)
     public static float f3OffsetX = 0f;
-    @Slider(name = "F3 Offset Y", category = "HUD Layout", subcategory = "F3 Debug Layout", min = -200f, max = 400f, step = 1)
+    @Slider(name = "F3 Y", category = "HUD Layout", subcategory = "F3 Layout", min = -200f, max = 400f, step = 1)
     public static float f3OffsetY = 0f;
-    @Slider(name = "F3 Scale", category = "HUD Layout", subcategory = "F3 Debug Layout", min = 0.4f, max = 1.8f)
+    @Slider(name = "F3 Scale", category = "HUD Layout", subcategory = "F3 Layout", min = 0.4f, max = 1.8f)
     public static float f3Scale = 1.0f;
 
     // Scoreboard Layout
-    @Slider(name = "Scoreboard Offset X", category = "HUD Layout", subcategory = "Scoreboard Layout", min = -600f, max = 300f, step = 1)
+    @Slider(name = "Scoreboard X", category = "HUD Layout", subcategory = "Scoreboard Layout", min = -600f, max = 300f, step = 1)
     public static float scoreboardOffsetX = 0f;
-    @Slider(name = "Scoreboard Offset Y", category = "HUD Layout", subcategory = "Scoreboard Layout", min = -300f, max = 300f, step = 1)
+    @Slider(name = "Scoreboard Y", category = "HUD Layout", subcategory = "Scoreboard Layout", min = -300f, max = 300f, step = 1)
     public static float scoreboardOffsetY = 0f;
     @Slider(name = "Scoreboard Scale", category = "HUD Layout", subcategory = "Scoreboard Layout", min = 0.4f, max = 2.0f)
     public static float scoreboardScale = 1.0f;
 
     // BossBar Layout
-    @Slider(name = "BossBar Offset X", category = "HUD Layout", subcategory = "BossBar Layout", min = -500f, max = 500f, step = 1)
+    @Slider(name = "BossBar X", category = "HUD Layout", subcategory = "BossBar Layout", min = -500f, max = 500f, step = 1)
     public static float bossBarOffsetX = 0f;
-    @Slider(name = "BossBar Offset Y", category = "HUD Layout", subcategory = "BossBar Layout", min = -100f, max = 400f, step = 1)
+    @Slider(name = "BossBar Y", category = "HUD Layout", subcategory = "BossBar Layout", min = -100f, max = 400f, step = 1)
     public static float bossBarOffsetY = 0f;
     @Slider(name = "BossBar Scale", category = "HUD Layout", subcategory = "BossBar Layout", min = 0.4f, max = 2.0f)
     public static float bossBarScale = 1.0f;
 
     // Hotbar Layout
-    @Slider(name = "Hotbar Offset X", category = "HUD Layout", subcategory = "Hotbar Layout", min = -500f, max = 500f, step = 1)
+    @Slider(name = "Hotbar X", category = "HUD Layout", subcategory = "Hotbar Layout", min = -500f, max = 500f, step = 1)
     public static float hotbarOffsetX = 0f;
-    @Slider(name = "Hotbar Offset Y", category = "HUD Layout", subcategory = "Hotbar Layout", min = -400f, max = 150f, step = 1)
+    @Slider(name = "Hotbar Y", category = "HUD Layout", subcategory = "Hotbar Layout", min = -400f, max = 150f, step = 1)
     public static float hotbarOffsetY = 0f;
     @Slider(name = "Hotbar Scale", category = "HUD Layout", subcategory = "Hotbar Layout", min = 0.4f, max = 2.0f)
     public static float hotbarScale = 1.0f;
 
     public RTConfigInterfaceConfig() {
-        super(new Mod("RTConfig Interface", ModType.HUD, SVGs.LAYOUT_ALT.filePath), "rtconfig_interface.json");
+        super(new Mod("Interface", ModType.HUD, SVGs.LAYOUT_ALT.filePath), "rtconfig_interface.json");
         initialize();
         addDependency("chatOpenDurationMs", "animatedChat");
         addDependency("chatEasing", "animatedChat");

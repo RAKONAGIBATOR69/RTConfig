@@ -19,26 +19,26 @@ public class RTConfigOptimizationConfig extends Config {
     private static RTConfigOptimizationConfig INSTANCE;
 
     @Switch(
-            name = "Master Performance Suite",
+            name = "Master Switch",
             description = "Global toggle for all frame-rate, culling, and render optimizations.",
             category = "Performance",
-            subcategory = "FPS & Entities"
+            subcategory = "Entities"
     )
     public static boolean optimizationsEnabled = true;
 
     @Switch(
-            name = "Unfocused FPS Limit",
+            name = "Background FPS",
             description = "Cap framerate automatically when Minecraft is minimized or in the background.",
             category = "Performance",
-            subcategory = "FPS & Entities"
+            subcategory = "Entities"
     )
     public static boolean unfocusedFpsEnabled = true;
 
     @Slider(
-            name = "Unfocused Max FPS",
+            name = "Max FPS",
             description = "Maximum FPS allowed while Minecraft window is inactive.",
             category = "Performance",
-            subcategory = "FPS & Entities",
+            subcategory = "Entities",
             min = 5f,
             max = 60f,
             step = 5
@@ -46,18 +46,18 @@ public class RTConfigOptimizationConfig extends Config {
     public static int unfocusedFpsLimit = 15;
 
     @Switch(
-            name = "Entity Distance Culling",
+            name = "Entity Culling",
             description = "Skip rendering mobs and entities beyond the chosen block radius.",
             category = "Performance",
-            subcategory = "FPS & Entities"
+            subcategory = "Entities"
     )
     public static boolean entityDistanceCulling = true;
 
     @Slider(
-            name = "Entity Cull Distance (Blocks)",
+            name = "Entity Distance",
             description = "Maximum block distance for rendering entities.",
             category = "Performance",
-            subcategory = "FPS & Entities",
+            subcategory = "Entities",
             min = 16f,
             max = 128f,
             step = 4
@@ -65,58 +65,58 @@ public class RTConfigOptimizationConfig extends Config {
     public static int maxEntityRenderDistance = 48;
 
     @Switch(
-            name = "Cull Distant Players",
+            name = "Cull Players",
             description = "Apply the distance cutoff to remote players in large hubs as well.",
             category = "Performance",
-            subcategory = "FPS & Entities"
+            subcategory = "Entities"
     )
     public static boolean cullPlayers = false;
 
     @Switch(
-            name = "Cull Distant Dropped Items",
+            name = "Cull Items",
             description = "Skip rendering dropped items beyond 24 blocks for steadier BedWars FPS.",
             category = "Performance",
-            subcategory = "FPS & Entities"
+            subcategory = "Entities"
     )
     public static boolean itemDistanceCulling = true;
 
     @Switch(
-            name = "Disable Entity Shadows",
+            name = "Entity Shadows",
             description = "Turn off round ground shadows beneath players and mobs to boost crowded-lobby FPS.",
             category = "Performance",
-            subcategory = "FPS & Entities"
+            subcategory = "Entities"
     )
     public static boolean disableEntityShadows = false;
 
     @Switch(
-            name = "Hide XP Orbs",
+            name = "Hide XP",
             description = "Skip drawing dropped experience orbs on the ground.",
             category = "Performance",
-            subcategory = "FPS & Entities"
+            subcategory = "Entities"
     )
     public static boolean hideXpOrbs = false;
 
     @Switch(
-            name = "Hide Decorative Armor Stands",
+            name = "Armor Stands",
             description = "Skip rendering armor stands in hubs, holograms, and lobbies.",
             category = "Performance",
-            subcategory = "FPS & Entities"
+            subcategory = "Entities"
     )
     public static boolean hideArmorStands = false;
 
     @Switch(
-            name = "Active Particle Limiter",
+            name = "Particle Limit",
             description = "Cap simultaneous world particles to prevent spikes during TNT/fireball fights.",
             category = "Performance",
-            subcategory = "Particles & Render"
+            subcategory = "Particles"
     )
     public static boolean particleLimitEnabled = true;
 
     @Slider(
-            name = "Max Active Particles",
+            name = "Max Particles",
             description = "Maximum particle count allowed before excess particles are dropped.",
             category = "Performance",
-            subcategory = "Particles & Render",
+            subcategory = "Particles",
             min = 50f,
             max = 2500f,
             step = 25
@@ -124,65 +124,65 @@ public class RTConfigOptimizationConfig extends Config {
     public static int maxParticles = 600;
 
     @Switch(
-            name = "Disable Block Break Particles",
+            name = "Break Particles",
             description = "Hide block breaking & hitting debris for cleaner vision and higher FPS.",
             category = "Performance",
-            subcategory = "Particles & Render"
+            subcategory = "Particles"
     )
     public static boolean disableBlockBreakParticles = false;
 
     @Switch(
-            name = "Disable Enchantment Glint",
+            name = "Enchant Glint",
             description = "Disable shimmering glint passes over enchanted gear and tools.",
             category = "Performance",
-            subcategory = "Particles & Render"
+            subcategory = "Particles"
     )
     public static boolean disableEnchantGlint = false;
 
     @Switch(
-            name = "Disable Screen Vignette",
+            name = "No Vignette",
             description = "Remove the dark corner vignette shading around the screen edges.",
             category = "Performance",
-            subcategory = "World & Overlays"
+            subcategory = "World"
     )
     public static boolean disableVignette = true;
 
     @Switch(
-            name = "Disable Portal Distortion",
+            name = "No Portal",
             description = "Hide the swirling Nether portal screen overlay.",
             category = "Performance",
-            subcategory = "World & Overlays"
+            subcategory = "World"
     )
     public static boolean disablePortalOverlay = true;
 
     @Switch(
-            name = "Compact Low Fire",
+            name = "Low Fire",
             description = "Lower first-person flames while burning so PvP visibility stays clear.",
             category = "Performance",
-            subcategory = "World & Overlays"
+            subcategory = "World"
     )
     public static boolean lowFireEnabled = true;
 
     @Slider(
-            name = "Fire Vertical Offset",
+            name = "Fire Offset",
             description = "Vertical height offset for first-person fire (negative lowers the flame).",
             category = "Performance",
-            subcategory = "World & Overlays",
+            subcategory = "World",
             min = -0.50f,
             max = 0.0f
     )
     public static float fireHeightOffset = -0.30f;
 
     @Switch(
-            name = "Hide Rain & Snow",
+            name = "Hide Weather",
             description = "Skip weather precipitation rendering for maximum visibility and FPS.",
             category = "Performance",
-            subcategory = "World & Overlays"
+            subcategory = "World"
     )
     public static boolean hideRainSnow = false;
 
     @Switch(
-            name = "Auto Memory Trim",
+            name = "Auto RAM",
             description = "Automatically trim cached UI resources when JVM heap usage crosses 80%.",
             category = "Performance",
             subcategory = "Memory"
@@ -190,31 +190,31 @@ public class RTConfigOptimizationConfig extends Config {
     public static boolean autoMemoryTrim = false;
 
     @Switch(
-            name = "Network Stutter Guard",
+            name = "Stutter Guard",
             description = "Reduces net-thread contention and packet queue micro-freezes on servers.",
             category = "Performance",
-            subcategory = "Network & Latency"
+            subcategory = "Network"
     )
     public static boolean serverStutterFixEnabled = true;
 
     @Switch(
-            name = "TCP NoDelay & Low-Latency Ping",
+            name = "TCP NoDelay",
             description = "Applies TCP_NODELAY and priority socket routing to reduce input/packet jitter.",
             category = "Performance",
-            subcategory = "Network & Latency"
+            subcategory = "Network"
     )
     public static boolean clientPingOptimizationEnabled = true;
 
     @Switch(
-            name = "Low-Spec / Potato Mode",
+            name = "Potato Mode",
             description = "Automatically disables 360° menu panoramas, halves max particles, and skips heavy shaders/FBO FX.",
             category = "Performance",
-            subcategory = "FPS & Entities"
+            subcategory = "Entities"
     )
     public static boolean lowSpecModeEnabled = false;
 
     @Switch(
-            name = "Micro-Freeze Optimizer",
+            name = "Micro-Freezes",
             description = "Smooths frame spikes during arena teleports, effect bursts, and crowded entity spawns.",
             category = "Performance",
             subcategory = "Micro-Freezes"
@@ -222,7 +222,7 @@ public class RTConfigOptimizationConfig extends Config {
     public static boolean microFreezeOptimizerEnabled = true;
 
     @Switch(
-            name = "Particle Burst Limiter",
+            name = "Burst Limiter",
             description = "Limits per-tick particle allocation bursts and distant particles to prevent frame drops.",
             category = "Performance",
             subcategory = "Micro-Freezes"
@@ -230,7 +230,7 @@ public class RTConfigOptimizationConfig extends Config {
     public static boolean particleBurstLimiter = true;
 
     @Switch(
-            name = "Effect Particle Filter",
+            name = "Effect Filter",
             description = "Thins heavy potion swirls, portal mist, and explosion/aura particle spam.",
             category = "Performance",
             subcategory = "Micro-Freezes"
@@ -238,7 +238,7 @@ public class RTConfigOptimizationConfig extends Config {
     public static boolean reduceSpellParticles = true;
 
     @Switch(
-            name = "Entity Spike Guard",
+            name = "Spike Guard",
             description = "Adapts ground shadows and cluttered ambient entities during sudden spawn spikes.",
             category = "Performance",
             subcategory = "Micro-Freezes"
@@ -246,7 +246,7 @@ public class RTConfigOptimizationConfig extends Config {
     public static boolean entitySpikeGuard = true;
 
     @Button(
-            name = "Flush Caches & Trim RAM",
+            name = "Clear RAM",
             description = "Run JVM cleanup and purge temporary UI caches immediately.",
             text = "Clean Now",
             category = "Performance",
@@ -263,7 +263,7 @@ public class RTConfigOptimizationConfig extends Config {
     }
 
     public RTConfigOptimizationConfig() {
-        super(new Mod("RTConfig Optimizer", ModType.UTIL_QOL, SVGs.FADERS_HORIZONTAL_BOLD.filePath), "rtconfig_optimizer.json");
+        super(new Mod("Optimizer", ModType.UTIL_QOL, SVGs.FADERS_HORIZONTAL_BOLD.filePath), "rtconfig_optimizer.json");
         initialize();
         addDependency("unfocusedFpsEnabled", "optimizationsEnabled");
         addDependency("unfocusedFpsLimit", () -> optimizationsEnabled && unfocusedFpsEnabled);

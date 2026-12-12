@@ -78,20 +78,36 @@ public class ColorAnimation {
             prevState = state;
         } else if (state != prevState) {
             float[] newColors = pressed ? palette.getPressedColorf() : hovered ? palette.getHoveredColorf() : palette.getNormalColorf();
-            redAnimation = new EaseInOutQuad(duration, redAnimation.get(), newColors[0], false);
-            greenAnimation = new EaseInOutQuad(duration, greenAnimation.get(), newColors[1], false);
-            blueAnimation = new EaseInOutQuad(duration, blueAnimation.get(), newColors[2], false);
-            alphaAnimation = new EaseInOutQuad(duration, alphaAnimation.get(), newColors[3], false);
+            if (duration <= 0) {
+                setColors(newColors);
+            } else {
+                redAnimation = new EaseInOutQuad(duration, redAnimation.get(), newColors[0], false);
+                greenAnimation = new EaseInOutQuad(duration, greenAnimation.get(), newColors[1], false);
+                blueAnimation = new EaseInOutQuad(duration, blueAnimation.get(), newColors[2], false);
+                alphaAnimation = new EaseInOutQuad(duration, alphaAnimation.get(), newColors[3], false);
+            }
             prevState = state;
         }
-        return ((int) (alphaAnimation.get() * 255) << 24) | ((int) (redAnimation.get() * 255) << 16) | ((int) (greenAnimation.get() * 255) << 8) | ((int) (blueAnimation.get() * 255));
+        int a = clampByte(alphaAnimation.get());
+        int r = clampByte(redAnimation.get());
+        int g = clampByte(greenAnimation.get());
+        int b = clampByte(blueAnimation.get());
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    private static int clampByte(float v) {
+        if (Float.isNaN(v)) return 255;
+        int i = Math.round(v * 255f);
+        return i < 0 ? 0 : (i > 255 ? 255 : i);
     }
 
     /**
      * Return the current alpha of the color. This method is used to get the alpha of pressed buttons that have text/icons on them, so they also darken accordingly.
      */
     public float getAlpha() {
-        return alphaAnimation.get(0);
+        float a = alphaAnimation.get(0);
+        if (Float.isNaN(a)) return 1f;
+        return a < 0f ? 0f : (a > 1f ? 1f : a);
     }
 
     public ColorPalette getPalette() {
@@ -99,7 +115,7 @@ public class ColorAnimation {
     }
 
     public void setPalette(ColorPalette palette) {
-        if (this.palette.equals(palette)) return;
+        if (palette == null || this.palette.equals(palette)) return;
         this.palette = palette;
         prevState = 3;
     }
