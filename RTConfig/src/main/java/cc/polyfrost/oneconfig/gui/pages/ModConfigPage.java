@@ -348,7 +348,8 @@ public class ModConfigPage extends Page {
         }
         int buttonX = x + 16;
         int returned = 0;
-        boolean searching = !OneConfigGui.INSTANCE.getSearchValue().trim().isEmpty();
+        String q = OneConfigGui.INSTANCE.getSearchValue().trim();
+        boolean searching = !q.isEmpty();
 
         for (BasicButton button : categories) {
             if (button.getWidth() == 0 || langChanged) {

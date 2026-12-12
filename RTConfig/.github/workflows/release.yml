@@ -123,13 +123,13 @@ jobs:
           IS_PRERELEASE: ${{ github.event.inputs.prerelease || false }}
         run: |
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
-          cat <<'EOF' >> release_notes.md
-          ### What's New in v241
-          - **GUI Scale & Dual-Axis Main Menu Studio**: Matched Main Menu & Studio interfaces to Minecraft's GUI scale, plus independent width and height button resizing (`edge drag`, `Shift + Wheel` / `Wheel`).
-          - **Zero-Lag Precision Sliders**: Instant cursor-tracking sliders with subtle `1..100` micro-stops and free manual decimal/numeric text entry.
-          - **Micro-Freeze Optimizer**: Particle burst limiter, heavy spell/portal/smoke effect reduction, world-transition stabilization, and spike-aware ambient entity culling.
-          - **Arcade Updates**: Added **Minesweeper** (3 difficulties, safe first click, flood-fill, flag mode, timer & records), fixed **Ping-Pong** to strict keyboard-only controls (`W`/`S` and `↑`/`↓`) plus improved multiplayer sync/rematch, and removed the **Tetris** landing ghost.
-          - **Menu Studio, Skin Manager & Performance**: Clean Menu Studio editor, split-pane Skin & Cape browser, OptiFine shader guards, async screenshot pre-queue, and Mojangles font cache optimizations.
+          sed 's/^          //' <<'EOF' >> release_notes.md
+          ### What's New in v242
+          - **Menu Studio & Custom Menu**: Renamed studio to **Menu Studio**, matched menu & studio controls to Minecraft's GUI scale, added width and height button resizing, background dimming, vignette, hover glow, and theme-matched particles.
+          - **Simple Names & Clean UI**: Shortened all module, theme, category, and option names to 1–2 simple words in English and Russian (`Crimson`, `Obsidian`, `Cobalt`, `Amethyst`, `Emerald`, `Light`, `RGB`, `Glass`), and fixed button flashes when switching config tabs.
+          - **Fast Precision Sliders**: Reduced cursor tracking lag on sliders, added subtle `1..100` stops for exact values, and kept direct numeric text entry.
+          - **Micro-Freeze Protection**: Added **Micro-Freezes** controls with a particle burst limiter, effect particle filter, and entity spike guard for smoother PvP and lobby transitions.
+          - **Arcade & Fixes**: Added **Minesweeper** to Arcade, switched **Ping-Pong** to keyboard-only controls (`W`/`S` and `↑`/`↓`) with smoother online sync, removed the **Tetris** drop shadow guide, and fixed config search compilation.
           EOF
 
           PRERELEASE_FLAG=""
