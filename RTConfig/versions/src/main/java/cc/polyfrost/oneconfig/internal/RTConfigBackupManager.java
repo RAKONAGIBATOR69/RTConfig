@@ -1,5 +1,6 @@
 package cc.polyfrost.oneconfig.internal;
 
+import cc.polyfrost.oneconfig.events.EventManager;
 import cc.polyfrost.oneconfig.events.event.PreShutdownEvent;
 import cc.polyfrost.oneconfig.events.event.ShutdownEvent;
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
@@ -9,9 +10,9 @@ import cc.polyfrost.oneconfig.internal.gui.RTConfigCursorManager;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMinigameManager;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
+import cc.polyfrost.oneconfig.libs.eventbus.Subscribe;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.fml.common.eventhandler.Subscribe;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -32,6 +33,13 @@ public final class RTConfigBackupManager {
     private final AtomicBoolean backupExecuted = new AtomicBoolean(false);
 
     private RTConfigBackupManager() {
+    }
+
+    public static void init() {
+        try {
+            EventManager.INSTANCE.register(INSTANCE);
+        } catch (Throwable ignored) {
+        }
     }
 
     public static File getOneConfigRootDir() {

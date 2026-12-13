@@ -1,5 +1,6 @@
 package cc.polyfrost.oneconfig.internal;
 
+import cc.polyfrost.oneconfig.events.EventManager;
 import cc.polyfrost.oneconfig.events.event.TickEvent;
 import cc.polyfrost.oneconfig.internal.config.RTConfigMainMenuConfig;
 import cc.polyfrost.oneconfig.internal.config.RTConfigTweaksConfig;
@@ -7,11 +8,11 @@ import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
+import cc.polyfrost.oneconfig.libs.eventbus.Subscribe;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraftforge.fml.common.eventhandler.Subscribe;
 
 /**
  * RTConfig Auto-Reconnect & Disconnect Screen Manager.
@@ -26,6 +27,13 @@ public final class RTConfigReconnectManager {
     private static long joinedWorldTimestamp = 0L;
 
     private RTConfigReconnectManager() {
+    }
+
+    public static void init() {
+        try {
+            EventManager.INSTANCE.register(INSTANCE);
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void setLastServer(ServerData server) {
