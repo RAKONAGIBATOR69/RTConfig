@@ -9,21 +9,33 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiSelectWorld;
 import net.minecraft.world.storage.SaveFormatComparator;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.lang.reflect.Field;
 import java.util.List;
 
 @Mixin(GuiSelectWorld.class)
 public class GuiSelectWorldMixin implements IRtFavoriteSortableScreen {
-    @Shadow
-    private List<SaveFormatComparator> field_146639_s;
 
-    @Shadow
-    private int field_146640_r;
+    @SuppressWarnings("unchecked")
+    private List<SaveFormatComparator> rtconfig$getWorldList() {
+        try {
+            for (Field f : GuiSelectWorld.class.getDeclaredFields()) {
+                if (List.class.isAssignableFrom(f.getType())) {
+                    f.setAccessible(true);
+                    Object val = f.get(this);
+                    if (val instanceof List) {
+                        return (List<SaveFormatComparator>) val;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
 
     @Inject(method = "initGui", at = @At("TAIL"), require = 0)
     private void rtconfig$layoutSelectWorldButtons(CallbackInfo ci) {
@@ -31,12 +43,9 @@ public class GuiSelectWorldMixin implements IRtFavoriteSortableScreen {
         if (RTConfigMenuSkinRenderer.shouldSkinScreen(self)) {
             RTConfigMenuSkinRenderer.layoutSelectWorldButtons(((GuiScreenAccessor) self).getButtonList(), self.width, self.height);
         }
-    }
-
-    @Inject(method = {"func_146627_h", "loadWorlds"}, at = @At("TAIL"), require = 0)
-    private void rtconfig$sortFavoriteWorldsOnLoad(CallbackInfo ci) {
-        if (this.field_146639_s != null) {
-            RTConfigFavoritesManager.sortWorlds(this.field_146639_s);
+        List<SaveFormatComparator> list = rtconfig$getWorldList();
+        if (list != null && !list.isEmpty()) {
+            RTConfigFavoritesManager.sortWorlds(list);
         }
     }
 
@@ -56,35 +65,23 @@ public class GuiSelectWorldMixin implements IRtFavoriteSortableScreen {
 
     @Override
     public String rtconfig$getEntryFavoriteKey(int index) {
-        if (this.field_146639_s == null || index < 0 || index >= this.field_146639_s.size()) {
+        List<SaveFormatComparator> list = rtconfig$getWorldList();
+        if (list == null || index < 0 || index >= list.size()) {
             return null;
         }
-        SaveFormatComparator sfc = this.field_146639_s.get(index);
-        return sfc != null ? sfc.getFileName() : null;
+        try {
+            SaveFormatComparator sfc = list.get(index);
+            return sfc != null ? sfc.getFileName() : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     @Override
     public void rtconfig$resortFavorites(String focusKey) {
-        if (this.field_146639_s == null || this.field_146639_s.isEmpty()) return;
-        String prevFile = null;
-        if (this.field_146640_r >= 0 && this.field_146640_r < this.field_146639_s.size()) {
-            SaveFormatComparator prev = this.field_146639_s.get(this.field_146640_r);
-            if (prev != null) {
-                prevFile = prev.getFileName();
-            }
-        }
-        RTConfigFavoritesManager.sortWorlds(this.field_146639_s);
-        if (prevFile != null) {
-            int newIdx = -1;
-            for (int i = 0; i < this.field_146639_s.size(); i++) {
-                SaveFormatComparator sfc = this.field_146639_s.get(i);
-                if (sfc != null && prevFile.equals(sfc.getFileName())) {
-                    newIdx = i;
-                    break;
-                }
-            }
-            this.field_146640_r = newIdx;
-        }
+        List<SaveFormatComparator> list = rtconfig$getWorldList();
+        if (list == null || list.isEmpty()) return;
+        RTConfigFavoritesManager.sortWorlds(list);
     }
 }
 //#endif

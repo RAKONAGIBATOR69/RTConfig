@@ -78,20 +78,9 @@ public class GuiDisconnectedMixin extends GuiScreen {
         }
     }
 
-    @Inject(method = "updateScreen", at = @At("TAIL"))
-    private void rtconfig$onUpdateScreen(CallbackInfo ci) {
-        RTConfigReconnectManager.checkAutoReconnect(this.parentScreen);
-    }
-
-    @Inject(method = "onGuiClosed", at = @At("HEAD"))
-    private void rtconfig$onGuiClosed(CallbackInfo ci) {
-        if (!(Minecraft.getMinecraft().currentScreen instanceof net.minecraft.client.multiplayer.GuiConnecting)) {
-            RTConfigReconnectManager.cancelSession();
-        }
-    }
-
     @Inject(method = "drawScreen", at = @At("TAIL"))
     private void rtconfig$onDrawScreen(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        RTConfigReconnectManager.checkAutoReconnect(this.parentScreen);
         RTConfigTweaksConfig cfg = RTConfigTweaksConfig.getInstance();
         if (!cfg.enabled || !RTConfigTweaksConfig.autoReconnectEnabled || RTConfigReconnectManager.isPaused()) {
             return;
