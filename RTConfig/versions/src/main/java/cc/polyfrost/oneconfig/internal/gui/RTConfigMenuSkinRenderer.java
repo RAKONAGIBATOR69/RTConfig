@@ -968,12 +968,9 @@ public final class RTConfigMenuSkinRenderer {
 
         float targetHover = (button.enabled && hovered) ? 1f : 0f;
         float hoverLerp = 1.0f - (float) Math.exp(-dt * 38.0);
-        float hoverAnim = st.hoverAnim + (targetHover - st.hoverAnim) * hoverLerp;
-        if (Math.abs(targetHover - hoverAnim) < 0.008f) {
-            hoverAnim = targetHover;
-        }
+        float nextHover = st.hoverAnim + (targetHover - st.hoverAnim) * hoverLerp;
+        final float hoverAnim = Math.abs(targetHover - nextHover) < 0.008f ? targetHover : nextHover;
         st.hoverAnim = hoverAnim;
-        final float fHoverAnim = hoverAnim;
 
         final boolean controlsKeybind = (mc.currentScreen instanceof GuiControls) && wasScissor;
         final float openProg = getScreenOpenProgress();
