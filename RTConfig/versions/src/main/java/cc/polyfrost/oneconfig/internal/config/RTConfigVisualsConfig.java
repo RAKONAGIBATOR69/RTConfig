@@ -500,7 +500,7 @@ public class RTConfigVisualsConfig extends Config {
     // ==================== 7. Entity Reach Overlay ====================
     @Switch(
             name = "Entity Overlay",
-            description = "Highlight players and mobs inside your attack reach with animated styles.",
+            description = "Highlight the player or mob under your crosshair within reach.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay"
     )
@@ -837,6 +837,72 @@ public class RTConfigVisualsConfig extends Config {
             options = {"Theme", "Sparkles", "Embers", "Frost", "Fireflies", "RGB"}
     )
     public static int inventoryParticleStyle = 0;
+
+    // Hotbar & HUD Bars inside Custom Inventory
+    @Dropdown(
+            name = "Hotbar Style",
+            description = "Customize hotbar backdrop preset.",
+            category = "Inventory",
+            subcategory = "Hotbar",
+            options = {"Vanilla", "Theme", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "Clear", "RGB"}
+    )
+    public static int hotbarStyle = 0;
+
+    @Slider(
+            name = "Hotbar Opacity",
+            description = "Background opacity for custom hotbar styles.",
+            category = "Inventory",
+            subcategory = "Hotbar",
+            min = 10f,
+            max = 100f,
+            step = 5
+    )
+    public static int hotbarBgOpacity = 75;
+
+    @Slider(
+            name = "Hotbar Radius",
+            description = "Corner rounding radius for the custom hotbar.",
+            category = "Inventory",
+            subcategory = "Hotbar",
+            min = 0f,
+            max = 10f
+    )
+    public static float hotbarCornerRadius = 4.0f;
+
+    @Switch(
+            name = "Slot Glow",
+            description = "Add smooth glow and sliding highlight on the selected hotbar slot.",
+            category = "Inventory",
+            subcategory = "Hotbar"
+    )
+    public static boolean hotbarSlotGlow = true;
+
+    @Dropdown(
+            name = "Hearts Theme",
+            description = "Visual style for health and absorption hearts.",
+            category = "Inventory",
+            subcategory = "HUD Bars",
+            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+    )
+    public static int heartsTheme = 0;
+
+    @Dropdown(
+            name = "Food Theme",
+            description = "Visual style for the hunger / food bar.",
+            category = "Inventory",
+            subcategory = "HUD Bars",
+            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+    )
+    public static int foodTheme = 0;
+
+    @Dropdown(
+            name = "XP Theme",
+            description = "Visual style for the experience bar.",
+            category = "Inventory",
+            subcategory = "HUD Bars",
+            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+    )
+    public static int xpBarTheme = 0;
 
     // ==================== 10. Custom Hand / Viewmodel ====================
     @Switch(
@@ -1187,6 +1253,10 @@ public class RTConfigVisualsConfig extends Config {
         addDependency("inventoryCustomBgOpacity", () -> inventoryStyleEnabled && inventoryStylePreset != 6);
         addDependency("inventoryParticlesEnabled", "inventoryStyleEnabled");
         addDependency("inventoryParticleStyle", () -> inventoryStyleEnabled && inventoryParticlesEnabled);
+
+        addDependency("hotbarBgOpacity", () -> hotbarStyle > 0 && hotbarStyle != 6);
+        addDependency("hotbarCornerRadius", () -> hotbarStyle > 0);
+        addDependency("hotbarSlotGlow", () -> hotbarStyle > 0);
 
         addDependency("viewmodelHandX", "viewmodelEnabled");
         addDependency("viewmodelHandY", "viewmodelEnabled");

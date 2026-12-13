@@ -101,6 +101,42 @@ public class RTConfigMainMenuConfig extends Config {
     )
     public static int logoBlock = 1;
 
+    @Dropdown(
+            name = "Logo Font",
+            description = "Choose the display typography style used for your main menu title.",
+            category = "Main Menu",
+            subcategory = "Logo",
+            options = {"Serif", "Sharp", "Pixel", "Clean"}
+    )
+    public static int logoFont = 0;
+
+    @Dropdown(
+            name = "RT Button",
+            description = "Style the featured RTConfig button in white or your active UI theme.",
+            category = "Main Menu",
+            subcategory = "Buttons",
+            options = {"Theme", "White"}
+    )
+    public static int menuRtButtonStyle = 0;
+
+    @Dropdown(
+            name = "Nav Buttons",
+            description = "Style main menu buttons in sleek black with a theme enchantment shimmer or theme glass.",
+            category = "Main Menu",
+            subcategory = "Buttons",
+            options = {"Enchant Black", "Theme Glass"}
+    )
+    public static int menuNavButtonStyle = 0;
+
+    @Dropdown(
+            name = "Backdrop FX",
+            description = "Choose a luminous ring, halo, or aura behind the Crystal or 3D Block logo.",
+            category = "Main Menu",
+            subcategory = "Logo",
+            options = {"Orbit Ring", "White Halo", "Glow Aura", "None"}
+    )
+    public static int heroBackdropStyle = 0;
+
     @Switch(
             name = "Grid Snap",
             description = "Snap dragged and resized elements to the square grid in Menu Studio.",
@@ -109,6 +145,15 @@ public class RTConfigMainMenuConfig extends Config {
     )
     public static boolean editorGridSnap = false;
 
+    @Dropdown(
+            name = "Grid Size",
+            description = "Square snap grid spacing inside Menu Studio.",
+            category = "Main Menu",
+            subcategory = "Studio",
+            options = {"4px", "8px", "16px"}
+    )
+    public static int editorGridSize = 1;
+
     @Switch(
             name = "Hide Hints",
             description = "Hide the right-side controls hint card inside Menu Studio.",
@@ -116,6 +161,22 @@ public class RTConfigMainMenuConfig extends Config {
             subcategory = "Studio"
     )
     public static boolean editorHideHints = false;
+
+    @Switch(
+            name = "Hide Dock",
+            description = "Collapse the bottom settings bar inside Menu Studio.",
+            category = "Main Menu",
+            subcategory = "Studio"
+    )
+    public static boolean editorHideDock = false;
+
+    @Switch(
+            name = "Hide Toolbar",
+            description = "Hide the top header and undo pills inside Menu Studio.",
+            category = "Main Menu",
+            subcategory = "Studio"
+    )
+    public static boolean editorHideTopBar = false;
 
     @Switch(
             name = "Custom Menus",
@@ -141,6 +202,16 @@ public class RTConfigMainMenuConfig extends Config {
     )
     public static int menuBackdropTint = 50;
 
+    @Slider(
+            name = "Menu Blur",
+            description = "Gaussian blur intensity behind Multiplayer, Singleplayer, Options, and Pause menus.",
+            category = "Menus",
+            min = 0f,
+            max = 100f,
+            step = 1
+    )
+    public static int menuBackdropBlur = 24;
+
     @Dropdown(
             name = "Backdrop",
             description = "Select a built-in theme backdrop or 360° panorama.",
@@ -155,7 +226,12 @@ public class RTConfigMainMenuConfig extends Config {
                 "Bedrock",
                 "White",
                 "RGB",
-                "Glass"
+                "Glass",
+                "Light Redstone",
+                "Light Lapis",
+                "Light Amethyst",
+                "Light Emerald",
+                "Paradise Island"
             }
     )
     public static int backgroundPreset = 0;
@@ -235,6 +311,16 @@ public class RTConfigMainMenuConfig extends Config {
     public static int backgroundDim = 38;
 
     @Slider(
+            name = "Background Blur",
+            description = "Gaussian blur intensity applied to your main menu wallpaper or 360° panorama.",
+            category = "Background",
+            min = 0f,
+            max = 100f,
+            step = 1
+    )
+    public static int backgroundBlur = 0;
+
+    @Slider(
             name = "Vignette",
             description = "Adjust dark edge vignette and atmospheric theme mist behind custom menus.",
             category = "Background",
@@ -285,15 +371,32 @@ public class RTConfigMainMenuConfig extends Config {
         initialize();
         addDependency("hideAccountSwitcher", "customMenuEnabled");
         addDependency("hideCustomizeButton", "customMenuEnabled");
+        addDependency("logoFont", "customMenuEnabled");
+        addDependency("menuRtButtonStyle", "customMenuEnabled");
+        addDependency("menuNavButtonStyle", "customMenuEnabled");
         addDependency("logoBlock", () -> customMenuEnabled && logoStyle == 1);
+        addDependency("heroBackdropStyle", () -> customMenuEnabled && logoStyle != 2);
         addDependency("backgroundDim", "customMenuEnabled");
+        addDependency("backgroundBlur", "customMenuEnabled");
         addDependency("panoramaStyle", "panoramaEnabled");
         addDependency("panoramaSpeed", "panoramaEnabled");
         addDependency("menuAnimationsEnabled", "universalMenusEnabled");
         addDependency("menuBackdropTint", "universalMenusEnabled");
+        addDependency("menuBackdropBlur", "universalMenusEnabled");
         addDependency("betterLoadingShowTips", "betterLoadingEnabled");
         addDependency("betterLoadingAccentBar", "betterLoadingEnabled");
         INSTANCE = this;
+    }
+
+    public static int getEffectiveGridSize() {
+        switch (editorGridSize) {
+            case 0:
+                return 4;
+            case 2:
+                return 16;
+            default:
+                return 8;
+        }
     }
 
     public static boolean isActive() {

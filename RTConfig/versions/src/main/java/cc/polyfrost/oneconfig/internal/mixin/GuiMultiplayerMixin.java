@@ -1,18 +1,37 @@
 package cc.polyfrost.oneconfig.internal.mixin;
 
 //#if MC<=11202
+import cc.polyfrost.oneconfig.internal.RTConfigFavoritesManager;
+import cc.polyfrost.oneconfig.internal.gui.IRtFavoriteSortableScreen;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuSkinRenderer;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.GuiListExtended;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.ServerListEntryNormal;
+import net.minecraft.client.gui.ServerSelectionList;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.List;
+
 @Mixin(GuiMultiplayer.class)
-public class GuiMultiplayerMixin {
+public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
+    @Shadow
+    private ServerList savedServerList;
+
+    @Shadow
+    private ServerSelectionList serverListSelector;
+
+    @Shadow
+    public abstract void selectServer(int index);
+
     @Inject(method = "createButtons", at = @At("TAIL"), require = 0)
     private void rtconfig$layoutMultiplayerButtons(CallbackInfo ci) {
         GuiScreen self = (GuiScreen) (Object) this;
@@ -33,6 +52,48 @@ public class GuiMultiplayerMixin {
         if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) {
             instance.drawCenteredString(fontRenderer, text, x, y, color);
         }
+    }
+
+    @Override
+    public String rtconfig$getEntryFavoriteKey(int index) {
+        if (this.serverListSelector == null || index < 0 || index >= this.serverListSelector.getSize()) {
+            return null;
+        }
+        GuiListExtended.IGuiListEntry entry = this.serverListSelector.getListEntry(index);
+        if (entry instanceof ServerListEntryNormal) {
+            ServerData sd = ((ServerListEntryNormal) entry).getServerData();
+            return sd != null ? sd.serverIP : null;
+        }
+        return null;
+    }
+
+    @Override
+    public void rtconfig$resortFavorites(String focusKey) {
+        if (this.savedServerList == null || this.serverListSelector == null) return;
+        int prevSel = this.serverListSelector.func_148193_k();
+        String prevIp = null;
+        if (prevSel >= 0 && prevSel < this.savedServerList.countServers()) {
+            ServerData prevSd = this.savedServerList.getServerData(prevSel);
+            if (prevSd != null) {
+                prevIp = prevSd.serverIP;
+            }
+        }
+        List<ServerData> servers = ((ServerListAccessor) this.savedServerList).getServers();
+        RTConfigFavoritesManager.sortServers(servers);
+        this.serverListSelector.updateOnlineServers(this.savedServerList);
+
+        int newSel = -1;
+        if (prevIp != null) {
+            String target = RTConfigFavoritesManager.normalizeServerKey(prevIp);
+            for (int i = 0; i < this.savedServerList.countServers(); i++) {
+                ServerData sd = this.savedServerList.getServerData(i);
+                if (sd != null && RTConfigFavoritesManager.normalizeServerKey(sd.serverIP).equals(target)) {
+                    newSel = i;
+                    break;
+                }
+            }
+        }
+        this.selectServer(newSel);
     }
 }
 //#endif

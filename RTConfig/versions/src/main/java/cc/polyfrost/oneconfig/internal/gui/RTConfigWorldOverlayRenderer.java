@@ -190,13 +190,15 @@ public class RTConfigWorldOverlayRenderer {
 
         EntityPlayer self = mc.thePlayer;
         float pt = event.partialTicks;
+        double maxRange = Math.max(1.5, Math.min(8.0, RTConfigVisualsConfig.entityOverlayRange));
+        int filter = RTConfigVisualsConfig.entityOverlayFilter;
+        EntityLivingBase target = findLookedAtLivingEntity(mc, self, pt, maxRange, filter);
+        if (target == null) return;
+
         double camX = self.lastTickPosX + (self.posX - self.lastTickPosX) * (double) pt;
         double camY = self.lastTickPosY + (self.posY - self.lastTickPosY) * (double) pt;
         double camZ = self.lastTickPosZ + (self.posZ - self.lastTickPosZ) * (double) pt;
-        Vec3 eyes = self.getPositionEyes(pt);
 
-        double maxRange = Math.max(1.5, Math.min(8.0, RTConfigVisualsConfig.entityOverlayRange));
-        int filter = RTConfigVisualsConfig.entityOverlayFilter;
         int shapeMode = RTConfigVisualsConfig.entityOverlayShape; // 0 = 3D Model Outline, 1 = Hitbox Box
         int style = RTConfigVisualsConfig.entityOverlayStyle;
         boolean inverted = (style == STYLE_INVERTED);
@@ -208,15 +210,51 @@ public class RTConfigWorldOverlayRenderer {
         int fillCol = RTConfigVisualsConfig.entityOverlayFillColor != null ? RTConfigVisualsConfig.entityOverlayFillColor.getRGB() : 0x26E11D2E;
         float width = Math.max(1.0f, Math.min(5.0f, RTConfigVisualsConfig.entityOverlayWidth));
 
-        List<Entity> entities = mc.theWorld.loadedEntityList;
-
         if (shapeMode == 0) {
-            renderEntityModelSilhouettes(mc, entities, self, pt, camX, camY, camZ, eyes, maxRange, filter,
+            renderSingleEntityModelSilhouette(mc, target, pt, camX, camY, camZ,
                     style, inverted, col1, col2, fillCol, width, speed, timeSec);
             return;
         }
 
-        boolean pushed = false;
+        double ex = target.lastTickPosX + (target.posX - target.lastTickPosX) * (double) pt;
+        double ey = target.lastTickPosY + (target.posY - target.lastTickPosY) * (double) pt;
+        double ez = target.lastTickPosZ + (target.posZ - target.lastTickPosZ) * (double) pt;
+        AxisAlignedBB bb = target.getEntityBoundingBox().offset(ex - target.posX, ey - target.posY, ez - target.posZ);
+        AxisAlignedBB relBox = bb.expand(0.03D, 0.03D, 0.03D).offset(-camX, -camY, -camZ);
+
+        beginShaderSafe3D(inverted);
+        try {
+            if (RTConfigVisualsConfig.entityOverlayFill) {
+                drawStyledFill(relBox, style, col1, col2, fillCol, speed, timeSec);
+            }
+            drawStyledWireframe(relBox, style, col1, col2, width, speed, timeSec);
+        } finally {
+            endShaderSafe3D();
+        }
+    }
+
+    /**
+     * Raycasts along the player's crosshair up to maxRange (clamped by blocking terrain)
+     * and returns the exact living entity being aimed at, matching filter rules.
+     */
+    private static EntityLivingBase findLookedAtLivingEntity(Minecraft mc, EntityPlayer self, float pt,
+                                                             double maxRange, int filter) {
+        Vec3 eyes = self.getPositionEyes(pt);
+        Vec3 look = self.getLook(pt);
+        if (eyes == null || look == null) return null;
+
+        Vec3 rayEnd = eyes.addVector(look.xCoord * maxRange, look.yCoord * maxRange, look.zCoord * maxRange);
+        MovingObjectPosition blockHit = mc.theWorld.rayTraceBlocks(eyes, rayEnd, false, false, true);
+        double limitDist = maxRange;
+        if (blockHit != null && blockHit.hitVec != null) {
+            limitDist = Math.min(maxRange, eyes.distanceTo(blockHit.hitVec));
+        }
+        Vec3 clippedEnd = eyes.addVector(look.xCoord * limitDist, look.yCoord * limitDist, look.zCoord * limitDist);
+
+        List<Entity> entities = mc.theWorld.loadedEntityList;
+        EntityLivingBase closest = null;
+        double closestDist = limitDist;
+
         for (int i = 0; i < entities.size(); i++) {
             Entity ent = entities.get(i);
             if (!(ent instanceof EntityLivingBase) || ent == self || ent.isDead) continue;
@@ -231,109 +269,90 @@ public class RTConfigWorldOverlayRenderer {
             double ex = ent.lastTickPosX + (ent.posX - ent.lastTickPosX) * (double) pt;
             double ey = ent.lastTickPosY + (ent.posY - ent.lastTickPosY) * (double) pt;
             double ez = ent.lastTickPosZ + (ent.posZ - ent.lastTickPosZ) * (double) pt;
-            double dx = ex - ent.posX;
-            double dy = ey - ent.posY;
-            double dz = ez - ent.posZ;
-            AxisAlignedBB bb = ent.getEntityBoundingBox().offset(dx, dy, dz);
+            AxisAlignedBB rawBb = ent.getEntityBoundingBox();
+            if (rawBb == null) continue;
 
-            double dist = distanceToAABB(eyes, bb);
-            if (dist > maxRange) continue;
-
-            if (!pushed) {
-                beginShaderSafe3D(inverted);
-                pushed = true;
+            double pad = ent.getCollisionBorderSize();
+            AxisAlignedBB bb = rawBb.offset(ex - ent.posX, ey - ent.posY, ez - ent.posZ).expand(pad, pad, pad);
+            if (bb.isVecInside(eyes)) {
+                return living;
             }
-            AxisAlignedBB relBox = bb.expand(0.03D, 0.03D, 0.03D).offset(-camX, -camY, -camZ);
-            if (RTConfigVisualsConfig.entityOverlayFill) {
-                drawStyledFill(relBox, style, col1, col2, fillCol, speed, timeSec);
-            }
-            drawStyledWireframe(relBox, style, col1, col2, width, speed, timeSec);
-        }
 
-        if (pushed) {
-            endShaderSafe3D();
+            MovingObjectPosition intercept = bb.calculateIntercept(eyes, clippedEnd);
+            if (intercept != null && intercept.hitVec != null) {
+                double hitDist = eyes.distanceTo(intercept.hitVec);
+                if (hitDist <= closestDist) {
+                    closestDist = hitDist;
+                    closest = living;
+                }
+            }
         }
+        return closest;
     }
 
     /**
-     * Outlines each in-range entity's articulated 3D model silhouette using backface wireframe hull
+     * Outlines the aimed-at entity's articulated 3D model silhouette using backface wireframe hull
      * with GL_TEXTURE_ENV GL_CONSTANT color lock so entity skins don't overwrite the outline tint.
      */
-    private static void renderEntityModelSilhouettes(Minecraft mc, List<Entity> entities, EntityPlayer self, float pt,
-                                                     double camX, double camY, double camZ, Vec3 eyes,
-                                                     double maxRange, int filter, int style, boolean inverted,
-                                                     int col1, int col2, int fillCol, float width,
-                                                     float speed, double timeSec) {
+    private static void renderSingleEntityModelSilhouette(Minecraft mc, EntityLivingBase target, float pt,
+                                                          double camX, double camY, double camZ,
+                                                          int style, boolean inverted,
+                                                          int col1, int col2, int fillCol, float width,
+                                                          float speed, double timeSec) {
         boolean any = false;
         boolean prevShadows = mc.getRenderManager().isRenderShadow();
         try {
-            for (int i = 0; i < entities.size(); i++) {
-                Entity ent = entities.get(i);
-                if (!(ent instanceof EntityLivingBase) || ent == self || ent.isDead) continue;
-                EntityLivingBase living = (EntityLivingBase) ent;
-                if (living.getHealth() <= 0.0f) continue;
+            double ex = target.lastTickPosX + (target.posX - target.lastTickPosX) * (double) pt;
+            double ey = target.lastTickPosY + (target.posY - target.lastTickPosY) * (double) pt;
+            double ez = target.lastTickPosZ + (target.posZ - target.lastTickPosZ) * (double) pt;
 
-                boolean isPlayer = ent instanceof EntityPlayer;
-                if (filter == 1 && !isPlayer) continue;
-                if (filter == 2 && isPlayer) continue;
-                if (ent.isInvisibleToPlayer(self)) continue;
+            any = true;
+            renderingEntityOverlay = true;
+            mc.getRenderManager().setRenderShadow(false);
+            beginShaderSafe3D(inverted);
+            GlStateManager.enableDepth();
+            GL11.glDepthFunc(GL11.GL_LEQUAL);
+            GlStateManager.enableTexture2D();
+            setTexEnvConstantMode();
 
-                double ex = ent.lastTickPosX + (ent.posX - ent.lastTickPosX) * (double) pt;
-                double ey = ent.lastTickPosY + (ent.posY - ent.lastTickPosY) * (double) pt;
-                double ez = ent.lastTickPosZ + (ent.posZ - ent.lastTickPosZ) * (double) pt;
-                AxisAlignedBB bb = ent.getEntityBoundingBox().offset(ex - ent.posX, ey - ent.posY, ez - ent.posZ);
-                if (distanceToAABB(eyes, bb) > maxRange) continue;
-
-                if (!any) {
-                    any = true;
-                    renderingEntityOverlay = true;
-                    mc.getRenderManager().setRenderShadow(false);
-                    beginShaderSafe3D(inverted);
-                    GlStateManager.enableDepth();
-                    GL11.glDepthFunc(GL11.GL_LEQUAL);
-                    GlStateManager.enableTexture2D();
-                    setTexEnvConstantMode();
-                }
-
-                int dynCol = computeEntityStyleColor(style, col1, col2, speed, timeSec, i);
-                float dynWidth = width;
-                if (style == STYLE_PULSING) {
-                    float pulse = (float) (0.5 + 0.5 * Math.sin(timeSec * speed * 3.2));
-                    dynWidth = width * (0.9f + 0.45f * pulse);
-                }
-
-                float yaw = ent.prevRotationYaw + (ent.rotationYaw - ent.prevRotationYaw) * pt;
-                double rx = ex - camX;
-                double ry = ey - camY;
-                double rz = ez - camZ;
-
-                // Optional soft translucent 3D model fill pass
-                if (RTConfigVisualsConfig.entityOverlayFill) {
-                    int aFill = (fillCol >>> 24) & 0xFF;
-                    if (aFill > 2) {
-                        int fillArgb = (style == STYLE_GRADIENT || style == STYLE_RAINBOW)
-                                ? withAlpha(dynCol, aFill)
-                                : (inverted ? 0x55FFFFFF : fillCol);
-                        setTexEnvColor(fillArgb);
-                        GL11.glPolygonMode(GL11.GL_FRONT_AND_BACK, GL11.GL_FILL);
-                        GlStateManager.enableCull();
-                        GlStateManager.cullFace(GL11.GL_BACK);
-                        mc.getRenderManager().doRenderEntity(ent, rx, ry, rz, yaw, pt, true);
-                    }
-                }
-
-                // Back-face wireframe silhouette contour pass
-                setTexEnvColor(dynCol);
-                GlStateManager.enableCull();
-                GlStateManager.cullFace(GL11.GL_FRONT);
-                GL11.glPolygonMode(GL11.GL_BACK, GL11.GL_LINE);
-                GL11.glLineWidth(Math.max(1.5f, dynWidth * 1.85f));
-                GL11.glEnable(GL11.GL_POLYGON_OFFSET_LINE);
-                GL11.glPolygonOffset(-1.0f, -2.0f);
-                mc.getRenderManager().doRenderEntity(ent, rx, ry, rz, yaw, pt, true);
-                GL11.glDisable(GL11.GL_POLYGON_OFFSET_LINE);
-                GL11.glPolygonMode(GL11.GL_FRONT_AND_BACK, GL11.GL_FILL);
+            int dynCol = computeEntityStyleColor(style, col1, col2, speed, timeSec, target.getEntityId());
+            float dynWidth = width;
+            if (style == STYLE_PULSING) {
+                float pulse = (float) (0.5 + 0.5 * Math.sin(timeSec * speed * 3.2));
+                dynWidth = width * (0.9f + 0.45f * pulse);
             }
+
+            float yaw = target.prevRotationYaw + (target.rotationYaw - target.prevRotationYaw) * pt;
+            double rx = ex - camX;
+            double ry = ey - camY;
+            double rz = ez - camZ;
+
+            // Optional soft translucent 3D model fill pass
+            if (RTConfigVisualsConfig.entityOverlayFill) {
+                int aFill = (fillCol >>> 24) & 0xFF;
+                if (aFill > 2) {
+                    int fillArgb = (style == STYLE_GRADIENT || style == STYLE_RAINBOW)
+                            ? withAlpha(dynCol, aFill)
+                            : (inverted ? 0x55FFFFFF : fillCol);
+                    setTexEnvColor(fillArgb);
+                    GL11.glPolygonMode(GL11.GL_FRONT_AND_BACK, GL11.GL_FILL);
+                    GlStateManager.enableCull();
+                    GlStateManager.cullFace(GL11.GL_BACK);
+                    mc.getRenderManager().doRenderEntity(target, rx, ry, rz, yaw, pt, true);
+                }
+            }
+
+            // Back-face wireframe silhouette contour pass
+            setTexEnvColor(dynCol);
+            GlStateManager.enableCull();
+            GlStateManager.cullFace(GL11.GL_FRONT);
+            GL11.glPolygonMode(GL11.GL_BACK, GL11.GL_LINE);
+            GL11.glLineWidth(Math.max(1.5f, dynWidth * 1.85f));
+            GL11.glEnable(GL11.GL_POLYGON_OFFSET_LINE);
+            GL11.glPolygonOffset(-1.0f, -2.0f);
+            mc.getRenderManager().doRenderEntity(target, rx, ry, rz, yaw, pt, true);
+            GL11.glDisable(GL11.GL_POLYGON_OFFSET_LINE);
+            GL11.glPolygonMode(GL11.GL_FRONT_AND_BACK, GL11.GL_FILL);
         } catch (Throwable ignored) {
         } finally {
             if (any) {

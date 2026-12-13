@@ -3,6 +3,7 @@ package cc.polyfrost.oneconfig.internal.mixin;
 import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
 import cc.polyfrost.oneconfig.internal.gui.IRtChatAccess;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigOverlayRenderer;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigSmartChat;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import net.minecraft.client.Minecraft;
@@ -10,8 +11,10 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiNewChat;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.GlStateManager;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,6 +23,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiChat.class)
 public class GuiChatMixin extends GuiScreen {
+    @Shadow
+    protected GuiTextField inputField;
+
     @Unique
     private boolean rtconfig$chatGuiPushed = false;
     @Unique
@@ -28,6 +34,46 @@ public class GuiChatMixin extends GuiScreen {
     private int rtconfig$lastClickX = -1000;
     @Unique
     private int rtconfig$lastClickY = -1000;
+
+    @Inject(method = "initGui", at = @At("TAIL"))
+    private void rtconfig$onInitGui(CallbackInfo ci) {
+        RTConfigSmartChat.onChatOpen();
+    }
+
+    @Inject(method = "onGuiClosed", at = @At("HEAD"))
+    private void rtconfig$onGuiClosed(CallbackInfo ci) {
+        RTConfigSmartChat.reset();
+    }
+
+    @Inject(method = "updateScreen", at = @At("TAIL"))
+    private void rtconfig$onUpdateScreen(CallbackInfo ci) {
+        if (this.inputField != null) {
+            RTConfigSmartChat.updateSuggestions(this.inputField.getText());
+        }
+    }
+
+    @Inject(method = "keyTyped", at = @At("HEAD"), cancellable = true)
+    private void rtconfig$onKeyTyped(char typedChar, int keyCode, CallbackInfo ci) {
+        if (this.inputField != null) {
+            if (RTConfigSmartChat.handleKeyTyped(this.inputField, typedChar, keyCode)) {
+                ci.cancel();
+            }
+        }
+    }
+
+    @Inject(method = "handleMouseInput", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$onHandleMouseInput(CallbackInfo ci) {
+        int wheel = org.lwjgl.input.Mouse.getEventDWheel();
+        if (wheel != 0 && RTConfigSmartChat.handleMouseInput(0, 0, wheel)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "onAutocompleteResponse", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$onAutocompleteResponse(String[] responses, CallbackInfo ci) {
+        RTConfigSmartChat.onAutocompleteResponse(responses);
+        ci.cancel();
+    }
 
     @Inject(method = "drawScreen", at = @At("HEAD"))
     private void rtconfig$onDrawScreenHead(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
@@ -50,6 +96,20 @@ public class GuiChatMixin extends GuiScreen {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.popMatrix();
             rtconfig$chatGuiPushed = false;
+        }
+
+        // Draw ghost text & smart chat popup
+        if (this.inputField != null) {
+            RTConfigSmartChat.renderPopup(this.inputField);
+            String ghost = RTConfigSmartChat.getGhostCompletion(this.inputField.getText());
+            if (ghost != null && !ghost.isEmpty()) {
+                Minecraft mc = Minecraft.getMinecraft();
+                if (mc != null && mc.fontRendererObj != null) {
+                    int x = this.inputField.xPosition + mc.fontRendererObj.getStringWidth(this.inputField.getText()) + 4;
+                    int y = this.inputField.yPosition + (this.inputField.height - 8) / 2;
+                    mc.fontRendererObj.drawStringWithShadow(ghost, x, y, 0x777777);
+                }
+            }
         }
     }
 
@@ -78,7 +138,6 @@ public class GuiChatMixin extends GuiScreen {
         if (style == 0) {
             Gui.drawRect(left, top, right, bottom, color);
         } else if (style == 1) {
-            // Ultra-minimal input line when chat background is removed
             Gui.drawRect(left, bottom - 1, right, bottom, 0x55FFFFFF);
         } else {
             RTConfigOverlayRenderer.drawStyledBackdrop(left, top, right, bottom, style, RTConfigInterfaceConfig.chatBgOpacity, 1.0f);
@@ -87,6 +146,11 @@ public class GuiChatMixin extends GuiScreen {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void rtconfig$onMouseClicked(int mouseX, int mouseY, int mouseButton, CallbackInfo ci) {
+        if (this.inputField != null && RTConfigSmartChat.onMouseClicked(this.inputField, mouseX, mouseY, mouseButton)) {
+            ci.cancel();
+            return;
+        }
+
         if (mouseButton != 0) return;
         RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
         if (!cfg.enabled || !RTConfigInterfaceConfig.chatDoubleClickCopy) return;

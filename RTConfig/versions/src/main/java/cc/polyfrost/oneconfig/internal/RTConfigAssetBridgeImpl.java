@@ -2579,23 +2579,12 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "misc_optimizer":
                 opt.enabled = true;
                 RTConfigOptimizationConfig.optimizationsEnabled = true;
-                RTConfigOptimizationConfig.unfocusedFpsEnabled = true;
-                RTConfigOptimizationConfig.unfocusedFpsLimit = 15;
-                RTConfigOptimizationConfig.entityDistanceCulling = true;
-                RTConfigOptimizationConfig.maxEntityRenderDistance = 48;
-                RTConfigOptimizationConfig.cullPlayers = false;
-                RTConfigOptimizationConfig.hideXpOrbs = false;
-                RTConfigOptimizationConfig.hideArmorStands = false;
-                RTConfigOptimizationConfig.particleLimitEnabled = true;
-                RTConfigOptimizationConfig.maxParticles = 600;
-                RTConfigOptimizationConfig.disableBlockBreakParticles = false;
-                RTConfigOptimizationConfig.disableEnchantGlint = false;
-                RTConfigOptimizationConfig.disableVignette = true;
-                RTConfigOptimizationConfig.disablePortalOverlay = true;
+                RTConfigOptimizationConfig.optimizationLevel = RTConfigOptimizationConfig.LEVEL_AVERAGE;
                 RTConfigOptimizationConfig.lowFireEnabled = true;
                 RTConfigOptimizationConfig.fireHeightOffset = -0.30f;
-                RTConfigOptimizationConfig.hideRainSnow = false;
-                RTConfigOptimizationConfig.autoMemoryTrim = false;
+                RTConfigOptimizationConfig.profilerOverlayEnabled = false;
+                RTConfigOptimizationConfig.profilerShowGraph = true;
+                RTConfigOptimizationConfig.optifineCompatMode = true;
                 opt.save();
                 break;
             case "misc_mainmenu":

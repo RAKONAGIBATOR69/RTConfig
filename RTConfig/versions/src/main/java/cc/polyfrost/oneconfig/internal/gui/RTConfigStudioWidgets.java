@@ -327,18 +327,32 @@ public final class RTConfigStudioWidgets {
         return cut + "...";
     }
 
-    private static final java.util.Map<String, Float> HOVER_MAP = new java.util.HashMap<>();
-    private static long lastHoverTickMs = 0L;
+    private static final class HoverState {
+        float value;
+        long lastMs;
+    }
+
+    private static final java.util.Map<String, HoverState> HOVER_MAP = new java.util.HashMap<>();
 
     public static float smoothHover(String key, boolean hovered) {
         long now = System.currentTimeMillis();
-        float dt = lastHoverTickMs == 0L ? 0.016f : Math.min(0.08f, Math.max(0.001f, (now - lastHoverTickMs) / 1000.0f));
-        lastHoverTickMs = now;
-        float cur = HOVER_MAP.containsKey(key) ? HOVER_MAP.get(key) : 0f;
+        HoverState st = HOVER_MAP.get(key);
+        if (st == null) {
+            st = new HoverState();
+            st.value = hovered ? 1.0f : 0.0f;
+            st.lastMs = now;
+            HOVER_MAP.put(key, st);
+            return st.value;
+        }
+        float dt = Math.min(0.08f, Math.max(0.004f, (now - st.lastMs) / 1000.0f));
+        st.lastMs = now;
         float target = hovered ? 1.0f : 0.0f;
-        float next = cur + (target - cur) * Math.min(1.0f, dt * 16.0f);
-        HOVER_MAP.put(key, next);
-        return next;
+        float lerp = 1.0f - (float) Math.exp(-dt * 36.0);
+        st.value += (target - st.value) * lerp;
+        if (Math.abs(target - st.value) < 0.008f) {
+            st.value = target;
+        }
+        return st.value;
     }
 
     public static void drawStudioHeader(long vg, float x, float y, float w, cc.polyfrost.oneconfig.renderer.asset.SVG icon, String title, String subtitle) {

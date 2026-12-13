@@ -54,6 +54,8 @@ public class GuiIngameForgeMixin {
     private boolean rtconfig$tabPushed = false;
     @Unique
     private int rtconfig$savedHealthLeftHeight = 39;
+    @Unique
+    private int rtconfig$savedFoodRightHeight = 39;
 
     @Inject(method = "renderGameOverlay", at = @At("HEAD"), remap = true, require = 0)
     private void rtconfig$onRenderOverlayHead(float partialTicks, CallbackInfo ci) {
@@ -274,6 +276,52 @@ public class GuiIngameForgeMixin {
     private void rtconfig$drawCustomXpBar(int width, int height, CallbackInfo ci) {
         if (RTConfigHudThemeRenderer.isCustomXpBarActive()) {
             RTConfigHudThemeRenderer.renderCustomXpBar(width, height);
+        }
+    }
+
+    @Inject(
+            method = "renderFood",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/profiler/Profiler;startSection(Ljava/lang/String;)V",
+                    remap = true
+            ),
+            remap = false,
+            require = 0
+    )
+    private void rtconfig$captureFoodRightHeight(int width, int height, CallbackInfo ci) {
+        this.rtconfig$savedFoodRightHeight = GuiIngameForge.right_height;
+    }
+
+    @Redirect(
+            method = "renderFood",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraftforge/client/GuiIngameForge;drawTexturedModalRect(IIIIII)V",
+                    remap = true
+            ),
+            remap = false,
+            require = 0
+    )
+    private void rtconfig$suppressVanillaFood(GuiIngameForge instance, int x, int y, int textureX, int textureY, int width, int height) {
+        if (!RTConfigHudThemeRenderer.isCustomFoodActive()) {
+            instance.drawTexturedModalRect(x, y, textureX, textureY, width, height);
+        }
+    }
+
+    @Inject(
+            method = "renderFood",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/profiler/Profiler;endSection()V",
+                    remap = true
+            ),
+            remap = false,
+            require = 0
+    )
+    private void rtconfig$drawCustomFood(int width, int height, CallbackInfo ci) {
+        if (RTConfigHudThemeRenderer.isCustomFoodActive()) {
+            RTConfigHudThemeRenderer.renderCustomFood(width, height, this.rtconfig$savedFoodRightHeight);
         }
     }
 }

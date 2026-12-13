@@ -160,6 +160,36 @@ public final class RTConfigMenuThemeFX {
                     0xFFE2E8F0, 0xFFBAE6FD, 0xFFFFFFFF, 0x24FFFFFF,
                     0x2AFFFFFF, 0x16FFFFFF, 0x4CFFFFFF, 0x2CFFFFFF, false
             );
+        } else if (preset == 8) {
+            return new ThemeVisualProfile(
+                    STYLE_DAYLIGHT_PRISM,
+                    0xFFE11D48, 0xFFFB7185, 0xFFFFE4E6, 0x28F43F5E,
+                    0xDCFFF5F7, 0xE8FDE8EE, 0xF0FFE4EA, 0xF6FECDD3, true
+            );
+        } else if (preset == 9) {
+            return new ThemeVisualProfile(
+                    STYLE_ICE_CRYSTAL,
+                    0xFF2563EB, 0xFF60A5FA, 0xFFDBEAFE, 0x2A3B82F6,
+                    0xDCF4F8FF, 0xE8E5EEFF, 0xF0DBEAFE, 0xF6BFDBFE, true
+            );
+        } else if (preset == 10) {
+            return new ThemeVisualProfile(
+                    STYLE_AMETHYST_SHARD,
+                    0xFF9333EA, 0xFFC084FC, 0xFFF3E8FF, 0x2A9333EA,
+                    0xDCFAF5FF, 0xE8EFE3FC, 0xF0F3E8FF, 0xF6E9D5FF, true
+            );
+        } else if (preset == 11) {
+            return new ThemeVisualProfile(
+                    STYLE_FIREFLY,
+                    0xFF059669, 0xFF34D399, 0xFFD1FAE5, 0x2810B981,
+                    0xDCF2FBF6, 0xE8E1F6EC, 0xF0D1FAE5, 0xF6A7F3D0, true
+            );
+        } else if (preset == RTConfigTheme.PRESET_PARADISE_ISLAND) {
+            return new ThemeVisualProfile(
+                    STYLE_DAYLIGHT_PRISM,
+                    0xFFE5A918, 0xFFFACC15, 0xFFFFFBEB, 0x32F59E0B,
+                    0xEBFFFFFF, 0xF2FEF5DB, 0xF6FEF0C7, 0xFAFDE68A, true
+            );
         }
 
         boolean light = RTConfigTheme.luminance(RTConfigTheme.bgMain()) > 0.52f && !RTConfigTheme.isTransparentTheme();
@@ -183,10 +213,11 @@ public final class RTConfigMenuThemeFX {
                                            int dimPct, int vignettePct, boolean submenu, ThemeVisualProfile prof) {
         int clampedDim = Math.max(0, Math.min(95, dimPct));
         int clampedVig = Math.max(0, Math.min(100, vignettePct));
-        int baseScrim = prof.lightSurface ? 0xFFEAF0F8 : 0xFF05040A;
+        boolean paradise = RTConfigTheme.isParadiseTheme();
+        int baseScrim = paradise ? 0xFF0A2438 : (prof.lightSurface ? 0xFFEAF0F8 : 0xFF05040A);
 
         if (clampedDim > 0) {
-            float dimAlpha = clampedDim / 100.0f;
+            float dimAlpha = (clampedDim / 100.0f) * (paradise ? 0.56f : 1.0f);
             int topAlpha = Math.round(dimAlpha * (submenu ? 235f : 225f));
             int botAlpha = Math.min(248, Math.round(dimAlpha * (submenu ? 248f : 240f)));
             int topCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(baseScrim, prof.primary, prof.lightSurface ? 0.05f : 0.08f), topAlpha);
@@ -196,7 +227,7 @@ public final class RTConfigMenuThemeFX {
 
         if (clampedVig > 0) {
             float vf = clampedVig / 100.0f;
-            int edgeDark = prof.lightSurface ? 0xFFCBD5E1 : 0xFF030207;
+            int edgeDark = paradise ? 0xFF082032 : (prof.lightSurface ? 0xFFCBD5E1 : 0xFF030207);
             float sideW = Math.min(260f, width * 0.24f);
             float topH = Math.min(165f, height * 0.26f);
             float botH = Math.min(210f, height * 0.32f);
@@ -244,7 +275,7 @@ public final class RTConfigMenuThemeFX {
             return;
         }
         ensureParticles();
-        boolean lowSpec = RTConfigOptimizationConfig.getInstance().enabled && RTConfigOptimizationConfig.lowSpecModeEnabled;
+        boolean lowSpec = RTConfigOptimizationConfig.isLowSpecMode();
         int requested = Math.max(4, Math.min(MAX_PARTICLES, maxParticles));
         int count = lowSpec ? Math.min(requested, 12) : requested;
 
@@ -400,6 +431,36 @@ public final class RTConfigMenuThemeFX {
             nvg.drawEllipse(vg, width * 0.22f, height * 0.78f, width * 0.32f, height * 0.22f, 0x1AFFFFFF);
             nvg.drawTriangle(vg, width * 0.08f, 0f, width * 0.32f, 0f, 0f, height * 0.42f, 0x14FFFFFF);
             nvg.drawTriangle(vg, width * 0.74f, height, width, height, width, height * 0.58f, 0x12BAE6FD);
+        } else if (modeIdx == 10 || modeIdx == 11 || modeIdx == 12 || modeIdx == 13) {
+            // Light Redstone (10), Light Lapis (11), Light Amethyst (12), Light Emerald (13) daylight crystal backdrops
+            int skyTop;
+            int skyBot;
+            int tintA;
+            int tintB;
+            if (modeIdx == 10) {
+                skyTop = 0xFFFFF5F7; skyBot = 0xFFFCE2E8; tintA = 0x36FB7185; tintB = 0x2AFDA4AF;
+            } else if (modeIdx == 11) {
+                skyTop = 0xFFF2F8FF; skyBot = 0xFFDBEAFE; tintA = 0x3860A5FA; tintB = 0x2A93C5FD;
+            } else if (modeIdx == 12) {
+                skyTop = 0xFFFAF5FF; skyBot = 0xFFEDE0FC; tintA = 0x36C084FC; tintB = 0x2AE879F9;
+            } else {
+                skyTop = 0xFFF1FCF6; skyBot = 0xFFD6F5E7; tintA = 0x3634D399; tintB = 0x2A6EE7B7;
+            }
+            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, skyTop, skyBot, 0f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawEllipse(vg, width * 0.24f, height * 0.22f, width * 0.42f, height * 0.28f, tintA);
+            nvg.drawEllipse(vg, width * 0.76f, height * 0.30f, width * 0.38f, height * 0.26f, tintB);
+            nvg.drawEllipse(vg, width * 0.50f, height * 0.86f, width * 0.48f, height * 0.22f, tintA);
+            nvg.drawTriangle(vg, 0f, height, width * 0.40f, height, 0f, height * 0.56f, 0x28FFFFFF);
+            nvg.drawTriangle(vg, width, 0f, width * 0.60f, 0f, width, height * 0.44f, 0x2CFFFFFF);
+            nvg.drawLine(vg, 0f, height * 0.56f, width * 0.40f, height, 1.1f, 0x45FFFFFF);
+            nvg.drawLine(vg, width * 0.60f, 0f, width, height * 0.44f, 1.1f, 0x48FFFFFF);
+        } else if (modeIdx == 14) {
+            // Paradise Island procedural fallback (turquoise lagoon, golden horizon, sun glow)
+            nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, 0xFF38BDF8, 0xFF0284C7, 0f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawEllipse(vg, width * 0.50f, height * 0.30f, width * 0.34f, height * 0.24f, 0x66FDE047);
+            nvg.drawCircle(vg, width * 0.50f, height * 0.28f, Math.min(width, height) * 0.11f, 0x99FEF08A);
+            nvg.drawGradientRect(vg, 0f, height * 0.56f, width, height * 0.44f, 0xCC06B6D4, 0xFF0E7490, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawEllipse(vg, width * 0.50f, height * 0.88f, width * 0.55f, height * 0.18f, 0x48FDE68A);
         } else {
             ThemeVisualProfile prof = getActiveProfile();
             nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height,
@@ -470,79 +531,200 @@ public final class RTConfigMenuThemeFX {
         }
 
         // 4. Minimalist luminous border
+        boolean paradise = RTConfigTheme.isParadiseTheme();
         int restBorder = enabled
-                ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.lightSurface ? 0xFF94A3B8 : 0xFFFFFFFF, glowEdge, 0.45f),
-                prof.lightSurface ? 140 : 108)
-                : RTConfigTheme.withAlpha(0xFF94A3B8, 56);
-        int hovBorder = RTConfigTheme.blend(glowEdge, 0xFFFFFFFF, 0.45f);
+                ? (paradise
+                    ? 0xCCE5B84B
+                    : RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.lightSurface ? 0xFF94A3B8 : 0xFFFFFFFF, glowEdge, 0.45f),
+                    prof.lightSurface ? 140 : 108))
+                : RTConfigTheme.withAlpha(paradise ? 0xFFD9A93E : 0xFF94A3B8, 56);
+        int hovBorder = paradise ? 0xFFF59E0B : RTConfigTheme.blend(glowEdge, 0xFFFFFFFF, 0.45f);
         int finalBorder = scaleAlpha(RTConfigTheme.blend(restBorder, hovBorder, glowPower), appearAlpha);
         nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, finalBorder, r,
-                (enabled && glowPower > 0.08f) ? (1.1f + glowPower * 0.4f) : 1.0f);
+                (enabled && glowPower > 0.08f) ? (1.1f + glowPower * 0.4f) : (paradise ? 1.1f : 1.0f));
     }
 
     /**
-     * Draws a faceted glowing vertical crystal spire + elliptical orbital ring + twinkling 4-point sparkles
-     * behind the Main Menu Hero Title, matching all active theme palettes.
+     * Renders selectable decorative backdrop FX (Orbit Ring, White Halo, Glow Aura, None)
+     * behind either the Crystal Hero Emblem (for3DBlock = false) or the Rotating 3D Block (for3DBlock = true).
+     */
+    public static void drawHeroBackdropEffect(NanoVGHelper nvg, long vg,
+                                              float cx, float cy, float titleH,
+                                              float progress, double timeSec, boolean for3DBlock) {
+        int mode = RTConfigMainMenuConfig.heroBackdropStyle;
+        if (mode == 3) return; // None
+        float p = Math.max(0f, Math.min(1f, progress));
+        if (p <= 0.01f) return;
+
+        ThemeVisualProfile prof = getActiveProfile();
+        float breathe = 0.76f + 0.24f * (float) Math.sin(timeSec * 2.1);
+        float baseR = Math.max(24f, titleH * (for3DBlock ? 1.10f : 1.05f));
+
+        if (mode == 0) {
+            // Orbit Ring: tilted luminous elliptical halo + orbiting star node
+            float orbitRx = for3DBlock ? Math.max(46f, baseR * 1.36f) : Math.max(82f, titleH * 2.12f);
+            float orbitRy = for3DBlock ? Math.max(16f, baseR * 0.46f) : Math.max(16f, titleH * 0.52f);
+            float tiltDeg = for3DBlock ? -14.0f : -5.5f;
+
+            nvg.translate(vg, cx, cy);
+            nvg.rotate(vg, tiltDeg);
+            nvg.drawHollowEllipse(vg, 0f, 0f, orbitRx, orbitRy,
+                    RTConfigTheme.withAlpha(prof.primary, Math.round(p * (48f + breathe * 28f))), 3.0f);
+            nvg.drawHollowEllipse(vg, 0f, 0f, orbitRx, orbitRy,
+                    RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * (96f + breathe * 52f))), 1.15f);
+
+            double orbAngle = timeSec * 1.15;
+            float ox = (float) Math.cos(orbAngle) * orbitRx;
+            float oy = (float) Math.sin(orbAngle) * orbitRy;
+            nvg.drawCircle(vg, ox, oy, 5.2f, RTConfigTheme.withAlpha(prof.primary, Math.round(p * 110f)));
+            nvg.drawCircle(vg, ox, oy, 2.2f, RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 245f)));
+
+            double oppAngle = orbAngle + Math.PI;
+            float ox2 = (float) Math.cos(oppAngle) * orbitRx;
+            float oy2 = (float) Math.sin(oppAngle) * orbitRy;
+            nvg.drawCircle(vg, ox2, oy2, 3.0f, RTConfigTheme.withAlpha(prof.secondary, Math.round(p * 85f)));
+            nvg.drawCircle(vg, ox2, oy2, 1.3f, RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * 210f)));
+            nvg.rotate(vg, -tiltDeg);
+            nvg.translate(vg, -cx, -cy);
+        } else if (mode == 1) {
+            // White Halo: luminous feathered white studio disc + crisp concentric white halo rings
+            float discR = baseR * (for3DBlock ? 1.34f : 1.56f);
+            nvg.drawCircle(vg, cx, cy, discR * 1.24f, RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 24f)));
+            nvg.drawCircle(vg, cx, cy, discR, RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 48f)));
+            nvg.drawCircle(vg, cx, cy, discR * 0.74f, RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 78f)));
+            nvg.drawCircle(vg, cx, cy, discR * 0.46f, RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 95f)));
+
+            float ringR = discR * 0.96f;
+            nvg.drawHollowEllipse(vg, cx, cy, ringR, ringR,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * (140f + breathe * 55f))), 1.35f);
+            nvg.drawHollowEllipse(vg, cx, cy, ringR * 0.78f, ringR * 0.78f,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 74f)), 0.85f);
+
+            float tw = 0.65f + 0.35f * (float) Math.sin(timeSec * 2.8);
+            drawFourPointSparkle(nvg, vg, cx - ringR * 0.72f, cy - ringR * 0.70f, 4.4f * tw,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 220f)),
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 65f)));
+            drawFourPointSparkle(nvg, vg, cx + ringR * 0.72f, cy + ringR * 0.70f, 4.0f * tw,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 200f)),
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 55f)));
+        } else {
+            // Glow Aura: multi-layered theme-colored radial bloom halo + accent diamonds
+            float auraR = baseR * (for3DBlock ? 1.44f : 1.72f);
+            nvg.drawCircle(vg, cx, cy, auraR * 1.15f, RTConfigTheme.withAlpha(prof.primary, Math.round(p * breathe * 36f)));
+            nvg.drawCircle(vg, cx, cy, auraR * 0.82f, RTConfigTheme.withAlpha(prof.secondary, Math.round(p * breathe * 52f)));
+            nvg.drawCircle(vg, cx, cy, auraR * 0.48f, RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * breathe * 48f)));
+
+            float pulseR = auraR * (0.94f + 0.04f * breathe);
+            nvg.drawHollowEllipse(vg, cx, cy, pulseR, pulseR,
+                    RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * (72f + breathe * 40f))), 1.1f);
+            for (int i = 0; i < 4; i++) {
+                double a = timeSec * 0.55 + i * (Math.PI * 0.5);
+                float sx = cx + (float) Math.cos(a) * pulseR;
+                float sy = cy + (float) Math.sin(a) * pulseR;
+                drawFourPointSparkle(nvg, vg, sx, sy, 3.6f,
+                        RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * 195f)),
+                        RTConfigTheme.withAlpha(prof.primary, Math.round(p * 75f)));
+            }
+        }
+    }
+
+    /**
+     * Draws a rich, multi-faceted luminous crystal spire emblem with side wing shards,
+     * specular bevel lines, glowing inner core, and 4-point sparkles behind the Hero Title.
      */
     public static void drawCrystalHeroOrnament(NanoVGHelper nvg, long vg,
                                                float cx, float cy, float titleW, float titleH,
                                                float progress, double timeSec) {
         ThemeVisualProfile prof = getActiveProfile();
-        float breathe = 0.72f + 0.28f * (float) Math.sin(timeSec * 2.2);
+        float breathe = 0.74f + 0.26f * (float) Math.sin(timeSec * 2.2);
         float p = Math.max(0f, Math.min(1f, progress));
 
-        // 1. Soft radial bloom halo behind crystal + title
-        float auraRx = Math.max(96f, titleW * 0.68f);
-        float auraRy = Math.max(28f, titleH * 1.15f);
+        // 1. Subtle immediate jewel glow around crystal core
+        float auraRx = Math.max(64f, titleW * 0.44f);
+        float auraRy = Math.max(24f, titleH * 0.92f);
         nvg.drawEllipse(vg, cx, cy, auraRx, auraRy,
-                RTConfigTheme.withAlpha(prof.primary, Math.round(p * breathe * 34f)));
-        nvg.drawEllipse(vg, cx, cy, auraRx * 0.55f, auraRy * 0.75f,
-                RTConfigTheme.withAlpha(prof.secondary, Math.round(p * breathe * 44f)));
+                RTConfigTheme.withAlpha(prof.primary, Math.round(p * breathe * 26f)));
 
-        // 2. Vertical faceted crystal spire peaking cleanly above & below the title
-        float shardH = titleH * 1.38f + breathe * 2.5f;
-        float shardW = Math.max(12f, titleH * 0.42f);
+        // 2. Main crystal geometry + side crystal shards
+        float shardH = titleH * 1.42f + breathe * 2.5f;
+        float shardW = Math.max(13f, titleH * 0.44f);
+        float shoulderY = shardH * 0.24f;
         float floatY = (float) Math.sin(timeSec * 1.8) * 1.8f;
         float scy = cy + floatY;
 
-        nvg.drawTriangle(vg, cx, scy - shardH - 4f, cx - shardW * 1.45f, scy, cx + shardW * 1.45f, scy,
-                RTConfigTheme.withAlpha(prof.primary, Math.round(p * 68f)));
-        nvg.drawTriangle(vg, cx, scy + shardH + 4f, cx - shardW * 1.45f, scy, cx + shardW * 1.45f, scy,
-                RTConfigTheme.withAlpha(prof.primary, Math.round(p * 68f)));
+        // Soft outer crystal silhouette bloom
+        nvg.drawTriangle(vg, cx, scy - shardH - 5f, cx - shardW * 1.48f, scy, cx + shardW * 1.48f, scy,
+                RTConfigTheme.withAlpha(prof.primary, Math.round(p * 48f)));
+        nvg.drawTriangle(vg, cx, scy + shardH + 5f, cx - shardW * 1.48f, scy, cx + shardW * 1.48f, scy,
+                RTConfigTheme.withAlpha(prof.primary, Math.round(p * 48f)));
 
-        int facetBright = RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * 200f));
-        int facetMid = RTConfigTheme.withAlpha(prof.secondary, Math.round(p * 190f));
-        int facetDeep = RTConfigTheme.withAlpha(prof.primary, Math.round(p * 210f));
+        // Flanking miniature side crystal wings for refined jewel silhouette
+        float sideOffX = shardW * 0.92f;
+        float sideH = shardH * 0.56f;
+        float sideW = shardW * 0.44f;
+        nvg.drawTriangle(vg, cx - sideOffX - sideW * 0.5f, scy - sideH, cx - sideOffX - sideW * 1.3f, scy + sideH * 0.2f, cx - sideOffX + sideW * 0.2f, scy - sideH * 0.1f,
+                RTConfigTheme.withAlpha(prof.secondary, Math.round(p * 145f)));
+        nvg.drawTriangle(vg, cx + sideOffX + sideW * 0.5f, scy - sideH, cx + sideOffX + sideW * 1.3f, scy + sideH * 0.2f, cx + sideOffX - sideW * 0.2f, scy - sideH * 0.1f,
+                RTConfigTheme.withAlpha(prof.primary, Math.round(p * 155f)));
 
-        nvg.drawTriangle(vg, cx, scy - shardH, cx - shardW, scy, cx, scy, facetBright);
-        nvg.drawTriangle(vg, cx, scy - shardH, cx, scy, cx + shardW, scy, facetMid);
-        nvg.drawTriangle(vg, cx, scy + shardH, cx - shardW, scy, cx, scy, facetMid);
-        nvg.drawTriangle(vg, cx, scy + shardH, cx, scy, cx + shardW, scy, facetDeep);
+        // Outer crystal 6-point hexagonal beveled diamond (8 crisp triangular facets)
+        int fTopLeft = RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.glowCore, 0xFFFFFFFF, 0.38f), Math.round(p * 215f));
+        int fTopRight = RTConfigTheme.withAlpha(prof.secondary, Math.round(p * 195f));
+        int fMidLeft = RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * 175f));
+        int fMidRight = RTConfigTheme.withAlpha(prof.primary, Math.round(p * 205f));
+        int fBotLeft = RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.primary, prof.secondary, 0.45f), Math.round(p * 195f));
+        int fBotRight = RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.primary, 0xFF090612, 0.35f), Math.round(p * 220f));
 
-        // 3. Elliptical tilted orbital ring around the title
-        float orbitRx = Math.max(84f, titleW * 0.66f);
-        float orbitRy = Math.max(15f, titleH * 0.48f);
-        nvg.translate(vg, cx, cy);
-        nvg.rotate(vg, -5.5);
-        nvg.drawHollowEllipse(vg, 0f, 0f, orbitRx, orbitRy,
-                RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * (76f + breathe * 42f))), 1.0f);
-        double orbAngle = timeSec * 1.15;
-        float ox = (float) Math.cos(orbAngle) * orbitRx;
-        float oy = (float) Math.sin(orbAngle) * orbitRy;
-        nvg.drawCircle(vg, ox, oy, 4.4f, RTConfigTheme.withAlpha(prof.primary, Math.round(p * 100f)));
-        nvg.drawCircle(vg, ox, oy, 2.0f, RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 240f)));
-        nvg.rotate(vg, 5.5);
-        nvg.translate(vg, -cx, -cy);
+        // Upper pyramid facets
+        nvg.drawTriangle(vg, cx, scy - shardH, cx - shardW, scy - shoulderY, cx, scy, fTopLeft);
+        nvg.drawTriangle(vg, cx, scy - shardH, cx, scy, cx + shardW, scy - shoulderY, fTopRight);
+        // Middle girdle facets
+        nvg.drawTriangle(vg, cx - shardW, scy - shoulderY, cx - shardW * 0.92f, scy + shoulderY, cx, scy, fMidLeft);
+        nvg.drawTriangle(vg, cx + shardW, scy - shoulderY, cx, scy, cx + shardW * 0.92f, scy + shoulderY, fMidRight);
+        // Lower pyramid facets
+        nvg.drawTriangle(vg, cx, scy + shardH, cx - shardW * 0.92f, scy + shoulderY, cx, scy, fBotLeft);
+        nvg.drawTriangle(vg, cx, scy + shardH, cx, scy, cx + shardW * 0.92f, scy + shoulderY, fBotRight);
 
-        // 4. Symmetrical 4-point star glints framing the emblem
+        // Glowing inner prismatic core gem
+        float coreH = shardH * 0.56f;
+        float coreW = shardW * 0.46f;
+        nvg.drawTriangle(vg, cx, scy - coreH, cx - coreW, scy, cx, scy,
+                RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * (145f + breathe * 65f))));
+        nvg.drawTriangle(vg, cx, scy - coreH, cx, scy, cx + coreW, scy,
+                RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * (150f + breathe * 55f))));
+        nvg.drawTriangle(vg, cx, scy + coreH, cx - coreW, scy, cx, scy,
+                RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * 155f)));
+        nvg.drawTriangle(vg, cx, scy + coreH, cx, scy, cx + coreW, scy,
+                RTConfigTheme.withAlpha(prof.secondary, Math.round(p * 170f)));
+
+        // Crisp specular bevel edge lines & central ridge highlight
+        int ridgeCol = RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 195f));
+        int edgeCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.glowCore, 0xFFFFFFFF, 0.55f), Math.round(p * 185f));
+        nvg.drawLine(vg, cx, scy - shardH, cx, scy + shardH, 0.95f, ridgeCol);
+        nvg.drawLine(vg, cx - shardW, scy - shoulderY, cx + shardW, scy - shoulderY, 0.75f,
+                RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 115f)));
+        nvg.drawLine(vg, cx, scy - shardH, cx - shardW, scy - shoulderY, 1.0f, edgeCol);
+        nvg.drawLine(vg, cx, scy - shardH, cx + shardW, scy - shoulderY, 1.0f, edgeCol);
+        nvg.drawLine(vg, cx - shardW, scy - shoulderY, cx - shardW * 0.92f, scy + shoulderY, 0.9f, edgeCol);
+        nvg.drawLine(vg, cx + shardW, scy - shoulderY, cx + shardW * 0.92f, scy + shoulderY, 0.9f, edgeCol);
+        nvg.drawLine(vg, cx - shardW * 0.92f, scy + shoulderY, cx, scy + shardH, 1.0f, edgeCol);
+        nvg.drawLine(vg, cx + shardW * 0.92f, scy + shoulderY, cx, scy + shardH, 1.0f, edgeCol);
+
+        // Luminous apex flares + framing 4-point sparkles
+        float flareTw = 0.65f + 0.35f * (float) Math.sin(timeSec * 3.4);
+        drawFourPointSparkle(nvg, vg, cx, scy - shardH, 4.6f + flareTw * 1.4f,
+                RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(p * 235f * flareTw)),
+                RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * 95f)));
+        float starSpreadX = Math.max(48f, titleW * 0.45f);
+        float starSpreadY = Math.max(16f, titleH * 0.42f);
         float starTwinkleA = 0.6f + 0.4f * (float) Math.sin(timeSec * 3.1);
         float starTwinkleB = 0.6f + 0.4f * (float) Math.cos(timeSec * 2.6 + 1.0);
-        drawFourPointSparkle(nvg, vg, cx + orbitRx * 0.68f, cy + orbitRy * 0.85f,
-                5.5f + starTwinkleA * 1.8f,
+        drawFourPointSparkle(nvg, vg, cx + starSpreadX, scy + starSpreadY,
+                5.2f + starTwinkleA * 1.7f,
                 RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * 235f * starTwinkleA)),
                 RTConfigTheme.withAlpha(prof.primary, Math.round(p * 95f * starTwinkleA)));
-        drawFourPointSparkle(nvg, vg, cx - orbitRx * 0.64f, cy - orbitRy * 0.90f,
-                4.2f + starTwinkleB * 1.5f,
+        drawFourPointSparkle(nvg, vg, cx - starSpreadX * 0.94f, scy - starSpreadY * 0.96f,
+                4.1f + starTwinkleB * 1.4f,
                 RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * 210f * starTwinkleB)),
                 RTConfigTheme.withAlpha(prof.secondary, Math.round(p * 85f * starTwinkleB)));
     }
@@ -750,17 +932,30 @@ public final class RTConfigMenuThemeFX {
     public static void drawSlotRowGlassCard(NanoVGHelper nvg, long vg,
                                             float x, float y, float w, float h, float radius,
                                             boolean hovered, boolean selected, float hoverAnim) {
+        drawSlotRowGlassCard(nvg, vg, x, y, w, h, radius, hovered, selected, hoverAnim, false);
+    }
+
+    public static void drawSlotRowGlassCard(NanoVGHelper nvg, long vg,
+                                            float x, float y, float w, float h, float radius,
+                                            boolean hovered, boolean selected, float hoverAnim, boolean favorite) {
         ThemeVisualProfile prof = getActiveProfile();
         float power = selected ? Math.max(0.85f, hoverAnim) : hoverAnim * 0.72f;
         float r = Math.max(3f, Math.min(radius, Math.min(w, h) * 0.35f));
 
-        if (power > 0.04f) {
-            nvg.drawRoundedRect(vg, x - 1.5f, y - 1.5f, w + 3f, h + 3f,
-                    RTConfigTheme.withAlpha(prof.primary, Math.round(power * 34f)), r + 1.5f);
+        if (power > 0.04f || favorite) {
+            int glowCol = favorite
+                    ? RTConfigTheme.withAlpha(0xFFFBBF24, Math.round(Math.max(0.28f, power) * 34f))
+                    : RTConfigTheme.withAlpha(prof.primary, Math.round(power * 34f));
+            nvg.drawRoundedRect(vg, x - 1.5f, y - 1.5f, w + 3f, h + 3f, glowCol, r + 1.5f);
         }
 
-        int idleTop = prof.lightSurface ? 0x6AF8FAFC : 0x4E120E1D;
-        int idleBot = prof.lightSurface ? 0x7AE2E8F0 : 0x64090710;
+        boolean paradise = RTConfigTheme.isParadiseTheme();
+        int idleTop = paradise ? 0xCCFFFFFF : (prof.lightSurface ? 0x6AF8FAFC : 0x4E120E1D);
+        int idleBot = paradise ? 0xD4FEF6DF : (prof.lightSurface ? 0x7AE2E8F0 : 0x64090710);
+        if (favorite) {
+            idleTop = RTConfigTheme.blend(idleTop, 0xFFFEF3C7, prof.lightSurface ? 0.24f : 0.10f);
+            idleBot = RTConfigTheme.blend(idleBot, 0xFFF59E0B, prof.lightSurface ? 0.14f : 0.08f);
+        }
         int topCol = RTConfigTheme.blend(idleTop, prof.hoverTop, power * 0.86f);
         int botCol = RTConfigTheme.blend(idleBot, prof.hoverBot, power * 0.88f);
         nvg.drawGradientRoundedRect(vg, x, y, w, h, topCol, botCol, r, NanoVGHelper.GradientDirection.DOWN);
@@ -771,10 +966,19 @@ public final class RTConfigMenuThemeFX {
                     0x00FFFFFF, Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.DOWN);
         }
 
-        int restBorder = RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.25f), prof.lightSurface ? 80 : 48);
-        int activeBorder = RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.45f), selected ? 235 : 195);
+        if (favorite && h > 10f) {
+            nvg.drawGradientRoundedRect(vg, x + 1.8f, y + 4.5f, 2.2f, Math.max(4f, h - 9f),
+                    0xFFFDE68A, 0xFFF59E0B, 1.1f, NanoVGHelper.GradientDirection.DOWN);
+        }
+
+        int restBorder = favorite
+                ? 0xCCF59E0B
+                : (paradise ? 0xB8E5B84B : RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.25f), prof.lightSurface ? 80 : 48));
+        int activeBorder = favorite
+                ? 0xFFFBBF24
+                : (paradise ? 0xFFF59E0B : RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.45f), selected ? 235 : 195));
         int borderCol = RTConfigTheme.blend(restBorder, activeBorder, power);
-        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderCol, r, selected ? 1.2f : 0.85f);
+        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderCol, r, (selected || favorite) ? 1.2f : 0.85f);
     }
 
     /**

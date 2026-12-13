@@ -16,6 +16,7 @@ public final class RTConfigTheme {
     public static final int PRESET_RED_BLACK = 0;
     public static final int PRESET_FULL_RGB = 6;
     public static final int PRESET_TRANSPARENT = 7;
+    public static final int PRESET_PARADISE_ISLAND = 12;
 
     public static final class ThemePreset {
         public final String name;
@@ -119,6 +120,56 @@ public final class RTConfigTheme {
                     0x20FFFFFF,
                     0x38FFFFFF,
                     0xFFFFFFFF
+            ),
+            new ThemePreset(
+                    "Light Redstone",
+                    "Rose quartz",
+                    0xFFE11D48,
+                    0xFFFCF4F6,
+                    0xF2F7E9ED,
+                    0xFFFFFFFF,
+                    0xFFE7CDD4,
+                    0xFF1F1218
+            ),
+            new ThemePreset(
+                    "Light Lapis",
+                    "Frost sapphire",
+                    0xFF2563EB,
+                    0xFFF2F7FF,
+                    0xF2E6EFFD,
+                    0xFFFFFFFF,
+                    0xFFCADBF7,
+                    0xFF0F172A
+            ),
+            new ThemePreset(
+                    "Light Amethyst",
+                    "Pearl violet",
+                    0xFF9333EA,
+                    0xFFF9F5FF,
+                    0xF2EFE5FC,
+                    0xFFFFFFFF,
+                    0xFFDFCCF7,
+                    0xFF1A102B
+            ),
+            new ThemePreset(
+                    "Light Emerald",
+                    "Mint crystal",
+                    0xFF059669,
+                    0xFFF1FBF6,
+                    0xF2E3F5EC,
+                    0xFFFFFFFF,
+                    0xFFC4EBDA,
+                    0xFF0C1F17
+            ),
+            new ThemePreset(
+                    "Paradise Island",
+                    "White & Gold",
+                    0xFFE5A918,
+                    0xFFFCF9F0,
+                    0xF2F7F0DC,
+                    0xFFFFFFFF,
+                    0xFFE7D39C,
+                    0xFF2B2110
             )
     };
 
@@ -256,6 +307,10 @@ public final class RTConfigTheme {
 
     public static boolean isTransparentTheme() {
         return activePresetIndex == PRESET_TRANSPARENT || ColorUtils.getAlpha(rawBackground) < 100;
+    }
+
+    public static boolean isParadiseTheme() {
+        return activePresetIndex == PRESET_PARADISE_ISLAND;
     }
 
     public static String getActivePresetName() {
@@ -478,6 +533,14 @@ public final class RTConfigTheme {
             }
             return base;
         }
+        if (isParadiseTheme() && !buttonSingleColor && paletteFallback == 0) {
+            if (active) {
+                base = pressed ? 0xFFF59E0B : (hovered ? 0xFFFCD34D : 0xFFFDE68A);
+            } else {
+                base = pressed ? 0xFFFEF0C7 : (hovered ? 0xFFFFF8E1 : 0xFFFFFEFA);
+            }
+            return disabled ? withAlpha(base, 130) : base;
+        }
         if (paletteFallback != 0) {
             return disabled ? withAlpha(paletteFallback, 120) : paletteFallback;
         }
@@ -498,6 +561,11 @@ public final class RTConfigTheme {
         if (isTransparentTheme()) {
             return hovered ? 0x88FFFFFF : 0x38FFFFFF;
         }
+        if (isParadiseTheme() && !buttonSingleColor) {
+            if (disabled) return 0x60D9A93E;
+            if (active) return hovered ? 0xFFD97706 : 0xFFE5A918;
+            return hovered ? 0xFFEAB308 : 0xFFDCC37E;
+        }
         if (buttonSingleColor) {
             int base = customButtonColor;
             int borderCol = luminance(base) > 0.65f ? blend(base, 0xFF000000, 0.25f) : blend(base, 0xFFFFFFFF, 0.22f);
@@ -513,6 +581,10 @@ public final class RTConfigTheme {
         }
         if (isTransparentTheme() && !buttonSingleColor && !isFullRgbTheme()) {
             return disabled ? 0x80FFFFFF : 0xFFFFFFFF;
+        }
+        if (isParadiseTheme() && !buttonSingleColor) {
+            int col = active ? 0xFF422C05 : (hovered ? 0xFF2B2110 : 0xFF4A3714);
+            return disabled ? withAlpha(col, 130) : col;
         }
         if (buttonSingleColor && !(isTransparentTheme() && !active)) {
             int base = isFullRgbTheme() ? rainbowColor(25f, 255) : customButtonColor;

@@ -52,14 +52,14 @@ public class GuiIngameMixin {
 
     @Inject(method = "renderVignette", at = @At("HEAD"), cancellable = true)
     private void rtconfig$onRenderVignette(float lightLevel, ScaledResolution scaledRes, CallbackInfo ci) {
-        if (RTConfigOptimizationConfig.isActive() && RTConfigOptimizationConfig.disableVignette) {
+        if (RTConfigOptimizationConfig.isDisableVignette()) {
             ci.cancel();
         }
     }
 
     @Inject(method = "renderPortal", at = @At("HEAD"), cancellable = true)
     private void rtconfig$onRenderPortal(float timeInPortal, ScaledResolution scaledRes, CallbackInfo ci) {
-        if (RTConfigOptimizationConfig.isActive() && RTConfigOptimizationConfig.disablePortalOverlay) {
+        if (RTConfigOptimizationConfig.isDisablePortalOverlay()) {
             ci.cancel();
         }
     }

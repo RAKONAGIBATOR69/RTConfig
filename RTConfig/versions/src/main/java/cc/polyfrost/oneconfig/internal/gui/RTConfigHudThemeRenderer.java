@@ -1,6 +1,7 @@
 package cc.polyfrost.oneconfig.internal.gui;
 
 import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
+import cc.polyfrost.oneconfig.internal.config.RTConfigVisualsConfig;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import net.minecraft.client.Minecraft;
@@ -14,7 +15,7 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * Custom HUD renderer for Hotbar presets, glowing sliding slot selection,
- * Health/Absorption Hearts themes, and XP Bar themes (1.8.9 Forge).
+ * Health/Absorption Hearts themes, Food bar themes, and XP Bar themes (1.8.9 Forge).
  */
 public final class RTConfigHudThemeRenderer {
     private static float smoothSlotX = Float.NaN;
@@ -24,18 +25,23 @@ public final class RTConfigHudThemeRenderer {
     }
 
     public static boolean isCustomHotbarActive() {
-        RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
-        return cfg.enabled && RTConfigInterfaceConfig.hotbarStyle > 0;
+        RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
+        return cfg.enabled && RTConfigVisualsConfig.hotbarStyle > 0;
     }
 
     public static boolean isCustomHeartsActive() {
-        RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
-        return cfg.enabled && RTConfigInterfaceConfig.heartsTheme > 0;
+        RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
+        return cfg.enabled && RTConfigVisualsConfig.heartsTheme > 0;
+    }
+
+    public static boolean isCustomFoodActive() {
+        RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
+        return cfg.enabled && RTConfigVisualsConfig.foodTheme > 0;
     }
 
     public static boolean isCustomXpBarActive() {
-        RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
-        return cfg.enabled && RTConfigInterfaceConfig.xpBarTheme > 0;
+        RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
+        return cfg.enabled && RTConfigVisualsConfig.xpBarTheme > 0;
     }
 
     public static void renderHotbarBackground(int x, int y, int width, int height) {
@@ -53,9 +59,9 @@ public final class RTConfigHudThemeRenderer {
         final float ry = oy + anchorY + (y - anchorY) * s;
         final float rw = width * s;
         final float rh = height * s;
-        final float radius = Math.max(0f, Math.min(RTConfigInterfaceConfig.hotbarCornerRadius * s, rh * 0.5f));
-        final int style = RTConfigInterfaceConfig.hotbarStyle;
-        final float op = Math.max(0.10f, Math.min(1.0f, RTConfigInterfaceConfig.hotbarBgOpacity / 100.0f));
+        final float radius = Math.max(0f, Math.min(RTConfigVisualsConfig.hotbarCornerRadius * s, rh * 0.5f));
+        final int style = RTConfigVisualsConfig.hotbarStyle;
+        final float op = Math.max(0.10f, Math.min(1.0f, RTConfigVisualsConfig.hotbarBgOpacity / 100.0f));
         final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
 
         int prevTex = captureBoundTexture2D();
@@ -169,9 +175,9 @@ public final class RTConfigHudThemeRenderer {
         final float sy = oy + anchorY + ((y + 1f) - anchorY) * s;
         final float swBox = 22f * s;
         final float shBox = 22f * s;
-        final float radius = Math.max(1f, Math.min(RTConfigInterfaceConfig.hotbarCornerRadius * s, shBox * 0.45f));
-        final boolean glow = RTConfigInterfaceConfig.hotbarSlotGlow;
-        final int style = RTConfigInterfaceConfig.hotbarStyle;
+        final float radius = Math.max(1f, Math.min(RTConfigVisualsConfig.hotbarCornerRadius * s, shBox * 0.45f));
+        final boolean glow = RTConfigVisualsConfig.hotbarSlotGlow;
+        final int style = RTConfigVisualsConfig.hotbarStyle;
         final double timeSec = (now % 120000L) / 1000.0;
 
         int prevTex = captureBoundTexture2D();
@@ -208,7 +214,7 @@ public final class RTConfigHudThemeRenderer {
         if (mc == null || mc.thePlayer == null || mc.theWorld == null) return;
         EntityPlayer player = mc.thePlayer;
 
-        int theme = RTConfigInterfaceConfig.heartsTheme;
+        int theme = RTConfigVisualsConfig.heartsTheme;
         if (theme <= 0) return;
 
         int health = MathHelper.ceiling_float_int(player.getHealth());
@@ -354,10 +360,108 @@ public final class RTConfigHudThemeRenderer {
         }
     }
 
+    public static void renderCustomFood(int screenW, int screenH, int rightHeight) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || mc.thePlayer == null || mc.theWorld == null) return;
+        EntityPlayer player = mc.thePlayer;
+
+        final int theme = RTConfigVisualsConfig.foodTheme;
+        if (theme <= 0) return;
+
+        final int foodLevel = player.getFoodStats().getFoodLevel();
+        final boolean hungerEffect = player.isPotionActive(Potion.hunger);
+        final boolean lowSaturation = player.getFoodStats().getSaturationLevel() <= 0.0F;
+        final boolean jitterTick = lowSaturation && (mc.ingameGUI.getUpdateCounter() % (foodLevel * 3 + 1) == 0);
+        final int baseRight = screenW / 2 + 91;
+        final int baseTop = screenH - rightHeight;
+        final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
+
+        int prevTex = captureBoundTexture2D();
+        try {
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+                RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+
+                for (int i = 0; i < 10; i++) {
+                    float x = baseRight - i * 8.0f - 9.0f;
+                    float y = baseTop;
+                    if (jitterTick) {
+                        y += (float) Math.sin(timeSec * 24.0 + i * 1.7) * 0.9f;
+                    }
+
+                    int idx = i * 2 + 1;
+                    int halfState = (idx < foodLevel) ? 2 : (idx == foodLevel ? 1 : 0);
+                    drawThemedFoodIcon(nvg, vg, x, y, theme, halfState, hungerEffect, prof, timeSec);
+                }
+            });
+        } finally {
+            restoreHudGlState(prevTex);
+        }
+    }
+
+    private static void drawThemedFoodIcon(NanoVGHelper nvg, long vg, float x, float y, int theme,
+                                           int halfState, boolean hunger,
+                                           RTConfigMenuThemeFX.ThemeVisualProfile prof, double timeSec) {
+        float cx = x + 4.4f;
+        float cy = y + 4.5f;
+        float r = 3.25f;
+
+        int rimCol;
+        int emptyCol;
+        int fillCol;
+
+        if (theme == 1) {
+            // Terrarian: gilded bronze frame + rich roasted amber-crimson drumstick orb
+            rimCol = 0xFFD97706;
+            emptyCol = 0xAA1C1210;
+            fillCol = hunger ? 0xFF65A30D : 0xFFF97316;
+        } else if (theme == 2) {
+            // Amethyst: luminous crystalline food jewel
+            rimCol = RTConfigTheme.withAlpha(prof.glowCore, 235);
+            emptyCol = 0x99120B1F;
+            fillCol = hunger ? 0xFF4ADE80 : RTConfigTheme.blend(prof.secondary, 0xFFF59E0B, 0.35f);
+        } else {
+            // Glass: sleek translucent hunger orb
+            rimCol = 0xD0E2E8F0;
+            emptyCol = 0x550F172A;
+            fillCol = hunger ? 0xDD4ADE80 : 0xEEFB923C;
+        }
+
+        if (theme == 2) {
+            // Faceted crystal diamond gem icon
+            nvg.drawTriangle(vg, cx, cy - r - 0.6f, cx - r - 0.5f, cy, cx + r + 0.5f, cy, rimCol);
+            nvg.drawTriangle(vg, cx, cy + r + 0.6f, cx - r - 0.5f, cy, cx + r + 0.5f, cy, rimCol);
+            nvg.drawTriangle(vg, cx, cy - r + 0.2f, cx - r + 0.2f, cy, cx + r - 0.2f, cy, emptyCol);
+            nvg.drawTriangle(vg, cx, cy + r - 0.2f, cx - r + 0.2f, cy, cx + r - 0.2f, cy, emptyCol);
+            if (halfState == 2) {
+                nvg.drawTriangle(vg, cx, cy - r + 0.35f, cx - r + 0.35f, cy, cx + r - 0.35f, cy, fillCol);
+                nvg.drawTriangle(vg, cx, cy + r - 0.35f, cx - r + 0.35f, cy, cx + r - 0.35f, cy, fillCol);
+                nvg.drawCircle(vg, cx - 0.7f, cy - 0.9f, 0.75f, 0xCCFFFFFF);
+            } else if (halfState == 1) {
+                // Right half filled (hunger drains left-to-right)
+                nvg.drawTriangle(vg, cx, cy - r + 0.35f, cx, cy, cx + r - 0.35f, cy, fillCol);
+                nvg.drawTriangle(vg, cx, cy + r - 0.35f, cx, cy, cx + r - 0.35f, cy, fillCol);
+            }
+        } else {
+            // Rounded crimson/amber meat drumstick capsule
+            nvg.drawCircle(vg, cx, cy, r + 0.45f, rimCol);
+            nvg.drawCircle(vg, cx, cy, r - 0.15f, emptyCol);
+            if (halfState == 2) {
+                nvg.drawCircle(vg, cx, cy, r - 0.35f, fillCol);
+                nvg.drawCircle(vg, cx - r * 0.28f, cy - r * 0.28f, 0.85f, 0xB8FFFFFF);
+                // Small bone handle glint at bottom-left for Terrarian silhouette
+                nvg.drawCircle(vg, cx - r * 0.65f, cy + r * 0.65f, 0.95f, 0xFFE2E8F0);
+            } else if (halfState == 1) {
+                nvg.drawTriangle(vg, cx, cy - r + 0.35f, cx + r - 0.2f, cy, cx, cy + r - 0.35f, fillCol);
+                nvg.drawCircle(vg, cx + r * 0.30f, cy, r * 0.42f, fillCol);
+            }
+        }
+    }
+
     public static void renderCustomXpBar(int screenW, int screenH) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.thePlayer == null) return;
-        int theme = RTConfigInterfaceConfig.xpBarTheme;
+        int theme = RTConfigVisualsConfig.xpBarTheme;
         if (theme <= 0) return;
 
         final float x = screenW * 0.5f - 91f;

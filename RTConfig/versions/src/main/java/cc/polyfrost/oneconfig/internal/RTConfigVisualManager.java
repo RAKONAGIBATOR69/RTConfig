@@ -462,13 +462,13 @@ public class RTConfigVisualManager {
 
         boolean optActive = RTConfigOptimizationConfig.isActive();
         boolean spikeShadowsOff = optActive
-                && RTConfigOptimizationConfig.microFreezeOptimizerEnabled
-                && RTConfigOptimizationConfig.entitySpikeGuard
+                && RTConfigOptimizationConfig.isMicroFreezeOpt()
+                && RTConfigOptimizationConfig.isEntitySpikeGuard()
                 && (cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing()
                 || cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.wasLastFrameEntityHeavy());
         boolean wantNoShadows = optActive
-                && (RTConfigOptimizationConfig.disableEntityShadows
-                || RTConfigOptimizationConfig.lowSpecModeEnabled
+                && (RTConfigOptimizationConfig.isDisableEntityShadows()
+                || RTConfigOptimizationConfig.isLowSpecMode()
                 || spikeShadowsOff);
         if (wantNoShadows) {
             if (!shadowsDisabledApplied) {
@@ -486,7 +486,7 @@ public class RTConfigVisualManager {
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         RTConfigNetworkOptimizer.tickClient();
-        if (!RTConfigOptimizationConfig.isActive() || !RTConfigOptimizationConfig.autoMemoryTrim) return;
+        if (!RTConfigOptimizationConfig.isAutoMemoryTrim()) return;
 
         long now = System.currentTimeMillis();
         if (now - lastMemoryTrimMs < 45000L) return;

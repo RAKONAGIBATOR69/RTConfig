@@ -13,7 +13,7 @@ public class RenderItemMixin {
 
     @Inject(method = "renderEffect", at = @At("HEAD"), cancellable = true)
     private void rtconfig$onRenderEnchantGlint(IBakedModel model, CallbackInfo ci) {
-        if (RTConfigOptimizationConfig.isActive() && RTConfigOptimizationConfig.disableEnchantGlint) {
+        if (RTConfigOptimizationConfig.isDisableEnchantGlint()) {
             ci.cancel();
         }
     }

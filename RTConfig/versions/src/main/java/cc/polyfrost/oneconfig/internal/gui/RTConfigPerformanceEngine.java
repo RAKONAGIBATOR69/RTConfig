@@ -99,15 +99,14 @@ public final class RTConfigPerformanceEngine {
         if (RTConfigOptimizationConfig.optifineCompatMode && isOptiFineFastRenderActive()) {
             return false;
         }
-        if (RTConfigOptimizationConfig.lazyChunkThrottle) {
+        if (RTConfigOptimizationConfig.isLazyChunkThrottle()) {
             return true;
         }
-        return RTConfigOptimizationConfig.smartFpsBoost && smoothedFrameMs > 18.0f;
+        return RTConfigOptimizationConfig.isSmartFpsBoost() && smoothedFrameMs > 18.0f;
     }
 
     public static boolean isSmartSpikeGuardActive() {
-        return RTConfigOptimizationConfig.isActive()
-                && RTConfigOptimizationConfig.smartFpsBoost
+        return RTConfigOptimizationConfig.isSmartFpsBoost()
                 && (smoothedFrameMs > 22.0f || cachedOnePercentLowFps < 35);
     }
 

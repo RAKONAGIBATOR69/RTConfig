@@ -16,7 +16,10 @@ import cc.polyfrost.oneconfig.internal.renderer.RTConfigGifDecoder;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.asset.SVG;
+import cc.polyfrost.oneconfig.renderer.font.Font;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
+import cc.polyfrost.oneconfig.renderer.scissor.ScissorHelper;
 import cc.polyfrost.oneconfig.utils.TickDelay;
 import cc.polyfrost.oneconfig.utils.gui.GuiUtils;
 import com.google.gson.Gson;
@@ -64,7 +67,11 @@ import java.util.Map;
 public class RTConfigMainMenuRenderer {
     public static final RTConfigMainMenuRenderer INSTANCE = new RTConfigMainMenuRenderer();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    public static final int GRID_SIZE = 16;
+    public static final int GRID_SIZE = 8;
+
+    public static int getEffectiveGridSize() {
+        return RTConfigMainMenuConfig.getEffectiveGridSize();
+    }
 
     public static final int ACTION_SINGLEPLAYER = 1;
     public static final int ACTION_MULTIPLAYER = 2;
@@ -115,6 +122,8 @@ public class RTConfigMainMenuRenderer {
             new ResourceLocation("oneconfig", "textures/backgrounds/amethyst_hollow.jpg");
     private static final ResourceLocation BG_WARPED_FOREST =
             new ResourceLocation("oneconfig", "textures/backgrounds/warped_forest.jpg");
+    private static final ResourceLocation BG_PARADISE_ISLAND =
+            new ResourceLocation("oneconfig", "textures/backgrounds/paradise_island.jpg");
 
     public static final class MenuButtonSlot {
         public int id;
@@ -149,18 +158,20 @@ public class RTConfigMainMenuRenderer {
         }
 
         public int computeX(int screenW) {
+            int grid = getEffectiveGridSize();
             if (centered) {
-                return Math.max(GRID_SIZE, Math.round((screenW - width) * 0.5f));
+                return Math.max(grid, Math.round((screenW - width) * 0.5f));
             }
             int raw = Math.round(screenW * xPct);
-            int snapped = Math.round(raw / (float) GRID_SIZE) * GRID_SIZE;
-            return Math.max(GRID_SIZE, Math.min(Math.max(GRID_SIZE, screenW - width - GRID_SIZE), snapped));
+            int snapped = Math.round(raw / (float) grid) * grid;
+            return Math.max(grid, Math.min(Math.max(grid, screenW - width - grid), snapped));
         }
 
         public int computeY(int screenH) {
+            int grid = getEffectiveGridSize();
             int raw = Math.round(screenH * yPct);
-            int snapped = Math.round(raw / (float) GRID_SIZE) * GRID_SIZE;
-            return Math.max(GRID_SIZE, Math.min(Math.max(GRID_SIZE, screenH - height - GRID_SIZE), snapped));
+            int snapped = Math.round(raw / (float) grid) * grid;
+            return Math.max(grid, Math.min(Math.max(grid, screenH - height - grid), snapped));
         }
 
         public String getDisplayLabel() {
@@ -339,10 +350,12 @@ public class RTConfigMainMenuRenderer {
     }
 
     /**
-     * Resolves static JPG theme backdrops and maps Active Theme (5) accurately across all 8 presets:
+     * Resolves static JPG theme backdrops and maps Active Theme (5) accurately across all 13 presets:
      *  0 Crimson -> 2 (BG_CRIMSON_ABYSS), 1 Obsidian -> 6 (procedural), 2 Cobalt -> 4 (BG_WARPED_FOREST),
      *  3 Amethyst -> 3 (BG_AMETHYST_HOLLOW), 4 Emerald -> 1 (BG_NETHER_VINES),
-     *  5 Light -> 7 (procedural), 6 RGB -> 8 (procedural), 7 Glass -> 9 (crystal/panorama).
+     *  5 Light -> 7 (procedural), 6 RGB -> 8 (procedural), 7 Glass -> 9 (crystal/panorama),
+     *  8 Light Redstone -> 10, 9 Light Lapis -> 11, 10 Light Amethyst -> 12,
+     *  11 Light Emerald -> 13, 12 Paradise Island -> 14 (BG_PARADISE_ISLAND).
      */
     public static int resolveEffectivePresetIndex(int configuredPreset) {
         if (configuredPreset != 5) {
@@ -350,14 +363,19 @@ public class RTConfigMainMenuRenderer {
         }
         int theme = RTConfigTheme.getActivePresetIndex();
         switch (theme) {
-            case 0: return 2; // Crimson
-            case 1: return 6; // Obsidian
-            case 2: return 4; // Cobalt
-            case 3: return 3; // Amethyst
-            case 4: return 1; // Emerald
-            case 5: return 7; // Light
-            case 6: return 8; // RGB
-            case 7: return 9; // Glass
+            case 0: return 2;  // Crimson
+            case 1: return 6;  // Obsidian
+            case 2: return 4;  // Cobalt
+            case 3: return 3;  // Amethyst
+            case 4: return 1;  // Emerald
+            case 5: return 7;  // Light
+            case 6: return 8;  // RGB
+            case 7: return 9;  // Glass
+            case 8: return 10; // Light Redstone
+            case 9: return 11; // Light Lapis
+            case 10: return 12; // Light Amethyst
+            case 11: return 13; // Light Emerald
+            case 12: return 14; // Paradise Island
             default: return 3;
         }
     }
@@ -373,6 +391,8 @@ public class RTConfigMainMenuRenderer {
                 return BG_AMETHYST_HOLLOW;
             case 4:
                 return BG_WARPED_FOREST;
+            case 14:
+                return BG_PARADISE_ISLAND;
             default:
                 return null;
         }
@@ -467,9 +487,9 @@ public class RTConfigMainMenuRenderer {
         boolean drewCustom = false;
         boolean drewPanorama = false;
 
-        boolean lowSpec = RTConfigOptimizationConfig.getInstance().enabled && RTConfigOptimizationConfig.lowSpecModeEnabled;
+        boolean lowSpec = RTConfigOptimizationConfig.isLowSpecMode();
         int effPreset = resolveEffectivePresetIndex(RTConfigMainMenuConfig.backgroundPreset);
-        boolean proceduralBackdrop = (effPreset == 6 || effPreset == 7 || effPreset == 8);
+        boolean proceduralBackdrop = (effPreset == 6 || effPreset == 7 || effPreset == 8 || (effPreset >= 10 && effPreset <= 13));
 
         // Custom wallpaper / JPG preset renders first
         ResourceLocation presetTex = getPresetTexture(RTConfigMainMenuConfig.backgroundPreset);
@@ -485,7 +505,7 @@ public class RTConfigMainMenuRenderer {
 
         if (!drewCustom && !drewPanorama) {
             final double bgTimeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
-            final int mode = proceduralBackdrop ? effPreset : (effPreset == 9 ? 9 : 0);
+            final int mode = proceduralBackdrop ? effPreset : (effPreset == 9 ? 9 : (effPreset == 14 ? 14 : 0));
             NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                 RTConfigMenuThemeFX.drawPresetAtmosphereBackdrop(NanoVGHelper.INSTANCE, vg, width, height, mode, bgTimeSec);
             });
@@ -499,6 +519,10 @@ public class RTConfigMainMenuRenderer {
         }
 
         if (drawOverlayEffects) {
+            float blurPct = submenu ? RTConfigMainMenuConfig.menuBackdropBlur : RTConfigMainMenuConfig.backgroundBlur;
+            if (blurPct > 0.5f) {
+                RTConfigShaderPipeline.renderFullscreenBlur(blurPct);
+            }
             final int dimPct = submenu ? RTConfigMainMenuConfig.menuBackdropTint : RTConfigMainMenuConfig.backgroundDim;
             final int vigPct = RTConfigMainMenuConfig.menuVignetteIntensity;
             final RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
@@ -930,9 +954,18 @@ public class RTConfigMainMenuRenderer {
         if (logoSlot != null && logoSlot.visible && RTConfigMainMenuConfig.logoStyle == 1) {
             int[] lRect = lastRenderedSlotRects.get(ACTION_LOGO);
             if (lRect == null) lRect = computeScaledSlotRect(logoSlot, width, height);
-            float headProgress = animateOpen ? easeOutExpo(Math.min(1f, (now - mainMenuOpenMs) / 420f)) : 1f;
-            float headSlideY = (1f - headProgress) * (-10f * uiScale);
-            draw3DLogoBlock(width, height, lRect[0] + lRect[2] * 0.5f, lRect[1] + lRect[3] * 0.44f + headSlideY,
+            final float headProgress = animateOpen ? easeOutExpo(Math.min(1f, (now - mainMenuOpenMs) / 420f)) : 1f;
+            final float headSlideY = (1f - headProgress) * (-10f * uiScale);
+            final float heroCx = lRect[0] + lRect[2] * 0.5f;
+            final float heroCy = lRect[1] + lRect[3] * 0.44f + headSlideY;
+            final float heroTitleSize = Math.max(11f, Math.min(68f, lRect[3] * 0.52f));
+            if (RTConfigMainMenuConfig.heroBackdropStyle != 3) {
+                NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                    RTConfigMenuThemeFX.drawHeroBackdropEffect(NanoVGHelper.INSTANCE, vg, heroCx, heroCy, heroTitleSize, headProgress, timeSec, true);
+                });
+                GlStateManager.color(1f, 1f, 1f, 1f);
+            }
+            draw3DLogoBlock(width, height, heroCx, heroCy,
                     Math.min(lRect[2], lRect[3]) * 0.62f, timeSec, headProgress);
         }
 
@@ -1031,6 +1064,19 @@ public class RTConfigMainMenuRenderer {
         GlStateManager.color(1f, 1f, 1f, 1f);
     }
 
+    private static Font resolveHeroFont() {
+        switch (RTConfigMainMenuConfig.logoFont) {
+            case 1:
+                return Fonts.HERO_CYBER;
+            case 2:
+                return Fonts.MINECRAFT_BOLD;
+            case 3:
+                return Fonts.BOLD;
+            default:
+                return Fonts.HERO_DISPLAY;
+        }
+    }
+
     public static void drawHeroSlotVisual(NanoVGHelper nvg, long vg, float x, float y, float w, float h,
                                           float uiScale, float headProgress, double timeSec,
                                           boolean animateOpen, RTConfigMenuThemeFX.ThemeVisualProfile prof,
@@ -1039,7 +1085,7 @@ public class RTConfigMainMenuRenderer {
         int accentLight = prof.glowCore;
         int headAlpha = Math.max(20, Math.round(headProgress * 255f));
         float breath = animateOpen ? (0.5f + 0.5f * (float) Math.sin(timeSec * 2.3)) : 0.4f;
-        float titleSize = Math.max(16f, Math.min(44f, h * 0.52f));
+        float titleSize = Math.max(11f, Math.min(68f, h * 0.52f));
         float heroCenterX = x + w * 0.5f;
         float heroCy = y + h * 0.44f;
 
@@ -1047,8 +1093,10 @@ public class RTConfigMainMenuRenderer {
         String brand = rawTitle;
         String subTxt = RTConfigMainMenuConfig.logoSubtitle != null ? RTConfigMainMenuConfig.logoSubtitle.trim() : "";
 
-        float brandW = brand.isEmpty() ? Math.max(80f, w * 0.5f) : nvg.getTextWidth(vg, brand, titleSize, Fonts.BOLD);
+        Font heroFont = resolveHeroFont();
+        float brandW = brand.isEmpty() ? Math.max(64f, w * 0.5f) : nvg.getTextWidth(vg, brand, titleSize, heroFont);
         if (RTConfigMainMenuConfig.logoStyle == 0) {
+            RTConfigMenuThemeFX.drawHeroBackdropEffect(nvg, vg, heroCenterX, heroCy, titleSize, headProgress, timeSec, false);
             RTConfigMenuThemeFX.drawCrystalHeroOrnament(nvg, vg, heroCenterX, heroCy, brandW, titleSize, headProgress, timeSec);
         }
 
@@ -1056,12 +1104,14 @@ public class RTConfigMainMenuRenderer {
             float brandStartX = heroCenterX - brandW * 0.5f;
             float sweepPos = animateOpen ? (float) ((timeSec * 2.2) % (brand.length() + 5.0)) - 2.5f : -10f;
             boolean fullRgb = RTConfigTheme.isFullRgbTheme();
-            int baseTitleCol = prof.lightSurface ? 0xFF0F172A : 0xFFF8FAFC;
-            int sheenCol = fullRgb ? accentLight : RTConfigTheme.blend(accentLight, 0xFFFFFFFF, 0.45f);
+            boolean paradise = RTConfigTheme.isParadiseTheme();
+            int baseTitleCol = paradise ? 0xFFFFFFFF : (prof.lightSurface ? 0xFF0F172A : 0xFFF8FAFC);
+            int sheenCol = paradise ? 0xFFFACC15 : (fullRgb ? accentLight : RTConfigTheme.blend(accentLight, 0xFFFFFFFF, 0.45f));
+            boolean luxuryGlow = (heroFont == Fonts.HERO_DISPLAY || heroFont == Fonts.HERO_CYBER);
 
             for (int i = 0; i < brand.length(); i++) {
                 String chStr = brand.substring(i, i + 1);
-                float prefixW = (i == 0) ? 0f : nvg.getTextWidth(vg, brand.substring(0, i), titleSize, Fonts.BOLD);
+                float prefixW = (i == 0) ? 0f : nvg.getTextWidth(vg, brand.substring(0, i), titleSize, heroFont);
                 float dist = Math.abs(i - sweepPos);
                 float sheen = Math.max(0f, 1f - dist / 2.3f);
                 sheen = sheen * sheen * (3f - 2f * sheen);
@@ -1070,6 +1120,11 @@ public class RTConfigMainMenuRenderer {
                 int letterCol;
                 if (fullRgb) {
                     letterCol = RTConfigTheme.rainbowColor((float) (timeSec * 85.0 - i * 24.0), headAlpha);
+                } else if (paradise) {
+                    int blended = (i < 2)
+                            ? RTConfigTheme.blend(0xFFFACC15, 0xFFFFFFFF, 0.28f + sheen * 0.62f)
+                            : RTConfigTheme.blend(0xFFFFFFFF, 0xFFFDE047, sheen * 0.90f);
+                    letterCol = RTConfigTheme.withAlpha(blended, headAlpha);
                 } else {
                     int blended = (i < 2)
                             ? RTConfigTheme.blend(accentLight, 0xFFFFFFFF, 0.35f + sheen * 0.55f)
@@ -1077,23 +1132,36 @@ public class RTConfigMainMenuRenderer {
                     letterCol = RTConfigTheme.withAlpha(blended, headAlpha);
                 }
 
-                nvg.drawText(vg, chStr, brandStartX + prefixW, titleYOffset(heroCy, waveY + 1.8f),
-                        RTConfigTheme.withAlpha(0xFF040308, Math.round(headProgress * 185f)), titleSize, Fonts.BOLD);
+                float tx = brandStartX + prefixW;
+                float ty = titleYOffset(heroCy, waveY);
+                if (luxuryGlow) {
+                    nvg.drawText(vg, chStr, tx + 0.9f, ty + 2.2f,
+                            RTConfigTheme.withAlpha(paradise ? 0xFF78350F : 0xFF040308, Math.round(headProgress * 190f)),
+                            titleSize, heroFont);
+                    nvg.drawText(vg, chStr, tx, ty,
+                            RTConfigTheme.withAlpha(accent, Math.round(headProgress * (28f + sheen * 72f))),
+                            titleSize + 0.9f, heroFont);
+                } else {
+                    nvg.drawText(vg, chStr, tx, ty + 1.8f,
+                            RTConfigTheme.withAlpha(0xFF040308, Math.round(headProgress * 185f)),
+                            titleSize, heroFont);
+                }
                 if (sheen > 0.06f || i < 2) {
                     int glowA = Math.round(headProgress * (i < 2 ? 48f + sheen * 60f : sheen * 68f));
-                    nvg.drawText(vg, chStr, brandStartX + prefixW, titleYOffset(heroCy, waveY),
-                            RTConfigTheme.withAlpha(accent, glowA), titleSize + 0.6f, Fonts.BOLD);
+                    nvg.drawText(vg, chStr, tx, ty,
+                            RTConfigTheme.withAlpha(accent, glowA), titleSize + 0.6f, heroFont);
                 }
-                nvg.drawText(vg, chStr, brandStartX + prefixW, titleYOffset(heroCy, waveY), letterCol, titleSize, Fonts.BOLD);
+                nvg.drawText(vg, chStr, tx, ty, letterCol, titleSize, heroFont);
             }
         }
 
         if (!subTxt.isEmpty()) {
-            float subY = brand.isEmpty() ? heroCy : (heroCy + titleSize * 0.64f);
+            float subY = brand.isEmpty() ? heroCy : (heroCy + titleSize * 0.66f);
+            int subBase = RTConfigTheme.isParadiseTheme() ? 0xFFFEF9C3 : RTConfigTheme.text80();
             nvg.drawCenteredText(vg, subTxt, heroCenterX, subY,
-                    RTConfigTheme.withAlpha(RTConfigTheme.blend(RTConfigTheme.text80(), accentLight, 0.38f + breath * 0.18f),
-                            Math.round(headProgress * 225f)),
-                    Math.max(8.2f, 9.4f * uiScale), Fonts.SEMIBOLD);
+                    RTConfigTheme.withAlpha(RTConfigTheme.blend(subBase, accentLight, 0.38f + breath * 0.18f),
+                            Math.round(headProgress * 230f)),
+                    Math.max(6.8f, Math.min(15.0f, 9.4f * uiScale)), Fonts.SEMIBOLD);
         }
     }
 
@@ -1105,7 +1173,7 @@ public class RTConfigMainMenuRenderer {
         boolean ru = RTConfigI18n.isRussian();
         float r = Math.min(RTConfigTheme.buttonCornerRadiusPx(h), h * 0.5f);
         if (r < 4f) r = h * 0.5f;
-        float font = Math.max(8.2f, Math.min(11.0f, h * 0.42f));
+        float font = Math.max(6.8f, Math.min(16.0f, h * 0.42f));
         String activeUser = RTConfigAccountManager.INSTANCE.getActiveUsername();
         String activeType = RTConfigAccountManager.INSTANCE.getActiveAccountTypeLabel();
 
@@ -1350,7 +1418,13 @@ public class RTConfigMainMenuRenderer {
         float r = RTConfigTheme.buttonCornerRadiusPx(h);
         boolean singleBtn = RTConfigTheme.isButtonSingleColor();
         boolean useAccent = slot.accent && !singleBtn;
+        boolean isRtBtn = (slot.id == ACTION_RTCONFIG);
+        boolean rtWhiteStyle = !singleBtn && isRtBtn && RTConfigMainMenuConfig.menuRtButtonStyle == 1;
+        boolean enchantBlackNav = !singleBtn && !isRtBtn && RTConfigMainMenuConfig.menuNavButtonStyle == 0;
+        boolean paradise = RTConfigTheme.isParadiseTheme();
 
+        int textCol;
+        int iconCol;
         if (singleBtn) {
             int restRaw = RTConfigTheme.buttonFill(useAccent, false, false, false, false, 0);
             int hovRaw = RTConfigTheme.buttonFill(useAccent, true, pressed, false, false, 0);
@@ -1360,24 +1434,117 @@ public class RTConfigMainMenuRenderer {
             int border = scaleAlpha(RTConfigTheme.blend(borderRest, borderHov, hoverAnim), appearAlpha);
             nvg.drawRoundedRect(vg, x, y, w, h, fill, r);
             nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, border, r, hovered ? 1.25f : 0.95f);
+            textCol = scaleAlpha(RTConfigTheme.buttonTextColor(useAccent, hovered, false, false), appearAlpha);
+            iconCol = textCol;
+        } else if (rtWhiteStyle) {
+            float g = Math.max(0.40f, hoverAnim) * appearAlpha;
+            int haloEdge = paradise ? 0xFFFACC15 : prof.secondary;
+            nvg.drawHollowRoundRect(vg, x - 2.0f, y - 2.0f, w + 4.0f, h + 4.0f,
+                    RTConfigTheme.withAlpha(prof.primary, Math.round(g * 38f)), r + 2.0f, 1.8f);
+            nvg.drawHollowRoundRect(vg, x - 0.8f, y - 0.8f, w + 1.6f, h + 1.6f,
+                    RTConfigTheme.withAlpha(haloEdge, Math.round(g * 74f)), r + 0.8f, 1.2f);
+
+            int fillTop = scaleAlpha(RTConfigTheme.blend(0xF6FFFFFF, 0xFFFFFFFF, hoverAnim), appearAlpha);
+            int fillBot = scaleAlpha(RTConfigTheme.blend(paradise ? 0xF2FFF8E1 : 0xEFEAF0F8, 0xFFF8FAFC, hoverAnim), appearAlpha);
+            nvg.drawGradientRoundedRect(vg, x, y, w, h, fillTop, fillBot, r, NanoVGHelper.GradientDirection.DOWN);
+
+            if (w > r * 2.2f + 2f) {
+                nvg.drawLine(vg, x + Math.max(2f, r), y + 0.8f, x + w - Math.max(2f, r), y + 0.8f, 0.85f,
+                        RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(appearAlpha * 210f)));
+            }
+            int borderCol = scaleAlpha(RTConfigTheme.blend(paradise ? 0xFFE5B84B : 0xFFD0D9E6, prof.primary, 0.35f + hoverAnim * 0.45f), appearAlpha);
+            nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderCol, r, 1.15f + hoverAnim * 0.35f);
+
+            textCol = scaleAlpha(hovered ? 0xFF020617 : 0xFF0F172A, appearAlpha);
+            iconCol = scaleAlpha(RTConfigTheme.blend(prof.primary, 0xFF0F172A, 0.18f), appearAlpha);
+        } else if (enchantBlackNav) {
+            float glowPower = hoverAnim;
+            if (glowPower > 0.02f) {
+                float g = glowPower * appearAlpha;
+                nvg.drawHollowRoundRect(vg, x - 2.2f, y - 2.2f, w + 4.4f, h + 4.4f,
+                        RTConfigTheme.withAlpha(prof.primary, Math.round(g * 46f)), r + 2.2f, 2.0f);
+                nvg.drawHollowRoundRect(vg, x - 0.8f, y - 0.8f, w + 1.6f, h + 1.6f,
+                        RTConfigTheme.withAlpha(prof.secondary, Math.round(g * 96f)), r + 0.8f, 1.3f);
+            }
+
+            int baseTop = scaleAlpha(RTConfigTheme.blend(0xEB07080D, 0xF50E1019, hoverAnim), appearAlpha);
+            int baseBot = scaleAlpha(RTConfigTheme.blend(0xF5030407, 0xFA07080D, hoverAnim), appearAlpha);
+            nvg.drawGradientRoundedRect(vg, x, y, w, h, baseTop, baseBot, r, NanoVGHelper.GradientDirection.DOWN);
+
+            // Diagonal theme-tinted enchantment glint shimmer clipped inside rounded button
+            boolean fullRgb = RTConfigTheme.isFullRgbTheme();
+            long nowMs = System.currentTimeMillis();
+            double shimmerHueBase = (nowMs % 120000L) / 1000.0;
+            int glintA = fullRgb
+                    ? RTConfigTheme.rainbowColor((float) (shimmerHueBase * 90.0 + slot.id * 38.0), 255)
+                    : (paradise ? 0xFFFACC15 : prof.primary);
+            int glintB = fullRgb
+                    ? RTConfigTheme.rainbowColor((float) (shimmerHueBase * 90.0 + slot.id * 38.0 + 110.0), 255)
+                    : (paradise ? 0xFFFDE68A : prof.secondary);
+            int glintCore = RTConfigTheme.blend(glintA, 0xFFFFFFFF, 0.42f);
+
+            Scissor sc = ScissorHelper.INSTANCE.scissor(vg, x + 0.6f, y + 0.6f, Math.max(2f, w - 1.2f), Math.max(2f, h - 1.2f));
+            try {
+                float pulse = 0.5f + 0.5f * (float) Math.sin((nowMs / 1000.0) * 2.1 + slot.id * 0.9);
+                int washTop = scaleAlpha(RTConfigTheme.withAlpha(glintA, Math.round(24f + pulse * 14f + hoverAnim * 34f)), appearAlpha);
+                int washBot = scaleAlpha(RTConfigTheme.withAlpha(glintB, Math.round(14f + pulse * 10f + hoverAnim * 24f)), appearAlpha);
+                nvg.drawGradientRoundedRect(vg, x, y, w, h, washTop, washBot, r, NanoVGHelper.GradientDirection.DIAGONAL_DOWN);
+
+                double periodMs = 3100.0;
+                float phase = (float) (((nowMs + slot.id * 430L) % (long) periodMs) / periodMs);
+                float cx = x + w * 0.5f;
+                float cy = y + h * 0.5f;
+                float sweepSpan = w * 1.65f;
+                float bandCenter = -sweepSpan * 0.5f + sweepSpan * phase;
+                float bandHalf = Math.max(18f, w * 0.16f);
+                float bandHeight = h * 2.4f + w * 0.55f;
+
+                int edgeA = scaleAlpha(RTConfigTheme.withAlpha(glintA, Math.round(52f + hoverAnim * 58f)), appearAlpha);
+                int coreA = scaleAlpha(RTConfigTheme.withAlpha(glintCore, Math.round(46f + hoverAnim * 60f)), appearAlpha);
+
+                nvg.translate(vg, cx, cy);
+                nvg.rotate(vg, -26.0);
+                nvg.drawGradientRect(vg, bandCenter - bandHalf, -bandHeight * 0.5f, bandHalf, bandHeight,
+                        0x00000000, edgeA, NanoVGHelper.GradientDirection.RIGHT);
+                nvg.drawGradientRect(vg, bandCenter, -bandHeight * 0.5f, bandHalf, bandHeight,
+                        edgeA, 0x00000000, NanoVGHelper.GradientDirection.RIGHT);
+                nvg.drawGradientRect(vg, bandCenter - bandHalf * 0.38f, -bandHeight * 0.5f, bandHalf * 0.38f, bandHeight,
+                        0x00000000, coreA, NanoVGHelper.GradientDirection.RIGHT);
+                nvg.drawGradientRect(vg, bandCenter, -bandHeight * 0.5f, bandHalf * 0.38f, bandHeight,
+                        coreA, 0x00000000, NanoVGHelper.GradientDirection.RIGHT);
+                nvg.rotate(vg, 26.0);
+                nvg.translate(vg, -cx, -cy);
+            } finally {
+                ScissorHelper.INSTANCE.resetScissor(vg, sc);
+            }
+
+            if (w > r * 2.2f + 2f) {
+                nvg.drawLine(vg, x + Math.max(2f, r), y + 0.8f, x + w - Math.max(2f, r), y + 0.8f, 0.85f,
+                        RTConfigTheme.withAlpha(glintCore, Math.round(appearAlpha * (42f + hoverAnim * 95f))));
+            }
+            int borderCol = scaleAlpha(RTConfigTheme.withAlpha(
+                    RTConfigTheme.blend(glintA, 0xFFFFFFFF, 0.18f + hoverAnim * 0.32f),
+                    Math.round(125f + hoverAnim * 100f)), appearAlpha);
+            nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderCol, r, 1.0f + hoverAnim * 0.4f);
+
+            textCol = scaleAlpha(hovered ? 0xFFFFFFFF : 0xFFF1F5F9, appearAlpha);
+            iconCol = scaleAlpha(RTConfigTheme.blend(glintCore, 0xFFFFFFFF, hovered ? 0.38f : 0.18f), appearAlpha);
         } else {
             RTConfigMenuThemeFX.drawGlowingGlassButton(nvg, vg, x, y, w, h, r, hoverAnim, appearAlpha, true, useAccent, false);
+            int baseText = prof.lightSurface && !useAccent ? 0xFF0F172A : (hovered || useAccent ? 0xFFFFFFFF : RTConfigTheme.text95());
+            textCol = scaleAlpha(baseText, appearAlpha);
+            iconCol = (useAccent || hovered)
+                    ? textCol
+                    : scaleAlpha(RTConfigTheme.blend(textCol, prof.glowCore, 0.32f), appearAlpha);
         }
 
         SVG icon = resolveButtonIcon(slot.id);
-        int baseText = prof.lightSurface && !useAccent ? 0xFF0F172A : (hovered || useAccent ? 0xFFFFFFFF : RTConfigTheme.text95());
-        int textCol = singleBtn
-                ? scaleAlpha(RTConfigTheme.buttonTextColor(useAccent, hovered, false, false), appearAlpha)
-                : scaleAlpha(baseText, appearAlpha);
-        float fontSize = Math.max(8.8f, Math.min(16.0f, h * 0.43f)) * RTConfigTheme.buttonFontScale();
+        float fontSize = Math.max(7.0f, Math.min(22.0f, h * 0.43f)) * RTConfigTheme.buttonFontScale();
         String label = slot.getDisplayLabel();
 
-        if (icon != null && w >= 92) {
+        if (icon != null && w >= 68) {
             float iconSize = Math.max(9.5f, Math.min(15.5f, h * 0.45f)) + hoverAnim * 0.7f;
             float iconX = x + Math.max(12f, Math.min(26f, w * 0.10f));
-            int iconCol = (useAccent || hovered)
-                    ? textCol
-                    : scaleAlpha(RTConfigTheme.blend(textCol, prof.glowCore, 0.32f), appearAlpha);
             nvg.drawSvg(vg, icon, iconX, y + (h - iconSize) * 0.5f, iconSize, iconSize, iconCol);
 
             float minTextLeft = iconX + iconSize + 7f;
@@ -1434,30 +1601,119 @@ public class RTConfigMainMenuRenderer {
 
     /**
      * Shared responsive layout computation used by both the live Main Menu and Menu Studio
-     * so previews, hitboxes, and proportions remain 1:1 across all Minecraft GUI Scales (Small/Normal/Large/Auto).
+     * so previews, hitboxes, and proportions remain 1:1 across all Minecraft GUI Scales and F11 resizes.
      */
     public static void computeResponsiveSlotRects(List<MenuButtonSlot> list, int screenW, int screenH,
                                                   int minTopY, int maxBottomY, Map<Integer, int[]> outRects) {
         outRects.clear();
+        float layoutScale = computeLayoutScale(screenW, screenH);
+        int safeTop = Math.max(4, minTopY);
+        int safeBot = Math.max(safeTop + 24, maxBottomY);
+
+        List<MenuButtonSlot> navOrdered = new ArrayList<>();
         for (MenuButtonSlot slot : list) {
             if (!slot.visible) continue;
             int[] r = computeScaledSlotRect(slot, screenW, screenH);
             if (isMainNavSlot(slot.id)) {
-                int safeTop = Math.max(4, minTopY);
-                int safeBot = Math.max(safeTop + 20, maxBottomY);
-                r[2] = Math.min(r[2], Math.max(60, screenW - 12));
+                r[2] = Math.min(r[2], Math.max(54, screenW - 12));
                 r[0] = Math.max(4, Math.min(Math.max(4, screenW - r[2] - 4), r[0]));
                 r[1] = Math.max(safeTop, Math.min(Math.max(safeTop, safeBot - r[3]), r[1]));
+                navOrdered.add(slot);
             }
             outRects.put(slot.id, r);
+        }
+
+        // Prevent vertical button collisions / overlap when GUI scale changes or slots sit tightly stacked
+        if (navOrdered.size() >= 2) {
+            navOrdered.sort((a, b) -> {
+                int[] ra = outRects.get(a.id);
+                int[] rb = outRects.get(b.id);
+                int cmpY = Integer.compare(ra[1], rb[1]);
+                return cmpY != 0 ? cmpY : Integer.compare(a.id, b.id);
+            });
+
+            int minGap = Math.max(3, Math.round(5f * layoutScale));
+            int highestNavY = outRects.get(navOrdered.get(0).id)[1];
+            for (int i = 1; i < navOrdered.size(); i++) {
+                int[] cur = outRects.get(navOrdered.get(i).id);
+                int reqY = cur[1];
+                for (int j = 0; j < i; j++) {
+                    int[] prev = outRects.get(navOrdered.get(j).id);
+                    int xOverlap = Math.min(prev[0] + prev[2], cur[0] + cur[2]) - Math.max(prev[0], cur[0]);
+                    if (xOverlap > 6) {
+                        int minAllowedY = prev[1] + prev[3] + minGap;
+                        if (reqY < minAllowedY) {
+                            reqY = minAllowedY;
+                        }
+                    }
+                }
+                cur[1] = reqY;
+            }
+
+            // If bottom buttons overflow safeBot, pull stack upward or compress heights & spacing cleanly
+            int maxOverflow = 0;
+            for (MenuButtonSlot s : navOrdered) {
+                int[] r = outRects.get(s.id);
+                int over = (r[1] + r[3]) - safeBot;
+                if (over > maxOverflow) maxOverflow = over;
+            }
+            if (maxOverflow > 0) {
+                int topSpace = Math.max(0, highestNavY - safeTop);
+                int shiftUp = Math.min(maxOverflow, topSpace);
+                if (shiftUp > 0) {
+                    for (MenuButtonSlot s : navOrdered) {
+                        outRects.get(s.id)[1] -= shiftUp;
+                    }
+                }
+                int remainingOver = maxOverflow - shiftUp;
+                if (remainingOver > 0 && isAlignedVerticalStack(navOrdered, outRects)) {
+                    int n = navOrdered.size();
+                    int availH = Math.max(n * 16, safeBot - safeTop);
+                    int gap = Math.max(2, Math.min(minGap, (availH - n * 15) / Math.max(1, n - 1)));
+                    int itemH = Math.max(14, Math.min(outRects.get(navOrdered.get(0).id)[3], (availH - gap * (n - 1)) / n));
+                    int curY = safeTop;
+                    for (MenuButtonSlot s : navOrdered) {
+                        int[] r = outRects.get(s.id);
+                        r[1] = curY;
+                        r[3] = itemH;
+                        curY += itemH + gap;
+                    }
+                } else {
+                    for (MenuButtonSlot s : navOrdered) {
+                        int[] r = outRects.get(s.id);
+                        if (r[1] + r[3] > safeBot) {
+                            r[1] = Math.max(safeTop, safeBot - r[3]);
+                        }
+                    }
+                }
+            }
+
+            // Keep Logo slot clear above the main vertical nav stack if horizontally overlapping
+            int[] logoRect = outRects.get(ACTION_LOGO);
+            if (logoRect != null) {
+                int firstNavTop = Integer.MAX_VALUE;
+                for (MenuButtonSlot s : navOrdered) {
+                    int[] nr = outRects.get(s.id);
+                    int xOverlap = Math.min(logoRect[0] + logoRect[2], nr[0] + nr[2]) - Math.max(logoRect[0], nr[0]);
+                    if (xOverlap > 10 && nr[1] < firstNavTop) {
+                        firstNavTop = nr[1];
+                    }
+                }
+                if (firstNavTop < Integer.MAX_VALUE) {
+                    int padAbove = Math.max(4, Math.round(6f * layoutScale));
+                    if (logoRect[1] + logoRect[3] > firstNavTop - padAbove && logoRect[1] < firstNavTop) {
+                        logoRect[1] = Math.max(4, firstNavTop - padAbove - logoRect[3]);
+                    }
+                }
+            }
         }
     }
 
     public static float computeLayoutScale(int screenW, int screenH) {
         if (screenW <= 0 || screenH <= 0) return 1.0f;
-        float fitW = screenW < 420 ? (screenW / 420.0f) : 1.0f;
-        float fitH = screenH < 320 ? (screenH / 320.0f) : 1.0f;
-        return Math.max(0.72f, Math.min(1.0f, Math.min(fitW, fitH)));
+        float relW = screenW / 854.0f;
+        float relH = screenH / 480.0f;
+        return Math.max(0.50f, Math.min(1.85f, Math.min(relW, relH)));
     }
 
     public static int[] computeScaledSlotRect(MenuButtonSlot slot, int screenW, int screenH) {
@@ -1466,8 +1722,8 @@ public class RTConfigMainMenuRenderer {
         boolean logo = isLogoSlot(slot.id);
         float wScale = (util || logo) ? layoutScale : (layoutScale * RTConfigTheme.buttonWidthScale());
         float hScale = (util || logo) ? layoutScale : (layoutScale * RTConfigTheme.buttonHeightScale());
-        int minW = util ? 20 : 60;
-        int minH = logo ? 28 : 18;
+        int minW = util ? 18 : 54;
+        int minH = logo ? 24 : 15;
         int w = Math.max(minW, Math.round(slot.width * wScale));
         int h = Math.max(minH, Math.round(slot.height * hScale));
         w = Math.min(w, Math.max(minW, screenW - 8));

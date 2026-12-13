@@ -25,12 +25,9 @@ public class TileEntityRendererDispatcherMixin {
             require = 0
     )
     private void rtconfig$cullDistantTileEntities(TileEntity tileentityIn, float partialTicks, int destroyStage, CallbackInfo ci) {
-        if (tileentityIn == null || !RTConfigOptimizationConfig.isActive()) return;
-        if (!RTConfigOptimizationConfig.tileEntityCulling && !RTConfigOptimizationConfig.lowSpecModeEnabled) return;
+        if (tileentityIn == null || !RTConfigOptimizationConfig.isTileCulling()) return;
 
-        double maxDist = RTConfigOptimizationConfig.lowSpecModeEnabled
-                ? 28.0
-                : Math.max(16.0, RTConfigOptimizationConfig.maxTileRenderDistance);
+        double maxDist = Math.max(16.0, RTConfigOptimizationConfig.getMaxTileDistance());
         double distSq = tileentityIn.getDistanceSq(staticPlayerX, staticPlayerY, staticPlayerZ);
         if (distSq > (maxDist * maxDist)) {
             ci.cancel();

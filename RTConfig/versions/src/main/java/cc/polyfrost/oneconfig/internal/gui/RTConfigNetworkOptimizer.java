@@ -95,7 +95,7 @@ public final class RTConfigNetworkOptimizer {
             optimizedChannelRef = null;
         }
 
-        if (RTConfigOptimizationConfig.clientPingOptimizationEnabled && !optimizedChannel) {
+        if (RTConfigOptimizationConfig.isNetworkPingOpt() && !optimizedChannel) {
             try {
                 NetHandlerPlayClient net = mc.getNetHandler();
                 if (cachedNetManagerField == null || !cachedNetManagerField.getDeclaringClass().isInstance(net)) {
@@ -136,7 +136,6 @@ public final class RTConfigNetworkOptimizer {
     }
 
     public static boolean isServerStutterFixActive() {
-        RTConfigOptimizationConfig cfg = RTConfigOptimizationConfig.getInstance();
-        return cfg.enabled && RTConfigOptimizationConfig.optimizationsEnabled && RTConfigOptimizationConfig.serverStutterFixEnabled;
+        return RTConfigOptimizationConfig.isServerStutterFix();
     }
 }

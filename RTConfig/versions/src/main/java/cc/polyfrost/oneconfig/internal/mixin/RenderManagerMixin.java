@@ -28,12 +28,12 @@ public class RenderManagerMixin {
             return;
         }
 
-        if (RTConfigOptimizationConfig.hideXpOrbs && entityIn instanceof EntityXPOrb) {
+        if (RTConfigOptimizationConfig.isHideXpOrbs() && entityIn instanceof EntityXPOrb) {
             cir.setReturnValue(false);
             return;
         }
 
-        if (RTConfigOptimizationConfig.hideArmorStands && entityIn instanceof EntityArmorStand) {
+        if (RTConfigOptimizationConfig.isHideArmorStands() && entityIn instanceof EntityArmorStand) {
             cir.setReturnValue(false);
             return;
         }
@@ -43,10 +43,10 @@ public class RenderManagerMixin {
         double dz = entityIn.posZ - camZ;
         double distSq = dx * dx + dy * dy + dz * dz;
 
-        if (RTConfigOptimizationConfig.itemDistanceCulling && entityIn instanceof EntityItem) {
-            double itemDist = RTConfigOptimizationConfig.lowSpecModeEnabled ? 16.0 : 24.0;
-            if (RTConfigOptimizationConfig.entityDistanceCulling) {
-                itemDist = Math.min(itemDist, Math.max(16.0, RTConfigOptimizationConfig.maxEntityRenderDistance));
+        if (RTConfigOptimizationConfig.isItemCulling() && entityIn instanceof EntityItem) {
+            double itemDist = RTConfigOptimizationConfig.isLowSpecMode() ? 16.0 : 24.0;
+            if (RTConfigOptimizationConfig.isEntityCulling()) {
+                itemDist = Math.min(itemDist, Math.max(16.0, RTConfigOptimizationConfig.getMaxEntityDistance()));
             }
             if (distSq > (itemDist * itemDist)) {
                 cir.setReturnValue(false);
@@ -54,14 +54,11 @@ public class RenderManagerMixin {
             }
         }
 
-        if (RTConfigOptimizationConfig.entityDistanceCulling) {
-            if (entityIn instanceof EntityPlayer && !RTConfigOptimizationConfig.cullPlayers) {
+        if (RTConfigOptimizationConfig.isEntityCulling()) {
+            if (entityIn instanceof EntityPlayer && !RTConfigOptimizationConfig.isCullPlayers()) {
                 return;
             }
-            double maxDist = Math.max(16.0, RTConfigOptimizationConfig.maxEntityRenderDistance);
-            if (RTConfigOptimizationConfig.lowSpecModeEnabled) {
-                maxDist = Math.min(maxDist, 32.0);
-            }
+            double maxDist = Math.max(16.0, RTConfigOptimizationConfig.getMaxEntityDistance());
             if (distSq > (maxDist * maxDist)) {
                 cir.setReturnValue(false);
                 return;
@@ -69,8 +66,8 @@ public class RenderManagerMixin {
         }
 
         int frameIndex = cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.nextFrameEntityIndex();
-        if ((RTConfigOptimizationConfig.microFreezeOptimizerEnabled || RTConfigOptimizationConfig.smartFpsBoost)
-                && RTConfigOptimizationConfig.entitySpikeGuard
+        if ((RTConfigOptimizationConfig.isMicroFreezeOpt() || RTConfigOptimizationConfig.isSmartFpsBoost())
+                && RTConfigOptimizationConfig.isEntitySpikeGuard()
                 && !(entityIn instanceof EntityPlayer)) {
             boolean stabilizing = cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing()
                     || cc.polyfrost.oneconfig.internal.gui.RTConfigPerformanceEngine.isSmartSpikeGuardActive();

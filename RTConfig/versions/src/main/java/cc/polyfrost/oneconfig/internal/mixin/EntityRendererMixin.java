@@ -129,7 +129,7 @@ public class EntityRendererMixin {
 
     @Inject(method = "renderRainSnow", at = @At("HEAD"), cancellable = true)
     private void onRenderRainSnow(float partialTicks, CallbackInfo ci) {
-        boolean hideOpt = RTConfigOptimizationConfig.isActive() && RTConfigOptimizationConfig.hideRainSnow;
+        boolean hideOpt = RTConfigOptimizationConfig.isHideWeather();
         boolean hideClear = RTConfigVisualsConfig.getInstance().enabled
                 && RTConfigVisualsConfig.weatherChangerEnabled
                 && RTConfigVisualsConfig.customWeather == 0;

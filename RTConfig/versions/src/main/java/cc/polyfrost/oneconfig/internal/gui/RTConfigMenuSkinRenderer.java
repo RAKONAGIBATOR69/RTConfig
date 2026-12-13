@@ -1,6 +1,8 @@
 package cc.polyfrost.oneconfig.internal.gui;
 
 import cc.polyfrost.oneconfig.utils.gui.OneUIScreen;
+import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
+import cc.polyfrost.oneconfig.internal.RTConfigFavoritesManager;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.RTConfigMainMenuConfig;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
@@ -17,6 +19,7 @@ import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiLanguage;
+import net.minecraft.client.gui.GuiListExtended;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiOptionSlider;
@@ -30,8 +33,10 @@ import net.minecraft.client.gui.GuiSleepMP;
 import net.minecraft.client.gui.GuiSnooper;
 import net.minecraft.client.gui.GuiVideoSettings;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.gui.ServerListEntryNormal;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.multiplayer.GuiConnecting;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraftforge.fml.client.GuiModList;
 import org.lwjgl.BufferUtils;
@@ -56,18 +61,83 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class RTConfigMenuSkinRenderer {
 
-    private static final WeakHashMap<GuiButton, Float> BUTTON_HOVERS = new WeakHashMap<>();
-    private static final WeakHashMap<GuiButton, Float> SLIDER_VALUES = new WeakHashMap<>();
+    private static final class ButtonAnimState {
+        float hoverAnim;
+        long lastHoverMs;
+        float sliderFrac = -1f;
+        long lastSliderMs;
+    }
+
+    private static final class StarHitbox {
+        final GuiScreen screen;
+        final String key;
+        final boolean isServer;
+        final float x0;
+        final float y0;
+        final float x1;
+        final float y1;
+
+        StarHitbox(GuiScreen screen, String key, boolean isServer, float x0, float y0, float x1, float y1) {
+            this.screen = screen;
+            this.key = key;
+            this.isServer = isServer;
+            this.x0 = x0;
+            this.y0 = y0;
+            this.x1 = x1;
+            this.y1 = y1;
+        }
+    }
+
+    private static final WeakHashMap<GuiButton, ButtonAnimState> BUTTON_STATES = new WeakHashMap<>();
     private static final Map<Class<?>, Field> SLIDER_VALUE_FIELDS = new ConcurrentHashMap<>();
     private static final IntBuffer SCISSOR_BOX = BufferUtils.createIntBuffer(16);
+    private static final List<StarHitbox> ACTIVE_STAR_HITBOXES = new ArrayList<>();
 
     public static volatile boolean suppressVanillaButtonTextureDraw = false;
+    public static volatile boolean skinningServerEntryIcon = false;
 
     private static GuiScreen lastScreen = null;
     private static long screenOpenMs = 0L;
-    private static long lastButtonTickMs = 0L;
 
     private RTConfigMenuSkinRenderer() {
+    }
+
+    public static void beginSlotFrame() {
+        ACTIVE_STAR_HITBOXES.clear();
+    }
+
+    public static boolean tryHandleFavoriteStarClick(GuiScreen screen, float mx, float my) {
+        if (!(screen instanceof IRtFavoriteSortableScreen)) return false;
+        for (int i = ACTIVE_STAR_HITBOXES.size() - 1; i >= 0; i--) {
+            StarHitbox hb = ACTIVE_STAR_HITBOXES.get(i);
+            if (hb.screen == screen && mx >= hb.x0 && mx <= hb.x1 && my >= hb.y0 && my <= hb.y1) {
+                boolean nowFav = hb.isServer
+                        ? RTConfigFavoritesManager.toggleFavoriteServer(hb.key)
+                        : RTConfigFavoritesManager.toggleFavoriteWorld(hb.key);
+                RTConfigAssetBridgeImpl.INSTANCE.playUiSound(nowFav ? 1.14f : 0.92f);
+                ((IRtFavoriteSortableScreen) screen).rtconfig$resortFavorites(hb.key);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String resolveEntryFavoriteKey(GuiScreen cur, Object slotInstance, int slotIndex) {
+        if (cur instanceof GuiMultiplayer && slotInstance instanceof GuiListExtended) {
+            try {
+                GuiListExtended.IGuiListEntry entry = ((GuiListExtended) slotInstance).getListEntry(slotIndex);
+                if (entry instanceof ServerListEntryNormal) {
+                    ServerData sd = ((ServerListEntryNormal) entry).getServerData();
+                    return sd != null ? sd.serverIP : null;
+                }
+            } catch (Throwable ignored) {
+            }
+            return null;
+        }
+        if (cur instanceof IRtFavoriteSortableScreen) {
+            return ((IRtFavoriteSortableScreen) cur).rtconfig$getEntryFavoriteKey(slotIndex);
+        }
+        return null;
     }
 
     public static boolean isSliderButton(GuiButton button, Minecraft mc) {
@@ -200,6 +270,10 @@ public final class RTConfigMenuSkinRenderer {
             final int scaledDim = Math.round(RTConfigMainMenuConfig.menuBackdropTint * openProg);
             final int scaledVig = Math.round(RTConfigMainMenuConfig.menuVignetteIntensity * openProg);
 
+            if (RTConfigMainMenuConfig.menuBackdropBlur > 0) {
+                RTConfigShaderPipeline.renderFullscreenBlur(RTConfigMainMenuConfig.menuBackdropBlur * openProg);
+            }
+
             NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                 NanoVGHelper nvg = NanoVGHelper.INSTANCE;
                 RTConfigMenuThemeFX.drawBackdropOverlay(nvg, vg, sw, sh, scaledDim, scaledVig, true, prof);
@@ -266,6 +340,10 @@ public final class RTConfigMenuSkinRenderer {
         return (screen instanceof GuiMultiplayer || screen instanceof GuiSelectWorld);
     }
 
+    public static boolean isControlsScreen(GuiScreen screen) {
+        return (screen instanceof GuiControls);
+    }
+
     /**
      * Returns [frameX, frameY, frameW, frameH, listTop, listBottom, scrollBarX] for list screens.
      */
@@ -287,6 +365,14 @@ public final class RTConfigMenuSkinRenderer {
             }
             float scrollBarX = Math.round(frameX + frameW - 14f);
             return new float[]{frameX, frameY, frameW, frameH, listTop, listBottom, scrollBarX};
+        }
+        if (isControlsScreen(screen)) {
+            float frameW = Math.min(sw - 14f, Math.max(312f, Math.min(430f, sw * 0.74f)));
+            float frameX = (sw - frameW) * 0.5f;
+            float frameY = 60f;
+            float frameH = Math.max(64f, sh - 92f);
+            float scrollBarX = Math.round(frameX + frameW - 12f);
+            return new float[]{frameX, frameY, frameW, frameH, frameY + 3f, frameY + frameH - 3f, scrollBarX};
         }
         float frameW = Math.max(40f, sw - 12f);
         float frameX = 6f;
@@ -387,6 +473,13 @@ public final class RTConfigMenuSkinRenderer {
             frameY = rect[1];
             frameW = rect[2];
             frameH = rect[3];
+        } else if (isControlsScreen(cur)) {
+            ScaledResolution sr = new ScaledResolution(mc);
+            float[] rect = computeGlassFrameRect(cur, sr.getScaledWidth(), sr.getScaledHeight());
+            frameX = rect[0];
+            frameY = Math.max(4f, top - 2f);
+            frameW = rect[2];
+            frameH = Math.max(24f, h + 4f);
         } else {
             frameW = Math.max(40f, w - 8f);
             frameX = left + (w - frameW) * 0.5f;
@@ -409,7 +502,7 @@ public final class RTConfigMenuSkinRenderer {
         return true;
     }
 
-    public static void renderSlotRowCard(int slotIndex, int x, int y, int w, int h,
+    public static void renderSlotRowCard(Object slotInstance, int slotIndex, int x, int y, int w, int h,
                                          int mouseX, int mouseY, boolean isSelected) {
         if (!shouldSkinCurrentScreen()) return;
         Minecraft mc = Minecraft.getMinecraft();
@@ -427,12 +520,41 @@ public final class RTConfigMenuSkinRenderer {
             if (glW <= 0 || glH <= 0) return;
         }
 
-        final float cx = x - 4f;
-        final float cy = y - 1f;
-        final float cw = w + 8f;
-        final float ch = h + 2f;
+        GuiScreen cur = mc.currentScreen;
+        final boolean serverOrWorld = isServerOrWorldScreen(cur);
+        final boolean controls = isControlsScreen(cur);
+
+        final float cx;
+        final float cy;
+        final float cw;
+        final float ch;
+        if (controls) {
+            ScaledResolution ctrlSr = new ScaledResolution(mc);
+            float[] ctrlRect = computeGlassFrameRect(cur, ctrlSr.getScaledWidth(), ctrlSr.getScaledHeight());
+            cx = ctrlRect[0] + 10f;
+            cy = y - 0.5f;
+            cw = Math.max(200f, ctrlRect[2] - 28f);
+            ch = h + 1f;
+        } else {
+            cx = serverOrWorld ? (x - 6f) : (x - 4f);
+            cy = serverOrWorld ? (y - 1.5f) : (y - 0.5f);
+            cw = serverOrWorld ? (w + 12f) : (w + 8f);
+            ch = serverOrWorld ? (h + 3f) : (h + 2f);
+        }
+        final float cardRadius = serverOrWorld ? 5.5f : (controls ? 5.5f : 7.0f);
         final boolean hovered = mouseX >= cx && mouseX <= cx + cw && mouseY >= cy && mouseY <= cy + ch;
         final float hoverAnim = RTConfigStudioWidgets.smoothHover("slot_row_" + slotIndex, hovered);
+
+        boolean isFav = false;
+        if (serverOrWorld) {
+            String favKey = resolveEntryFavoriteKey(cur, slotInstance, slotIndex);
+            if (favKey != null) {
+                isFav = (cur instanceof GuiMultiplayer)
+                        ? RTConfigFavoritesManager.isFavoriteServer(favKey)
+                        : RTConfigFavoritesManager.isFavoriteWorld(favKey);
+            }
+        }
+        final boolean favoriteFlag = isFav;
 
         final ScaledResolution sr = new ScaledResolution(mc);
         final int sf = Math.max(1, sr.getScaleFactor());
@@ -446,8 +568,179 @@ public final class RTConfigMenuSkinRenderer {
             if (wasScissor) {
                 sc = ScissorHelper.INSTANCE.scissor(vg, scX, scY, scW, scH);
             }
-            RTConfigMenuThemeFX.drawSlotRowGlassCard(NanoVGHelper.INSTANCE, vg,
-                    cx, cy, cw, ch, 8.5f, hovered, isSelected, hoverAnim);
+            if (controls) {
+                RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+                int fill = hovered
+                        ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.lightSurface ? 0xFFFFFFFF : 0xFF1E2232, prof.primary, 0.16f), prof.lightSurface ? 132 : 96)
+                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFFFFFFF : 0xFF151824, prof.lightSurface ? 72 : 52);
+                int border = hovered
+                        ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.25f), Math.round(70f + hoverAnim * 120f))
+                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFFFFFFFF, prof.lightSurface ? 54 : 26);
+                NanoVGHelper.INSTANCE.drawRoundedRect(vg, cx, cy, cw, ch, fill, cardRadius);
+                NanoVGHelper.INSTANCE.drawHollowRoundRect(vg, cx + 0.5f, cy + 0.5f, cw - 1f, ch - 1f, border, cardRadius, 0.85f);
+            } else {
+                RTConfigMenuThemeFX.drawSlotRowGlassCard(NanoVGHelper.INSTANCE, vg,
+                        cx, cy, cw, ch, cardRadius, hovered, isSelected, hoverAnim, favoriteFlag);
+            }
+            if (sc != null) {
+                ScissorHelper.INSTANCE.resetScissor(vg, sc);
+            }
+        });
+        restoreMinecraftGuiState(wasScissor, glX, glY, glW, glH);
+    }
+
+    public static void renderSlotRowOverlay(Object slotInstance, int slotIndex, int x, int y, int w, int h,
+                                            int mouseX, int mouseY) {
+        if (!shouldSkinCurrentScreen()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null) return;
+        GuiScreen cur = mc.currentScreen;
+        if (!isServerOrWorldScreen(cur)) return;
+
+        final String favKey = resolveEntryFavoriteKey(cur, slotInstance, slotIndex);
+        if (favKey == null || favKey.trim().isEmpty()) return;
+        final boolean isServer = (cur instanceof GuiMultiplayer);
+        final boolean isFav = isServer
+                ? RTConfigFavoritesManager.isFavoriteServer(favKey)
+                : RTConfigFavoritesManager.isFavoriteWorld(favKey);
+
+        final boolean wasScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        int glX = 0, glY = 0, glW = 0, glH = 0;
+        if (wasScissor) {
+            SCISSOR_BOX.clear();
+            GL11.glGetInteger(GL11.GL_SCISSOR_BOX, SCISSOR_BOX);
+            glX = SCISSOR_BOX.get(0);
+            glY = SCISSOR_BOX.get(1);
+            glW = SCISSOR_BOX.get(2);
+            glH = SCISSOR_BOX.get(3);
+            if (glW <= 0 || glH <= 0) return;
+        }
+
+        final float cx = x - 6f;
+        final float cy = y - 1.5f;
+        final float cw = w + 12f;
+        final float ch = h + 3f;
+        final float starCx = cx + cw - (isServer ? 11.5f : 13.5f);
+        final float starCy = isServer ? (cy + ch - 10.0f) : (cy + ch * 0.5f);
+
+        final ScaledResolution sr = new ScaledResolution(mc);
+        final int sf = Math.max(1, sr.getScaleFactor());
+        final float scX = glX / (float) sf;
+        final float scW = glW / (float) sf;
+        final float scH = glH / (float) sf;
+        final float scY = (mc.displayHeight - (glY + glH)) / (float) sf;
+
+        float hbX0 = starCx - 9f;
+        float hbY0 = starCy - 9f;
+        float hbX1 = starCx + 9f;
+        float hbY1 = starCy + 9f;
+        if (wasScissor) {
+            hbX0 = Math.max(hbX0, scX);
+            hbY0 = Math.max(hbY0, scY);
+            hbX1 = Math.min(hbX1, scX + scW);
+            hbY1 = Math.min(hbY1, scY + scH);
+        }
+        if (hbX1 - hbX0 >= 4f && hbY1 - hbY0 >= 4f) {
+            ACTIVE_STAR_HITBOXES.add(new StarHitbox(cur, favKey, isServer, hbX0, hbY0, hbX1, hbY1));
+        }
+
+        final boolean starHov = (hbX1 > hbX0 && hbY1 > hbY0)
+                && mouseX >= hbX0 && mouseX <= hbX1 && mouseY >= hbY0 && mouseY <= hbY1;
+        final boolean rowHov = mouseX >= cx && mouseX <= cx + cw && mouseY >= cy && mouseY <= cy + ch;
+        final float starAnim = RTConfigStudioWidgets.smoothHover("slot_star_" + (isServer ? "s_" : "w_") + slotIndex, starHov);
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+            Scissor sc = null;
+            if (wasScissor) {
+                sc = ScissorHelper.INSTANCE.scissor(vg, scX, scY, scW, scH);
+            }
+
+            if (isFav || starHov || rowHov || starAnim > 0.05f) {
+                float pillSz = 14.5f;
+                int bgCol = isFav
+                        ? RTConfigTheme.withAlpha(0xFF451A03, starHov ? 185 : 135)
+                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFF1F5F9 : 0xFF0A0812, starHov ? 205 : 120);
+                if (prof.lightSurface && isFav) {
+                    bgCol = RTConfigTheme.withAlpha(0xFFFEF3C7, 225);
+                }
+                int bdrCol = (isFav || starHov)
+                        ? RTConfigTheme.withAlpha(0xFFFBBF24, starHov ? 235 : 165)
+                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFFFFFFFF, 72);
+                nvg.drawRoundedRect(vg, starCx - pillSz * 0.5f, starCy - pillSz * 0.5f, pillSz, pillSz, bgCol, 4.5f);
+                nvg.drawHollowRoundRect(vg, starCx - pillSz * 0.5f, starCy - pillSz * 0.5f, pillSz, pillSz, bdrCol, 4.5f, 0.85f);
+            }
+
+            if (isFav) {
+                float outerR = 4.9f + starAnim * 0.7f;
+                nvg.drawCircle(vg, starCx, starCy, outerR + 1.8f, RTConfigTheme.withAlpha(0xFFF59E0B, starHov ? 78 : 42));
+                nvg.drawStar(vg, starCx, starCy, outerR, outerR * 0.46f, 0xFFFBBF24, true);
+            } else {
+                float outerR = 4.5f + starAnim * 0.6f;
+                int outlineCol = starHov
+                        ? 0xFFFBBF24
+                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF64748B : 0xFFCBD5E1, rowHov ? 215 : 140);
+                nvg.drawStar(vg, starCx, starCy, outerR, outerR * 0.46f, outlineCol, false);
+            }
+
+            if (sc != null) {
+                ScissorHelper.INSTANCE.resetScissor(vg, sc);
+            }
+        });
+        restoreMinecraftGuiState(wasScissor, glX, glY, glW, glH);
+    }
+
+    public static void renderServerIconAccentFrame(int x, int y, int mouseX, int mouseY, boolean isSelected) {
+        if (!shouldSkinCurrentScreen()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null) return;
+
+        final boolean wasScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        int glX = 0, glY = 0, glW = 0, glH = 0;
+        if (wasScissor) {
+            SCISSOR_BOX.clear();
+            GL11.glGetInteger(GL11.GL_SCISSOR_BOX, SCISSOR_BOX);
+            glX = SCISSOR_BOX.get(0);
+            glY = SCISSOR_BOX.get(1);
+            glW = SCISSOR_BOX.get(2);
+            glH = SCISSOR_BOX.get(3);
+            if (glW <= 0 || glH <= 0) return;
+        }
+
+        final float ix = x + 1.5f;
+        final float iy = y + 1.5f;
+        final float isz = 29f;
+        final boolean iconHovered = mouseX >= ix && mouseX <= ix + isz && mouseY >= iy && mouseY <= iy + isz;
+        final float hoverAnim = RTConfigStudioWidgets.smoothHover("srv_icon_" + x + "_" + y, iconHovered);
+
+        final ScaledResolution sr = new ScaledResolution(mc);
+        final int sf = Math.max(1, sr.getScaleFactor());
+        final float scX = glX / (float) sf;
+        final float scW = glW / (float) sf;
+        final float scH = glH / (float) sf;
+        final float scY = (mc.displayHeight - (glY + glH)) / (float) sf;
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+            Scissor sc = null;
+            if (wasScissor) {
+                sc = ScissorHelper.INSTANCE.scissor(vg, scX, scY, scW, scH);
+            }
+            if (iconHovered || hoverAnim > 0.05f) {
+                float p = iconHovered ? Math.max(0.45f, hoverAnim) : hoverAnim;
+                nvg.drawRoundedRect(vg, ix + 1f, iy + 1f, isz - 2f, isz - 2f,
+                        RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF0F172A : 0xFF07050E, Math.round(p * 115f)), 3.2f);
+                float cx = ix + isz * 0.5f;
+                float cy = iy + isz * 0.5f;
+                nvg.drawTriangle(vg, cx - 3.6f, cy - 5.0f, cx - 3.6f, cy + 5.0f, cx + 5.2f, cy,
+                        RTConfigTheme.withAlpha(prof.glowCore, Math.round(p * 240f)));
+            }
+            int frameBorder = (iconHovered || isSelected)
+                    ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.4f), 215)
+                    : RTConfigTheme.withAlpha(prof.secondary, 120);
+            nvg.drawHollowRoundRect(vg, ix, iy, isz, isz, frameBorder, 4.0f, 1.05f);
             if (sc != null) {
                 ScissorHelper.INSTANCE.resetScissor(vg, sc);
             }
@@ -461,7 +754,33 @@ public final class RTConfigMenuSkinRenderer {
         if (!shouldSkinCurrentScreen()) return;
         Minecraft mc = Minecraft.getMinecraft();
         GuiScreen cur = mc != null ? mc.currentScreen : null;
-        if (!isServerOrWorldScreen(cur)) return;
+        final boolean serverOrWorld = isServerOrWorldScreen(cur);
+        final boolean controls = isControlsScreen(cur);
+        if (!serverOrWorld && !controls) return;
+
+        final float[] sbGeom = computeScrollbarGeometry(slotTop, slotBottom, scrollBarX, amountScrolled, contentHeight);
+        if (controls) {
+            if (sbGeom != null) {
+                NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                    float trackTop = sbGeom[0];
+                    float trackH = sbGeom[1];
+                    float innerTop = sbGeom[2];
+                    float innerH = sbGeom[3];
+                    float thumbTop = sbGeom[4];
+                    float thumbH = sbGeom[5];
+                    float barX = sbGeom[6];
+                    boolean hasArrows = sbGeom[7] > 0.5f;
+                    boolean inX = mouseX >= barX - 5f && mouseX <= barX + 9f;
+                    boolean hovUp = hasArrows && inX && mouseY >= trackTop - 2f && mouseY <= innerTop;
+                    boolean hovDown = hasArrows && inX && mouseY >= innerTop + innerH && mouseY <= trackTop + trackH + 2f;
+                    boolean hovThumb = inX && mouseY >= innerTop && mouseY <= innerTop + innerH;
+                    RTConfigMenuThemeFX.drawGlassScrollbar(NanoVGHelper.INSTANCE, vg, barX, trackTop, trackH, thumbTop, thumbH,
+                            hovThumb, hovUp, hovDown);
+                });
+                restoreMinecraftGuiState(false, 0, 0, 0, 0);
+            }
+            return;
+        }
 
         float[] rect = computeGlassFrameRect(cur, screenW, screenH);
         final float frameX = rect[0];
@@ -477,8 +796,6 @@ public final class RTConfigMenuSkinRenderer {
                 : RTConfigI18n.tr("Singleplayer");
         final SVG crownIcon = (cur instanceof GuiMultiplayer) ? SVGs.MENU_EARTH : SVGs.MENU_PLAY;
         final float[] crownBox = new float[4];
-
-        final float[] sbGeom = computeScrollbarGeometry(slotTop, slotBottom, scrollBarX, amountScrolled, contentHeight);
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
@@ -638,22 +955,36 @@ public final class RTConfigMenuSkinRenderer {
         }
 
         long now = System.currentTimeMillis();
-        float dt = lastButtonTickMs == 0L ? 0.016f : Math.min(0.08f, Math.max(0.001f, (now - lastButtonTickMs) / 1000.0f));
-        lastButtonTickMs = now;
+        ButtonAnimState st = BUTTON_STATES.get(button);
+        if (st == null) {
+            st = new ButtonAnimState();
+            st.hoverAnim = (button.enabled && hovered) ? 1f : 0f;
+            st.lastHoverMs = now;
+            st.lastSliderMs = now;
+            BUTTON_STATES.put(button, st);
+        }
+        float dt = Math.min(0.08f, Math.max(0.004f, (now - st.lastHoverMs) / 1000.0f));
+        st.lastHoverMs = now;
 
-        float prevHover = BUTTON_HOVERS.containsKey(button) ? BUTTON_HOVERS.get(button) : 0f;
         float targetHover = (button.enabled && hovered) ? 1f : 0f;
-        float hoverAnim = prevHover + (targetHover - prevHover) * Math.min(1f, dt * 16f);
-        BUTTON_HOVERS.put(button, hoverAnim);
+        float hoverLerp = 1.0f - (float) Math.exp(-dt * 38.0);
+        float hoverAnim = st.hoverAnim + (targetHover - st.hoverAnim) * hoverLerp;
+        if (Math.abs(targetHover - hoverAnim) < 0.008f) {
+            hoverAnim = targetHover;
+        }
+        st.hoverAnim = hoverAnim;
 
+        final boolean controlsKeybind = (mc.currentScreen instanceof GuiControls) && wasScissor;
         final float openProg = getScreenOpenProgress();
         final float slideY = wasScissor ? 0f : (1f - openProg) * 7f;
-        final float bh = isSlider ? button.height : Math.max(15f, button.height * RTConfigTheme.buttonHeightScale());
+        final float bh = isSlider
+                ? button.height
+                : (controlsKeybind ? Math.max(16f, Math.min(18f, button.height - 1.5f)) : Math.max(15f, button.height * RTConfigTheme.buttonHeightScale()));
         final float hoverLift = (!isSlider && !wasScissor) ? (-hoverAnim * 0.55f) : 0f;
         final float bx = button.xPosition;
         final float by = (isSlider ? button.yPosition : (button.yPosition + (button.height - bh) * 0.5f)) + slideY + hoverLift;
         final float bw = button.width;
-        final float r = RTConfigTheme.buttonCornerRadiusPx(bh);
+        final float r = controlsKeybind ? Math.min(5.5f, bh * 0.36f) : RTConfigTheme.buttonCornerRadiusPx(bh);
 
         final float alphaScale = wasScissor ? 1f : Math.max(0.15f, openProg);
 
@@ -667,7 +998,10 @@ public final class RTConfigMenuSkinRenderer {
         final String rawText = button.displayString == null ? "" : button.displayString;
         final ParsedLabel parsed = parseMinecraftLabel(rawText);
         final boolean singleBtn = RTConfigTheme.isButtonSingleColor();
-        final SVG btnIcon = isSlider ? null : RTConfigMenuThemeFX.resolveScreenButtonIcon(mc.currentScreen, button, parsed.cleanText);
+        final SVG btnIcon = (isSlider || controlsKeybind) ? null : RTConfigMenuThemeFX.resolveScreenButtonIcon(mc.currentScreen, button, parsed.cleanText);
+        final ButtonAnimState animStateRef = st;
+        final float sliderDt = Math.min(0.08f, Math.max(0.004f, (now - st.lastSliderMs) / 1000.0f));
+        st.lastSliderMs = now;
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
@@ -679,17 +1013,16 @@ public final class RTConfigMenuSkinRenderer {
 
             if (isSlider) {
                 float targetFrac = Math.max(0f, Math.min(1f, sliderFraction));
-                Float prevFracObj = SLIDER_VALUES.get(button);
                 boolean draggingNow = button.enabled && Mouse.isButtonDown(0) && hovered;
                 float frac;
-                if (prevFracObj == null || draggingNow) {
+                if (animStateRef.sliderFrac < 0f || draggingNow) {
                     frac = targetFrac;
                 } else {
-                    float lerp = 1f - (float) Math.exp(-dt * 45.0);
-                    frac = prevFracObj + (targetFrac - prevFracObj) * lerp;
+                    float lerp = 1f - (float) Math.exp(-sliderDt * 45.0);
+                    frac = animStateRef.sliderFrac + (targetFrac - animStateRef.sliderFrac) * lerp;
                     if (Math.abs(targetFrac - frac) < 0.0015f) frac = targetFrac;
                 }
-                SLIDER_VALUES.put(button, frac);
+                animStateRef.sliderFrac = frac;
 
                 if (singleBtn) {
                     int fill = scaleAlpha(RTConfigTheme.buttonFill(false, hovered, false, !button.enabled, false, 0), alphaScale);
@@ -701,7 +1034,7 @@ public final class RTConfigMenuSkinRenderer {
                             hoverAnim * 0.85f, alphaScale, button.enabled, false, false);
                 }
 
-                // Glowing bottom-track slider + haloed white orb thumb matching Reference 4
+                // Glowing bottom-track slider + haloed white orb thumb
                 float padX = 11f;
                 float trackW = Math.max(14f, bw - padX * 2f);
                 float trackH = 3.2f;
@@ -731,6 +1064,35 @@ public final class RTConfigMenuSkinRenderer {
                 float knobR = button.enabled ? (3.4f + hoverAnim * 0.65f) : 2.8f;
                 nvg.drawCircle(vg, thumbCx, thumbCy, knobR,
                         RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (button.enabled ? 255f : 165f))));
+            } else if (controlsKeybind) {
+                boolean activeListen = rawText.contains("> ") && rawText.contains(" <");
+                float kp = activeListen ? 1.0f : hoverAnim;
+                if (kp > 0.04f && button.enabled) {
+                    nvg.drawHollowRoundRect(vg, bx - 1.0f, by - 1.0f, bw + 2.0f, bh + 2.0f,
+                            RTConfigTheme.withAlpha(activeListen ? prof.glowCore : prof.primary, Math.round(kp * (activeListen ? 115f : 72f))), r + 1.0f, 1.3f);
+                }
+                int baseGlassTop = prof.lightSurface ? 0xFFF8FAFC : RTConfigTheme.blend(0xFF1E2233, prof.secondary, 0.14f);
+                int baseGlassBot = prof.lightSurface ? 0xFFE8EEF7 : RTConfigTheme.blend(0xFF141724, prof.primary, 0.10f);
+                int restTop = button.enabled
+                        ? RTConfigTheme.withAlpha(baseGlassTop, prof.lightSurface ? 235 : 196)
+                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFE2E8F0 : 0xFF161822, prof.lightSurface ? 145 : 108);
+                int restBot = button.enabled
+                        ? RTConfigTheme.withAlpha(baseGlassBot, prof.lightSurface ? 240 : 210)
+                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFCBD5E1 : 0xFF10121A, prof.lightSurface ? 150 : 118);
+                int activeTop = activeListen ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.primary, 0xFFFFFFFF, 0.18f), 225) : prof.hoverTop;
+                int activeBot = activeListen ? RTConfigTheme.withAlpha(prof.primary, 232) : prof.hoverBot;
+                int cTop = button.enabled ? RTConfigTheme.blend(restTop, activeTop, kp * (activeListen ? 0.90f : 0.72f)) : restTop;
+                int cBot = button.enabled ? RTConfigTheme.blend(restBot, activeBot, kp * (activeListen ? 0.90f : 0.72f)) : restBot;
+                nvg.drawGradientRoundedRect(vg, bx, by, bw, bh, cTop, cBot, r, NanoVGHelper.GradientDirection.DOWN);
+                if (button.enabled && bw > r * 2.2f) {
+                    nvg.drawLine(vg, bx + r, by + 0.75f, bx + bw - r, by + 0.75f, 0.8f,
+                            RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(44f + kp * 84f)));
+                }
+                int cBorder = button.enabled
+                        ? RTConfigTheme.blend(RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.35f), prof.lightSurface ? 165 : 145),
+                        RTConfigTheme.blend(prof.glowCore, 0xFFFFFFFF, 0.55f), kp)
+                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFF64748B, 68);
+                nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, cBorder, r, kp > 0.08f ? 1.15f : 0.95f);
             } else {
                 if (singleBtn) {
                     int restRaw = RTConfigTheme.buttonFill(false, false, false, !button.enabled, false, 0);
@@ -764,11 +1126,11 @@ public final class RTConfigMenuSkinRenderer {
                         ? RTConfigTheme.withAlpha(parsed.customRgb, Math.round(alphaScale * (button.enabled ? 255f : 150f)))
                         : defaultTextCol;
 
-                float baseFontSize = bh <= 18f ? 9.0f : (bh <= 22f ? 9.8f : 10.6f);
+                float baseFontSize = controlsKeybind ? 8.6f : (bh <= 18f ? 9.0f : (bh <= 22f ? 9.8f : 10.6f));
                 float fontSize = baseFontSize * RTConfigTheme.buttonFontScale();
                 float labelBy = isSlider ? (by - 2.0f) : by;
                 float labelBh = isSlider ? Math.max(10f, bh - 4.5f) : bh;
-                Scissor innerTextSc = ScissorHelper.INSTANCE.scissor(vg, bx + 3f, by + 1f, Math.max(4f, bw - 6f), Math.max(4f, bh - 2f));
+                Scissor innerTextSc = ScissorHelper.INSTANCE.scissor(vg, bx + 2f, by + 1f, Math.max(4f, bw - 4f), Math.max(4f, bh - 2f));
 
                 if (btnIcon != null && bw >= 92f) {
                     float iconSz = Math.max(8.5f, Math.min(12.0f, bh * 0.50f));
@@ -921,7 +1283,8 @@ public final class RTConfigMenuSkinRenderer {
 
     private static void drawWrappedButtonLabel(NanoVGHelper nvg, long vg, String text,
                                                float bx, float by, float bw, float bh, int color, float preferredSize) {
-        float maxW = Math.max(10f, bw - 12f);
+        float hPad = bw <= 85f ? 6f : 12f;
+        float maxW = Math.max(8f, bw - hPad);
         float centerX = bx + bw * 0.5f;
         float centerY = by + bh * 0.5f + 0.5f;
 

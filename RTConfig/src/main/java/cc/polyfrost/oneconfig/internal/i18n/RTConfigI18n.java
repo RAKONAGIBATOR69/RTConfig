@@ -2156,6 +2156,108 @@ public final class RTConfigI18n {
         put("Limit per-frame chunk mesh upload spikes for smoother frame pacing.", "Сглаживает скачки загрузки мешей чанков за кадр для ровного FPS.");
         put("OptiFine Sync", "OptiFine Sync");
         put("Automatically coordinate chunk & render optimizations with OptiFine Fast Render and Shaders.", "Согласовывает оптимизацию чанков и рендера с OptiFine Fast Render и шейдерами.");
+
+        // 3-Tier Optimization, Food Theme, Hero Backdrop FX & Collapsible Menu Studio
+        put("Optimization Level", "Уровень оптимизации");
+        put("Choose Low (gentle smoothing), Average (balanced culling & anti-stutter), or Performance (maximum FPS).", "Low (мягкое сглаживание), Average (баланс отсечения и плавности) или Performance (максимальный FPS).");
+        put("Low", "Низкая");
+        put("Average", "Средняя");
+        put("HUD Bars", "Шкалы HUD");
+        put("Food Theme", "Шкала еды");
+        put("Visual style for the hunger / food bar.", "Визуальная тема шкалы голода и насыщения.");
+        put("Backdrop FX", "Фон объекта");
+        put("Choose a luminous ring, halo, or aura behind the Crystal or 3D Block logo.", "Выбор светящегося кольца, ореола или ауры за кристаллом и 3D-блоком.");
+        put("Orbit Ring", "Кольцо");
+        put("White Halo", "Белый круг");
+        put("Glow Aura", "Аура");
+        put("8px", "8px");
+        put("16px", "16px");
+        put("Square snap grid spacing inside Menu Studio.", "Шаг квадратной сетки привязки в Студии меню.");
+        put("Hide Dock", "Скрыть док");
+        put("Collapse the bottom settings bar inside Menu Studio.", "Свернуть нижнюю панель настроек в Студии меню.");
+        put("Hide Toolbar", "Скрыть панель");
+        put("Hide the top header and undo pills inside Menu Studio.", "Скрыть верхнюю панель и кнопки отмены в Студии меню.");
+        put("Highlight the player or mob under your crosshair within reach.", "Подсвечивает игрока или моба под прицелом в радиусе досягаемости.");
+
+        // New Themes, Configurable Menu Blur, Hero Fonts & Menu Button Styles
+        put("Blue frost", "Синий иней");
+        put("Frosted UI", "Матовое стекло");
+        put("Light Redstone", "Светлый редстоун");
+        put("Rose quartz", "Розовый кварц");
+        put("Light Lapis", "Светлый лазурит");
+        put("Frost sapphire", "Морозный сапфир");
+        put("Light Amethyst", "Светлый аметист");
+        put("Pearl violet", "Жемчужный аметист");
+        put("Light Emerald", "Светлый изумруд");
+        put("Mint crystal", "Мятный кристалл");
+        put("Paradise Island", "Райский остров");
+        put("White & Gold", "Бело-золотая");
+
+        put("Logo Font", "Шрифт заголовка");
+        put("Choose the display typography style used for your main menu title.", "Выбор стиля шрифта для главного заголовка меню.");
+        put("Serif", "Сериф");
+        put("Sharp", "Чёткий");
+        put("Pixel", "Пиксель");
+        put("Clean", "Чистый");
+
+        // Fast Buy mode & charge step
+        put("Fast Buy", "Быстрая покупка");
+        put("Purchase fixed item batches by holding LMB or buy continuously with a hold bind inside Bedwars shops.", "Покупка фиксированных партий предметов удержанием ЛКМ или по клавише в магазинах Bedwars.");
+        put("Buy Mode", "Режим покупки");
+        put("Hold LMB charges a fixed purchase amount based on hold duration; Hold Bind buys continuously while held.", "Удержание ЛКМ заряжает фиксированное количество; По клавише покупает непрерывно.");
+        put("Hold LMB", "Удержание ЛКМ");
+        put("Hold Bind", "Удержание клавиши");
+        put("Charge Step", "Шаг заряда");
+        put("Hold duration per quantity step in milliseconds when charging a fixed Fast Buy batch with LMB.", "Время удержания в миллисекундах за шаг количества при зарядке быстрой покупки ЛКМ.");
+
+        // Smart Chat
+        put("Smart Chat", "Умный чат");
+        put("Enable terminal-style live command and player nickname autocomplete popup in chat.", "Включить всплывающее окно терминального автодополнения команд и ников в чате.");
+        put("Inline Ghost", "Призрачный текст");
+        put("Show faint inline ghost text completion ahead of the cursor in chat.", "Показывать бледную подсказку автодополнения перед курсором в чате.");
+        put("Server Suggestions", "Подсказки сервера");
+        put("Query server-side tab complete for commands automatically while typing.", "Автоматический запрос автодополнения команд с сервера при вводе.");
+        put("Max Hints", "Максимум подсказок");
+        put("Maximum number of autocomplete suggestions displayed in the chat popup.", "Максимальное число подсказок автодополнения во всплывающем окне чата.");
+
+        // Auto-Reconnect
+        put("Auto Reconnect", "Авто-реконнект");
+        put("Automatically reconnect to the last disconnected server after a configurable delay.", "Автоматически переподключаться к последнему серверу после отключения.");
+        put("Reconnect Delay", "Задержка реконнекта");
+        put("Delay in seconds before attempting to reconnect after a disconnect.", "Задержка в секундах перед попыткой переподключения после отключения.");
+        put("Max Attempts", "Максимум попыток");
+        put("Maximum consecutive reconnect attempts (0 = infinite).", "Максимальное число последовательных попыток (0 = бесконечно).");
+        put("Reconnect Mode", "Режим реконнекта");
+        put("Fixed Delay", "Фиксированная задержка");
+        put("Smart Backoff", "Умная пауза");
+        put("Reset Attempts", "Сброс попыток");
+        put("Reset attempt counter after staying connected successfully for 2.5 seconds.", "Сбрасывать счетчик попыток после успешного подключения на 2.5 секунды.");
+        put("Reconnect Button", "Кнопка реконнекта");
+        put("Add a prominent Reconnect button to the disconnected screen.", "Добавить заметную кнопку переподключения на экран обрыва связи.");
+
+        // Config Backup
+        put("Backup on Exit", "Бэкап при выходе");
+        put("Automatically backup all OneConfig configs and profiles into OneConfig/backups before game exit.", "Автоматически сохранять резервные копии конфигов и профилей в OneConfig/backups перед выходом.");
+        put("Max Backups", "Максимум бэкапов");
+        put("Maximum number of rotating backup snapshots to retain on disk.", "Максимальное количество хранимых снимков резервных копий на диске.");
+        put("Backup Now", "Создать бэкап");
+        put("Immediately create a full backup snapshot of OneConfig configuration files.", "Немедленно создать полный снимок резервной копии конфигурации OneConfig.");
+        put("Create Backup", "Создать копию");
+        put("Open Backups Folder", "Открыть папку копий");
+        put("Open the OneConfig/backups folder in your system file explorer.", "Открыть папку OneConfig/backups в файловом менеджере.");
+        put("Open Folder", "Открыть папку");
+
+        put("RT Button", "Кнопка RTConfig");
+        put("Style the featured RTConfig button in white or your active UI theme.", "Стиль главной кнопки RTConfig: белая или в цвет активной темы.");
+        put("Nav Buttons", "Кнопки меню");
+        put("Style main menu buttons in sleek black with a theme enchantment shimmer or theme glass.", "Чёрные кнопки с переливом чар в цвет темы или стеклянный стиль темы.");
+        put("Enchant Black", "Чёрный + чары");
+        put("Theme Glass", "Стекло темы");
+
+        put("Menu Blur", "Размытие подменю");
+        put("Gaussian blur intensity behind Multiplayer, Singleplayer, Options, and Pause menus.", "Сила размытия фона в сетевой и одиночной игре, настройках и меню паузы.");
+        put("Background Blur", "Размытие фона");
+        put("Gaussian blur intensity applied to your main menu wallpaper or 360° panorama.", "Сила размытия фона или 360° панорамы в главном меню.");
     }
 
     private RTConfigI18n() {

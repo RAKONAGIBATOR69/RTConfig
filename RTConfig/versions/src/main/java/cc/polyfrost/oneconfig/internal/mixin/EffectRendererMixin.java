@@ -34,12 +34,12 @@ public class EffectRendererMixin {
             return;
         }
 
-        boolean microOpt = RTConfigOptimizationConfig.microFreezeOptimizerEnabled || RTConfigOptimizationConfig.smartFpsBoost;
+        boolean microOpt = RTConfigOptimizationConfig.isMicroFreezeOpt() || RTConfigOptimizationConfig.isSmartFpsBoost();
         boolean stabilizing = microOpt && (cc.polyfrost.oneconfig.internal.gui.RTConfigNetworkOptimizer.isStabilizing()
                 || cc.polyfrost.oneconfig.internal.gui.RTConfigPerformanceEngine.isSmartSpikeGuardActive());
 
         if (microOpt) {
-            if (RTConfigOptimizationConfig.reduceSpellParticles) {
+            if (RTConfigOptimizationConfig.isReduceSpellParticles()) {
                 String cls = effect.getClass().getSimpleName();
                 if (cls.contains("Spell") || cls.contains("Aura") || cls.contains("Portal")
                         || cls.contains("Smoke") || cls.contains("Explode")
@@ -51,7 +51,7 @@ public class EffectRendererMixin {
                 }
             }
 
-            if (RTConfigOptimizationConfig.particleBurstLimiter) {
+            if (RTConfigOptimizationConfig.isBurstLimiter()) {
                 net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
                 if (mc != null && mc.thePlayer != null) {
                     double dx = effect.posX - mc.thePlayer.posX;
@@ -69,7 +69,7 @@ public class EffectRendererMixin {
                     rtconfig$burstWindowStartMs = now;
                     rtconfig$burstCount = 0;
                 }
-                int burstCap = (stabilizing || RTConfigOptimizationConfig.lowSpecModeEnabled) ? 12 : 24;
+                int burstCap = (stabilizing || RTConfigOptimizationConfig.isLowSpecMode()) ? 12 : 24;
                 if (++rtconfig$burstCount > burstCap) {
                     ci.cancel();
                     return;
@@ -77,11 +77,11 @@ public class EffectRendererMixin {
             }
         }
 
-        if (!RTConfigOptimizationConfig.particleLimitEnabled) {
+        if (!RTConfigOptimizationConfig.isParticleLimit()) {
             return;
         }
-        int cap = Math.max(50, RTConfigOptimizationConfig.maxParticles);
-        if (RTConfigOptimizationConfig.lowSpecModeEnabled || stabilizing) {
+        int cap = Math.max(50, RTConfigOptimizationConfig.getMaxParticles());
+        if (stabilizing && !RTConfigOptimizationConfig.isLowSpecMode()) {
             cap = Math.max(50, Math.min(cap, cap / 2));
         }
         if (this.fxLayers == null) return;
@@ -102,14 +102,14 @@ public class EffectRendererMixin {
 
     @Inject(method = "addBlockDestroyEffects", at = @At("HEAD"), cancellable = true)
     private void onAddBlockDestroyEffects(BlockPos pos, IBlockState state, CallbackInfo ci) {
-        if (RTConfigOptimizationConfig.isActive() && RTConfigOptimizationConfig.disableBlockBreakParticles) {
+        if (RTConfigOptimizationConfig.isDisableBreakParticles()) {
             ci.cancel();
         }
     }
 
     @Inject(method = "addBlockHitEffects(Lnet/minecraft/util/BlockPos;Lnet/minecraft/util/EnumFacing;)V", at = @At("HEAD"), cancellable = true, require = 0)
     private void onAddBlockHitEffects(BlockPos pos, EnumFacing side, CallbackInfo ci) {
-        if (RTConfigOptimizationConfig.isActive() && RTConfigOptimizationConfig.disableBlockBreakParticles) {
+        if (RTConfigOptimizationConfig.isDisableBreakParticles()) {
             ci.cancel();
         }
     }

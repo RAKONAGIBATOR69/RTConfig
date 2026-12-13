@@ -316,6 +316,12 @@ public class ThemesPage extends Page {
             nvg.drawRoundImage(vg, Images.ALPHA_GRID.filePath, swatchX, swatchY, 31, 36, 5f, getClass());
             nvg.drawRoundedRect(vg, swatchX, swatchY, 31, 36, 0x26FFFFFF, 5f);
             nvg.drawHollowRoundRect(vg, swatchX, swatchY, 31, 36, 0x88FFFFFF, 5f, 1f);
+        } else if (index == RTConfigTheme.PRESET_PARADISE_ISLAND) {
+            nvg.drawGradientRoundedRect(vg, swatchX, swatchY, 31, 36, 0xFF38BDF8, 0xFF06B6D4, 5f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawRoundedRect(vg, swatchX + 3, swatchY + 13, 25, 20, 0xFAFFFDF7, 3.5f);
+            nvg.drawRoundedRect(vg, swatchX + 6, swatchY + 21, 19, 8, 0xFFEAB308, 3f);
+            nvg.drawCircle(vg, swatchX + 23, swatchY + 7, 3.5f, 0xFFFDE047);
+            nvg.drawHollowRoundRect(vg, swatchX, swatchY, 31, 36, 0xFFEAB308, 5f, 1.1f);
         } else {
             nvg.drawRoundedRect(vg, swatchX, swatchY, 31, 36, RTConfigTheme.ensureAlpha(preset.background, 255), 5f);
             nvg.drawRoundedRect(vg, swatchX + 3, swatchY + 3, 9, 30, RTConfigTheme.ensureAlpha(preset.surface, 255), 2.5f);
@@ -424,7 +430,8 @@ public class ThemesPage extends Page {
 
     @Override
     public int getMaxScrollHeight() {
-        return 600;
+        int rows = (RTConfigTheme.PRESETS.length + 3) / 4;
+        return 468 + rows * 66;
     }
 
     @Override

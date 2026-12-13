@@ -115,13 +115,11 @@ public final class RTConfigShaderPipeline {
         lastFboResizeMs = System.currentTimeMillis();
     }
 
-    public static boolean isAvailable() {
+    public static boolean canUseFboShaders() {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.displayWidth <= 0 || mc.displayHeight <= 0) return false;
         if (!OpenGlHelper.isFramebufferEnabled()) return false;
         if (RTConfigShaderCompat.isShaderActive()) return false;
-        RTConfigOptimizationConfig opt = RTConfigOptimizationConfig.getInstance();
-        if (opt.enabled && RTConfigOptimizationConfig.lowSpecModeEnabled) return false;
         try {
             if (!GLContext.getCapabilities().OpenGL20) return false;
         } catch (Throwable t) {
@@ -129,6 +127,11 @@ public final class RTConfigShaderPipeline {
         }
         ensureCompiled();
         return shadersReady;
+    }
+
+    public static boolean isAvailable() {
+        if (RTConfigOptimizationConfig.isLowSpecMode()) return false;
+        return canUseFboShaders();
     }
 
     private static void ensureCompiled() {
@@ -314,6 +317,119 @@ public final class RTConfigShaderPipeline {
             GL11.glEnd();
             blurFboB.unbindFramebufferTexture();
 
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            GL20.glUseProgram(prevProgram);
+            if (mainFbo != null) {
+                mainFbo.bindFramebuffer(true);
+            }
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            GlStateManager.bindTexture(0);
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.enableAlpha();
+            GlStateManager.enableCull();
+            GlStateManager.enableDepth();
+            GlStateManager.depthMask(true);
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            if (wasScissor) {
+                GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            }
+        }
+    }
+
+    /**
+     * Applies configurable fullscreen multi-pass GLSL Gaussian blur to the active framebuffer
+     * before dark/light overlays, particles, and UI cards are drawn.
+     */
+    public static boolean renderFullscreenBlur(float blurStrength0to100) {
+        if (blurStrength0to100 <= 0.5f) return false;
+        if (!canUseFboShaders()) return false;
+
+        Minecraft mc = Minecraft.getMinecraft();
+        Framebuffer mainFbo = mc.getFramebuffer();
+        if (mainFbo == null) return false;
+
+        float strength = Math.max(0f, Math.min(1f, blurStrength0to100 / 100.0f));
+        float spread = 0.85f + strength * 3.85f;
+        int extraRounds = strength > 0.72f ? 2 : (strength > 0.34f ? 1 : 0);
+
+        int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        boolean wasScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        try {
+            if (!ensureBlurFbos(mc.displayWidth, mc.displayHeight)) return false;
+            if (blurFboA == null || blurFboB == null) return false;
+
+            if (wasScissor) {
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            }
+
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            GlStateManager.disableDepth();
+            GlStateManager.depthMask(false);
+            GlStateManager.disableLighting();
+            GlStateManager.disableAlpha();
+            GlStateManager.disableCull();
+            GlStateManager.enableTexture2D();
+            GlStateManager.disableBlend();
+            GlStateManager.colorMask(true, true, true, true);
+            GlStateManager.color(1f, 1f, 1f, 1f);
+
+            float srcU = mainFbo.framebufferTextureWidth > 0
+                    ? (float) mainFbo.framebufferWidth / (float) mainFbo.framebufferTextureWidth : 1f;
+            float srcV = mainFbo.framebufferTextureHeight > 0
+                    ? (float) mainFbo.framebufferHeight / (float) mainFbo.framebufferTextureHeight : 1f;
+            float blurU = blurFboA.framebufferTextureWidth > 0
+                    ? (float) blurFboA.framebufferWidth / (float) blurFboA.framebufferTextureWidth : 1f;
+            float blurV = blurFboA.framebufferTextureHeight > 0
+                    ? (float) blurFboA.framebufferHeight / (float) blurFboA.framebufferTextureHeight : 1f;
+
+            runBlurPass(mainFbo, blurFboA, blurW, blurH, srcU, srcV, spread / Math.max(1f, blurW), 0f);
+            runBlurPass(blurFboA, blurFboB, blurW, blurH, blurU, blurV, 0f, spread / Math.max(1f, blurH));
+
+            for (int i = 0; i < extraRounds; i++) {
+                float s = spread * (0.85f + i * 0.25f);
+                runBlurPass(blurFboB, blurFboA, blurW, blurH, blurU, blurV, s / Math.max(1f, blurW), 0f);
+                runBlurPass(blurFboA, blurFboB, blurW, blurH, blurU, blurV, 0f, s / Math.max(1f, blurH));
+            }
+
+            // Blit blurred FBO back across the full active framebuffer
+            mainFbo.bindFramebuffer(true);
+            GlStateManager.viewport(0, 0, mc.displayWidth, mc.displayHeight);
+            GlStateManager.matrixMode(GL11.GL_PROJECTION);
+            GlStateManager.pushMatrix();
+            GlStateManager.loadIdentity();
+            GlStateManager.ortho(0.0, 1.0, 0.0, 1.0, -1.0, 1.0);
+            GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+            GlStateManager.pushMatrix();
+            GlStateManager.loadIdentity();
+
+            GL20.glUseProgram(0);
+            float blendAlpha = Math.min(1f, 0.42f + strength * 2.1f);
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.color(1f, 1f, 1f, blendAlpha);
+
+            blurFboB.bindFramebufferTexture();
+            GL11.glBegin(GL11.GL_QUADS);
+            GL11.glTexCoord2f(0f, 0f);
+            GL11.glVertex2f(0f, 0f);
+            GL11.glTexCoord2f(blurU, 0f);
+            GL11.glVertex2f(1f, 0f);
+            GL11.glTexCoord2f(blurU, blurV);
+            GL11.glVertex2f(1f, 1f);
+            GL11.glTexCoord2f(0f, blurV);
+            GL11.glVertex2f(0f, 1f);
+            GL11.glEnd();
+            blurFboB.unbindFramebufferTexture();
+
+            GlStateManager.matrixMode(GL11.GL_PROJECTION);
+            GlStateManager.popMatrix();
+            GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+            GlStateManager.popMatrix();
             return true;
         } catch (Throwable ignored) {
             return false;

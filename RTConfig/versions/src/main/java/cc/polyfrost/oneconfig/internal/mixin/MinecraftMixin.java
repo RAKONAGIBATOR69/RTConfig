@@ -309,10 +309,9 @@ public class MinecraftMixin {
 
     @Inject(method = "getLimitFramerate", at = @At("HEAD"), cancellable = true)
     private void onGetLimitFramerate(CallbackInfoReturnable<Integer> cir) {
-        if (RTConfigOptimizationConfig.isActive()
-                && RTConfigOptimizationConfig.unfocusedFpsEnabled
+        if (RTConfigOptimizationConfig.isUnfocusedFpsEnabled()
                 && !Display.isActive()) {
-            cir.setReturnValue(Math.max(5, Math.min(60, RTConfigOptimizationConfig.unfocusedFpsLimit)));
+            cir.setReturnValue(Math.max(5, Math.min(60, RTConfigOptimizationConfig.getUnfocusedFpsLimit())));
         }
     }
 

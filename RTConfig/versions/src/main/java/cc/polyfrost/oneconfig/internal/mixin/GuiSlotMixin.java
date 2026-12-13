@@ -95,7 +95,19 @@ public abstract class GuiSlotMixin {
         if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) return;
         if (Mouse.getEventButton() != 0 || !Mouse.getEventButtonState()) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || !RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) return;
+        if (mc == null) return;
+        if (mc.displayWidth > 0 && mc.displayHeight > 0 && this.width > 0 && this.height > 0) {
+            float starMx = Mouse.getEventX() * this.width / (float) mc.displayWidth;
+            float starMy = this.height - Mouse.getEventY() * this.height / (float) mc.displayHeight - 1f;
+            if (starMy >= this.top && starMy <= this.bottom
+                    && RTConfigMenuSkinRenderer.tryHandleFavoriteStarClick(mc.currentScreen, starMx, starMy)) {
+                ci.cancel();
+                return;
+            }
+        }
+        boolean handleBar = RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)
+                || RTConfigMenuSkinRenderer.isControlsScreen(mc.currentScreen);
+        if (!handleBar) return;
         if (mc.displayWidth <= 0 || mc.displayHeight <= 0 || this.width <= 0 || this.height <= 0) return;
 
         float mx = Mouse.getEventX() * this.width / (float) mc.displayWidth;
@@ -148,6 +160,7 @@ public abstract class GuiSlotMixin {
             GL11.glGetInteger(GL11.GL_SCISSOR_BOX, rtconfig$prevScissorBox);
         }
         rtconfig$syncSlotBounds();
+        RTConfigMenuSkinRenderer.beginSlotFrame();
         if (RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) {
             this.rtconfig$savedShowSelection = this.showSelectionBox;
             this.showSelectionBox = false;
@@ -168,7 +181,8 @@ public abstract class GuiSlotMixin {
     private void rtconfig$hideVanillaFadeAndScrollbar(int mouseXIn, int mouseYIn, float partialTicks, CallbackInfo ci) {
         if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc != null && RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) {
+        if (mc != null && (RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)
+                || RTConfigMenuSkinRenderer.isControlsScreen(mc.currentScreen))) {
             GL11.glEnable(GL11.GL_SCISSOR_TEST);
             GL11.glScissor(0, 0, 0, 0);
             rtconfig$hiddenVanillaChrome = true;
@@ -212,13 +226,14 @@ public abstract class GuiSlotMixin {
     private void rtconfig$adjustListWidth(CallbackInfoReturnable<Integer> cir) {
         if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || !RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) return;
-        float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
-        int targetW = Math.max(168, Math.round(rect[2] - 50f));
-        if ((Object) this instanceof ServerSelectionList) {
-            cir.setReturnValue(Math.max(100, targetW - 85));
-        } else {
+        if (mc == null) return;
+        if (RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) {
+            float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
+            int targetW = Math.max(180, Math.round(rect[2] - 52f));
             cir.setReturnValue(targetW);
+        } else if (RTConfigMenuSkinRenderer.isControlsScreen(mc.currentScreen)) {
+            // Preserve vanilla 220 width so KeyEntry's [x-45 .. x+240] span stays visually centered inside the glass frame
+            cir.setReturnValue(220);
         }
     }
 
@@ -226,13 +241,11 @@ public abstract class GuiSlotMixin {
     private void rtconfig$adjustScrollBarX(CallbackInfoReturnable<Integer> cir) {
         if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || !RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) return;
-        float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
-        int targetX = Math.round(rect[6]);
-        if ((Object) this instanceof ServerSelectionList) {
-            cir.setReturnValue(targetX - 30);
-        } else {
-            cir.setReturnValue(targetX);
+        if (mc == null) return;
+        if (RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)
+                || RTConfigMenuSkinRenderer.isControlsScreen(mc.currentScreen)) {
+            float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
+            cir.setReturnValue(Math.round(rect[6]));
         }
     }
 
@@ -307,8 +320,8 @@ public abstract class GuiSlotMixin {
         int sf = Math.max(1, sr.getScaleFactor());
         float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(
                 mc.currentScreen, sr.getScaledWidth(), sr.getScaledHeight());
-        int clipX = Math.max(0, Math.round((rect[0] + 9f) * sf));
-        int clipW = Math.max(1, Math.round((rect[2] - 28f) * sf));
+        int clipX = Math.max(0, Math.round((rect[0] + 5f) * sf));
+        int clipW = Math.max(1, Math.round((rect[2] - 20f) * sf));
         int clipTop = this.top + 1;
         int clipBottom = this.bottom - 1;
         int clipH = Math.max(1, (clipBottom - clipTop) * sf);
@@ -318,10 +331,14 @@ public abstract class GuiSlotMixin {
         GL11.glScissor(clipX, clipY, clipW, clipH);
         try {
             RTConfigMenuSkinRenderer.renderSlotRowCard(
-                    entryID, xPos, yPos, this.getListWidth(), slotHeightIn,
+                    (Object) this, entryID, xPos, yPos, this.getListWidth(), slotHeightIn,
                     mouseXIn, mouseYIn, this.isSelected(entryID)
             );
             this.drawSlot(entryID, xPos, yPos, slotHeightIn, mouseXIn, mouseYIn);
+            RTConfigMenuSkinRenderer.renderSlotRowOverlay(
+                    (Object) this, entryID, xPos, yPos, this.getListWidth(), slotHeightIn,
+                    mouseXIn, mouseYIn
+            );
         } finally {
             if (prevSc) {
                 GL11.glEnable(GL11.GL_SCISSOR_TEST);

@@ -175,7 +175,41 @@ public class RTConfigInterfaceConfig extends Config {
     )
     public static int chatTabFontMode = 0;
 
-    // ==================== Chat QoL (1.8.9 - 1.21 Style) ====================
+    // ==================== Smart Chat (Terminal Autocomplete) ====================
+    @Switch(
+            name = "Smart Chat",
+            description = "Enable terminal-style live command and player nickname autocomplete popup in chat.",
+            category = "Animated Chat",
+            subcategory = "Smart Chat"
+    )
+    public static boolean smartChatEnabled = true;
+
+    @Switch(
+            name = "Inline Ghost",
+            description = "Show faint inline ghost text completion ahead of the cursor in chat.",
+            category = "Animated Chat",
+            subcategory = "Smart Chat"
+    )
+    public static boolean smartChatGhostText = true;
+
+    @Switch(
+            name = "Server Suggestions",
+            description = "Query server-side tab complete for commands automatically while typing.",
+            category = "Animated Chat",
+            subcategory = "Smart Chat"
+    )
+    public static boolean smartChatServerSync = true;
+
+    @Slider(
+            name = "Max Hints",
+            min = 4f,
+            max = 12f,
+            step = 1,
+            description = "Maximum number of autocomplete suggestions displayed in the chat popup.",
+            category = "Animated Chat",
+            subcategory = "Smart Chat"
+    )
+    public static int smartChatMaxSuggestions = 7;
     @Switch(
             name = "Compact Spam",
             description = "Collapse repeated consecutive messages (spam/server notices) into a single line with [xN].",
@@ -593,63 +627,6 @@ public class RTConfigInterfaceConfig extends Config {
     @Slider(name = "Hotbar Scale", category = "HUD Layout", subcategory = "Hotbar Layout", min = 0.4f, max = 2.0f)
     public static float hotbarScale = 1.0f;
 
-    // ==================== HUD Style (Hotbar, Hearts, XP Bar) ====================
-    @Dropdown(
-            name = "Hotbar Style",
-            description = "Customize hotbar backdrop preset.",
-            category = "HUD Style",
-            subcategory = "Hotbar",
-            options = {"Vanilla", "Theme", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "Clear", "RGB"}
-    )
-    public static int hotbarStyle = 0;
-
-    @Slider(
-            name = "Hotbar Opacity",
-            description = "Background opacity for custom hotbar styles.",
-            category = "HUD Style",
-            subcategory = "Hotbar",
-            min = 10f,
-            max = 100f,
-            step = 5
-    )
-    public static int hotbarBgOpacity = 75;
-
-    @Slider(
-            name = "Hotbar Radius",
-            description = "Corner rounding radius for the custom hotbar.",
-            category = "HUD Style",
-            subcategory = "Hotbar",
-            min = 0f,
-            max = 10f
-    )
-    public static float hotbarCornerRadius = 4.0f;
-
-    @Switch(
-            name = "Slot Glow",
-            description = "Add smooth glow and sliding highlight on the selected hotbar slot.",
-            category = "HUD Style",
-            subcategory = "Hotbar"
-    )
-    public static boolean hotbarSlotGlow = true;
-
-    @Dropdown(
-            name = "Hearts Theme",
-            description = "Visual style for health and absorption hearts.",
-            category = "HUD Style",
-            subcategory = "Bars",
-            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
-    )
-    public static int heartsTheme = 0;
-
-    @Dropdown(
-            name = "XP Theme",
-            description = "Visual style for the experience bar.",
-            category = "HUD Style",
-            subcategory = "Bars",
-            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
-    )
-    public static int xpBarTheme = 0;
-
     public RTConfigInterfaceConfig() {
         super(new Mod("Interface", ModType.HUD, SVGs.LAYOUT_ALT.filePath), "rtconfig_interface.json");
         initialize();
@@ -684,10 +661,6 @@ public class RTConfigInterfaceConfig extends Config {
         addDependency("scoreboardTextShadow", "scoreboardCustomEnabled");
         addDependency("scoreboardAccentHeader", "scoreboardCustomEnabled");
         addDependency("minecraftFontMode", "customGameFontEnabled");
-
-        addDependency("hotbarBgOpacity", () -> hotbarStyle > 0 && hotbarStyle != 6);
-        addDependency("hotbarCornerRadius", () -> hotbarStyle > 0);
-        addDependency("hotbarSlotGlow", () -> hotbarStyle > 0);
         INSTANCE = this;
     }
 

@@ -124,12 +124,12 @@ jobs:
         run: |
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
           sed 's/^          //' <<'EOF' >> release_notes.md
-          ### What's New in v244
-          - **RTConfig Performance Engine & Live Profiler**: Added a real-time performance monitor HUD (`FPS`, `1% Low`, `Frame Time`, `CPU/GPU Load`, `Chunk Updates`), Smart Boost, Tile Culling, Chunk Throttle, and OptiFine Sync.
-          - **Hotbar, Hearts & XP Bar Customizer**: Restyle your hotbar with 8 presets, Amethyst/Terrarian hearts, and experience bar themes with smooth glow and texture cache safety.
-          - **Multiplayer & Loading Screen Overhaul**: Rebuilt multiplayer server list with 32x32 icons, clean double-glass borders, themed scrollbar arrows, and unified themed world-loading screen with crystal spinner.
-          - **Mixin & Compilation Fixes**: Resolved Minecraft `running` field accessibility in `LoadingScreenRendererMixin` for robust Java 8 / 21 compilation.
-          - **Localization & Polish**: Added concise 1-2 word EN/RU translations for all new optimization and HUD settings.
+          ### What's New in v245
+          - **Minimalist Hero Fonts**: Replaced legacy font names with clean typography choices (`Serif`, `Sharp`, `Pixel`, `Clean` / `Сериф`, `Чёткий`, `Пиксель`, `Чистый`).
+          - **Hold-LMB Fixed-Count FastBuy**: Holding LMB in Bedwars shops charges a fixed purchase quantity with a live charge bar and `×N` badge, alongside continuous Hold Bind mode.
+          - **Smart Chat (Terminal Autocomplete)**: Terminal-style command & player nickname autocomplete popup with inline ghost completion and throttled server tab completion.
+          - **Auto-Reconnect & Disconnect UI**: Automatic reconnect with configurable delay, attempts, backoff, and frosted NanoVG countdown pill on `GuiDisconnected`.
+          - **Automatic Config Save & Backup**: Automated snapshot backup of configs and profiles into `OneConfig/backups/` before exit, plus manual backup button.
           EOF
 
           PRERELEASE_FLAG=""

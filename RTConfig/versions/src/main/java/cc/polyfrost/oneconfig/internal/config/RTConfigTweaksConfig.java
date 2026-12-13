@@ -194,14 +194,137 @@ public class RTConfigTweaksConfig extends Config {
         RTConfigAssetBridgeImpl.INSTANCE.openScreenshotGallery();
     }
 
-    // ==================== Fast Buy (Bedwars Shop) ====================
+    // ==================== Auto-Reconnect & Disconnect UI ====================
+    @Switch(
+            name = "Auto Reconnect",
+            description = "Automatically reconnect to the last disconnected server after a configurable delay.",
+            category = "Reconnect",
+            subcategory = "Auto-Reconnect"
+    )
+    public static boolean autoReconnectEnabled = true;
+
+    @Slider(
+            name = "Reconnect Delay",
+            min = 1f,
+            max = 30f,
+            step = 1,
+            description = "Delay in seconds before attempting to reconnect after a disconnect.",
+            category = "Reconnect",
+            subcategory = "Auto-Reconnect"
+    )
+    public static float autoReconnectDelaySec = 5f;
+
+    @Slider(
+            name = "Max Attempts",
+            min = 0f,
+            max = 20f,
+            step = 1,
+            description = "Maximum consecutive reconnect attempts (0 = infinite).",
+            category = "Reconnect",
+            subcategory = "Auto-Reconnect"
+    )
+    public static int autoReconnectMaxAttempts = 5;
+
+    @Dropdown(
+            name = "Reconnect Mode",
+            description = "Fixed delay or smart backoff which increases wait time per failed attempt.",
+            category = "Reconnect",
+            subcategory = "Auto-Reconnect",
+            options = {"Fixed Delay", "Smart Backoff"}
+    )
+    public static int autoReconnectMode = 0;
+
+    @Switch(
+            name = "Reset Attempts",
+            description = "Reset attempt counter after staying connected successfully for 2.5 seconds.",
+            category = "Reconnect",
+            subcategory = "Auto-Reconnect"
+    )
+    public static boolean autoReconnectResetOnJoin = true;
+
+    @Switch(
+            name = "Reconnect Button",
+            description = "Add a prominent Reconnect button to the disconnected screen.",
+            category = "Reconnect",
+            subcategory = "Auto-Reconnect"
+    )
+    public static boolean reconnectButtonEnabled = true;
+
+    // ==================== Config Backup & Exit Snapshot ====================
+    @Switch(
+            name = "Backup on Exit",
+            description = "Automatically backup all OneConfig configs and profiles into OneConfig/backups before game exit.",
+            category = "Backup",
+            subcategory = "Backup"
+    )
+    public static boolean autoBackupOnExit = true;
+
+    @Slider(
+            name = "Max Backups",
+            min = 2f,
+            max = 25f,
+            step = 1,
+            description = "Maximum number of rotating backup snapshots to retain on disk.",
+            category = "Backup",
+            subcategory = "Backup"
+    )
+    public static int autoBackupKeepCount = 8;
+
+    @Button(
+            name = "Backup Now",
+            description = "Immediately create a full backup snapshot of OneConfig configuration files.",
+            text = "Create Backup",
+            category = "Backup",
+            subcategory = "Backup",
+            size = 2
+    )
+    public void createBackupNowBtn() {
+        cc.polyfrost.oneconfig.internal.RTConfigBackupManager.createBackupManual();
+    }
+
+    @Button(
+            name = "Open Backups Folder",
+            description = "Open the OneConfig/backups folder in your system file explorer.",
+            text = "Open Folder",
+            category = "Backup",
+            subcategory = "Backup",
+            size = 2
+    )
+    public void openBackupsFolderBtn() {
+        try {
+            java.io.File folder = cc.polyfrost.oneconfig.internal.RTConfigBackupManager.getBackupsDir();
+            if (!folder.exists()) folder.mkdirs();
+            java.awt.Desktop.getDesktop().open(folder);
+        } catch (Throwable ignored) {
+        }
+    }
     @Switch(
             name = "Fast Buy",
-            description = "Hold a customizable keybind (default Shift + LMB) over a Bedwars shop slot to purchase repeatedly without clicking.",
+            description = "Purchase fixed item batches by holding LMB or buy continuously with a hold bind inside Bedwars shops.",
             category = "Fast Buy",
             subcategory = "Fast Buy"
     )
     public static boolean fastBuyEnabled = true;
+
+    @Dropdown(
+            name = "Buy Mode",
+            description = "Hold LMB charges a fixed purchase amount based on hold duration; Hold Bind buys continuously while held.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy",
+            options = {"Hold LMB", "Hold Bind"}
+    )
+    public static int fastBuyMode = 0;
+
+    @Slider(
+            name = "Charge Step",
+            min = 70f,
+            max = 320f,
+            step = 10,
+            description = "Hold duration per quantity step in milliseconds when charging a fixed Fast Buy batch with LMB.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy"
+    )
+    public static int fastBuyChargeStepMs = 130;
 
     @KeyBind(
             name = "Hold Bind",
@@ -563,8 +686,10 @@ public class RTConfigTweaksConfig extends Config {
 
         addDependency("screenshotCopyOnCapture", "screenshotHelperEnabled");
 
-        addDependency("fastBuyHoldBind", "fastBuyEnabled");
-        addDependency("fastBuyRequireShift", "fastBuyEnabled");
+        addDependency("fastBuyMode", "fastBuyEnabled");
+        addDependency("fastBuyChargeStepMs", () -> fastBuyEnabled && fastBuyMode == 0);
+        addDependency("fastBuyHoldBind", () -> fastBuyEnabled && fastBuyMode == 1);
+        addDependency("fastBuyRequireShift", () -> fastBuyEnabled && fastBuyMode == 1);
         addDependency("fastBuyShopDetection", "fastBuyEnabled");
         addDependency("fastBuyClickMode", "fastBuyEnabled");
         addDependency("fastBuyDelayMs", "fastBuyEnabled");

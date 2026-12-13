@@ -28,8 +28,7 @@ import java.util.Set;
  * - Non-overlapping responsive bottom dock & toggleable right-side hints card
  */
 public class RTConfigMainMenuEditorGui extends GuiScreen {
-    private static final int GRID = RTConfigMainMenuRenderer.GRID_SIZE; // 16px square grid
-    private static final int H_STEP = 4;
+    private static final int H_STEP = 2;
     private static final int MAX_HISTORY = 40;
 
     private static final int BTN_WALL = 0;
@@ -41,8 +40,9 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     private static final int BTN_HINTS = 6;
     private static final int BTN_VISIBILITY = 7;
     private static final int BTN_RESET = 8;
-    private static final int BTN_DONE = 9;
-    private static final int DOCK_BTN_COUNT = 10;
+    private static final int BTN_HIDE_DOCK = 9;
+    private static final int BTN_DONE = 10;
+    private static final int DOCK_BTN_COUNT = 11;
 
     private static final class SlotSnapshot {
         final int id;
@@ -97,6 +97,8 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     private final float[] titleFieldRect = new float[4];
     private final float[] subFieldRect = new float[4];
     private final float[][] styleBtnRects = new float[3][4];
+    private final float[][] fontBtnRects = new float[4][4];
+    private final float[][] backdropBtnRects = new float[4][4];
     private final float[][] blockBtnRects = new float[6][4];
     private final float[] modalCloseRect = new float[4];
 
@@ -109,17 +111,24 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     private final float[][] btnRects = new float[DOCK_BTN_COUNT][4];
     private final float[] undoPillRect = new float[4];
     private final float[] redoPillRect = new float[4];
+    private final float[] toolbarHideRect = new float[4];
+    private final float[] toolbarRestoreRect = new float[4];
+    private final float[] dockRestoreRect = new float[4];
     private final float[] hintsCloseRect = new float[4];
     private final Map<Integer, int[]> renderedSlotRects = new HashMap<>();
     private float dockX = 0f;
     private float dockY = 0f;
-    private float dockW = 680f;
-    private float dockH = 38f;
+    private float dockW = 540f;
+    private float dockH = 30f;
     private float dockScale = 1.0f;
     private float dimTrackX = 0f;
     private float dimTrackY = 0f;
-    private float dimTrackW = 54f;
+    private float dimTrackW = 38f;
     private boolean layoutReady = false;
+
+    private static int getGridStep() {
+        return RTConfigMainMenuRenderer.getEffectiveGridSize();
+    }
 
     public RTConfigMainMenuEditorGui(GuiScreen parentScreen) {
         this.parentScreen = parentScreen;
@@ -246,7 +255,8 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             lastWheelSnapMs = now;
 
             boolean shift = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
-            int stepW = RTConfigMainMenuConfig.editorGridSnap ? GRID : 6;
+            int grid = getGridStep();
+            int stepW = RTConfigMainMenuConfig.editorGridSnap ? grid : 4;
             int stepH = RTConfigMainMenuConfig.editorGridSnap ? H_STEP : 2;
             int dir = wheel > 0 ? 1 : -1;
 
@@ -317,6 +327,16 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             this.mc.displayGuiScreen(parentScreen);
             return;
         }
+        if (keyCode == Keyboard.KEY_H && !isCtrlKeyDown()) {
+            boolean anyHidden = RTConfigMainMenuConfig.editorHideDock || RTConfigMainMenuConfig.editorHideTopBar || RTConfigMainMenuConfig.editorHideHints;
+            boolean nextHide = !anyHidden;
+            RTConfigMainMenuConfig.editorHideDock = nextHide;
+            RTConfigMainMenuConfig.editorHideTopBar = nextHide;
+            RTConfigMainMenuConfig.editorHideHints = nextHide;
+            RTConfigMainMenuConfig.getInstance().save();
+            RTConfigAssetBridgeImpl.INSTANCE.playUiSound(nextHide ? 1.02f : 1.08f);
+            return;
+        }
         if (isCtrlKeyDown()) {
             boolean shift = isShiftKeyDown();
             if (keyCode == Keyboard.KEY_Z || typedChar == '\u001a') {
@@ -352,28 +372,38 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         final boolean hasCustomBg = RTConfigMainMenuConfig.backgroundPath != null
                 && !RTConfigMainMenuConfig.backgroundPath.trim().isEmpty();
         final List<float[]> bloomTargets = new ArrayList<>();
+        final RTConfigMainMenuRenderer.MenuButtonSlot logoSlot = findSlotById(list, RTConfigMainMenuRenderer.ACTION_LOGO);
 
-        // Pass 1: Backdrop Dim, Particles, Even Square Grid
+        // Pass 1: Backdrop Dim, Particles, Crisp Configurable Grid, and 3D Block Hero Backdrop
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             RTConfigMenuThemeFX.drawBackdropOverlay(nvg, vg, this.width, this.height, 84, 92, false, prof);
             RTConfigMenuThemeFX.renderThemeParticles(nvg, vg, this.width, this.height, 0.70f);
 
-            int gridStep = GRID; // Even 16x16 square grid
-            int minorCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF334155 : 0xFFFFFFFF, prof.lightSurface ? 14 : 9);
-            int majorCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF334155 : 0xFFFFFFFF, prof.lightSurface ? 26 : 18);
+            int gridStep = getGridStep(); // Default 8x8 square grid (halved from 16px)
+            int minorCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF334155 : 0xFFFFFFFF, prof.lightSurface ? 13 : 8);
+            int majorCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF334155 : 0xFFFFFFFF, prof.lightSurface ? 24 : 17);
             for (int gx = gridStep; gx < this.width; gx += gridStep) {
                 boolean maj = (gx % (gridStep * 4) == 0);
-                nvg.drawLine(vg, gx, 0f, gx, this.height, 0.7f, maj ? majorCol : minorCol);
+                nvg.drawLine(vg, gx, 0f, gx, this.height, 0.65f, maj ? majorCol : minorCol);
             }
             for (int gy = gridStep; gy < this.height; gy += gridStep) {
                 boolean maj = (gy % (gridStep * 4) == 0);
-                nvg.drawLine(vg, 0f, gy, this.width, gy, 0.7f, maj ? majorCol : minorCol);
+                nvg.drawLine(vg, 0f, gy, this.width, gy, 0.65f, maj ? majorCol : minorCol);
+            }
+
+            if (logoSlot != null && logoSlot.visible && RTConfigMainMenuConfig.logoStyle == 1
+                    && RTConfigMainMenuConfig.heroBackdropStyle != 3) {
+                int[] lRect = renderedSlotRects.get(logoSlot.id);
+                if (lRect == null) lRect = RTConfigMainMenuRenderer.computeScaledSlotRect(logoSlot, this.width, this.height);
+                float heroTitleSize = Math.max(11f, Math.min(68f, lRect[3] * 0.52f));
+                RTConfigMenuThemeFX.drawHeroBackdropEffect(nvg, vg,
+                        lRect[0] + lRect[2] * 0.5f, lRect[1] + lRect[3] * 0.44f,
+                        heroTitleSize, 1.0f, timeSec, true);
             }
         });
 
         // Pass 1.5: 3D Block Logo behind NanoVG text if Logo Style == 3D Block
-        RTConfigMainMenuRenderer.MenuButtonSlot logoSlot = findSlotById(list, RTConfigMainMenuRenderer.ACTION_LOGO);
         if (logoSlot != null && logoSlot.visible && RTConfigMainMenuConfig.logoStyle == 1) {
             int[] lRect = renderedSlotRects.get(logoSlot.id);
             if (lRect == null) lRect = RTConfigMainMenuRenderer.computeScaledSlotRect(logoSlot, this.width, this.height);
@@ -386,10 +416,11 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
 
-            float topY = 10f;
-            float pillH = Math.max(19f, Math.round(21f * uiScale));
+            float topY = 9f;
+            float barScale = Math.max(0.80f, Math.min(1.12f, uiScale));
+            float pillH = Math.round(18f * barScale);
             float pillR = pillH * 0.5f;
-            float topFont = Math.max(8.2f, Math.min(9.8f, 9.0f * uiScale));
+            float topFont = Math.max(7.8f, Math.min(9.4f, 8.6f * barScale));
 
             // Center crosshairs
             boolean centerXAligned = false;
@@ -400,7 +431,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 centerXAligned = Math.abs((dRect[0] + dRect[2] * 0.5f) - this.width * 0.5f) <= 4f;
                 centerYAligned = Math.abs((dRect[1] + dRect[3] * 0.5f) - this.height * 0.5f) <= 4f;
             }
-            nvg.drawLine(vg, this.width * 0.5f, 8f, this.width * 0.5f, this.height - 54f,
+            nvg.drawLine(vg, this.width * 0.5f, 8f, this.width * 0.5f, this.height - 44f,
                     centerXAligned ? 1.25f : 0.85f,
                     RTConfigTheme.withAlpha(centerXAligned ? accentLight : prof.secondary, centerXAligned ? 190 : 34));
             nvg.drawLine(vg, 8f, this.height * 0.5f, this.width - 8f, this.height * 0.5f,
@@ -494,216 +525,263 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 nvg.drawText(vg, dimTag, dRect[0] + 7f, tagY + 9f, 0xFFF8FAFC, 9.0f, Fonts.SEMIBOLD);
             }
 
-            // Top-Left & Top-Right Studio Pills
-            String dragTxt = ru
-                    ? (selectedIds.size() > 1 ? ("Выбрано: " + selectedIds.size()) : "Меню студия")
-                    : (selectedIds.size() > 1 ? ("Selected: " + selectedIds.size()) : "Menu Studio");
-            float dragPillW = Math.min(this.width * 0.36f, nvg.getTextWidth(vg, dragTxt, topFont, Fonts.MEDIUM) + 34f);
-            float dragPillX = 12f;
-            nvg.drawGradientRoundedRect(vg, dragPillX, topY, dragPillW, pillH,
-                    prof.glassTop, prof.glassBot, pillR, NanoVGHelper.GradientDirection.DOWN);
-            nvg.drawHollowRoundRect(vg, dragPillX + 0.5f, topY + 0.5f, dragPillW - 1f, pillH - 1f,
-                    RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.35f), 140), pillR, 0.95f);
-            float mxIconX = dragPillX + 10f;
-            float mxIconY = topY + (pillH - 10f) * 0.5f;
-            nvg.drawHollowRoundRect(vg, mxIconX, mxIconY, 7f, 10f, RTConfigTheme.withAlpha(accentLight, 235), 3.5f, 1.0f);
-            nvg.drawLine(vg, mxIconX + 3.5f, mxIconY + 2f, mxIconX + 3.5f, mxIconY + 4.5f, 1.0f, RTConfigTheme.withAlpha(accentLight, 240));
-            nvg.drawText(vg, dragTxt, dragPillX + 22f, topY + pillH * 0.52f,
-                    prof.lightSurface ? 0xFF0F172A : 0xFFE2E8F0, topFont, Fonts.MEDIUM);
-
-            String undoPart = ru ? "Ctrl+Z — отмена" : "Ctrl+Z — undo";
-            String redoPart = ru ? "Ctrl+Y — повтор" : "Ctrl+Y — redo";
-            float undoW = nvg.getTextWidth(vg, undoPart, topFont, Fonts.MEDIUM);
-            float redoW = nvg.getTextWidth(vg, redoPart, topFont, Fonts.MEDIUM);
-            float sepGap = 14f;
-            float histPillW = undoW + redoW + sepGap + 24f;
-            float histPillX = Math.max(dragPillX + dragPillW + 8f, this.width - histPillW - 12f);
-            if (histPillX + histPillW <= this.width - 6f) {
-                setRect(undoPillRect, histPillX, topY, undoW + 16f, pillH);
-                setRect(redoPillRect, histPillX + undoW + 16f, topY, redoW + sepGap + 8f, pillH);
-                boolean undoHov = !undoStack.isEmpty() && inBox(mouseX, mouseY, undoPillRect);
-                boolean redoHov = !redoStack.isEmpty() && inBox(mouseX, mouseY, redoPillRect);
-
-                nvg.drawGradientRoundedRect(vg, histPillX, topY, histPillW, pillH,
-                        prof.glassTop, prof.glassBot, pillR, NanoVGHelper.GradientDirection.DOWN);
-                nvg.drawHollowRoundRect(vg, histPillX + 0.5f, topY + 0.5f, histPillW - 1f, pillH - 1f,
-                        RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.35f),
-                                (undoHov || redoHov) ? 210 : 140),
-                        pillR, 0.95f);
-
-                int uCol = undoStack.isEmpty() ? RTConfigTheme.withAlpha(0xFF94A3B8, 120)
-                        : (undoHov ? 0xFFFFFFFF : (prof.lightSurface ? 0xFF0F172A : 0xFFE2E8F0));
-                int rCol = redoStack.isEmpty() ? RTConfigTheme.withAlpha(0xFF94A3B8, 120)
-                        : (redoHov ? 0xFFFFFFFF : (prof.lightSurface ? 0xFF0F172A : 0xFFE2E8F0));
-
-                float ux = histPillX + 12f;
-                nvg.drawText(vg, undoPart, ux, topY + pillH * 0.52f, uCol, topFont, Fonts.MEDIUM);
-                float divX = ux + undoW + sepGap * 0.5f;
-                nvg.drawLine(vg, divX, topY + 4.5f, divX, topY + pillH - 4.5f, 0.9f, RTConfigTheme.withAlpha(0xFFFFFFFF, 45));
-                nvg.drawText(vg, redoPart, ux + undoW + sepGap, topY + pillH * 0.52f, rCol, topFont, Fonts.MEDIUM);
-            } else {
+            // Top-Left & Top-Right Studio Toolbar (hideable cleanly to an unobtrusive restore chip)
+            if (RTConfigMainMenuConfig.editorHideTopBar) {
                 setRect(undoPillRect, 0f, 0f, 0f, 0f);
                 setRect(redoPillRect, 0f, 0f, 0f, 0f);
+                setRect(toolbarHideRect, 0f, 0f, 0f, 0f);
+                float chipW = pillH + 34f;
+                setRect(toolbarRestoreRect, 10f, topY, chipW, pillH);
+                boolean restHov = !logoModalOpen && inBox(mouseX, mouseY, toolbarRestoreRect);
+                nvg.drawGradientRoundedRect(vg, toolbarRestoreRect[0], toolbarRestoreRect[1], toolbarRestoreRect[2], toolbarRestoreRect[3],
+                        RTConfigTheme.withAlpha(prof.glassTop, restHov ? 225 : 145),
+                        RTConfigTheme.withAlpha(prof.glassBot, restHov ? 225 : 145),
+                        pillR, NanoVGHelper.GradientDirection.DOWN);
+                nvg.drawHollowRoundRect(vg, toolbarRestoreRect[0] + 0.5f, toolbarRestoreRect[1] + 0.5f,
+                        toolbarRestoreRect[2] - 1f, toolbarRestoreRect[3] - 1f,
+                        RTConfigTheme.withAlpha(restHov ? accentLight : prof.secondary, restHov ? 190 : 90), pillR, 0.85f);
+                nvg.drawCenteredText(vg, ru ? "Панель +" : "UI +",
+                        toolbarRestoreRect[0] + toolbarRestoreRect[2] * 0.5f, topY + pillH * 0.52f,
+                        restHov ? 0xFFFFFFFF : RTConfigTheme.text75(), topFont * 0.92f, Fonts.MEDIUM);
+            } else {
+                setRect(toolbarRestoreRect, 0f, 0f, 0f, 0f);
+                String dragTxt = ru
+                        ? (selectedIds.size() > 1 ? ("Выбрано: " + selectedIds.size()) : "Студия")
+                        : (selectedIds.size() > 1 ? ("Selected: " + selectedIds.size()) : "Studio");
+                float hideBtnSz = pillH - 4f;
+                float dragPillW = Math.min(this.width * 0.34f, nvg.getTextWidth(vg, dragTxt, topFont, Fonts.MEDIUM) + 36f + hideBtnSz);
+                float dragPillX = 10f;
+                nvg.drawGradientRoundedRect(vg, dragPillX, topY, dragPillW, pillH,
+                        prof.glassTop, prof.glassBot, pillR, NanoVGHelper.GradientDirection.DOWN);
+                nvg.drawHollowRoundRect(vg, dragPillX + 0.5f, topY + 0.5f, dragPillW - 1f, pillH - 1f,
+                        RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.35f), 125), pillR, 0.9f);
+                nvg.drawCircle(vg, dragPillX + 10f, topY + pillH * 0.5f, 2.6f, RTConfigTheme.withAlpha(accentLight, 235));
+                nvg.drawText(vg, dragTxt, dragPillX + 18f, topY + pillH * 0.52f,
+                        prof.lightSurface ? 0xFF0F172A : 0xFFE2E8F0, topFont, Fonts.MEDIUM);
+
+                setRect(toolbarHideRect, dragPillX + dragPillW - hideBtnSz - 3f, topY + 2f, hideBtnSz, hideBtnSz);
+                boolean thHov = !logoModalOpen && inBox(mouseX, mouseY, toolbarHideRect);
+                nvg.drawRoundedRect(vg, toolbarHideRect[0], toolbarHideRect[1], toolbarHideRect[2], toolbarHideRect[3],
+                        RTConfigTheme.withAlpha(0xFFFFFFFF, thHov ? 52 : 16), hideBtnSz * 0.5f);
+                nvg.drawCenteredText(vg, "−", toolbarHideRect[0] + hideBtnSz * 0.5f, toolbarHideRect[1] + hideBtnSz * 0.52f,
+                        thHov ? 0xFFFFFFFF : RTConfigTheme.text75(), topFont, Fonts.BOLD);
+
+                String undoPart = "Ctrl+Z";
+                String redoPart = "Ctrl+Y";
+                float undoW = nvg.getTextWidth(vg, undoPart, topFont, Fonts.MEDIUM);
+                float redoW = nvg.getTextWidth(vg, redoPart, topFont, Fonts.MEDIUM);
+                float sepGap = 12f;
+                float histPillW = undoW + redoW + sepGap + 22f;
+                float histPillX = Math.max(dragPillX + dragPillW + 8f, this.width - histPillW - 10f);
+                if (histPillX + histPillW <= this.width - 6f) {
+                    setRect(undoPillRect, histPillX, topY, undoW + 14f, pillH);
+                    setRect(redoPillRect, histPillX + undoW + 14f, topY, redoW + sepGap + 8f, pillH);
+                    boolean undoHov = !undoStack.isEmpty() && inBox(mouseX, mouseY, undoPillRect);
+                    boolean redoHov = !redoStack.isEmpty() && inBox(mouseX, mouseY, redoPillRect);
+
+                    nvg.drawGradientRoundedRect(vg, histPillX, topY, histPillW, pillH,
+                            prof.glassTop, prof.glassBot, pillR, NanoVGHelper.GradientDirection.DOWN);
+                    nvg.drawHollowRoundRect(vg, histPillX + 0.5f, topY + 0.5f, histPillW - 1f, pillH - 1f,
+                            RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.35f),
+                                    (undoHov || redoHov) ? 210 : 125),
+                            pillR, 0.9f);
+
+                    int uCol = undoStack.isEmpty() ? RTConfigTheme.withAlpha(0xFF94A3B8, 120)
+                            : (undoHov ? 0xFFFFFFFF : (prof.lightSurface ? 0xFF0F172A : 0xFFE2E8F0));
+                    int rCol = redoStack.isEmpty() ? RTConfigTheme.withAlpha(0xFF94A3B8, 120)
+                            : (redoHov ? 0xFFFFFFFF : (prof.lightSurface ? 0xFF0F172A : 0xFFE2E8F0));
+
+                    float ux = histPillX + 11f;
+                    nvg.drawText(vg, undoPart, ux, topY + pillH * 0.52f, uCol, topFont, Fonts.MEDIUM);
+                    float divX = ux + undoW + sepGap * 0.5f;
+                    nvg.drawLine(vg, divX, topY + 4f, divX, topY + pillH - 4f, 0.85f, RTConfigTheme.withAlpha(0xFFFFFFFF, 40));
+                    nvg.drawText(vg, redoPart, ux + undoW + sepGap, topY + pillH * 0.52f, rCol, topFont, Fonts.MEDIUM);
+                } else {
+                    setRect(undoPillRect, 0f, 0f, 0f, 0f);
+                    setRect(redoPillRect, 0f, 0f, 0f, 0f);
+                }
             }
 
             // Right-Side Hideable Hint Card
             if (!RTConfigMainMenuConfig.editorHideHints && this.width >= 430 && this.height >= 240) {
-                float cardW = Math.min(164f, Math.max(134f, this.width * 0.22f));
-                float cardH = 118f;
-                float cardX = this.width - cardW - 12f;
-                float cardY = Math.max(topY + pillH + 10f, Math.min(this.height - cardH - 60f, (this.height - cardH) * 0.42f));
+                float cardW = Math.min(156f, Math.max(128f, this.width * 0.21f));
+                float cardH = 114f;
+                float cardX = this.width - cardW - 10f;
+                float cardY = Math.max(topY + pillH + 8f, Math.min(this.height - cardH - 48f, (this.height - cardH) * 0.42f));
 
                 nvg.drawGradientRoundedRect(vg, cardX, cardY, cardW, cardH,
                         prof.glassTop, prof.glassBot, 8f, NanoVGHelper.GradientDirection.DOWN);
                 nvg.drawHollowRoundRect(vg, cardX + 0.5f, cardY + 0.5f, cardW - 1f, cardH - 1f,
-                        RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.3f), 125), 8f, 0.95f);
+                        RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.3f), 115), 8f, 0.9f);
 
                 String hdr = ru ? "Управление" : "Controls";
-                nvg.drawText(vg, hdr, cardX + 10f, cardY + 13f, accentLight, 8.6f, Fonts.SEMIBOLD);
+                nvg.drawText(vg, hdr, cardX + 9f, cardY + 12f, accentLight, 8.2f, Fonts.SEMIBOLD);
 
-                float closeSz = 14f;
+                float closeSz = 13f;
                 float closeX = cardX + cardW - closeSz - 5f;
                 float closeY = cardY + 5f;
                 setRect(hintsCloseRect, closeX, closeY, closeSz, closeSz);
                 boolean closeHov = inBox(mouseX, mouseY, hintsCloseRect);
                 nvg.drawRoundedRect(vg, closeX, closeY, closeSz, closeSz,
-                        RTConfigTheme.withAlpha(closeHov ? 0xFFEF4444 : 0xFFFFFFFF, closeHov ? 110 : 22), 4f);
+                        RTConfigTheme.withAlpha(closeHov ? 0xFFEF4444 : 0xFFFFFFFF, closeHov ? 110 : 20), 4f);
                 nvg.drawCenteredText(vg, "×", closeX + closeSz * 0.5f, closeY + closeSz * 0.5f,
-                        closeHov ? 0xFFFFFFFF : RTConfigTheme.text80(), 9.2f, Fonts.BOLD);
+                        closeHov ? 0xFFFFFFFF : RTConfigTheme.text80(), 8.8f, Fonts.BOLD);
 
-                nvg.drawLine(vg, cardX + 9f, cardY + 21f, cardX + cardW - 9f, cardY + 21f, 0.75f,
-                        RTConfigTheme.withAlpha(0xFFFFFFFF, 30));
+                nvg.drawLine(vg, cardX + 9f, cardY + 20f, cardX + cardW - 9f, cardY + 20f, 0.7f,
+                        RTConfigTheme.withAlpha(0xFFFFFFFF, 26));
 
                 String[] keys = ru
-                        ? new String[]{"ЛКМ", "Ctrl+ЛКМ", "Края", "Колесо", "ПКМ", "2×ЛКМ"}
-                        : new String[]{"Drag", "Ctrl+LMB", "Edges", "Wheel", "RMB", "2×Click"};
+                        ? new String[]{"ЛКМ", "Ctrl+ЛКМ", "Края", "Колесо", "ПКМ / H", "2×ЛКМ"}
+                        : new String[]{"Drag", "Ctrl+LMB", "Edges", "Wheel", "RMB / H", "2×Click"};
                 String[] desc = ru
                         ? new String[]{"Двигать", "Выбрать+", "Ш × В", "Размер", "Скрыть", "Лого"}
                         : new String[]{"Move", "Multi", "Resize", "Size", "Hide", "Logo"};
 
-                float rowY = cardY + 32f;
+                float rowY = cardY + 30f;
                 for (int i = 0; i < keys.length; i++) {
-                    nvg.drawText(vg, keys[i], cardX + 10f, rowY, prof.lightSurface ? 0xFF0F172A : 0xFFF1F5F9, 7.6f, Fonts.SEMIBOLD);
-                    float dw = nvg.getTextWidth(vg, desc[i], 7.5f, Fonts.REGULAR);
-                    nvg.drawText(vg, desc[i], cardX + cardW - 10f - dw, rowY, prof.lightSurface ? 0xFF475569 : 0xFF94A3B8, 7.5f, Fonts.REGULAR);
-                    rowY += 14f;
+                    nvg.drawText(vg, keys[i], cardX + 9f, rowY, prof.lightSurface ? 0xFF0F172A : 0xFFF1F5F9, 7.4f, Fonts.SEMIBOLD);
+                    float dw = nvg.getTextWidth(vg, desc[i], 7.3f, Fonts.REGULAR);
+                    nvg.drawText(vg, desc[i], cardX + cardW - 9f - dw, rowY, prof.lightSurface ? 0xFF475569 : 0xFF94A3B8, 7.3f, Fonts.REGULAR);
+                    rowY += 13.5f;
                 }
             } else {
                 setRect(hintsCloseRect, 0f, 0f, 0f, 0f);
             }
 
-            // Dynamic Non-Overlapping Floating Bottom Dock
-            String alignName = alignCycleIndex == 0 ? (ru ? "Вид: L" : "Align: L")
-                    : (alignCycleIndex == 1 ? (ru ? "Вид: C" : "Align: C") : (ru ? "Вид: Док" : "Align: D"));
-            String visName = (selectedSlot != null && !selectedSlot.visible)
-                    ? (ru ? "Показ." : "Show")
-                    : (ru ? "Скрыть" : "Hide");
-            String dimLabel = (ru ? "Тень " : "Dim ") + RTConfigMainMenuConfig.backgroundDim + "%";
+            // Minimalist Collapsible Floating Bottom Dock
+            if (RTConfigMainMenuConfig.editorHideDock) {
+                layoutReady = false;
+                String showDockLbl = ru ? "☰ Настройки" : "☰ Studio Dock";
+                float dFont = 8.4f;
+                float rW = Math.max(76f, nvg.getTextWidth(vg, showDockLbl, dFont, Fonts.SEMIBOLD) + 20f);
+                float rH = 22f;
+                setRect(dockRestoreRect, (this.width - rW) * 0.5f, this.height - rH - 8f, rW, rH);
+                boolean rHov = !logoModalOpen && inBox(mouseX, mouseY, dockRestoreRect);
+                nvg.drawGradientRoundedRect(vg, dockRestoreRect[0], dockRestoreRect[1], rW, rH,
+                        RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), rHov ? 235 : 175),
+                        RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), rHov ? 240 : 185),
+                        11f, NanoVGHelper.GradientDirection.DOWN);
+                nvg.drawHollowRoundRect(vg, dockRestoreRect[0] + 0.5f, dockRestoreRect[1] + 0.5f, rW - 1f, rH - 1f,
+                        RTConfigTheme.withAlpha(rHov ? accentLight : prof.secondary, rHov ? 200 : 100), 11f, 0.9f);
+                nvg.drawCenteredText(vg, showDockLbl, dockRestoreRect[0] + rW * 0.5f, dockRestoreRect[1] + rH * 0.52f,
+                        rHov ? 0xFFFFFFFF : RTConfigTheme.text85(), dFont, Fonts.SEMIBOLD);
+            } else {
+                setRect(dockRestoreRect, 0f, 0f, 0f, 0f);
+                String alignName = alignCycleIndex == 0 ? (ru ? "Вид: L" : "Align: L")
+                        : (alignCycleIndex == 1 ? (ru ? "Вид: C" : "Align: C") : (ru ? "Вид: Ряд" : "Align: R"));
+                String visName = (selectedSlot != null && !selectedSlot.visible)
+                        ? (ru ? "Показ." : "Show")
+                        : (ru ? "Скрыть" : "Hide");
+                String gridLbl = (ru ? "Сетка " : "Grid ") + getGridStep();
+                String dimLabel = RTConfigMainMenuConfig.backgroundDim + "%";
 
-            String[] labels = {
-                    ru ? "Фон" : "Bg",
-                    "✕",
-                    alignName,
-                    ru ? "Размер" : "Size",
-                    ru ? "Лого" : "Logo",
-                    ru ? "Сетка" : "Grid",
-                    "?",
-                    visName,
-                    ru ? "Сброс" : "Reset",
-                    ru ? "Готово" : "Done"
-            };
+                String[] labels = {
+                        ru ? "Фон" : "Bg",
+                        "✕",
+                        alignName,
+                        ru ? "Размер" : "Size",
+                        ru ? "Лого" : "Logo",
+                        gridLbl,
+                        "?",
+                        visName,
+                        ru ? "Сброс" : "Reset",
+                        "▾",
+                        ru ? "Готово" : "Done"
+                };
 
-            float dockFont = 9.2f;
-            float wWall = Math.max(36f, nvg.getTextWidth(vg, labels[BTN_WALL], dockFont, Fonts.SEMIBOLD) + 16f);
-            float wClear = 24f;
-            float dimLblW = nvg.getTextWidth(vg, dimLabel, 9.2f, Fonts.MEDIUM);
-            dimTrackW = 48f;
-            float wAlign = Math.max(54f, nvg.getTextWidth(vg, labels[BTN_LAYOUT_CYCLE], dockFont, Fonts.SEMIBOLD) + 16f);
-            float wUni = Math.max(46f, nvg.getTextWidth(vg, labels[BTN_UNIFORM], dockFont, Fonts.SEMIBOLD) + 16f);
-            float wLogo = Math.max(42f, nvg.getTextWidth(vg, labels[BTN_LOGO_EDIT], dockFont, Fonts.SEMIBOLD) + 16f);
-            float wGrid = Math.max(42f, nvg.getTextWidth(vg, labels[BTN_GRID], dockFont, Fonts.SEMIBOLD) + 16f);
-            float wHints = 24f;
-            float wVis = Math.max(46f, nvg.getTextWidth(vg, labels[BTN_VISIBILITY], dockFont, Fonts.SEMIBOLD) + 16f);
-            float wRst = Math.max(46f, nvg.getTextWidth(vg, labels[BTN_RESET], dockFont, Fonts.SEMIBOLD) + 16f);
-            float wDone = Math.max(52f, nvg.getTextWidth(vg, labels[BTN_DONE], dockFont, Fonts.SEMIBOLD) + 18f);
+                float dockFont = 8.4f;
+                float wWall = Math.max(30f, nvg.getTextWidth(vg, labels[BTN_WALL], dockFont, Fonts.SEMIBOLD) + 12f);
+                float wClear = 19f;
+                float dimLblW = nvg.getTextWidth(vg, dimLabel, 8.2f, Fonts.MEDIUM);
+                dimTrackW = 36f;
+                float wAlign = Math.max(44f, nvg.getTextWidth(vg, labels[BTN_LAYOUT_CYCLE], dockFont, Fonts.SEMIBOLD) + 12f);
+                float wUni = Math.max(38f, nvg.getTextWidth(vg, labels[BTN_UNIFORM], dockFont, Fonts.SEMIBOLD) + 12f);
+                float wLogo = Math.max(36f, nvg.getTextWidth(vg, labels[BTN_LOGO_EDIT], dockFont, Fonts.SEMIBOLD) + 12f);
+                float wGrid = Math.max(44f, nvg.getTextWidth(vg, labels[BTN_GRID], dockFont, Fonts.SEMIBOLD) + 12f);
+                float wHints = 19f;
+                float wVis = Math.max(38f, nvg.getTextWidth(vg, labels[BTN_VISIBILITY], dockFont, Fonts.SEMIBOLD) + 12f);
+                float wRst = Math.max(38f, nvg.getTextWidth(vg, labels[BTN_RESET], dockFont, Fonts.SEMIBOLD) + 12f);
+                float wHideDock = 19f;
+                float wDone = Math.max(44f, nvg.getTextWidth(vg, labels[BTN_DONE], dockFont, Fonts.SEMIBOLD) + 14f);
 
-            float[] btnWidths = {wWall, wClear, wAlign, wUni, wLogo, wGrid, wHints, wVis, wRst, wDone};
-            float totalDockW = 8f + wWall + 4f + wClear + 8f + 9f + dimLblW + 7f + dimTrackW + 9f + 8f
-                    + wAlign + 4f + wUni + 4f + wLogo + 4f + wGrid + 4f + wHints + 4f + wVis + 4f + wRst + 6f + wDone + 8f;
+                float[] btnWidths = {wWall, wClear, wAlign, wUni, wLogo, wGrid, wHints, wVis, wRst, wHideDock, wDone};
+                float totalDockW = 6f + wWall + 3f + wClear + 6f + 7f + dimLblW + 5f + dimTrackW + 7f + 6f
+                        + wAlign + 3f + wUni + 3f + wLogo + 3f + wGrid + 3f + wHints + 3f + wVis + 3f + wRst + 3f + wHideDock + 5f + wDone + 6f;
 
-            dockW = totalDockW;
-            dockH = 38f;
-            dockScale = Math.max(0.45f, Math.min(1.0f, (this.width - 16f) / dockW));
-            dockX = (this.width - dockW * dockScale) * 0.5f;
-            dockY = this.height - 12f - dockH * dockScale;
+                dockW = totalDockW;
+                dockH = 30f;
+                dockScale = Math.max(0.45f, Math.min(1.0f, (this.width - 14f) / dockW));
+                dockX = (this.width - dockW * dockScale) * 0.5f;
+                dockY = this.height - 9f - dockH * dockScale;
 
-            final int dMouseX = RTConfigStudioWidgets.toStudioMouse(mouseX, dockX, dockScale);
-            final int dMouseY = RTConfigStudioWidgets.toStudioMouse(mouseY, dockY, dockScale);
+                final int dMouseX = RTConfigStudioWidgets.toStudioMouse(mouseX, dockX, dockScale);
+                final int dMouseY = RTConfigStudioWidgets.toStudioMouse(mouseY, dockY, dockScale);
 
-            if (draggingDimSlider && dimTrackW > 1f) {
-                float df = Math.max(0f, Math.min(1f, (dMouseX - dimTrackX) / dimTrackW));
-                RTConfigMainMenuConfig.backgroundDim = Math.round(df * 95f);
+                if (draggingDimSlider && dimTrackW > 1f) {
+                    float df = Math.max(0f, Math.min(1f, (dMouseX - dimTrackX) / dimTrackW));
+                    RTConfigMainMenuConfig.backgroundDim = Math.round(df * 95f);
+                }
+
+                nvg.translate(vg, dockX, dockY);
+                nvg.scale(vg, dockScale, dockScale);
+
+                nvg.drawRoundedRect(vg, -1.5f, -1.5f, dockW + 3f, dockH + 3f, RTConfigTheme.withAlpha(accent, 18), 16f);
+                nvg.drawGradientRoundedRect(vg, 0f, 0f, dockW, dockH,
+                        RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 224),
+                        RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 234),
+                        15f, NanoVGHelper.GradientDirection.DOWN);
+                nvg.drawLine(vg, 14f, 0.8f, dockW - 14f, 0.8f, 0.75f, RTConfigTheme.withAlpha(0xFFFFFFFF, 44));
+                nvg.drawHollowRoundRect(vg, 0.5f, 0.5f, dockW - 1f, dockH - 1f,
+                        RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.30f), 95), 15f, 0.85f);
+
+                float cx = 6f;
+                float by = 5f;
+                float bh = 20f;
+
+                setRect(BTN_WALL, cx, by, btnWidths[BTN_WALL], bh);
+                cx += btnWidths[BTN_WALL] + 3f;
+                setRect(BTN_CLEAR, cx, by, btnWidths[BTN_CLEAR], bh);
+                cx += btnWidths[BTN_CLEAR] + 6f;
+
+                nvg.drawLine(vg, cx, 7f, cx, dockH - 7f, 0.85f, RTConfigTheme.withAlpha(0xFFFFFFFF, 22));
+                cx += 7f;
+
+                nvg.drawText(vg, dimLabel, cx, by + 10.5f, RTConfigTheme.text70(), 8.2f, Fonts.MEDIUM);
+                dimTrackX = cx + dimLblW + 5f;
+                dimTrackY = by + 10f;
+                boolean hDim = !logoModalOpen && inBox(dMouseX, dMouseY, dimTrackX - 4f, by, dimTrackW + 8f, bh);
+                RTConfigStudioWidgets.drawStudioSlider(vg, dimTrackX, by, dimTrackW, dimTrackY,
+                        RTConfigMainMenuConfig.backgroundDim / 95f, hDim, draggingDimSlider);
+                cx = dimTrackX + dimTrackW + 7f;
+
+                nvg.drawLine(vg, cx, 7f, cx, dockH - 7f, 0.85f, RTConfigTheme.withAlpha(0xFFFFFFFF, 22));
+                cx += 6f;
+
+                for (int b = BTN_LAYOUT_CYCLE; b <= BTN_HIDE_DOCK; b++) {
+                    setRect(b, cx, by, btnWidths[b], bh);
+                    cx += btnWidths[b] + (b == BTN_HIDE_DOCK ? 5f : 3f);
+                }
+                setRect(BTN_DONE, cx, by, btnWidths[BTN_DONE], bh);
+                layoutReady = true;
+
+                for (int i = 0; i < DOCK_BTN_COUNT; i++) {
+                    float[] r = btnRects[i];
+                    boolean hov = !logoModalOpen && inBox(dMouseX, dMouseY, r[0], r[1], r[2], r[3]);
+                    boolean enabled = (i != BTN_CLEAR || hasCustomBg);
+                    boolean highlight = (i == BTN_DONE)
+                            || (i == BTN_LOGO_EDIT && logoModalOpen)
+                            || (i == BTN_GRID && RTConfigMainMenuConfig.editorGridSnap)
+                            || (i == BTN_HINTS && !RTConfigMainMenuConfig.editorHideHints);
+                    boolean destructive = (i == BTN_CLEAR && hasCustomBg);
+                    RTConfigStudioWidgets.drawStudioButton(vg, r[0], r[1], r[2], r[3], 5.5f,
+                            labels[i], dockFont, Fonts.SEMIBOLD, enabled, hov,
+                            RTConfigStudioWidgets.smoothHover("mm_dock_" + i, hov && enabled), highlight, destructive);
+                }
+
+                float invDock = 1.0f / Math.max(0.05f, dockScale);
+                nvg.scale(vg, invDock, invDock);
+                nvg.translate(vg, -dockX, -dockY);
             }
-
-            nvg.translate(vg, dockX, dockY);
-            nvg.scale(vg, dockScale, dockScale);
-
-            nvg.drawRoundedRect(vg, -2f, -2f, dockW + 4f, dockH + 4f, RTConfigTheme.withAlpha(accent, 24), 20f);
-            nvg.drawGradientRoundedRect(vg, 0f, 0f, dockW, dockH,
-                    RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 238),
-                    RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 244),
-                    19f, NanoVGHelper.GradientDirection.DOWN);
-            nvg.drawLine(vg, 18f, 0.9f, dockW - 18f, 0.9f, 0.9f, RTConfigTheme.withAlpha(0xFFFFFFFF, 56));
-            nvg.drawHollowRoundRect(vg, 0.5f, 0.5f, dockW - 1f, dockH - 1f,
-                    RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.30f), 115), 19f, 1.0f);
-
-            float cx = 8f;
-            float by = 7f;
-            float bh = 24f;
-
-            setRect(BTN_WALL, cx, by, btnWidths[BTN_WALL], bh);
-            cx += btnWidths[BTN_WALL] + 4f;
-            setRect(BTN_CLEAR, cx, by, btnWidths[BTN_CLEAR], bh);
-            cx += btnWidths[BTN_CLEAR] + 8f;
-
-            nvg.drawLine(vg, cx, 9f, cx, dockH - 9f, 1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 26));
-            cx += 9f;
-
-            nvg.drawText(vg, dimLabel, cx, by + 12.5f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
-            dimTrackX = cx + dimLblW + 7f;
-            dimTrackY = by + 12f;
-            boolean hDim = !logoModalOpen && inBox(dMouseX, dMouseY, dimTrackX - 4f, by, dimTrackW + 8f, bh);
-            RTConfigStudioWidgets.drawStudioSlider(vg, dimTrackX, by, dimTrackW, dimTrackY,
-                    RTConfigMainMenuConfig.backgroundDim / 95f, hDim, draggingDimSlider);
-            cx = dimTrackX + dimTrackW + 9f;
-
-            nvg.drawLine(vg, cx, 9f, cx, dockH - 9f, 1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 26));
-            cx += 8f;
-
-            for (int b = BTN_LAYOUT_CYCLE; b <= BTN_RESET; b++) {
-                setRect(b, cx, by, btnWidths[b], bh);
-                cx += btnWidths[b] + (b == BTN_RESET ? 6f : 4f);
-            }
-            setRect(BTN_DONE, cx, by, btnWidths[BTN_DONE], bh);
-            layoutReady = true;
-
-            for (int i = 0; i < DOCK_BTN_COUNT; i++) {
-                float[] r = btnRects[i];
-                boolean hov = !logoModalOpen && inBox(dMouseX, dMouseY, r[0], r[1], r[2], r[3]);
-                boolean enabled = (i != BTN_CLEAR || hasCustomBg);
-                boolean highlight = (i == BTN_DONE)
-                        || (i == BTN_LOGO_EDIT && logoModalOpen)
-                        || (i == BTN_GRID && RTConfigMainMenuConfig.editorGridSnap)
-                        || (i == BTN_HINTS && !RTConfigMainMenuConfig.editorHideHints);
-                boolean destructive = (i == BTN_CLEAR && hasCustomBg);
-                RTConfigStudioWidgets.drawStudioButton(vg, r[0], r[1], r[2], r[3], 6f,
-                        labels[i], dockFont, Fonts.SEMIBOLD, enabled, hov,
-                        RTConfigStudioWidgets.smoothHover("mm_dock_" + i, hov && enabled), highlight, destructive);
-            }
-
-            float invDock = 1.0f / Math.max(0.05f, dockScale);
-            nvg.scale(vg, invDock, invDock);
-            nvg.translate(vg, -dockX, -dockY);
 
             // Inline Logo Customization Modal
             if (logoModalOpen) {
@@ -730,8 +808,9 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     private void drawLogoModal(NanoVGHelper nvg, long vg, int mouseX, int mouseY, boolean ru,
                                RTConfigMenuThemeFX.ThemeVisualProfile prof) {
         nvg.drawRect(vg, 0f, 0f, this.width, this.height, 0x80040308);
-        modalW = 312f;
-        modalH = RTConfigMainMenuConfig.logoStyle == 1 ? 228f : 172f;
+        modalW = 316f;
+        int st = RTConfigMainMenuConfig.logoStyle;
+        modalH = (st == 2) ? 212f : (st == 1 ? 312f : 252f);
         modalScale = RTConfigStudioWidgets.computeStudioScale(this.width, this.height, modalW, modalH, 24f);
         modalX = RTConfigStudioWidgets.computeStudioOriginX(this.width, modalW, modalScale);
         modalY = RTConfigStudioWidgets.computeStudioOriginY(this.height, modalH, modalScale);
@@ -765,20 +844,50 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         RTConfigStudioWidgets.drawStudioTextField(vg, subFieldRect[0], subFieldRect[1], subFieldRect[2], subFieldRect[3],
                 RTConfigMainMenuConfig.logoSubtitle, ru ? "Пусто = скрыто" : "Blank = hidden", logoFocusedField == 2, caret);
 
-        nvg.drawText(vg, ru ? "Объект" : "Object", 14f, 129f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
+        nvg.drawText(vg, ru ? "Шрифт" : "Font", 14f, 129f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
+        String[] fontNames = ru
+                ? new String[]{"Сериф", "Чёткий", "Пиксель", "Чистый"}
+                : new String[]{"Serif", "Sharp", "Pixel", "Clean"};
+        float fw = (modalW - 28f - 12f) / 4f;
+        for (int i = 0; i < 4; i++) {
+            float fx = 14f + i * (fw + 4f);
+            setRect(fontBtnRects[i], fx, 136f, fw, 20f);
+            boolean hov = inBox(mx, my, fontBtnRects[i]);
+            boolean active = (RTConfigMainMenuConfig.logoFont == i);
+            RTConfigStudioWidgets.drawStudioButton(vg, fx, 136f, fw, 20f, 4.5f, fontNames[i], 8.2f, Fonts.SEMIBOLD,
+                    true, hov, RTConfigStudioWidgets.smoothHover("logo_fnt_" + i, hov), active, false);
+        }
+
+        nvg.drawText(vg, ru ? "Объект" : "Object", 14f, 169f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
         String[] styles = ru ? new String[]{"Кристалл", "3D Блок", "Нет"} : new String[]{"Crystal", "3D Block", "None"};
         float sw = (modalW - 28f - 8f) / 3f;
         for (int i = 0; i < 3; i++) {
             float sx = 14f + i * (sw + 4f);
-            setRect(styleBtnRects[i], sx, 136f, sw, 22f);
+            setRect(styleBtnRects[i], sx, 176f, sw, 22f);
             boolean hov = inBox(mx, my, styleBtnRects[i]);
             boolean active = (RTConfigMainMenuConfig.logoStyle == i);
-            RTConfigStudioWidgets.drawStudioButton(vg, sx, 136f, sw, 22f, 5f, styles[i], 9.4f, Fonts.SEMIBOLD,
+            RTConfigStudioWidgets.drawStudioButton(vg, sx, 176f, sw, 22f, 5f, styles[i], 9.2f, Fonts.SEMIBOLD,
                     true, hov, RTConfigStudioWidgets.smoothHover("logo_st_" + i, hov), active, false);
         }
 
-        if (RTConfigMainMenuConfig.logoStyle == 1) {
-            nvg.drawText(vg, ru ? "Блок" : "Block", 14f, 171f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
+        if (st != 2) {
+            nvg.drawText(vg, ru ? "Фон объекта" : "Backdrop FX", 14f, 211f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
+            String[] fxs = ru
+                    ? new String[]{"Кольцо", "Белый круг", "Аура", "Нет"}
+                    : new String[]{"Orbit Ring", "White Halo", "Glow Aura", "None"};
+            float fxW = (modalW - 28f - 12f) / 4f;
+            for (int i = 0; i < 4; i++) {
+                float fxX = 14f + i * (fxW + 4f);
+                setRect(backdropBtnRects[i], fxX, 218f, fxW, 20f);
+                boolean hov = inBox(mx, my, backdropBtnRects[i]);
+                boolean active = (RTConfigMainMenuConfig.heroBackdropStyle == i);
+                RTConfigStudioWidgets.drawStudioButton(vg, fxX, 218f, fxW, 20f, 4.5f, fxs[i], 8.0f, Fonts.SEMIBOLD,
+                        true, hov, RTConfigStudioWidgets.smoothHover("logo_fx_" + i, hov), active, false);
+            }
+        }
+
+        if (st == 1) {
+            nvg.drawText(vg, ru ? "Блок" : "Block", 14f, 251f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
             String[] blocks = ru
                     ? new String[]{"Дёрн", "Аметист", "Редстоун", "Изумруд", "Алмаз", "Обсидиан"}
                     : new String[]{"Grass", "Amethyst", "Redstone", "Emerald", "Diamond", "Obsidian"};
@@ -787,7 +896,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 int row = i / 3;
                 int col = i % 3;
                 float bx = 14f + col * (bw + 4f);
-                float by = 178f + row * 22f;
+                float by = 258f + row * 22f;
                 setRect(blockBtnRects[i], bx, by, bw, 19f);
                 boolean hov = inBox(mx, my, blockBtnRects[i]);
                 boolean active = (RTConfigMainMenuConfig.logoBlock == i);
@@ -848,12 +957,30 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 return;
             }
             logoFocusedField = 0;
+            for (int i = 0; i < 4; i++) {
+                if (inBox(mx, my, fontBtnRects[i])) {
+                    RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.1f);
+                    RTConfigMainMenuConfig.logoFont = i;
+                    RTConfigMainMenuConfig.getInstance().save();
+                    return;
+                }
+            }
             for (int i = 0; i < 3; i++) {
                 if (inBox(mx, my, styleBtnRects[i])) {
                     RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.1f);
                     RTConfigMainMenuConfig.logoStyle = i;
                     RTConfigMainMenuConfig.getInstance().save();
                     return;
+                }
+            }
+            if (RTConfigMainMenuConfig.logoStyle != 2) {
+                for (int i = 0; i < 4; i++) {
+                    if (inBox(mx, my, backdropBtnRects[i])) {
+                        RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.1f);
+                        RTConfigMainMenuConfig.heroBackdropStyle = i;
+                        RTConfigMainMenuConfig.getInstance().save();
+                        return;
+                    }
                 }
             }
             if (RTConfigMainMenuConfig.logoStyle == 1) {
@@ -870,6 +997,24 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         }
 
         if (mouseButton == 0) {
+            if (inBox(mouseX, mouseY, toolbarRestoreRect)) {
+                RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.08f);
+                RTConfigMainMenuConfig.editorHideTopBar = false;
+                RTConfigMainMenuConfig.getInstance().save();
+                return;
+            }
+            if (inBox(mouseX, mouseY, toolbarHideRect)) {
+                RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.02f);
+                RTConfigMainMenuConfig.editorHideTopBar = true;
+                RTConfigMainMenuConfig.getInstance().save();
+                return;
+            }
+            if (inBox(mouseX, mouseY, dockRestoreRect)) {
+                RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.08f);
+                RTConfigMainMenuConfig.editorHideDock = false;
+                RTConfigMainMenuConfig.getInstance().save();
+                return;
+            }
             if (inBox(mouseX, mouseY, undoPillRect)) {
                 performUndo();
                 return;
@@ -886,13 +1031,22 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             }
         }
 
-        if (mouseButton == 0 && layoutReady) {
+        if (!RTConfigMainMenuConfig.editorHideDock && layoutReady && (mouseButton == 0 || mouseButton == 1)) {
             final boolean ru = RTConfigI18n.isRussian();
             final int dMouseX = RTConfigStudioWidgets.toStudioMouse(mouseX, dockX, dockScale);
             final int dMouseY = RTConfigStudioWidgets.toStudioMouse(mouseY, dockY, dockScale);
             boolean insideDock = dMouseX >= 0 && dMouseX <= dockW && dMouseY >= 0 && dMouseY <= dockH;
 
             if (insideDock) {
+                if (mouseButton == 1) {
+                    if (hitBtn(dMouseX, dMouseY, BTN_GRID)) {
+                        RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.08f);
+                        RTConfigMainMenuConfig.editorGridSize = (RTConfigMainMenuConfig.editorGridSize + 1) % 3;
+                        RTConfigMainMenuConfig.getInstance().save();
+                        triggerSnapPulse();
+                    }
+                    return;
+                }
                 if (hitBtn(dMouseX, dMouseY, BTN_WALL)) {
                     RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.08f);
                     RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(
@@ -994,6 +1148,12 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                     pushUndoSnapshot();
                     RTConfigMainMenuRenderer.INSTANCE.resetDefaultSlots();
                     triggerSnapPulse();
+                    return;
+                }
+                if (hitBtn(dMouseX, dMouseY, BTN_HIDE_DOCK)) {
+                    RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.02f);
+                    RTConfigMainMenuConfig.editorHideDock = true;
+                    RTConfigMainMenuConfig.getInstance().save();
                     return;
                 }
                 if (hitBtn(dMouseX, dMouseY, BTN_DONE)) {
@@ -1139,19 +1299,20 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             }
         } else {
             int count = targets.size();
-            float gap = Math.max(6f, 10f * uiScale);
-            float avail = w - 28f;
-            int scaledBtnW = Math.max(72, Math.min(Math.round(112 * uiScale), Math.round((avail - gap * (count - 1)) / count)));
-            int rawBtnW = Math.max(72, Math.min(180, Math.round(scaledBtnW / Math.max(0.5f, uiScale * RTConfigTheme.buttonWidthScale()))));
+            float gap = Math.max(4f, 9f * uiScale);
+            float avail = Math.max(200f, w - 20f);
+            int scaledBtnW = Math.max(48, Math.min(Math.round(112 * uiScale), Math.round((avail - gap * (count - 1)) / count)));
+            int rawBtnW = Math.max(56, Math.min(180, Math.round(scaledBtnW / Math.max(0.45f, uiScale * RTConfigTheme.buttonWidthScale()))));
             float totalRowW = count * scaledBtnW + (count - 1) * gap;
             float startX = Math.max(8, (w - totalRowW) * 0.5f);
-            float rowY = Math.max(h * 0.55f, dockY - Math.round(46f * uiScale));
+            float anchorBotY = (RTConfigMainMenuConfig.editorHideDock || dockY <= 20f) ? (h - 14f) : dockY;
+            float rowY = Math.max(h * 0.55f, anchorBotY - Math.round(42f * uiScale));
             for (int i = 0; i < count; i++) {
                 RTConfigMainMenuRenderer.MenuButtonSlot s = targets.get(i);
                 s.width = rawBtnW;
                 s.height = 30;
                 s.centered = false;
-                s.xPct = Math.min(w - scaledBtnW - 8, startX + i * (scaledBtnW + gap)) / w;
+                s.xPct = Math.min(w - scaledBtnW - 6, startX + i * (scaledBtnW + gap)) / w;
                 s.yPct = rowY / h;
             }
         }
@@ -1180,6 +1341,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         int curY = startMain != null ? startMain[1] : Math.round(this.height * draggingSlot.yPct);
 
         if (resizeMode != 0) {
+            int grid = getGridStep();
             int minW = util ? 22 : 64;
             int minH = logo ? 32 : 18;
             int maxW = util ? 320 : 460;
@@ -1188,7 +1350,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 int rawW = draggingSlot.centered
                         ? Math.round((mouseX - (this.width * 0.5f)) * 2.0f / wFactor)
                         : Math.round((mouseX - curX) / wFactor);
-                int finalW = RTConfigMainMenuConfig.editorGridSnap ? snapToStep(rawW, GRID) : rawW;
+                int finalW = RTConfigMainMenuConfig.editorGridSnap ? snapToStep(rawW, grid) : rawW;
                 finalW = Math.max(minW, Math.min(maxW, finalW));
                 if (finalW != draggingSlot.width) {
                     draggingSlot.width = finalW;
@@ -1205,11 +1367,12 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 }
             }
         } else {
+            int grid = getGridStep();
             int dx = mouseX - dragStartMouseX;
             int dy = mouseY - dragStartMouseY;
             if (RTConfigMainMenuConfig.editorGridSnap && startMain != null) {
-                int snappedX = snapToStep(startMain[0] + dx, GRID);
-                int snappedY = snapToStep(startMain[1] + dy, GRID);
+                int snappedX = snapToStep(startMain[0] + dx, grid);
+                int snappedY = snapToStep(startMain[1] + dy, grid);
                 dx = snappedX - startMain[0];
                 dy = snappedY - startMain[1];
             }
