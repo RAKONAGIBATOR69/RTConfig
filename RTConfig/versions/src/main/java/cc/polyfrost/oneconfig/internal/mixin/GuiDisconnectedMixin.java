@@ -106,8 +106,8 @@ public class GuiDisconnectedMixin extends GuiScreen {
         int cardX = centerX - cardW / 2;
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-            NanoVGHelper.INSTANCE.drawRoundedRect(vg, cardX, cardY, cardW, cardH, RTConfigTheme.withAlpha(RTConfigTheme.surface(), 220), 6f);
-            NanoVGHelper.INSTANCE.drawHollowRoundRect(vg, cardX, cardY, cardW, cardH, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 180), 6f, 1.2f);
+            NanoVGHelper.INSTANCE.drawRoundedRect(vg, cardX, cardY, cardW, cardH, RTConfigTheme.withAlpha(cc.polyfrost.oneconfig.internal.theme.RTConfigThemeAccessor.surface(), 220), 6f);
+            NanoVGHelper.INSTANCE.drawHollowRoundRect(vg, cardX, cardY, cardW, cardH, RTConfigTheme.withAlpha(cc.polyfrost.oneconfig.internal.theme.RTConfigThemeAccessor.border(), 180), 6f, 1.2f);
 
             // Progress fill
             float fillW = cardW * prog;

@@ -2,6 +2,7 @@ package cc.polyfrost.oneconfig.internal.gui;
 
 import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
+import cc.polyfrost.oneconfig.internal.theme.RTConfigThemeAccessor;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.renderer.scissor.Scissor;
@@ -281,8 +282,8 @@ public final class RTConfigSmartChat {
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             // Glass background
-            NanoVGHelper.INSTANCE.drawRoundedRect(vg, boxX, boxY, boxW, boxH, RTConfigTheme.withAlpha(RTConfigTheme.surface(), 235), 6f);
-            NanoVGHelper.INSTANCE.drawHollowRoundRect(vg, boxX, boxY, boxW, boxH, RTConfigTheme.withAlpha(RTConfigTheme.border(), 180), 6f, 1.2f);
+            NanoVGHelper.INSTANCE.drawRoundedRect(vg, boxX, boxY, boxW, boxH, RTConfigTheme.withAlpha(RTConfigThemeAccessor.surface(), 235), 6f);
+            NanoVGHelper.INSTANCE.drawHollowRoundRect(vg, boxX, boxY, boxW, boxH, RTConfigTheme.withAlpha(RTConfigThemeAccessor.border(), 180), 6f, 1.2f);
 
             int accent = RTConfigTheme.accent();
             for (int i = 0; i < maxRows; i++) {

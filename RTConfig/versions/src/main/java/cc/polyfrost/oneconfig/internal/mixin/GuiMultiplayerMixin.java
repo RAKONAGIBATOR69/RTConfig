@@ -56,13 +56,16 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
 
     @Override
     public String rtconfig$getEntryFavoriteKey(int index) {
-        if (this.serverListSelector == null || index < 0 || index >= this.serverListSelector.getSize()) {
+        if (this.serverListSelector == null || index < 0) {
             return null;
         }
-        GuiListExtended.IGuiListEntry entry = this.serverListSelector.getListEntry(index);
-        if (entry instanceof ServerListEntryNormal) {
-            ServerData sd = ((ServerListEntryNormal) entry).getServerData();
-            return sd != null ? sd.serverIP : null;
+        try {
+            GuiListExtended.IGuiListEntry entry = this.serverListSelector.getListEntry(index);
+            if (entry instanceof ServerListEntryNormal) {
+                ServerData sd = ((ServerListEntryNormal) entry).getServerData();
+                return sd != null ? sd.serverIP : null;
+            }
+        } catch (Throwable ignored) {
         }
         return null;
     }
@@ -80,7 +83,18 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
         }
         List<ServerData> servers = ((ServerListAccessor) this.savedServerList).getServers();
         RTConfigFavoritesManager.sortServers(servers);
-        this.serverListSelector.updateOnlineServers(this.savedServerList);
+        try {
+            java.lang.reflect.Method m = this.serverListSelector.getClass().getMethod("func_148195_a", ServerList.class);
+            m.setAccessible(true);
+            m.invoke(this.serverListSelector, this.savedServerList);
+        } catch (Throwable t1) {
+            try {
+                java.lang.reflect.Method m = this.serverListSelector.getClass().getMethod("updateOnlineServers", ServerList.class);
+                m.setAccessible(true);
+                m.invoke(this.serverListSelector, this.savedServerList);
+            } catch (Throwable ignored) {
+            }
+        }
 
         int newSel = -1;
         if (prevIp != null) {

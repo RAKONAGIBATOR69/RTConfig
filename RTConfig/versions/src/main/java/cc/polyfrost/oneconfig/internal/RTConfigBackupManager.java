@@ -9,6 +9,7 @@ import cc.polyfrost.oneconfig.internal.config.RTConfigTweaksConfig;
 import cc.polyfrost.oneconfig.internal.RTConfigCursorManager;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuRenderer;
 import cc.polyfrost.oneconfig.internal.RTConfigMinigameManager;
+import cc.polyfrost.oneconfig.config.core.ConfigCore;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.libs.eventbus.Subscribe;
 import cc.polyfrost.oneconfig.utils.Notifications;
