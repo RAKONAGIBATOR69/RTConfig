@@ -124,12 +124,13 @@ jobs:
         run: |
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
           sed 's/^          //' <<'EOF' >> release_notes.md
-          ### What's New in v243
-          - **GLSL Blur & Button Bloom**: Added a dual-pass FBO frosted glass blur pipeline and radial additive button/frame bloom across menus, with automatic OptiFine shader & low-spec bypass.
-          - **Multiplayer & Singleplayer Overhaul**: Rebuilt server and world lists with a frosted glass frame, top crown header pill, themed glass row cards, glowing scrollbar, bottom status/LAN capsule, and 2-row pill buttons across all 8 themes.
-          - **Menu Studio Redesign**: Deepened studio backdrop dimming, added persistent grid snapping for both button position and `W×H` size, 40-step Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), and a compact right-side `Controls` card.
-          - **Theme Preset Alignment**: Fixed mismatched theme names and backdrops across all 8 presets (`Crimson`, `Obsidian`, `Cobalt`, `Amethyst`, `Emerald`, `Light`, `RGB`, `Glass`).
-          - **Compact Glass Notifications**: Scaled toast notifications down proportionally to screen resolution (`<= 23%` width) with frosted glass styling, outer glow halo, and smooth progress indicator.
+          ### What's New in v245
+          - **Hold-LMB Fixed-Count FastBuy**: Holding LMB in Bedwars shops charges a fixed purchase quantity with a live progress bar and `×N` badge, committing exact batches on release while retaining continuous Hold Bind mode.
+          - **Smart Chat (Terminal Autocomplete)**: Live terminal-style command & player nickname autocomplete popup with inline ghost completion, Tab/arrow/mouse selection, and throttled server tab completion.
+          - **Auto-Reconnect & Disconnect UI**: Automatic reconnect on disconnect with configurable delay, attempts counter, smart backoff, and frosted NanoVG countdown pill on `GuiDisconnected`.
+          - **Automatic Config Save & Backup**: Automated snapshot backup of OneConfig configs and profiles into `OneConfig/backups/` before exit, rotating backup retention, and a manual "Backup Now" button.
+          - **Minimalist Hero Fonts**: Replaced legacy font names with clean typography choices (`Serif`, `Sharp`, `Pixel`, `Clean` / `Сериф`, `Чёткий`, `Пиксель`, `Чистый`).
+          - **Themes & Menu Customization**: Added new presets (`Light Redstone`, `Light Lapis`, `Light Amethyst`, `Light Emerald`, `Paradise Island` white & gold), sub-menu Gaussian blur controls, and favorite world/server pinning.
           EOF
 
           PRERELEASE_FLAG=""

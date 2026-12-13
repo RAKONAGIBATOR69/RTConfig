@@ -125,11 +125,12 @@ jobs:
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
           sed 's/^          //' <<'EOF' >> release_notes.md
           ### What's New in v245
+          - **Hold-LMB Fixed-Count FastBuy**: Holding LMB in Bedwars shops charges a fixed purchase quantity with a live progress bar and `×N` badge, committing exact batches on release while retaining continuous Hold Bind mode.
+          - **Smart Chat (Terminal Autocomplete)**: Live terminal-style command & player nickname autocomplete popup with inline ghost completion, Tab/arrow/mouse selection, and throttled server tab completion.
+          - **Auto-Reconnect & Disconnect UI**: Automatic reconnect on disconnect with configurable delay, attempts counter, smart backoff, and frosted NanoVG countdown pill on `GuiDisconnected`.
+          - **Automatic Config Save & Backup**: Automated snapshot backup of OneConfig configs and profiles into `OneConfig/backups/` before exit, rotating backup retention, and a manual "Backup Now" button.
           - **Minimalist Hero Fonts**: Replaced legacy font names with clean typography choices (`Serif`, `Sharp`, `Pixel`, `Clean` / `Сериф`, `Чёткий`, `Пиксель`, `Чистый`).
-          - **Hold-LMB Fixed-Count FastBuy**: Holding LMB in Bedwars shops charges a fixed purchase quantity with a live charge bar and `×N` badge, alongside continuous Hold Bind mode.
-          - **Smart Chat (Terminal Autocomplete)**: Terminal-style command & player nickname autocomplete popup with inline ghost completion and throttled server tab completion.
-          - **Auto-Reconnect & Disconnect UI**: Automatic reconnect with configurable delay, attempts, backoff, and frosted NanoVG countdown pill on `GuiDisconnected`.
-          - **Automatic Config Save & Backup**: Automated snapshot backup of configs and profiles into `OneConfig/backups/` before exit, plus manual backup button.
+          - **Themes & Menu Customization**: Added new presets (`Light Redstone`, `Light Lapis`, `Light Amethyst`, `Light Emerald`, `Paradise Island` white & gold), sub-menu Gaussian blur controls, and favorite world/server pinning.
           EOF
 
           PRERELEASE_FLAG=""
