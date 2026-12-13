@@ -33,9 +33,11 @@ public class GuiSelectWorldMixin implements IRtFavoriteSortableScreen {
         }
     }
 
-    @Inject(method = "func_146627_h()V", at = @At("TAIL"), require = 0)
+    @Inject(method = {"func_146627_h", "loadWorlds"}, at = @At("TAIL"), require = 0)
     private void rtconfig$sortFavoriteWorldsOnLoad(CallbackInfo ci) {
-        RTConfigFavoritesManager.sortWorlds(this.field_146639_s);
+        if (this.field_146639_s != null) {
+            RTConfigFavoritesManager.sortWorlds(this.field_146639_s);
+        }
     }
 
     @Redirect(

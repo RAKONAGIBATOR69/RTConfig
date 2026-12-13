@@ -1,7 +1,5 @@
 package cc.polyfrost.oneconfig.internal;
 
-import cc.polyfrost.oneconfig.config.core.OneColor;
-import cc.polyfrost.oneconfig.config.core.OneKeyBind;
 import cc.polyfrost.oneconfig.events.event.PreShutdownEvent;
 import cc.polyfrost.oneconfig.events.event.ShutdownEvent;
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
@@ -12,6 +10,7 @@ import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMinigameManager;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.utils.Notifications;
+import net.minecraft.client.Minecraft;
 import net.minecraftforge.fml.common.eventhandler.Subscribe;
 
 import java.io.File;
