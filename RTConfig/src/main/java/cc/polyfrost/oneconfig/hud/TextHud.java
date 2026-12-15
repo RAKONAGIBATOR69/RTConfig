@@ -52,18 +52,24 @@ public abstract class TextHud extends BasicHud {
     private transient boolean lastRenderedExample = false;
 
     @Color(
-            name = "Text Color"
+            name = "Text Color",
+            description = "Main color of the HUD value text.",
+            subcategory = "Text & Title"
     )
     protected OneColor color = new OneColor(255, 255, 255);
 
     @Dropdown(
-            name = "Text Type",
+            name = "Text Shadow",
+            description = "Shadow or outline edge behind the HUD text.",
+            subcategory = "Text & Title",
             options = {"No Shadow", "Shadow", "Full Shadow"}
     )
     protected int textType = 1;
 
     @Switch(
-            name = "Vector Font"
+            name = "Vector Font",
+            description = "Use crisp anti-aliased vector typography instead of bitmap font.",
+            subcategory = "Text & Title"
     )
     protected boolean modernFont = true;
 

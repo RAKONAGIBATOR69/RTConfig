@@ -38,6 +38,7 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.resources.I18n;
 import net.minecraftforge.fml.client.GuiModList;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.input.Mouse;
@@ -95,6 +96,7 @@ public final class RTConfigMenuSkinRenderer {
 
     public static volatile boolean suppressVanillaButtonTextureDraw = false;
     public static volatile boolean skinningServerEntryIcon = false;
+    public static volatile boolean suppressVanillaTitleDraw = false;
 
     private static GuiScreen lastScreen = null;
     private static long screenOpenMs = 0L;
@@ -349,7 +351,11 @@ public final class RTConfigMenuSkinRenderer {
      */
     public static float[] computeGlassFrameRect(GuiScreen screen, int sw, int sh) {
         if (isServerOrWorldScreen(screen)) {
-            float frameW = Math.min(sw - 20f, Math.max(280f, Math.min(372f, sw * 0.62f)));
+            boolean mp = (screen instanceof GuiMultiplayer);
+            float minW = mp ? 352f : 304f;
+            float maxW = mp ? 436f : 392f;
+            float ratio = mp ? 0.80f : 0.72f;
+            float frameW = Math.min(sw - 14f, Math.max(minW, Math.min(maxW, sw * ratio)));
             float frameX = (sw - frameW) * 0.5f;
             int btnH = 20;
             int rowGap = 5;
@@ -363,16 +369,18 @@ public final class RTConfigMenuSkinRenderer {
             if (listBottom < listTop + 26f) {
                 listBottom = Math.max(listTop + 20f, Math.round(frameY + frameH - 14f));
             }
-            float scrollBarX = Math.round(frameX + frameW - 14f);
+            float scrollBarX = Math.round(frameX + frameW - 11f);
             return new float[]{frameX, frameY, frameW, frameH, listTop, listBottom, scrollBarX};
         }
         if (isControlsScreen(screen)) {
-            float frameW = Math.min(sw - 14f, Math.max(312f, Math.min(430f, sw * 0.74f)));
+            float frameW = Math.min(sw - 14f, Math.max(332f, Math.min(440f, sw * 0.78f)));
             float frameX = (sw - frameW) * 0.5f;
-            float frameY = 60f;
-            float frameH = Math.max(64f, sh - 92f);
-            float scrollBarX = Math.round(frameX + frameW - 12f);
-            return new float[]{frameX, frameY, frameW, frameH, frameY + 3f, frameY + frameH - 3f, scrollBarX};
+            float frameY = 69f;
+            float frameH = Math.max(64f, sh - 101f);
+            float listTop = Math.round(frameY + 4f);
+            float listBottom = Math.round(sh - 32f);
+            float scrollBarX = Math.round(frameX + frameW - 11f);
+            return new float[]{frameX, frameY, frameW, frameH, listTop, listBottom, scrollBarX};
         }
         float frameW = Math.max(40f, sw - 12f);
         float frameX = 6f;
@@ -381,14 +389,36 @@ public final class RTConfigMenuSkinRenderer {
         return new float[]{frameX, frameY, frameW, frameH, frameY + 2f, frameY + frameH - 2f, sw - 12f};
     }
 
+    public static int computeSlotListWidth(int sw, int sh) {
+        Minecraft mc = Minecraft.getMinecraft();
+        GuiScreen cur = mc != null ? mc.currentScreen : null;
+        if (isServerOrWorldScreen(cur)) {
+            float[] rect = computeGlassFrameRect(cur, sw, sh);
+            return Math.max(200, Math.round(rect[2] - 58f));
+        }
+        if (isControlsScreen(cur)) {
+            return 220;
+        }
+        return 220;
+    }
+
+    public static int computeSlotScrollBarX(int sw, int sh) {
+        Minecraft mc = Minecraft.getMinecraft();
+        GuiScreen cur = mc != null ? mc.currentScreen : null;
+        float[] rect = computeGlassFrameRect(cur, sw, sh);
+        return Math.round(rect[6]);
+    }
+
     public static void layoutMultiplayerButtons(List<GuiButton> buttons, int sw, int sh) {
         if (buttons == null || buttons.isEmpty()) return;
-        float[] frame = computeGlassFrameRect(Minecraft.getMinecraft() != null ? Minecraft.getMinecraft().currentScreen : null, sw, sh);
-        if (!isServerOrWorldScreen(Minecraft.getMinecraft() != null ? Minecraft.getMinecraft().currentScreen : null)) {
-            float frameW = Math.min(sw - 20f, Math.max(280f, Math.min(372f, sw * 0.62f)));
-            frame[2] = frameW;
+        GuiScreen cur = Minecraft.getMinecraft() != null ? Minecraft.getMinecraft().currentScreen : null;
+        float frameW;
+        if (cur instanceof GuiMultiplayer) {
+            frameW = computeGlassFrameRect(cur, sw, sh)[2];
+        } else {
+            frameW = Math.min(sw - 16f, Math.max(336f, Math.min(404f, sw * 0.78f)));
         }
-        int rowW = Math.min(sw - 16, Math.max(240, Math.round(frame[2] + 4f)));
+        int rowW = Math.min(sw - 16, Math.max(240, Math.round(frameW + 4f)));
         int startX = (sw - rowW) / 2;
         int btnH = 20;
         int rowGap = 5;
@@ -406,7 +436,13 @@ public final class RTConfigMenuSkinRenderer {
 
     public static void layoutSelectWorldButtons(List<GuiButton> buttons, int sw, int sh) {
         if (buttons == null || buttons.isEmpty()) return;
-        float frameW = Math.min(sw - 20f, Math.max(280f, Math.min(372f, sw * 0.62f)));
+        GuiScreen cur = Minecraft.getMinecraft() != null ? Minecraft.getMinecraft().currentScreen : null;
+        float frameW;
+        if (cur instanceof GuiSelectWorld) {
+            frameW = computeGlassFrameRect(cur, sw, sh)[2];
+        } else {
+            frameW = Math.min(sw - 14f, Math.max(304f, Math.min(392f, sw * 0.72f)));
+        }
         int rowW = Math.min(sw - 16, Math.max(240, Math.round(frameW + 4f)));
         int startX = (sw - rowW) / 2;
         int btnH = 20;
@@ -421,6 +457,20 @@ public final class RTConfigMenuSkinRenderer {
 
         int[] row2Ids = {6, 2, 7, 0}; // Rename, Delete, Re-Create, Cancel
         layoutButtonRowByIds(buttons, row2Ids, startX, row2Y, rowW, btnH, gap);
+    }
+
+    public static void layoutControlsButtons(List<GuiButton> buttons, int sw, int sh) {
+        if (buttons == null || buttons.isEmpty()) return;
+        for (GuiButton b : buttons) {
+            if (b == null) continue;
+            if (b.yPosition <= 30) {
+                b.yPosition = 22;
+            } else if (b.yPosition < 60) {
+                b.yPosition = 45;
+            } else if (b.yPosition >= sh - 36) {
+                b.yPosition = sh - 26;
+            }
+        }
     }
 
     private static void layoutButtonRowByIds(List<GuiButton> buttons, int[] ids, int startX, int y, int totalW, int h, int gap) {
@@ -477,9 +527,9 @@ public final class RTConfigMenuSkinRenderer {
             ScaledResolution sr = new ScaledResolution(mc);
             float[] rect = computeGlassFrameRect(cur, sr.getScaledWidth(), sr.getScaledHeight());
             frameX = rect[0];
-            frameY = Math.max(4f, top - 2f);
+            frameY = rect[1];
             frameW = rect[2];
-            frameH = Math.max(24f, h + 4f);
+            frameH = rect[3];
         } else {
             frameW = Math.max(40f, w - 8f);
             frameX = left + (w - frameW) * 0.5f;
@@ -536,9 +586,9 @@ public final class RTConfigMenuSkinRenderer {
             cw = Math.max(200f, ctrlRect[2] - 28f);
             ch = h + 1f;
         } else {
-            cx = serverOrWorld ? (x - 6f) : (x - 4f);
+            cx = serverOrWorld ? (x - 11f) : (x - 4f);
             cy = serverOrWorld ? (y - 1.5f) : (y - 0.5f);
-            cw = serverOrWorld ? (w + 12f) : (w + 8f);
+            cw = serverOrWorld ? (w + 24f) : (w + 8f);
             ch = serverOrWorld ? (h + 3f) : (h + 2f);
         }
         final float cardRadius = serverOrWorld ? 5.5f : (controls ? 5.5f : 7.0f);
@@ -616,11 +666,11 @@ public final class RTConfigMenuSkinRenderer {
             if (glW <= 0 || glH <= 0) return;
         }
 
-        final float cx = x - 6f;
+        final float cx = x - 11f;
         final float cy = y - 1.5f;
-        final float cw = w + 12f;
+        final float cw = w + 24f;
         final float ch = h + 3f;
-        final float starCx = cx + cw - (isServer ? 11.5f : 13.5f);
+        final float starCx = cx + cw - 11.0f;
         final float starCy = isServer ? (cy + ch - 10.0f) : (cy + ch * 0.5f);
 
         final ScaledResolution sr = new ScaledResolution(mc);
@@ -791,9 +841,12 @@ public final class RTConfigMenuSkinRenderer {
         final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
         final RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
 
-        final String crownTitle = (cur instanceof GuiMultiplayer)
-                ? RTConfigI18n.tr("Play Multiplayer")
-                : RTConfigI18n.tr("Singleplayer");
+        final String crownTitle;
+        if (cur instanceof GuiMultiplayer) {
+            crownTitle = RTConfigI18n.isRussian() ? RTConfigI18n.tr("Play Multiplayer") : I18n.format("multiplayer.title");
+        } else {
+            crownTitle = RTConfigI18n.isRussian() ? RTConfigI18n.tr("Singleplayer") : I18n.format("selectWorld.title");
+        }
         final SVG crownIcon = (cur instanceof GuiMultiplayer) ? SVGs.MENU_EARTH : SVGs.MENU_PLAY;
         final float[] crownBox = new float[4];
 
@@ -877,7 +930,7 @@ public final class RTConfigMenuSkinRenderer {
     public static boolean renderSlotOverlayBar(int width, int startY, int endY) {
         if (!shouldSkinCurrentScreen()) return false;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc != null && isServerOrWorldScreen(mc.currentScreen)) {
+        if (mc != null && (isServerOrWorldScreen(mc.currentScreen) || isControlsScreen(mc.currentScreen))) {
             // Keep backdrop crisp behind protruding top crown pill and bottom 2-row pill buttons
             return true;
         }
@@ -924,13 +977,25 @@ public final class RTConfigMenuSkinRenderer {
         ScaledResolution sr = new ScaledResolution(mc);
         final float sw = Math.max(1f, sr.getScaledWidth());
         final float cx = sw * 0.5f;
-        final float titleY = (screen instanceof GuiControls || screen instanceof GuiSnooper) ? 12.5f : 19.5f;
-        final float gapHalf = Math.min(108f, Math.max(54f, sw * 0.135f));
+        final boolean isControls = (screen instanceof GuiControls);
+        final float titleY = isControls ? 11.0f : ((screen instanceof GuiSnooper) ? 12.5f : 19.5f);
         final float lineLen = Math.min(82f, Math.max(24f, sw * 0.11f));
         final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
+        final String controlsTitle = isControls
+                ? (RTConfigI18n.isRussian() ? RTConfigI18n.tr("Controls") : I18n.format("controls.title"))
+                : null;
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-            RTConfigMenuThemeFX.drawTitleDividerOrnaments(NanoVGHelper.INSTANCE, vg, cx, titleY, gapHalf, lineLen, timeSec);
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            float gapHalf = Math.min(108f, Math.max(54f, sw * 0.135f));
+            if (isControls && controlsTitle != null && !controlsTitle.isEmpty()) {
+                RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+                float titleW = nvg.getTextWidth(vg, controlsTitle, 11.2f, Fonts.SEMIBOLD);
+                gapHalf = Math.max(46f, titleW * 0.5f + 16f);
+                int titleCol = prof.lightSurface ? 0xFF0F172A : 0xFFF8FAFC;
+                nvg.drawCenteredText(vg, controlsTitle, cx, titleY + 0.4f, titleCol, 11.2f, Fonts.SEMIBOLD);
+            }
+            RTConfigMenuThemeFX.drawTitleDividerOrnaments(nvg, vg, cx, titleY, gapHalf, lineLen, timeSec);
         });
         restoreMinecraftGuiState(false, 0, 0, 0, 0);
     }
@@ -1130,27 +1195,29 @@ public final class RTConfigMenuSkinRenderer {
                 float labelBh = isSlider ? Math.max(10f, bh - 4.5f) : bh;
                 Scissor innerTextSc = ScissorHelper.INSTANCE.scissor(vg, bx + 2f, by + 1f, Math.max(4f, bw - 4f), Math.max(4f, bh - 2f));
 
-                if (btnIcon != null && bw >= 92f) {
-                    float iconSz = Math.max(8.5f, Math.min(12.0f, bh * 0.50f));
+                if (btnIcon != null && bw >= 86f) {
+                    float iconSz = Math.max(8.5f, Math.min(11.5f, bh * 0.48f));
                     int iconCol = button.enabled
                             ? RTConfigTheme.withAlpha(RTConfigTheme.blend(finalCol, prof.glowCore, hovered ? 0.15f : 0.35f), Math.round(alphaScale * 245f))
                             : finalCol;
 
                     float rawTextW = nvg.getTextWidth(vg, parsed.cleanText, fontSize, Fonts.SEMIBOLD);
-                    boolean inlineCentered = (button.id == 200 || bw >= 175f) && (rawTextW + iconSz + 26f <= bw);
-                    if (inlineCentered) {
-                        String fitLbl = fitTextToWidth(nvg, vg, parsed.cleanText, bw - iconSz - 24f, fontSize);
-                        float fitW = nvg.getTextWidth(vg, fitLbl, fontSize, Fonts.SEMIBOLD);
-                        float groupW = iconSz + 6f + fitW;
+                    float gapIconText = 5f;
+                    if (rawTextW + iconSz + gapIconText + 14f <= bw) {
+                        float groupW = iconSz + gapIconText + rawTextW;
                         float groupX = bx + (bw - groupW) * 0.5f;
                         nvg.drawSvg(vg, btnIcon, groupX, labelBy + (labelBh - iconSz) * 0.5f, iconSz, iconSz, iconCol);
-                        nvg.drawText(vg, fitLbl, groupX + iconSz + 6f, labelBy + labelBh * 0.5f + 0.5f, finalCol, fontSize, Fonts.SEMIBOLD);
+                        nvg.drawText(vg, parsed.cleanText, groupX + iconSz + gapIconText, labelBy + labelBh * 0.5f + 0.5f, finalCol, fontSize, Fonts.SEMIBOLD);
                     } else {
-                        float iconX = bx + 11f;
-                        nvg.drawSvg(vg, btnIcon, iconX, labelBy + (labelBh - iconSz) * 0.5f, iconSz, iconSz, iconCol);
-                        float textLeft = iconX + iconSz + 6f;
-                        float textBoxW = Math.max(20f, (bx + bw - 6f) - textLeft);
-                        drawWrappedButtonLabel(nvg, vg, parsed.cleanText, textLeft, labelBy, textBoxW, labelBh, finalCol, fontSize);
+                        float iconX = bx + 7f;
+                        float textLeft = iconX + iconSz + 4.5f;
+                        float textBoxW = (bx + bw - 5f) - textLeft;
+                        if (textBoxW >= 46f) {
+                            nvg.drawSvg(vg, btnIcon, iconX, labelBy + (labelBh - iconSz) * 0.5f, iconSz, iconSz, iconCol);
+                            drawWrappedButtonLabel(nvg, vg, parsed.cleanText, textLeft, labelBy, textBoxW, labelBh, finalCol, fontSize);
+                        } else {
+                            drawWrappedButtonLabel(nvg, vg, parsed.cleanText, bx, labelBy, bw, labelBh, finalCol, fontSize);
+                        }
                     }
                 } else {
                     drawWrappedButtonLabel(nvg, vg, parsed.cleanText, bx, labelBy, bw, labelBh, finalCol, fontSize);

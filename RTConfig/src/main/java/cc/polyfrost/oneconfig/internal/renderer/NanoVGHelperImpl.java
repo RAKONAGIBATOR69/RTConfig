@@ -44,6 +44,8 @@ import cc.polyfrost.oneconfig.renderer.asset.Image;
 import cc.polyfrost.oneconfig.renderer.asset.SVG;
 import cc.polyfrost.oneconfig.renderer.font.Font;
 import cc.polyfrost.oneconfig.renderer.font.FontHelper;
+import cc.polyfrost.oneconfig.renderer.font.Fonts;
+import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.utils.IOUtils;
 import cc.polyfrost.oneconfig.utils.InputHandler;
 import cc.polyfrost.oneconfig.utils.NetworkUtils;
@@ -441,6 +443,102 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
         nvgColor.free();
     }
 
+    private static boolean needsPixelFallback(char ch) {
+        return ch >= 0x0400;
+    }
+
+    private static boolean hasPixelFallbackChars(String s) {
+        if (s == null || s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            if (needsPixelFallback(s.charAt(i))) return true;
+        }
+        return false;
+    }
+
+    private Font resolveDirectFont(Font requested) {
+        if (requested == null) requested = Fonts.REGULAR;
+        if (RTConfigTheme.isSuppressGlobalFontOverride()
+                || !RTConfigTheme.isApplyFontToUi()) {
+            return requested;
+        }
+        int mode = RTConfigTheme.getGlobalFontMode();
+        if (mode <= 0) return requested;
+        if (requested == Fonts.HERO_DISPLAY || requested == Fonts.HERO_CYBER) {
+            return requested;
+        }
+        switch (mode) {
+            case 1:
+                return Fonts.HERO_DISPLAY;
+            case 2:
+                return Fonts.HERO_CYBER;
+            case 3:
+                return (requested == Fonts.BOLD || requested == Fonts.SEMIBOLD)
+                        ? Fonts.MINECRAFT_BOLD
+                        : Fonts.MINECRAFT_REGULAR;
+            case 4:
+            default:
+                return requested;
+        }
+    }
+
+    private Font resolveFontForText(Font requested, String text) {
+        Font direct = resolveDirectFont(requested);
+        if (RTConfigTheme.isSuppressGlobalFontOverride()
+                || !RTConfigTheme.isApplyFontToUi()
+                || RTConfigTheme.getGlobalFontMode() != 3) {
+            return direct;
+        }
+        if (hasPixelFallbackChars(text)) {
+            return requested != null ? requested : Fonts.REGULAR;
+        }
+        return direct;
+    }
+
+    private float measureTextRunsWidth(long vg, String s, float size, Font requested) {
+        if (s == null || s.isEmpty()) return 0f;
+        Font fallback = requested != null ? requested : Fonts.REGULAR;
+        Font pixel = resolveDirectFont(requested);
+        float[] bounds = new float[4];
+        float total = 0f;
+        int start = 0;
+        boolean curFb = needsPixelFallback(s.charAt(0));
+        nvgFontSize(vg, size);
+        for (int i = 1; i <= s.length(); i++) {
+            boolean nextFb = (i < s.length()) ? needsPixelFallback(s.charAt(i)) : !curFb;
+            if (i == s.length() || nextFb != curFb) {
+                String seg = s.substring(start, i);
+                nvgFontFace(vg, (curFb ? fallback : pixel).getName());
+                total += nvgTextBounds(vg, 0, 0, seg, bounds);
+                start = i;
+                curFb = nextFb;
+            }
+        }
+        return total;
+    }
+
+    private void drawTextRuns(long vg, String s, float x, float y, float size, Font requested) {
+        if (s == null || s.isEmpty()) return;
+        Font fallback = requested != null ? requested : Fonts.REGULAR;
+        Font pixel = resolveDirectFont(requested);
+        float[] bounds = new float[4];
+        float curX = x;
+        int start = 0;
+        boolean curFb = needsPixelFallback(s.charAt(0));
+        nvgFontSize(vg, size);
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+        for (int i = 1; i <= s.length(); i++) {
+            boolean nextFb = (i < s.length()) ? needsPixelFallback(s.charAt(i)) : !curFb;
+            if (i == s.length() || nextFb != curFb) {
+                String seg = s.substring(start, i);
+                nvgFontFace(vg, (curFb ? fallback : pixel).getName());
+                nvgText(vg, curX, y, seg);
+                curX += nvgTextBounds(vg, 0, 0, seg, bounds);
+                start = i;
+                curFb = nextFb;
+            }
+        }
+    }
+
     /**
      * Draws a String with the given parameters.
      *
@@ -456,12 +554,21 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
     @Override
     public void drawText(long vg, String text, float x, float y, int color, float size, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
         nvgBeginPath(vg);
         nvgFontSize(vg, size);
-        nvgFontFace(vg, font.getName());
-        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
         NVGColor nvgColor = color(vg, color);
-        nvgText(vg, x, y, translated == null ? "" : translated);
+        if (!RTConfigTheme.isSuppressGlobalFontOverride()
+                && RTConfigTheme.isApplyFontToUi()
+                && RTConfigTheme.getGlobalFontMode() == 3
+                && font != Fonts.HERO_DISPLAY && font != Fonts.HERO_CYBER
+                && hasPixelFallbackChars(safe)) {
+            drawTextRuns(vg, safe, x, y, size, font);
+        } else {
+            nvgFontFace(vg, resolveDirectFont(font).getName());
+            nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+            nvgText(vg, x, y, safe);
+        }
         nvgColor.free();
     }
 
@@ -480,24 +587,35 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
     @Override
     public void drawCenteredText(long vg, String text, float x, float y, int color, float size, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
         nvgBeginPath(vg);
         nvgFontSize(vg, size);
-        nvgFontFace(vg, font.getName());
-        nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
         NVGColor nvgColor = color(vg, color);
-        nvgText(vg, x, y, translated == null ? "" : translated);
+        if (!RTConfigTheme.isSuppressGlobalFontOverride()
+                && RTConfigTheme.isApplyFontToUi()
+                && RTConfigTheme.getGlobalFontMode() == 3
+                && font != Fonts.HERO_DISPLAY && font != Fonts.HERO_CYBER
+                && hasPixelFallbackChars(safe)) {
+            float totalW = measureTextRunsWidth(vg, safe, size, font);
+            drawTextRuns(vg, safe, x - totalW * 0.5f, y, size, font);
+        } else {
+            nvgFontFace(vg, resolveDirectFont(font).getName());
+            nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+            nvgText(vg, x, y, safe);
+        }
         nvgColor.free();
     }
 
     @Override
     public void drawWrappedString(long vg, String text, float x, float y, float width, int color, float size, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
         nvgBeginPath(vg);
         nvgFontSize(vg, size);
-        nvgFontFace(vg, font.getName());
+        nvgFontFace(vg, resolveFontForText(font, safe).getName());
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE); // Align top because center is weird with wrapping
         NVGColor nvgColor = color(vg, color);
-        nvgTextBox(vg, x, y, width, translated == null ? "" : translated);
+        nvgTextBox(vg, x, y, width, safe);
         nvgColor.free();
     }
 
@@ -517,66 +635,72 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
     @Override
     public void drawWrappedString(long vg, String text, float x, float y, float width, int color, float size, float lineHeight, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
         nvgBeginPath(vg);
         nvgFontSize(vg, size);
-        nvgFontFace(vg, font.getName());
+        nvgFontFace(vg, resolveFontForText(font, safe).getName());
         nvgTextLineHeight(vg, lineHeight);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE); // Align top because center is weird with wrapping
         NVGColor nvgColor = color(vg, color);
-        nvgTextBox(vg, x, y, width, translated == null ? "" : translated);
+        nvgTextBox(vg, x, y, width, safe);
         nvgColor.free();
     }
 
     @Override
     public float[] getWrappedStringBounds(long vg, String text, float width, float fontSize, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
         float[] bounds = new float[4];
         nvgFontSize(vg, fontSize);
-        nvgFontFace(vg, font.getName());
-        nvgTextBoxBounds(vg, 0, 0, width, translated == null ? "" : translated, bounds);
+        nvgFontFace(vg, resolveFontForText(font, safe).getName());
+        nvgTextBoxBounds(vg, 0, 0, width, safe, bounds);
         return bounds;
     }
 
     @Override
     public float[] getWrappedStringBounds(long vg, String text, float width, float fontSize, float lineHeight, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
         float[] bounds = new float[4];
         nvgFontSize(vg, fontSize);
-        nvgFontFace(vg, font.getName());
+        nvgFontFace(vg, resolveFontForText(font, safe).getName());
         nvgTextLineHeight(vg, lineHeight);
-        nvgTextBoxBounds(vg, 0, 0, width, translated == null ? "" : translated, bounds);
+        nvgTextBoxBounds(vg, 0, 0, width, safe, bounds);
         return bounds;
     }
 
     @Override
     public float getWrappedStringHeight(long vg, String text, float width, float fontSize, float lineHeight, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
         float[] bounds = new float[4];
         nvgFontSize(vg, fontSize);
-        nvgFontFace(vg, font.getName());
+        nvgFontFace(vg, resolveFontForText(font, safe).getName());
         nvgTextLineHeight(vg, lineHeight);
-        nvgTextBoxBounds(vg, 0, 0, width, translated == null ? "" : translated, bounds);
+        nvgTextBoxBounds(vg, 0, 0, width, safe, bounds);
         return bounds[3] - bounds[1];
     }
 
     @Override
     public float getWrappedStringWidth(long vg, String text, float width, float fontSize, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
         float[] bounds = new float[4];
         nvgFontSize(vg, fontSize);
-        nvgFontFace(vg, font.getName());
-        nvgTextBoxBounds(vg, 0, 0, width, translated == null ? "" : translated, bounds);
+        nvgFontFace(vg, resolveFontForText(font, safe).getName());
+        nvgTextBoxBounds(vg, 0, 0, width, safe, bounds);
         return bounds[2] - bounds[0];
     }
 
     @Override
     public float getWrappedStringWidth(long vg, String text, float width, float fontSize, float lineHeight, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
         float[] bounds = new float[4];
         nvgFontSize(vg, fontSize);
-        nvgFontFace(vg, font.getName());
+        nvgFontFace(vg, resolveFontForText(font, safe).getName());
         nvgTextLineHeight(vg, lineHeight);
-        nvgTextBoxBounds(vg, 0, 0, width, translated == null ? "" : translated, bounds);
+        nvgTextBoxBounds(vg, 0, 0, width, safe, bounds);
         return bounds[2] - bounds[0];
     }
 
@@ -803,10 +927,18 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
     @Override
     public float getTextWidth(long vg, String text, float fontSize, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
+        String safe = translated == null ? "" : translated;
+        if (!RTConfigTheme.isSuppressGlobalFontOverride()
+                && RTConfigTheme.isApplyFontToUi()
+                && RTConfigTheme.getGlobalFontMode() == 3
+                && font != Fonts.HERO_DISPLAY && font != Fonts.HERO_CYBER
+                && hasPixelFallbackChars(safe)) {
+            return measureTextRunsWidth(vg, safe, fontSize, font);
+        }
         float[] bounds = new float[4];
         nvgFontSize(vg, fontSize);
-        nvgFontFace(vg, font.getName());
-        return nvgTextBounds(vg, 0, 0, translated == null ? "" : translated, bounds);
+        nvgFontFace(vg, resolveDirectFont(font).getName());
+        return nvgTextBounds(vg, 0, 0, safe, bounds);
     }
 
     /**

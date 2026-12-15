@@ -16,6 +16,7 @@ import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigAnimationEditorGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigLayoutGui;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
+import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import cc.polyfrost.oneconfig.utils.TickDelay;
@@ -143,6 +144,7 @@ public class RTConfigInterfaceConfig extends Config {
             description = "Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.",
             category = "Animated Chat",
             subcategory = "Chat Style",
+            size = 2,
             options = {"Vanilla", "Clear", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "RGB"}
     )
     public static int chatBackgroundStyle = 0;
@@ -166,21 +168,13 @@ public class RTConfigInterfaceConfig extends Config {
     )
     public static boolean chatDoubleClickCopy = true;
 
-    @Dropdown(
-            name = "Font Clarity",
-            description = "Eliminate blurry or jagged Cyrillic and Latin glyphs when downscaling Chat or Tab below 1.0x.",
-            category = "Animated Chat",
-            subcategory = "Chat Style",
-            options = {"Auto Smooth", "Smooth GL", "Vanilla"}
-    )
-    public static int chatTabFontMode = 0;
-
     // ==================== Smart Chat (Terminal Autocomplete) ====================
     @Switch(
             name = "Smart Chat",
             description = "Enable terminal-style live command and player nickname autocomplete popup in chat.",
             category = "Animated Chat",
-            subcategory = "Smart Chat"
+            subcategory = "Smart Chat",
+            size = 2
     )
     public static boolean smartChatEnabled = true;
 
@@ -364,6 +358,7 @@ public class RTConfigInterfaceConfig extends Config {
             description = "Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.",
             category = "Animated Tab",
             subcategory = "Tab Style",
+            size = 2,
             options = {"Vanilla", "Clear", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "RGB"}
     )
     public static int tabBackgroundStyle = 0;
@@ -513,27 +508,108 @@ public class RTConfigInterfaceConfig extends Config {
             name = "Accent Bar",
             description = "Highlight the top edge of the scoreboard with your theme accent bar.",
             category = "Scoreboard",
-            subcategory = "Scoreboard Style"
+            subcategory = "Scoreboard Style",
+            size = 2
     )
     public static boolean scoreboardAccentHeader = true;
 
-    // ==================== Minecraft Font (Mojangles 1.13 - 1.21) ====================
-    @Switch(
-            name = "Mojangles Font",
-            description = "Enable crisp modern Minecraft 1.21 Mojangles typography in-game with full Russian & English glyphs.",
-            category = "Minecraft Font",
-            subcategory = "Minecraft Font"
+    // ==================== Hotbar & HUD Bars ====================
+    @Dropdown(
+            name = "Hotbar Style",
+            description = "Customize hotbar backdrop preset.",
+            category = "Hotbar & Bars",
+            subcategory = "Hotbar",
+            size = 2,
+            options = {"Vanilla", "Theme", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "Clear", "RGB"}
     )
+    public static int hotbarStyle = 0;
+
+    @Slider(
+            name = "Hotbar Opacity",
+            description = "Background opacity for custom hotbar styles.",
+            category = "Hotbar & Bars",
+            subcategory = "Hotbar",
+            min = 10f,
+            max = 100f,
+            step = 5
+    )
+    public static int hotbarBgOpacity = 75;
+
+    @Slider(
+            name = "Hotbar Radius",
+            description = "Corner rounding radius for the custom hotbar.",
+            category = "Hotbar & Bars",
+            subcategory = "Hotbar",
+            min = 0f,
+            max = 10f
+    )
+    public static float hotbarCornerRadius = 4.0f;
+
+    @Switch(
+            name = "Slot Glow",
+            description = "Add smooth glow and sliding highlight on the selected hotbar slot.",
+            category = "Hotbar & Bars",
+            subcategory = "Hotbar",
+            size = 2
+    )
+    public static boolean hotbarSlotGlow = true;
+
+    @Dropdown(
+            name = "Hearts Theme",
+            description = "Visual style for health and absorption hearts.",
+            category = "Hotbar & Bars",
+            subcategory = "HUD Bars",
+            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+    )
+    public static int heartsTheme = 0;
+
+    @Dropdown(
+            name = "Food Theme",
+            description = "Visual style for the hunger / food bar.",
+            category = "Hotbar & Bars",
+            subcategory = "HUD Bars",
+            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+    )
+    public static int foodTheme = 0;
+
+    @Dropdown(
+            name = "XP Theme",
+            description = "Visual style for the experience bar.",
+            category = "Hotbar & Bars",
+            subcategory = "HUD Bars",
+            size = 2,
+            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+    )
+    public static int xpBarTheme = 0;
+
+    // ==================== Global Minecraft Font (Vanilla / Serif / Sharp / Pixel / Clean) ====================
     public static boolean customGameFontEnabled = false;
 
     @Dropdown(
-            name = "Mojangles Filtering",
-            description = "Select pixel-crisp Nearest filtering or smooth anti-aliased scaling for Mojangles.",
+            name = "Global Font Mode",
+            description = "Apply Vanilla or a Main Menu Hero font (Serif, Sharp, Pixel, Clean) across Minecraft and RTConfig menus.",
             category = "Minecraft Font",
-            subcategory = "Minecraft Font",
-            options = {"Pixel Crisp", "Smooth Filtered"}
+            subcategory = "Global Typography",
+            options = {"Vanilla", "Serif", "Sharp", "Pixel", "Clean"}
     )
-    public static int minecraftFontMode = 0;
+    public static int gameFontEngine = 0;
+
+    @Switch(
+            name = "Apply to Menus & HUD",
+            description = "Also apply your selected font style across OneConfig menus and HUD modules.",
+            category = "Minecraft Font",
+            subcategory = "Global Typography"
+    )
+    public static boolean applyGlobalFontToUi = true;
+
+    @Dropdown(
+            name = "Font Clarity",
+            description = "Eliminate blurry or jagged Cyrillic and Latin glyphs when downscaling Chat or Tab below 1.0x.",
+            category = "Minecraft Font",
+            subcategory = "Global Typography",
+            options = {"Auto Smooth", "Smooth GL", "Vanilla"}
+    )
+    public static int chatTabFontMode = 0;
 
     // ==================== Vanilla HUD Layout ====================
     @Switch(
@@ -578,6 +654,25 @@ public class RTConfigInterfaceConfig extends Config {
                 RTConfigI18n.isRussian() ? "Координаты и масштаб элементов восстановлены." : "All vanilla UI positions and scales reset to defaults."
         );
     }
+
+    @Switch(
+            name = "Safe Zone",
+            description = "Keep dragged HUD elements inside screen-edge margins in Edit HUD.",
+            category = "HUD Layout",
+            subcategory = "Safe Zone"
+    )
+    public static boolean hudSafeZoneEnabled = true;
+
+    @Slider(
+            name = "Safe Margin",
+            description = "Margin in pixels kept away from screen borders when dragging HUDs.",
+            category = "HUD Layout",
+            subcategory = "Safe Zone",
+            min = 4f,
+            max = 32f,
+            step = 2
+    )
+    public static int hudSafeZoneMargin = 10;
 
     // Chat Layout
     @Slider(name = "Chat X", category = "HUD Layout", subcategory = "Chat Layout", min = -400f, max = 600f, step = 1)
@@ -640,6 +735,9 @@ public class RTConfigInterfaceConfig extends Config {
         addDependency("chatBgOpacity", () -> chatBackgroundStyle >= 2);
         addDependency("chatPeekKeyBind", "chatPeekEnabled");
         addDependency("chatPeekLines", "chatPeekEnabled");
+        addDependency("smartChatGhostText", "smartChatEnabled");
+        addDependency("smartChatServerSync", "smartChatEnabled");
+        addDependency("smartChatMaxSuggestions", "smartChatEnabled");
 
         addDependency("tabOpenDurationMs", "animatedTab");
         addDependency("tabEasing", "animatedTab");
@@ -659,9 +757,41 @@ public class RTConfigInterfaceConfig extends Config {
         addDependency("scoreboardBgOpacity", () -> scoreboardCustomEnabled && scoreboardBgStyle >= 2);
         addDependency("scoreboardHideRedNumbers", "scoreboardCustomEnabled");
         addDependency("scoreboardTextShadow", "scoreboardCustomEnabled");
-        addDependency("scoreboardAccentHeader", "scoreboardCustomEnabled");
-        addDependency("minecraftFontMode", "customGameFontEnabled");
+        addDependency("hotbarBgOpacity", () -> hotbarStyle > 0 && hotbarStyle != 6);
+        addDependency("hotbarCornerRadius", () -> hotbarStyle > 0);
+        addDependency("hotbarSlotGlow", () -> hotbarStyle > 0);
+        addDependency("hudSafeZoneMargin", "hudSafeZoneEnabled");
+
+        if (gameFontEngine < 0 || gameFontEngine > 4) {
+            gameFontEngine = 4;
+        }
+        if (gameFontEngine == 0 && customGameFontEnabled) {
+            gameFontEngine = 4;
+        }
+        customGameFontEnabled = (gameFontEngine != 0);
+        addDependency("applyGlobalFontToUi", () -> gameFontEngine > 0);
+
         INSTANCE = this;
+        addListener("enabled", RTConfigInterfaceConfig::syncThemeFontState);
+        addListener("gameFontEngine", () -> {
+            customGameFontEnabled = (gameFontEngine != 0);
+            syncThemeFontState();
+        });
+        addListener("applyGlobalFontToUi", RTConfigInterfaceConfig::syncThemeFontState);
+        syncThemeFontState();
+    }
+
+    public static void syncThemeFontState() {
+        RTConfigTheme.setGlobalFont(getActiveFontEngine(), applyGlobalFontToUi);
+    }
+
+    public static int getActiveFontEngine() {
+        RTConfigInterfaceConfig cfg = getInstance();
+        if (!cfg.enabled) return 0;
+        if (gameFontEngine == 0 && customGameFontEnabled) {
+            return 4;
+        }
+        return Math.max(0, Math.min(4, gameFontEngine));
     }
 
     private void openAnimationStudio(int initialTab) {

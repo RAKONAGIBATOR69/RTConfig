@@ -41,24 +41,6 @@ public class RTConfigOptimizationConfig extends Config {
     public static int optimizationLevel = LEVEL_AVERAGE;
 
     @Switch(
-            name = "Low Fire",
-            description = "Lower first-person flames while burning so PvP visibility stays clear.",
-            category = "Performance",
-            subcategory = "World"
-    )
-    public static boolean lowFireEnabled = true;
-
-    @Slider(
-            name = "Fire Offset",
-            description = "Vertical height offset for first-person fire (negative lowers the flame).",
-            category = "Performance",
-            subcategory = "World",
-            min = -0.50f,
-            max = 0.0f
-    )
-    public static float fireHeightOffset = -0.30f;
-
-    @Switch(
             name = "Profiler HUD",
             description = "Show live FPS, 1% Low, frame time, CPU/GPU load, and chunk update monitor on screen.",
             category = "Performance",
@@ -78,7 +60,8 @@ public class RTConfigOptimizationConfig extends Config {
             name = "OptiFine Sync",
             description = "Automatically coordinate chunk & render optimizations with OptiFine Fast Render and Shaders.",
             category = "Performance",
-            subcategory = "Advanced"
+            subcategory = "Advanced",
+            size = 2
     )
     public static boolean optifineCompatMode = true;
 
@@ -103,8 +86,6 @@ public class RTConfigOptimizationConfig extends Config {
         super(new Mod("Optimizer", ModType.UTIL_QOL, SVGs.FADERS_HORIZONTAL_BOLD.filePath), "rtconfig_optimizer.json");
         initialize();
         addDependency("optimizationLevel", "optimizationsEnabled");
-        addDependency("lowFireEnabled", "optimizationsEnabled");
-        addDependency("fireHeightOffset", () -> optimizationsEnabled && lowFireEnabled);
         addDependency("profilerShowGraph", "profilerOverlayEnabled");
         addDependency("optifineCompatMode", "optimizationsEnabled");
         INSTANCE = this;

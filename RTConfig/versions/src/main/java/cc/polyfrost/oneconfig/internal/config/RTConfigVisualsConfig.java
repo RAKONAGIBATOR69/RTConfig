@@ -51,7 +51,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "Custom Crosshair",
             description = "Replace the vanilla crosshair with your own custom multi-color pixel-art or animated crosshair.",
             category = "Crosshair",
-            subcategory = "Crosshair"
+            subcategory = "Crosshair",
+            size = 2
     )
     public static boolean customCrosshairEnabled = false;
 
@@ -122,7 +123,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "Outline",
             description = "Draw a 1px dark outline around colored crosshair pixels.",
             category = "Crosshair",
-            subcategory = "Crosshair"
+            subcategory = "Crosshair",
+            size = 2
     )
     public static boolean crosshairOutline = false;
 
@@ -140,7 +142,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "Dynamic Spread",
             description = "Expand outer crosshair pixels slightly while sprinting or airborne.",
             category = "Crosshair",
-            subcategory = "Crosshair"
+            subcategory = "Crosshair",
+            size = 2
     )
     public static boolean crosshairDynamicSpread = false;
 
@@ -152,9 +155,18 @@ public class RTConfigVisualsConfig extends Config {
             name = "Hit Color",
             description = "Replace the red damage flash on entities with a custom color & alpha.",
             category = "Hit Color",
-            subcategory = "Hit Color"
+            subcategory = "Hit Color",
+            size = 2
     )
     public static boolean customHitColorEnabled = false;
+
+    @Switch(
+            name = "Include Self",
+            description = "Also tint your own player model with the custom hit color.",
+            category = "Hit Color",
+            subcategory = "Hit Color"
+    )
+    public static boolean hitColorIncludeSelf = true;
 
     @Color(
             name = "Hit Tint",
@@ -164,14 +176,6 @@ public class RTConfigVisualsConfig extends Config {
             allowAlpha = true
     )
     public static OneColor hitColor = new OneColor(230, 38, 48, 125);
-
-    @Switch(
-            name = "Include Self",
-            description = "Also tint your own player model with the custom hit color.",
-            category = "Hit Color",
-            subcategory = "Hit Color"
-    )
-    public static boolean hitColorIncludeSelf = true;
 
     // ==================== 3. Time & Weather Changer ====================
     @Switch(
@@ -224,7 +228,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "Smooth Zoom",
             description = "Smoothly zooms FOV in and out symmetrically while holding the keybind.",
             category = "Camera",
-            subcategory = "Zoom"
+            subcategory = "Zoom",
+            size = 2
     )
     public static boolean zoomEnabled = true;
 
@@ -302,7 +307,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "Motion Blur",
             description = "Smooth world-only camera motion blur rendered via an accumulation FBO before the HUD.",
             category = "Camera",
-            subcategory = "Motion Blur"
+            subcategory = "Motion Blur",
+            size = 2
     )
     public static boolean motionBlurEnabled = false;
 
@@ -320,7 +326,7 @@ public class RTConfigVisualsConfig extends Config {
     @Switch(
             name = "Fullbright",
             description = "Boosts client gamma so caves and shadows stay clearly visible.",
-            category = "Camera",
+            category = "Visibility",
             subcategory = "Visibility"
     )
     public static boolean fullbrightEnabled = false;
@@ -328,7 +334,7 @@ public class RTConfigVisualsConfig extends Config {
     @Switch(
             name = "No HurtCam",
             description = "Removes camera tilt when taking damage.",
-            category = "Camera",
+            category = "Visibility",
             subcategory = "Visibility"
     )
     public static boolean noHurtCamEnabled = false;
@@ -338,7 +344,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "FreeLook",
             description = "Orbit the camera 360 degrees around your player while keeping movement/aim locked.",
             category = "FreeLook",
-            subcategory = "FreeLook"
+            subcategory = "FreeLook",
+            size = 2
     )
     public static boolean freeLookEnabled = true;
 
@@ -445,7 +452,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "Blinking Pattern",
             description = "Project a faint, gently blinking custom pixel pattern onto the aimed block face.",
             category = "Block Overlay",
-            subcategory = "Surface Pattern"
+            subcategory = "Surface Pattern",
+            size = 2
     )
     public static boolean blockOverlayPatternEnabled = false;
 
@@ -471,6 +479,7 @@ public class RTConfigVisualsConfig extends Config {
             description = "Base color of the drawn pattern projected on the block face.",
             category = "Block Overlay",
             subcategory = "Surface Pattern",
+            size = 2,
             allowAlpha = true
     )
     public static OneColor blockOverlayPatternColor = new OneColor(255, 255, 255, 255);
@@ -502,7 +511,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "Entity Overlay",
             description = "Highlight the player or mob under your crosshair within reach.",
             category = "Entity Overlay",
-            subcategory = "Entity Overlay"
+            subcategory = "Entity Overlay",
+            size = 2
     )
     public static boolean entityOverlayEnabled = false;
 
@@ -539,6 +549,7 @@ public class RTConfigVisualsConfig extends Config {
             description = "Visual style for entities in range.",
             category = "Entity Overlay",
             subcategory = "Entity Overlay",
+            size = 2,
             options = {"Solid", "Glint Gradient", "Rainbow", "Inverted", "Pulsing", "Brackets"}
     )
     public static int entityOverlayStyle = 4;
@@ -611,6 +622,7 @@ public class RTConfigVisualsConfig extends Config {
             description = "Primary accent color of the kill animation.",
             category = "Kill Effects",
             subcategory = "Kill Effects",
+            size = 2,
             allowAlpha = true
     )
     public static OneColor killEffectColor = new OneColor(225, 29, 46, 240);
@@ -704,7 +716,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "Darken Backdrop",
             description = "Dim the screen behind the open inventory.",
             category = "Inventory",
-            subcategory = "Appearance"
+            subcategory = "Appearance",
+            size = 2
     )
     public static boolean inventoryDarkenBackground = true;
 
@@ -723,7 +736,8 @@ public class RTConfigVisualsConfig extends Config {
             name = "Adaptive Labels",
             description = "Adjust container title text (Crafting, Chest, Inventory) to stay readable on dark or light panels.",
             category = "Inventory",
-            subcategory = "Appearance"
+            subcategory = "Appearance",
+            size = 2
     )
     public static boolean inventoryStyleContainerText = true;
 
@@ -732,6 +746,7 @@ public class RTConfigVisualsConfig extends Config {
             description = "Highlight style drawn on the inventory slot under your cursor.",
             category = "Inventory",
             subcategory = "Hover Highlight",
+            size = 2,
             options = {"Vanilla", "White Frame", "Soft Fill", "Accent Glow", "Brackets", "Neon Line", "RGB"}
     )
     public static int inventorySlotHoverPreset = 3;
@@ -783,12 +798,24 @@ public class RTConfigVisualsConfig extends Config {
                 RTConfigI18n.isRussian() ? "Выберите фон инвентаря (PNG/JPG/GIF/BMP/TGA)" : "Select Inventory Background (PNG/JPG/GIF/BMP/TGA)",
                 new String[]{"png", "jpg", "jpeg", "gif", "bmp", "tga"},
                 path -> {
-                    if (path != null && new File(path).isFile()) {
-                        inventoryCustomBgPath = path;
+                    String clean = RTConfigAssetBridgeImpl.sanitizePickedPath(path);
+                    if (clean.isEmpty()) return;
+                    File f = new File(clean);
+                    if (f.isFile()) {
+                        this.enabled = true;
+                        inventoryStyleEnabled = true;
+                        if (inventoryStylePreset == 5 || inventoryStylePreset == 6) {
+                            inventoryStylePreset = 0;
+                        }
+                        inventoryCustomBgPath = f.getAbsolutePath();
                         save();
                         AssetHelper.INSTANCE.invalidateDynamicImage("rtconfig_inventory_bg");
+                        cc.polyfrost.oneconfig.internal.gui.RTConfigInventoryRenderer.invalidateCustomBackground();
                         Notifications.INSTANCE.send("RTConfig Inventory",
                                 RTConfigI18n.isRussian() ? "Фон инвентаря обновлён!" : "Inventory background updated!");
+                    } else {
+                        Notifications.INSTANCE.send("RTConfig Inventory",
+                                RTConfigI18n.isRussian() ? "Не удалось прочитать выбранный файл!" : "Could not read selected image file!");
                     }
                 }
         );
@@ -806,6 +833,7 @@ public class RTConfigVisualsConfig extends Config {
         inventoryCustomBgPath = "";
         save();
         AssetHelper.INSTANCE.invalidateDynamicImage("rtconfig_inventory_bg");
+        cc.polyfrost.oneconfig.internal.gui.RTConfigInventoryRenderer.invalidateCustomBackground();
     }
 
     @Slider(
@@ -838,78 +866,13 @@ public class RTConfigVisualsConfig extends Config {
     )
     public static int inventoryParticleStyle = 0;
 
-    // Hotbar & HUD Bars inside Custom Inventory
-    @Dropdown(
-            name = "Hotbar Style",
-            description = "Customize hotbar backdrop preset.",
-            category = "Inventory",
-            subcategory = "Hotbar",
-            options = {"Vanilla", "Theme", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "Clear", "RGB"}
-    )
-    public static int hotbarStyle = 0;
-
-    @Slider(
-            name = "Hotbar Opacity",
-            description = "Background opacity for custom hotbar styles.",
-            category = "Inventory",
-            subcategory = "Hotbar",
-            min = 10f,
-            max = 100f,
-            step = 5
-    )
-    public static int hotbarBgOpacity = 75;
-
-    @Slider(
-            name = "Hotbar Radius",
-            description = "Corner rounding radius for the custom hotbar.",
-            category = "Inventory",
-            subcategory = "Hotbar",
-            min = 0f,
-            max = 10f
-    )
-    public static float hotbarCornerRadius = 4.0f;
-
-    @Switch(
-            name = "Slot Glow",
-            description = "Add smooth glow and sliding highlight on the selected hotbar slot.",
-            category = "Inventory",
-            subcategory = "Hotbar"
-    )
-    public static boolean hotbarSlotGlow = true;
-
-    @Dropdown(
-            name = "Hearts Theme",
-            description = "Visual style for health and absorption hearts.",
-            category = "Inventory",
-            subcategory = "HUD Bars",
-            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
-    )
-    public static int heartsTheme = 0;
-
-    @Dropdown(
-            name = "Food Theme",
-            description = "Visual style for the hunger / food bar.",
-            category = "Inventory",
-            subcategory = "HUD Bars",
-            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
-    )
-    public static int foodTheme = 0;
-
-    @Dropdown(
-            name = "XP Theme",
-            description = "Visual style for the experience bar.",
-            category = "Inventory",
-            subcategory = "HUD Bars",
-            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
-    )
-    public static int xpBarTheme = 0;
-
     // ==================== 10. Custom Hand / Viewmodel ====================
     @Switch(
             name = "Custom Viewmodel",
             description = "Customize 3D first-person hand & held item offset, scale, rotation, and swing speed.",
             category = "Viewmodel",
-            subcategory = "Hand Position"
+            subcategory = "Hand Position",
+            size = 2
     )
     public static boolean viewmodelEnabled = false;
 
@@ -996,12 +959,32 @@ public class RTConfigVisualsConfig extends Config {
     )
     public static float viewmodelSwingSpeed = 1.0f;
 
+    @Switch(
+            name = "Low Fire",
+            description = "Lower first-person flames while burning so PvP visibility stays clear.",
+            category = "Viewmodel",
+            subcategory = "Fire Overlay",
+            size = 2
+    )
+    public static boolean lowFireEnabled = true;
+
+    @Slider(
+            name = "Fire Offset",
+            description = "Vertical height offset for first-person fire (negative lowers the flame).",
+            category = "Viewmodel",
+            subcategory = "Fire Overlay",
+            min = -0.50f,
+            max = 0.0f
+    )
+    public static float fireHeightOffset = -0.30f;
+
     // ==================== 11. Chunk Animator ====================
     @Switch(
             name = "Chunk Animator",
             description = "Smoothly animate newly loaded world chunks gliding into place instead of popping in.",
             category = "Chunk Animator",
-            subcategory = "Chunk Animator"
+            subcategory = "Chunk Animator",
+            size = 2
     )
     public static boolean chunkAnimatorEnabled = false;
 
@@ -1068,7 +1051,8 @@ public class RTConfigVisualsConfig extends Config {
             placeholder = "Notch",
             description = "Licensed Minecraft nickname whose skin you want to display visually.",
             category = "Skins",
-            subcategory = "Skins"
+            subcategory = "Skins",
+            size = 2
     )
     public static String customSkinUsername = "";
 
@@ -1135,7 +1119,7 @@ public class RTConfigVisualsConfig extends Config {
             text = "Choose PNG",
             category = "Skins",
             subcategory = "Cape Model",
-            size = 1
+            size = 2
     )
     public void pickCustomCapeFileBtn() {
         RTConfigSkinManager.INSTANCE.pickLocalCapeFile();
@@ -1254,10 +1238,6 @@ public class RTConfigVisualsConfig extends Config {
         addDependency("inventoryParticlesEnabled", "inventoryStyleEnabled");
         addDependency("inventoryParticleStyle", () -> inventoryStyleEnabled && inventoryParticlesEnabled);
 
-        addDependency("hotbarBgOpacity", () -> hotbarStyle > 0 && hotbarStyle != 6);
-        addDependency("hotbarCornerRadius", () -> hotbarStyle > 0);
-        addDependency("hotbarSlotGlow", () -> hotbarStyle > 0);
-
         addDependency("viewmodelHandX", "viewmodelEnabled");
         addDependency("viewmodelHandY", "viewmodelEnabled");
         addDependency("viewmodelHandZ", "viewmodelEnabled");
@@ -1266,6 +1246,7 @@ public class RTConfigVisualsConfig extends Config {
         addDependency("viewmodelRotY", "viewmodelEnabled");
         addDependency("viewmodelRotZ", "viewmodelEnabled");
         addDependency("viewmodelSwingSpeed", "viewmodelEnabled");
+        addDependency("fireHeightOffset", "lowFireEnabled");
 
         addDependency("chunkAnimMode", "chunkAnimatorEnabled");
         addDependency("chunkAnimEasing", "chunkAnimatorEnabled");

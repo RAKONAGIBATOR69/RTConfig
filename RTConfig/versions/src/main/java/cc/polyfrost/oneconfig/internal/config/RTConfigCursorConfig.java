@@ -34,7 +34,8 @@ public class RTConfigCursorConfig extends Config {
     @Switch(
             name = "Custom Cursor",
             description = "Replace the OS pointer inside Minecraft menus with a crisp vector, pixel-art, or PNG cursor.",
-            category = "Cursor"
+            category = "Cursor",
+            size = 2
     )
     public static boolean customCursorEnabled = false;
 
@@ -53,6 +54,7 @@ public class RTConfigCursorConfig extends Config {
             name = "Cursor Preset",
             description = "Select a sharp vector pointer, pixel cursor, custom 16x16 canvas, or uploaded PNG.",
             category = "Cursor",
+            size = 2,
             options = {
                     "Sleek Arrow",
                     "Retro Pixel",
@@ -92,7 +94,8 @@ public class RTConfigCursorConfig extends Config {
             name = "Theme Accent",
             description = "Automatically tint the cursor outline to match the active RTConfig theme accent.",
             category = "Colors",
-            subcategory = "Tint"
+            subcategory = "Tint",
+            size = 2
     )
     public static boolean followThemeAccent = true;
 

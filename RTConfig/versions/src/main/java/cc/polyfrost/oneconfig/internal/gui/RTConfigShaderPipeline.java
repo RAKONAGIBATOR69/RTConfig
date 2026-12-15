@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.shader.Framebuffer;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GLContext;
 
@@ -74,6 +75,8 @@ public final class RTConfigShaderPipeline {
             + "uniform float uRadius;\n"
             + "uniform vec4 uGlowColor;\n"
             + "uniform vec4 uCoreColor;\n"
+            + "uniform vec4 uColorC;\n"
+            + "uniform float uColorCount;\n"
             + "uniform float uIntensity;\n"
             + "uniform float uSpread;\n"
             + "float sdRoundBox(vec2 p, vec2 b, float r) {\n"
@@ -90,8 +93,85 @@ public final class RTConfigShaderPipeline {
             + "    float outMask = smoothstep(-0.75, 0.45, d);\n"
             + "    float total = (tightHalo + edgeBand) * outMask * uIntensity;\n"
             + "    float coreMix = clamp(edgeBand * 1.1 + tightHalo * 0.4, 0.0, 1.0);\n"
-            + "    vec3 col = mix(uGlowColor.rgb, uCoreColor.rgb, coreMix);\n"
+            + "    vec3 col;\n"
+            + "    if (uColorCount > 2.5) {\n"
+            + "        float t = clamp(0.5 + (p.x / max(1.0, uHalfSize.x) * 0.36 + p.y / max(1.0, uHalfSize.y) * 0.18), 0.0, 1.0);\n"
+            + "        vec3 multiCol = t < 0.5 ? mix(uGlowColor.rgb, uCoreColor.rgb, t * 2.0) : mix(uCoreColor.rgb, uColorC.rgb, (t - 0.5) * 2.0);\n"
+            + "        col = mix(multiCol, vec3(1.0), coreMix * 0.32);\n"
+            + "    } else if (uColorCount > 1.5) {\n"
+            + "        float t = clamp(0.5 + (p.x / max(1.0, uHalfSize.x) * 0.42), 0.0, 1.0);\n"
+            + "        vec3 duoCol = mix(uGlowColor.rgb, uCoreColor.rgb, t);\n"
+            + "        col = mix(duoCol, vec3(1.0), coreMix * 0.32);\n"
+            + "    } else {\n"
+            + "        col = mix(uGlowColor.rgb, uCoreColor.rgb, coreMix);\n"
+            + "    }\n"
             + "    gl_FragColor = vec4(col, clamp(total, 0.0, 0.85));\n"
+            + "}\n";
+
+    private static final String ENCHANT_FRAG =
+            "#version 120\n"
+            + "uniform vec2 uHalfSize;\n"
+            + "uniform float uRadius;\n"
+            + "uniform vec4 uColorA;\n"
+            + "uniform vec4 uColorB;\n"
+            + "uniform vec4 uColorC;\n"
+            + "uniform vec4 uCoreColor;\n"
+            + "uniform float uColorCount;\n"
+            + "uniform float uPhase;\n"
+            + "uniform float uPulse;\n"
+            + "uniform float uIntensity;\n"
+            + "float sdRoundBox(vec2 p, vec2 b, float r) {\n"
+            + "    vec2 q = abs(p) - (b - vec2(r));\n"
+            + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
+            + "}\n"
+            + "void main() {\n"
+            + "    vec2 p = gl_TexCoord[0].xy;\n"
+            + "    float d = sdRoundBox(p, uHalfSize, uRadius);\n"
+            + "    float mask = clamp(0.65 - d, 0.0, 1.0);\n"
+            + "    if (mask <= 0.002) discard;\n"
+            + "    float proj = p.x * 0.898794 - p.y * 0.438371;\n"
+            + "    float span = max(uHalfSize.x * 3.30, 80.0);\n"
+            + "    float bandCenter = -span * 0.5 + span * uPhase;\n"
+            + "    float bandHalf = max(20.0, uHalfSize.x * 0.34);\n"
+            + "    float dist = abs(proj - bandCenter);\n"
+            + "    float edgeBand = exp(-(dist * dist) / max(18.0, bandHalf * bandHalf * 0.42));\n"
+            + "    float coreBand = exp(-(dist * dist) / max(6.0, bandHalf * bandHalf * 0.065));\n"
+            + "    float diagT = clamp(0.5 + (p.x / max(1.0, uHalfSize.x) + p.y / max(1.0, uHalfSize.y)) * 0.28, 0.0, 1.0);\n"
+            + "    vec3 washCol;\n"
+            + "    if (uColorCount > 2.5) {\n"
+            + "        washCol = diagT < 0.5 ? mix(uColorA.rgb, uColorB.rgb, diagT * 2.0) : mix(uColorB.rgb, uColorC.rgb, (diagT - 0.5) * 2.0);\n"
+            + "    } else {\n"
+            + "        washCol = mix(uColorA.rgb, uColorB.rgb, diagT);\n"
+            + "    }\n"
+            + "    float washAlpha = 0.095 + 0.055 * uPulse + 0.135 * uIntensity;\n"
+            + "    vec3 beamBase = uColorCount > 1.5 ? mix(washCol, uCoreColor.rgb, 0.36) : uColorA.rgb;\n"
+            + "    vec3 glintCol = mix(beamBase, uCoreColor.rgb, clamp(coreBand * 0.82, 0.0, 1.0));\n"
+            + "    float glintAlpha = edgeBand * (0.22 + 0.24 * uIntensity) + coreBand * (0.20 + 0.26 * uIntensity);\n"
+            + "    float totalA = clamp((washAlpha + glintAlpha) * mask * uColorA.a, 0.0, 0.84);\n"
+            + "    vec3 finalCol = mix(washCol, glintCol, clamp(glintAlpha / max(0.001, washAlpha + glintAlpha), 0.0, 1.0));\n"
+            + "    gl_FragColor = vec4(finalCol, totalA);\n"
+            + "}\n";
+
+    private static final String TEXTURE_ROUND_FRAG =
+            "#version 120\n"
+            + "uniform sampler2D uTex;\n"
+            + "uniform vec2 uHalfSize;\n"
+            + "uniform float uRadius;\n"
+            + "uniform vec4 uUvRect;\n"
+            + "uniform float uAlpha;\n"
+            + "float sdRoundBox(vec2 p, vec2 b, float r) {\n"
+            + "    vec2 q = abs(p) - (b - vec2(r));\n"
+            + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
+            + "}\n"
+            + "void main() {\n"
+            + "    vec2 p = gl_TexCoord[0].xy;\n"
+            + "    float d = sdRoundBox(p, uHalfSize, uRadius);\n"
+            + "    float mask = clamp(0.75 - d, 0.0, 1.0);\n"
+            + "    if (mask <= 0.002) discard;\n"
+            + "    vec2 norm = clamp((p + uHalfSize) / max(uHalfSize * 2.0, vec2(1.0)), 0.0, 1.0);\n"
+            + "    vec2 uv = mix(uUvRect.xy, uUvRect.zw, norm);\n"
+            + "    vec4 texCol = texture2D(uTex, uv);\n"
+            + "    gl_FragColor = vec4(texCol.rgb, texCol.a * mask * uAlpha);\n"
             + "}\n";
 
     private static boolean compiledAttempted = false;
@@ -99,6 +179,8 @@ public final class RTConfigShaderPipeline {
     private static int blurProgram = 0;
     private static int frostProgram = 0;
     private static int bloomProgram = 0;
+    private static int enchantProgram = 0;
+    private static int texRoundProgram = 0;
 
     private static Framebuffer blurFboA = null;
     private static Framebuffer blurFboB = null;
@@ -141,7 +223,9 @@ public final class RTConfigShaderPipeline {
             blurProgram = linkProgram(COMMON_VERT, BLUR_FRAG);
             frostProgram = linkProgram(COMMON_VERT, FROST_FRAG);
             bloomProgram = linkProgram(COMMON_VERT, BLOOM_FRAG);
-            shadersReady = (blurProgram != 0 && frostProgram != 0 && bloomProgram != 0);
+            enchantProgram = linkProgram(COMMON_VERT, ENCHANT_FRAG);
+            texRoundProgram = linkProgram(COMMON_VERT, TEXTURE_ROUND_FRAG);
+            shadersReady = (blurProgram != 0 && frostProgram != 0 && bloomProgram != 0 && enchantProgram != 0);
         } catch (Throwable ignored) {
             shadersReady = false;
         }
@@ -496,6 +580,12 @@ public final class RTConfigShaderPipeline {
      */
     public static boolean renderAdditiveBloom(float x, float y, float w, float h, float radius,
                                               int glowArgb, int coreArgb, float intensity, float spread) {
+        return renderAdditiveBloom(x, y, w, h, radius, glowArgb, coreArgb, coreArgb, 1, intensity, spread);
+    }
+
+    public static boolean renderAdditiveBloom(float x, float y, float w, float h, float radius,
+                                              int glowA, int glowB, int glowC, int colorCount,
+                                              float intensity, float spread) {
         if (w <= 1f || h <= 1f || intensity <= 0.01f) return false;
         if (!isAvailable()) return false;
 
@@ -521,15 +611,21 @@ public final class RTConfigShaderPipeline {
             GL20.glUniform2f(GL20.glGetUniformLocation(bloomProgram, "uHalfSize"), hw, hh);
             GL20.glUniform1f(GL20.glGetUniformLocation(bloomProgram, "uRadius"), r);
             GL20.glUniform4f(GL20.glGetUniformLocation(bloomProgram, "uGlowColor"),
-                    ((glowArgb >>> 16) & 0xFF) / 255f,
-                    ((glowArgb >>> 8) & 0xFF) / 255f,
-                    (glowArgb & 0xFF) / 255f,
+                    ((glowA >>> 16) & 0xFF) / 255f,
+                    ((glowA >>> 8) & 0xFF) / 255f,
+                    (glowA & 0xFF) / 255f,
                     1f);
             GL20.glUniform4f(GL20.glGetUniformLocation(bloomProgram, "uCoreColor"),
-                    ((coreArgb >>> 16) & 0xFF) / 255f,
-                    ((coreArgb >>> 8) & 0xFF) / 255f,
-                    (coreArgb & 0xFF) / 255f,
+                    ((glowB >>> 16) & 0xFF) / 255f,
+                    ((glowB >>> 8) & 0xFF) / 255f,
+                    (glowB & 0xFF) / 255f,
                     1f);
+            GL20.glUniform4f(GL20.glGetUniformLocation(bloomProgram, "uColorC"),
+                    ((glowC >>> 16) & 0xFF) / 255f,
+                    ((glowC >>> 8) & 0xFF) / 255f,
+                    (glowC & 0xFF) / 255f,
+                    1f);
+            GL20.glUniform1f(GL20.glGetUniformLocation(bloomProgram, "uColorCount"), (float) Math.max(1, Math.min(3, colorCount)));
             GL20.glUniform1f(GL20.glGetUniformLocation(bloomProgram, "uIntensity"), Math.max(0f, Math.min(1.6f, intensity)));
             GL20.glUniform1f(GL20.glGetUniformLocation(bloomProgram, "uSpread"), pad);
 
@@ -555,6 +651,181 @@ public final class RTConfigShaderPipeline {
             GlStateManager.enableDepth();
             GlStateManager.depthMask(true);
             GlStateManager.color(1f, 1f, 1f, 1f);
+        }
+    }
+
+    /**
+     * Strictly SDF-rounded enchantment glint shimmer pass matching exact button corner radius.
+     * Supports 2-stop theme glint or 3-stop wallpaper multi-glow sweep.
+     */
+    public static boolean renderRoundedEnchantGlint(float x, float y, float w, float h, float radius,
+                                                    int colorA, int colorB, int coreColor,
+                                                    float phase, float pulse, float intensity, float alpha) {
+        return renderRoundedEnchantGlint(x, y, w, h, radius, colorA, colorB, colorB, coreColor, 2, phase, pulse, intensity, alpha);
+    }
+
+    public static boolean renderRoundedEnchantGlint(float x, float y, float w, float h, float radius,
+                                                    int colorA, int colorB, int colorC, int coreColor, int colorCount,
+                                                    float phase, float pulse, float intensity, float alpha) {
+        if (w <= 2f || h <= 2f || alpha <= 0.01f) return false;
+        if (!isAvailable() || enchantProgram == 0) return false;
+
+        int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        try {
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            GlStateManager.disableTexture2D();
+            GlStateManager.disableDepth();
+            GlStateManager.depthMask(false);
+            GlStateManager.disableAlpha();
+            GlStateManager.disableCull();
+            GlStateManager.disableLighting();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.color(1f, 1f, 1f, 1f);
+
+            float ix = x + 0.5f;
+            float iy = y + 0.5f;
+            float iw = Math.max(2f, w - 1.0f);
+            float ih = Math.max(2f, h - 1.0f);
+            float hw = iw * 0.5f;
+            float hh = ih * 0.5f;
+            float r = Math.max(0.5f, Math.min(Math.max(0f, radius - 0.4f), Math.min(hw, hh)));
+
+            GL20.glUseProgram(enchantProgram);
+            GL20.glUniform2f(GL20.glGetUniformLocation(enchantProgram, "uHalfSize"), hw, hh);
+            GL20.glUniform1f(GL20.glGetUniformLocation(enchantProgram, "uRadius"), r);
+            GL20.glUniform4f(GL20.glGetUniformLocation(enchantProgram, "uColorA"),
+                    ((colorA >>> 16) & 0xFF) / 255f,
+                    ((colorA >>> 8) & 0xFF) / 255f,
+                    (colorA & 0xFF) / 255f,
+                    Math.max(0f, Math.min(1f, alpha)));
+            GL20.glUniform4f(GL20.glGetUniformLocation(enchantProgram, "uColorB"),
+                    ((colorB >>> 16) & 0xFF) / 255f,
+                    ((colorB >>> 8) & 0xFF) / 255f,
+                    (colorB & 0xFF) / 255f,
+                    1f);
+            GL20.glUniform4f(GL20.glGetUniformLocation(enchantProgram, "uColorC"),
+                    ((colorC >>> 16) & 0xFF) / 255f,
+                    ((colorC >>> 8) & 0xFF) / 255f,
+                    (colorC & 0xFF) / 255f,
+                    1f);
+            GL20.glUniform4f(GL20.glGetUniformLocation(enchantProgram, "uCoreColor"),
+                    ((coreColor >>> 16) & 0xFF) / 255f,
+                    ((coreColor >>> 8) & 0xFF) / 255f,
+                    (coreColor & 0xFF) / 255f,
+                    1f);
+            GL20.glUniform1f(GL20.glGetUniformLocation(enchantProgram, "uColorCount"), (float) Math.max(1, Math.min(3, colorCount)));
+            GL20.glUniform1f(GL20.glGetUniformLocation(enchantProgram, "uPhase"), phase);
+            GL20.glUniform1f(GL20.glGetUniformLocation(enchantProgram, "uPulse"), pulse);
+            GL20.glUniform1f(GL20.glGetUniformLocation(enchantProgram, "uIntensity"), Math.max(0f, Math.min(1f, intensity)));
+
+            GL11.glBegin(GL11.GL_QUADS);
+            GL11.glTexCoord2f(-hw - 1f, -hh - 1f);
+            GL11.glVertex2f(ix - 1f, iy - 1f);
+            GL11.glTexCoord2f(-hw - 1f, hh + 1f);
+            GL11.glVertex2f(ix - 1f, iy + ih + 1f);
+            GL11.glTexCoord2f(hw + 1f, hh + 1f);
+            GL11.glVertex2f(ix + iw + 1f, iy + ih + 1f);
+            GL11.glTexCoord2f(hw + 1f, -hh - 1f);
+            GL11.glVertex2f(ix + iw + 1f, iy - 1f);
+            GL11.glEnd();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            GL20.glUseProgram(prevProgram);
+            GlStateManager.enableTexture2D();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.enableAlpha();
+            GlStateManager.enableCull();
+            GlStateManager.enableDepth();
+            GlStateManager.depthMask(true);
+            GlStateManager.color(1f, 1f, 1f, 1f);
+        }
+    }
+
+    /**
+     * Draws an OpenGL texture inside an analytical SDF rounded rectangle with clean cover/fit UVs.
+     * Falls back seamlessly to a rectangular OpenGL quad if GLSL shaders are inactive.
+     */
+    public static void renderTexturedRoundedRect(int texId, float x, float y, float w, float h, float radius,
+                                                float u0, float v0, float u1, float v1, float alpha) {
+        if (texId == 0 || w <= 0.5f || h <= 0.5f || alpha <= 0.005f) return;
+        boolean canUseRounded = false;
+        try {
+            if (!RTConfigShaderCompat.isShaderActive() && GLContext.getCapabilities().OpenGL20) {
+                ensureCompiled();
+                canUseRounded = (texRoundProgram != 0 && radius > 0.25f);
+            }
+        } catch (Throwable ignored) {
+            canUseRounded = false;
+        }
+
+        int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        try {
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            GlStateManager.disableLighting();
+            GlStateManager.disableDepth();
+            GlStateManager.depthMask(false);
+            GlStateManager.disableAlpha();
+            GlStateManager.disableCull();
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.bindTexture(texId);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+
+            if (canUseRounded) {
+                float hw = w * 0.5f;
+                float hh = h * 0.5f;
+                float r = Math.max(0.5f, Math.min(radius, Math.min(hw, hh)));
+                GlStateManager.color(1f, 1f, 1f, 1f);
+                GL20.glUseProgram(texRoundProgram);
+                GL20.glUniform1i(GL20.glGetUniformLocation(texRoundProgram, "uTex"), 0);
+                GL20.glUniform2f(GL20.glGetUniformLocation(texRoundProgram, "uHalfSize"), hw, hh);
+                GL20.glUniform1f(GL20.glGetUniformLocation(texRoundProgram, "uRadius"), r);
+                GL20.glUniform4f(GL20.glGetUniformLocation(texRoundProgram, "uUvRect"), u0, v0, u1, v1);
+                GL20.glUniform1f(GL20.glGetUniformLocation(texRoundProgram, "uAlpha"), Math.max(0f, Math.min(1f, alpha)));
+
+                GL11.glBegin(GL11.GL_QUADS);
+                GL11.glTexCoord2f(-hw, -hh);
+                GL11.glVertex2f(x, y);
+                GL11.glTexCoord2f(-hw, hh);
+                GL11.glVertex2f(x, y + h);
+                GL11.glTexCoord2f(hw, hh);
+                GL11.glVertex2f(x + w, y + h);
+                GL11.glTexCoord2f(hw, -hh);
+                GL11.glVertex2f(x + w, y);
+                GL11.glEnd();
+            } else {
+                GL20.glUseProgram(0);
+                GlStateManager.color(1f, 1f, 1f, Math.max(0f, Math.min(1f, alpha)));
+                GL11.glBegin(GL11.GL_QUADS);
+                GL11.glTexCoord2f(u0, v0);
+                GL11.glVertex2f(x, y);
+                GL11.glTexCoord2f(u0, v1);
+                GL11.glVertex2f(x, y + h);
+                GL11.glTexCoord2f(u1, v1);
+                GL11.glVertex2f(x + w, y + h);
+                GL11.glTexCoord2f(u1, v0);
+                GL11.glVertex2f(x + w, y);
+                GL11.glEnd();
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            GL20.glUseProgram(prevProgram);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
+            GlStateManager.bindTexture(prevTex);
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            GlStateManager.enableAlpha();
+            GlStateManager.enableCull();
+            GlStateManager.enableDepth();
+            GlStateManager.depthMask(true);
         }
     }
 }

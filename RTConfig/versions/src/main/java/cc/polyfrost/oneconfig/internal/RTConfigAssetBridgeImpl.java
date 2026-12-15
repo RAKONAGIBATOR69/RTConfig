@@ -42,6 +42,7 @@ import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
 import cc.polyfrost.oneconfig.platform.Platform;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.TinyFD;
 import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import cc.polyfrost.oneconfig.utils.SearchUtils;
@@ -1153,50 +1154,205 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     }
 
     // ==================== File Picker & Custom Mod Icons ====================
+    public static String sanitizePickedPath(String raw) {
+        if (raw == null) return "";
+        String p = raw.trim();
+        if ((p.startsWith("\"") && p.endsWith("\"")) || (p.startsWith("'") && p.endsWith("'"))) {
+            p = p.substring(1, p.length() - 1).trim();
+        }
+        if (p.startsWith("file:///")) {
+            p = p.substring("file:///".length());
+            if (!p.isEmpty() && p.indexOf(':') < 0 && !p.startsWith("/")) {
+                p = "/" + p;
+            }
+        } else if (p.startsWith("file://")) {
+            p = p.substring("file://".length());
+        }
+        return p;
+    }
+
+    private static String resolveDefaultPickerDir() {
+        try {
+            String home = System.getProperty("user.home", "");
+            if (!home.isEmpty()) {
+                File pics = new File(home, "Pictures");
+                if (pics.isDirectory()) return pics.getAbsolutePath() + File.separator;
+                File homeDir = new File(home);
+                if (homeDir.isDirectory()) return homeDir.getAbsolutePath() + File.separator;
+            }
+        } catch (Throwable ignored) {
+        }
+        return getSafeMcDataDir().getAbsolutePath() + File.separator;
+    }
+
+    private static String[] normalizeCleanExtensions(String[] extensions) {
+        if (extensions == null || extensions.length == 0) return null;
+        Set<String> cleaned = new LinkedHashSet<>();
+        for (String e : extensions) {
+            if (e == null) continue;
+            String ext = e.trim().toLowerCase(Locale.ENGLISH);
+            while (ext.startsWith(".")) ext = ext.substring(1);
+            if (ext.startsWith("*.")) ext = ext.substring(2);
+            if (!ext.isEmpty()) cleaned.add(ext);
+        }
+        return cleaned.isEmpty() ? null : cleaned.toArray(new String[0]);
+    }
+
+    private String openPowerShellWindowsDialog(String safeTitle, String[] cleanExts) {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ENGLISH);
+        if (!os.contains("win")) return null;
+        try {
+            StringBuilder filter = new StringBuilder();
+            if (cleanExts != null && cleanExts.length > 0) {
+                filter.append("Supported Files (");
+                for (int i = 0; i < cleanExts.length; i++) {
+                    if (i > 0) filter.append(", ");
+                    filter.append("*.").append(cleanExts[i]);
+                }
+                filter.append(")|");
+                for (int i = 0; i < cleanExts.length; i++) {
+                    if (i > 0) filter.append(";");
+                    filter.append("*.").append(cleanExts[i]);
+                }
+                filter.append("|All Files (*.*)|*.*");
+            } else {
+                filter.append("All Files (*.*)|*.*");
+            }
+            String psTitle = safeTitle.replace("'", "''");
+            String psDir = resolveDefaultPickerDir().replace("'", "''");
+            String psFilter = filter.toString().replace("'", "''");
+            String script = "Add-Type -AssemblyName System.Windows.Forms; "
+                    + "$d = New-Object System.Windows.Forms.OpenFileDialog; "
+                    + "$d.Title = '" + psTitle + "'; "
+                    + "$d.InitialDirectory = '" + psDir + "'; "
+                    + "$d.Filter = '" + psFilter + "'; "
+                    + "$f = New-Object System.Windows.Forms.Form -Property @{TopMost=$true}; "
+                    + "if ($d.ShowDialog($f) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::WriteLine($d.FileName) }";
+            Process proc = new ProcessBuilder("powershell.exe", "-NoProfile", "-STA", "-Command", script)
+                    .redirectErrorStream(true)
+                    .start();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (InputStream is = proc.getInputStream()) {
+                byte[] buf = new byte[1024];
+                int n;
+                while ((n = is.read(buf)) != -1) {
+                    out.write(buf, 0, n);
+                }
+            }
+            proc.waitFor();
+            String res = sanitizePickedPath(new String(out.toByteArray(), StandardCharsets.UTF_8));
+            if (!res.isEmpty() && new File(res).isFile()) {
+                return res;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private String openNativeOrSwingDialog(String title, String[] extensions) {
-        final String safeTitle = title != null ? title : "Select File";
-        if (java.awt.GraphicsEnvironment.isHeadless()) {
+        final String safeTitle = title != null && !title.trim().isEmpty() ? title : "Select File";
+        final String[] cleanExts = normalizeCleanExtensions(extensions);
+
+        // 1. Primary path: LWJGL TinyFileDialogs (works even when Java AWT is headless or Minecraft is fullscreen)
+        boolean tinyFdCompleted = false;
+        try {
+            String[] tinyPatterns = null;
+            String filterDesc = null;
+            if (cleanExts != null && cleanExts.length > 0) {
+                tinyPatterns = new String[cleanExts.length];
+                StringBuilder desc = new StringBuilder();
+                for (int i = 0; i < cleanExts.length; i++) {
+                    tinyPatterns[i] = "*." + cleanExts[i];
+                    if (i > 0) desc.append(", ");
+                    desc.append("*.").append(cleanExts[i]);
+                }
+                filterDesc = desc.toString();
+            }
+            File chosen = TinyFD.INSTANCE.openFileSelector(safeTitle, resolveDefaultPickerDir(), tinyPatterns, filterDesc);
+            tinyFdCompleted = true;
+            if (chosen != null) {
+                String p = sanitizePickedPath(chosen.getAbsolutePath());
+                if (!p.isEmpty()) return p;
+            }
+        } catch (Throwable ignored) {
+            tinyFdCompleted = false;
+        }
+        if (tinyFdCompleted) {
+            // User explicitly canceled TinyFD dialog — do not spawn a duplicate dialog
             return null;
         }
+
+        // 2. Headless OS fallback (Windows PowerShell WinForms dialog)
+        if (java.awt.GraphicsEnvironment.isHeadless()) {
+            return openPowerShellWindowsDialog(safeTitle, cleanExts);
+        }
+
+        // 3. AWT / Swing foreground fallback with alwaysOnTop parent frame
         final AtomicReference<String> resRef = new AtomicReference<>(null);
         Runnable swingOrAwtTask = () -> {
+            Frame owner = null;
             try {
-                FileDialog fd = new FileDialog((Frame) null, safeTitle, FileDialog.LOAD);
-                if (extensions != null && extensions.length > 0) {
-                    final Set<String> exts = new LinkedHashSet<>();
-                    for (String e : extensions) {
-                        if (e != null && !e.isEmpty()) exts.add(e.toLowerCase(Locale.ENGLISH));
-                    }
-                    fd.setFilenameFilter((dir, name) -> {
-                        String low = name.toLowerCase(Locale.ENGLISH);
-                        for (String ext : exts) {
-                            if (low.endsWith("." + ext)) return true;
-                        }
-                        return false;
-                    });
+                try {
+                    javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName());
+                } catch (Throwable ignored) {
                 }
-                fd.setVisible(true);
-                String file = fd.getFile();
-                String dir = fd.getDirectory();
-                fd.dispose();
-                if (file != null && dir != null) {
-                    resRef.set(new File(dir, file).getAbsolutePath());
+                owner = new Frame(safeTitle);
+                owner.setUndecorated(true);
+                owner.setAlwaysOnTop(true);
+                owner.setLocationRelativeTo(null);
+
+                JFileChooser chooser = new JFileChooser(resolveDefaultPickerDir());
+                chooser.setDialogTitle(safeTitle);
+                chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+                if (cleanExts != null && cleanExts.length > 0) {
+                    chooser.setFileFilter(new FileNameExtensionFilter(String.join(", ", cleanExts), cleanExts));
+                }
+                if (chooser.showOpenDialog(owner) == JFileChooser.APPROVE_OPTION && chooser.getSelectedFile() != null) {
+                    resRef.set(sanitizePickedPath(chooser.getSelectedFile().getAbsolutePath()));
                     return;
                 }
             } catch (Throwable ignored) {
+            } finally {
+                if (owner != null) {
+                    try {
+                        owner.dispose();
+                    } catch (Throwable ignored) {
+                    }
+                }
             }
             if (resRef.get() == null) {
+                Frame fdOwner = null;
                 try {
-                    JFileChooser chooser = new JFileChooser();
-                    chooser.setDialogTitle(safeTitle);
-                    chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-                    if (extensions != null && extensions.length > 0) {
-                        chooser.setFileFilter(new FileNameExtensionFilter(String.join(", ", extensions), extensions));
+                    fdOwner = new Frame(safeTitle);
+                    fdOwner.setAlwaysOnTop(true);
+                    FileDialog fd = new FileDialog(fdOwner, safeTitle, FileDialog.LOAD);
+                    fd.setDirectory(resolveDefaultPickerDir());
+                    if (cleanExts != null && cleanExts.length > 0) {
+                        final Set<String> exts = new LinkedHashSet<>();
+                        Collections.addAll(exts, cleanExts);
+                        fd.setFilenameFilter((dir, name) -> {
+                            String low = name.toLowerCase(Locale.ENGLISH);
+                            for (String ext : exts) {
+                                if (low.endsWith("." + ext)) return true;
+                            }
+                            return false;
+                        });
                     }
-                    if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION && chooser.getSelectedFile() != null) {
-                        resRef.set(chooser.getSelectedFile().getAbsolutePath());
+                    fd.setVisible(true);
+                    String file = fd.getFile();
+                    String dir = fd.getDirectory();
+                    fd.dispose();
+                    if (file != null && dir != null) {
+                        resRef.set(sanitizePickedPath(new File(dir, file).getAbsolutePath()));
                     }
                 } catch (Throwable ignored) {
+                } finally {
+                    if (fdOwner != null) {
+                        try {
+                            fdOwner.dispose();
+                        } catch (Throwable ignored) {
+                        }
+                    }
                 }
             }
         };
@@ -1208,7 +1364,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             }
         } catch (Throwable ignored) {
         }
-        return resRef.get();
+        String finalPath = resRef.get();
+        if (finalPath == null) {
+            finalPath = openPowerShellWindowsDialog(safeTitle, cleanExts);
+        }
+        return finalPath;
     }
 
     @Override
@@ -1344,7 +1504,10 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 cfg.speedHud,
                 cfg.sessionHud,
                 cfg.potionHud,
-                cfg.bwResourcesHud
+                cfg.bwResourcesHud,
+                cfg.keystrokesHud,
+                cfg.armorHud,
+                cfg.toggleSprintHud
         };
         for (Hud h : targets) {
             if (h instanceof BasicHud) {
@@ -1365,8 +1528,10 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             copyField(BasicHud.class, src, dst, "border");
             copyField(BasicHud.class, src, dst, "cornerRadius");
             copyField(BasicHud.class, src, dst, "borderSize");
-            copyField(BasicHud.class, src, dst, "paddingX");
-            copyField(BasicHud.class, src, dst, "paddingY");
+            if (!(dst instanceof RTConfigBuiltinHudsConfig.KeystrokesHud)) {
+                copyField(BasicHud.class, src, dst, "paddingX");
+                copyField(BasicHud.class, src, dst, "paddingY");
+            }
             copyField(BasicHud.class, src, dst, "cardStyle");
             copyField(BasicHud.class, src, dst, "dropShadow");
             dst.setScale(src.getScale(), false);
@@ -1499,7 +1664,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 break;
         }
 
-        BasicHud[] all = new BasicHud[]{cfg.fpsHud, cfg.cpsHud, cfg.pingHud, cfg.coordsHud, cfg.speedHud, cfg.sessionHud, cfg.potionHud, cfg.bwResourcesHud};
+        BasicHud[] all = new BasicHud[]{cfg.fpsHud, cfg.cpsHud, cfg.pingHud, cfg.coordsHud, cfg.speedHud, cfg.sessionHud, cfg.potionHud, cfg.bwResourcesHud, cfg.keystrokesHud, cfg.armorHud, cfg.toggleSprintHud};
         for (BasicHud h : all) {
             if (h == null) continue;
             try {
@@ -1546,6 +1711,9 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         else if (target == huds.sessionHud) moduleId = "hud_session";
         else if (target == huds.potionHud) moduleId = "hud_potion";
         else if (target == huds.bwResourcesHud) moduleId = "hud_bwresources";
+        else if (target == huds.keystrokesHud) moduleId = "hud_keystrokes";
+        else if (target == huds.armorHud) moduleId = "hud_armor";
+        else if (target == huds.toggleSprintHud) moduleId = "hud_togglesprint";
 
         ModConfigPage page = null;
         if (moduleId != null) {
@@ -1623,9 +1791,13 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("hud_session", "HUD", "Session Timer", "Session duration, server & total playtime.", SVGs.HISTORY.filePath, "HUDs", huds.sessionHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_potion", "HUD", "Potion Status", "Active potion effects with timers & progress bars.", SVGs.APERTURE_FILL.filePath, "HUDs", huds.potionHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_bwresources", "HUD", "Resources", "Counts Iron, Gold, Diamond & Emerald in inventory.", SVGs.BOX.filePath, "HUDs", huds.bwResourcesHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_keystrokes", "HUD", "Keystrokes", "Animated WASD, click CPS & spacebar overlay.", SVGs.KEYSTROKE.filePath, "HUDs", huds.keystrokesHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_armor", "HUD", "Armor Status", "Equipped armor & held item durability tracker.", SVGs.BOX.filePath, "HUDs", huds.armorHud.isEnabled(), true, false, ""));
+            out.add(modEntry("hud_togglesprint", "HUD", "Toggle Sprint", "Auto-sprint & optional toggle-sneak status HUD.", SVGs.ARROWS_CLOCKWISE_BOLD.filePath, "HUDs", huds.toggleSprintHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_chat", "HUD", "Animated Chat", "Smooth chat motion, glass backdrop, copy & peek.", SVGs.TEXT_INPUT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.animatedChat, true, true, "anim_chat"));
             out.add(modEntry("hud_tab", "HUD", "Animated Tab", "Tab transition FX, numeric latency & outlines.", SVGs.USERS_02.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.animatedTab, true, false, "anim_tab"));
             out.add(modEntry("hud_scoreboard", "HUD", "Scoreboard", "Styled sidebar card, opacity & hide red numbers.", SVGs.LAYOUT_ALT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.scoreboardCustomEnabled, true, false, "layout"));
+            out.add(modEntry("hud_hotbar", "HUD", "Hotbar & Bars", "Custom hotbar style plus Terrarian, Amethyst & Glass hearts, food & XP bars.", SVGs.LAYOUT_ALT.filePath, "Interface", iface.enabled && (RTConfigInterfaceConfig.hotbarStyle > 0 || RTConfigInterfaceConfig.heartsTheme > 0 || RTConfigInterfaceConfig.foodTheme > 0 || RTConfigInterfaceConfig.xpBarTheme > 0), true, false, "layout"));
             out.add(modEntry("hud_layout", "HUD", "HUD Layout", "Drag and scale Chat, Tab, Scoreboard & Hotbar.", SVGs.LAYOUT_ALT.filePath, "Interface", iface.enabled, true, false, "layout"));
         }
 
@@ -1641,9 +1813,9 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("vis_entityoverlay", "VISUAL", "Entity Overlay", "Highlights entities inside attack reach range.", SVGs.USERS_02.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.entityOverlayEnabled, true, false, ""));
             out.add(modEntry("vis_killeffects", "VISUAL", "Kill Effects", "Cube Shatter, Lightning & Soul Vortex FX.", SVGs.APERTURE_FILL.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.killEffectsEnabled, true, false, ""));
             out.add(modEntry("vis_inventory", "VISUAL", "Inventory", "Themed containers, hover glow & top header.", SVGs.BOX.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled, true, false, ""));
-            out.add(modEntry("vis_viewmodel", "VISUAL", "Viewmodel", "First-person hand offset, scale & swing speed.", SVGs.BOX.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled, true, false, ""));
+            out.add(modEntry("vis_viewmodel", "VISUAL", "Viewmodel", "First-person hand offset, scale, swing speed & low fire.", SVGs.BOX.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled, true, false, ""));
             out.add(modEntry("vis_chunkanim", "VISUAL", "Chunk Animator", "Smooth slide-in animation for loaded chunks.", SVGs.APERTURE_FILL.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled, true, false, ""));
-            out.add(modEntry("vis_mcfont", "VISUAL", "Mojangles Font", "Crisp modern Minecraft font with RU & EN support.", SVGs.TEXT_INPUT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.customGameFontEnabled, true, false, ""));
+            out.add(modEntry("vis_mcfont", "VISUAL", "Global Font", "Switch Minecraft & UI font between Vanilla, Serif, Sharp, Pixel, and Clean.", SVGs.TEXT_INPUT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.getActiveFontEngine() != 0, true, false, ""));
             out.add(modEntry("vis_customskin", "VISUAL", "Skins", "Prism-style skin & cape manager via nick or PNG.", SVGs.USERS_02.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.customSkinEnabled, true, false, "skinmenu"));
         }
 
@@ -1655,9 +1827,10 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("misc_macros", "MISC", "ChatMacros", "Bind chat commands with cooldowns & quick keys.", SVGs.NOTE_PENCIL_BOLD.filePath, "Tweaks", tweaks.enabled, true, false, "macros"));
             out.add(modEntry("misc_autogg", "MISC", "Auto-GG", "Send custom GG messages on one keypress.", SVGs.TEXT_INPUT.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoGgEnabled, true, true, ""));
             out.add(modEntry("misc_mentions", "MISC", "Mention Alert", "Highlights IGN/keyword mentions with alerts.", SVGs.WARNING.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled, true, false, ""));
-            out.add(modEntry("misc_cpsalert", "MISC", "CPS Alert", "Toast alert when hitting your target CPS.", SVGs.GAUGE_FILL.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.cpsPeakToastEnabled, true, false, ""));
             out.add(modEntry("misc_screenshots", "MISC", "Screenshots", "In-game screenshot gallery, zoom & clipboard.", SVGs.APERTURE_FILL.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.screenshotHelperEnabled, true, true, "screenshots"));
-            out.add(modEntry("misc_optimizer", "MISC", "Optimizer", "Entity culling, particle cap, low fire & ping opt.", SVGs.GAUGE_FILL.filePath, "Optimizer", opt.enabled, true, false, ""));
+            out.add(modEntry("misc_reconnect", "MISC", "Auto Reconnect", "Auto-reconnect countdown & quick Reconnect button.", SVGs.ARROWS_CLOCKWISE_BOLD.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoReconnectEnabled, true, false, ""));
+            out.add(modEntry("misc_backup", "MISC", "Config Backup", "Auto-backup configs and profiles on game exit.", SVGs.BOX.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoBackupOnExit, true, false, ""));
+            out.add(modEntry("misc_optimizer", "MISC", "Optimizer", "Entity culling, particle cap, RAM clean & ping opt.", SVGs.GAUGE_FILL.filePath, "Optimizer", opt.enabled, true, false, ""));
             out.add(modEntry("misc_mainmenu", "MISC", "Main Menu", "Minimalist studio layout, wallpapers & themes.", SVGs.LAYOUT_ALT.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.customMenuEnabled, true, false, "mainmenu"));
             out.add(modEntry("misc_loading", "MISC", "Loading", "Themed splash & world-load bar with tips.", SVGs.APERTURE_FILL.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled, true, false, ""));
             out.add(modEntry("vis_cursor", "MISC", "Custom Cursor", "Vector/pixel GUI cursor & click animations.", SVGs.PICKER.filePath, "Custom Cursor", cursor.enabled && RTConfigCursorConfig.customCursorEnabled, true, false, "cursor"));
@@ -1712,9 +1885,13 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "hud_session": return huds.sessionHud.isEnabled();
             case "hud_potion": return huds.potionHud.isEnabled();
             case "hud_bwresources": return huds.bwResourcesHud.isEnabled();
+            case "hud_keystrokes": return huds.keystrokesHud.isEnabled();
+            case "hud_armor": return huds.armorHud.isEnabled();
+            case "hud_togglesprint": return huds.toggleSprintHud.isEnabled();
             case "hud_chat": return iface.enabled && RTConfigInterfaceConfig.animatedChat;
             case "hud_tab": return iface.enabled && RTConfigInterfaceConfig.animatedTab;
             case "hud_scoreboard": return iface.enabled && RTConfigInterfaceConfig.scoreboardCustomEnabled;
+            case "hud_hotbar": return iface.enabled && (RTConfigInterfaceConfig.hotbarStyle > 0 || RTConfigInterfaceConfig.heartsTheme > 0 || RTConfigInterfaceConfig.foodTheme > 0 || RTConfigInterfaceConfig.xpBarTheme > 0);
             case "hud_layout": return iface.enabled;
 
             case "vis_crosshair": return visuals.enabled && RTConfigVisualsConfig.customCrosshairEnabled;
@@ -1730,7 +1907,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "vis_inventory": return visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled;
             case "vis_viewmodel": return visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled;
             case "vis_chunkanim": return visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled;
-            case "vis_mcfont": return iface.enabled && RTConfigInterfaceConfig.customGameFontEnabled;
+            case "vis_mcfont": return iface.enabled && RTConfigInterfaceConfig.getActiveFontEngine() != 0;
             case "vis_customskin": return visuals.enabled && RTConfigVisualsConfig.customSkinEnabled;
             case "vis_cursor": return cursor.enabled && RTConfigCursorConfig.customCursorEnabled;
 
@@ -1741,8 +1918,9 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "misc_macros": return tweaks.enabled;
             case "misc_autogg": return tweaks.enabled && RTConfigTweaksConfig.autoGgEnabled;
             case "misc_mentions": return tweaks.enabled && RTConfigTweaksConfig.mentionHighlightEnabled;
-            case "misc_cpsalert": return tweaks.enabled && RTConfigTweaksConfig.cpsPeakToastEnabled;
             case "misc_screenshots": return tweaks.enabled && RTConfigTweaksConfig.screenshotHelperEnabled;
+            case "misc_reconnect": return tweaks.enabled && RTConfigTweaksConfig.autoReconnectEnabled;
+            case "misc_backup": return tweaks.enabled && RTConfigTweaksConfig.autoBackupOnExit;
             case "misc_optimizer": return opt.enabled;
             case "misc_mainmenu": return menu.enabled && RTConfigMainMenuConfig.customMenuEnabled;
             case "misc_loading": return menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled;
@@ -1771,6 +1949,9 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "hud_session": huds.sessionHud.setEnabled(!huds.sessionHud.isEnabled()); huds.save(); return huds.sessionHud.isEnabled();
             case "hud_potion": huds.potionHud.setEnabled(!huds.potionHud.isEnabled()); huds.save(); return huds.potionHud.isEnabled();
             case "hud_bwresources": huds.bwResourcesHud.setEnabled(!huds.bwResourcesHud.isEnabled()); huds.save(); return huds.bwResourcesHud.isEnabled();
+            case "hud_keystrokes": huds.keystrokesHud.setEnabled(!huds.keystrokesHud.isEnabled()); huds.save(); return huds.keystrokesHud.isEnabled();
+            case "hud_armor": huds.armorHud.setEnabled(!huds.armorHud.isEnabled()); huds.save(); return huds.armorHud.isEnabled();
+            case "hud_togglesprint": huds.toggleSprintHud.setEnabled(!huds.toggleSprintHud.isEnabled()); huds.save(); return huds.toggleSprintHud.isEnabled();
             case "hud_chat":
                 if (!iface.enabled) iface.enabled = true;
                 RTConfigInterfaceConfig.animatedChat = !RTConfigInterfaceConfig.animatedChat;
@@ -1786,8 +1967,23 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigInterfaceConfig.scoreboardCustomEnabled = !RTConfigInterfaceConfig.scoreboardCustomEnabled;
                 iface.save();
                 return RTConfigInterfaceConfig.scoreboardCustomEnabled;
+            case "hud_hotbar":
+                if (!iface.enabled) iface.enabled = true;
+                boolean hotbarOn = RTConfigInterfaceConfig.hotbarStyle > 0 || RTConfigInterfaceConfig.heartsTheme > 0
+                        || RTConfigInterfaceConfig.foodTheme > 0 || RTConfigInterfaceConfig.xpBarTheme > 0;
+                if (hotbarOn) {
+                    RTConfigInterfaceConfig.hotbarStyle = 0;
+                    RTConfigInterfaceConfig.heartsTheme = 0;
+                    RTConfigInterfaceConfig.foodTheme = 0;
+                    RTConfigInterfaceConfig.xpBarTheme = 0;
+                } else {
+                    RTConfigInterfaceConfig.hotbarStyle = 1;
+                }
+                iface.save();
+                return !hotbarOn;
             case "hud_layout":
                 iface.enabled = !iface.enabled;
+                RTConfigInterfaceConfig.syncThemeFontState();
                 iface.save();
                 return iface.enabled;
 
@@ -1860,7 +2056,9 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 return RTConfigVisualsConfig.chunkAnimatorEnabled;
             case "vis_mcfont":
                 if (!iface.enabled) iface.enabled = true;
-                RTConfigInterfaceConfig.customGameFontEnabled = !RTConfigInterfaceConfig.customGameFontEnabled;
+                RTConfigInterfaceConfig.gameFontEngine = (RTConfigInterfaceConfig.gameFontEngine == 0) ? 4 : 0;
+                RTConfigInterfaceConfig.customGameFontEnabled = (RTConfigInterfaceConfig.gameFontEngine != 0);
+                RTConfigInterfaceConfig.syncThemeFontState();
                 iface.save();
                 return RTConfigInterfaceConfig.customGameFontEnabled;
             case "vis_customskin":
@@ -1913,16 +2111,21 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigTweaksConfig.mentionAlertEnabled = mNext;
                 tweaks.save();
                 return mNext;
-            case "misc_cpsalert":
-                if (!tweaks.enabled) tweaks.enabled = true;
-                RTConfigTweaksConfig.cpsPeakToastEnabled = !RTConfigTweaksConfig.cpsPeakToastEnabled;
-                tweaks.save();
-                return RTConfigTweaksConfig.cpsPeakToastEnabled;
             case "misc_screenshots":
                 if (!tweaks.enabled) tweaks.enabled = true;
                 RTConfigTweaksConfig.screenshotHelperEnabled = !RTConfigTweaksConfig.screenshotHelperEnabled;
                 tweaks.save();
                 return RTConfigTweaksConfig.screenshotHelperEnabled;
+            case "misc_reconnect":
+                if (!tweaks.enabled) tweaks.enabled = true;
+                RTConfigTweaksConfig.autoReconnectEnabled = !RTConfigTweaksConfig.autoReconnectEnabled;
+                tweaks.save();
+                return RTConfigTweaksConfig.autoReconnectEnabled;
+            case "misc_backup":
+                if (!tweaks.enabled) tweaks.enabled = true;
+                RTConfigTweaksConfig.autoBackupOnExit = !RTConfigTweaksConfig.autoBackupOnExit;
+                tweaks.save();
+                return RTConfigTweaksConfig.autoBackupOnExit;
             case "misc_optimizer":
                 opt.enabled = !opt.enabled;
                 opt.save();
@@ -2005,9 +2208,13 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "hud_session": return buildSingleHudPage(title, huds, huds.sessionHud, "Session");
             case "hud_potion": return buildSingleHudPage(title, huds, huds.potionHud, "Combat");
             case "hud_bwresources": return buildSingleHudPage(title, huds, huds.bwResourcesHud, "Combat");
+            case "hud_keystrokes": return buildSingleHudPage(title, huds, huds.keystrokesHud, "Combat");
+            case "hud_armor": return buildSingleHudPage(title, huds, huds.armorHud, "Combat");
+            case "hud_togglesprint": return buildSingleHudPage(title, huds, huds.toggleSprintHud, "Movement");
             case "hud_chat": return buildSingleCategoryPage(title, iface, new String[]{"Animated Chat"}, null);
             case "hud_tab": return buildSingleCategoryPage(title, iface, new String[]{"Animated Tab", "Tab Ping"}, null);
             case "hud_scoreboard": return buildSingleCategoryPage(title, iface, new String[]{"Scoreboard"}, null);
+            case "hud_hotbar": return buildSingleCategoryPage(title, iface, new String[]{"Hotbar & Bars"}, null);
             case "hud_layout": return buildSingleCategoryPage(title, iface, new String[]{"HUD Layout"}, null);
 
             case "vis_crosshair": return buildSingleCategoryPage(title, visuals, new String[]{"Crosshair"}, null);
@@ -2015,7 +2222,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "vis_timeweather": return buildSingleCategoryPage(title, visuals, new String[]{"Atmosphere"}, null);
             case "vis_zoom": return buildSingleCategoryPage(title, visuals, new String[]{"Camera"}, new String[]{"Zoom"});
             case "vis_motionblur": return buildSingleCategoryPage(title, visuals, new String[]{"Camera"}, new String[]{"Motion Blur"});
-            case "vis_fullbright": return buildSingleCategoryPage(title, visuals, new String[]{"Camera"}, new String[]{"Visibility"});
+            case "vis_fullbright": return buildSingleCategoryPage(title, visuals, new String[]{"Visibility"}, null);
             case "vis_freelook": return buildSingleCategoryPage(title, visuals, new String[]{"FreeLook"}, null);
             case "vis_blockoverlay": return buildSingleCategoryPage(title, visuals, new String[]{"Block Overlay"}, null);
             case "vis_entityoverlay": return buildSingleCategoryPage(title, visuals, new String[]{"Entity Overlay"}, null);
@@ -2032,10 +2239,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "misc_mousetweaks": return buildSingleCategoryPage(title, tweaks, new String[]{"MouseTweaks"}, null);
             case "misc_minigame": return buildSingleCategoryPage(title, tweaks, new String[]{"Mini-Game"}, null);
             case "misc_macros": return buildSingleCategoryPage(title, tweaks, new String[]{"ChatMacros"}, new String[]{"ChatMacros"});
-            case "misc_autogg": return buildSingleCategoryPage(title, tweaks, new String[]{"Macro"}, new String[]{"Quick Auto-GG"});
+            case "misc_autogg": return buildSingleCategoryPage(title, tweaks, new String[]{"Auto-GG"}, null);
             case "misc_mentions": return buildSingleCategoryPage(title, tweaks, new String[]{"Alerts"}, null);
-            case "misc_cpsalert": return buildSingleCategoryPage(title, tweaks, new String[]{"CPS Alert"}, null);
             case "misc_screenshots": return buildSingleCategoryPage(title, tweaks, new String[]{"Screenshots"}, null);
+            case "misc_reconnect": return buildSingleCategoryPage(title, tweaks, new String[]{"Reconnect"}, null);
+            case "misc_backup": return buildSingleCategoryPage(title, tweaks, new String[]{"Backup"}, null);
             case "misc_optimizer": return buildSingleCategoryPage(title, opt, null, null);
             case "misc_mainmenu": return buildSingleCategoryPage(title, menu, new String[]{"Main Menu", "Menus", "Background"}, null);
             case "misc_loading": return buildSingleCategoryPage(title, menu, new String[]{"Loading"}, null);
@@ -2051,19 +2259,29 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     private OptionPage buildSingleHudPage(String title, Config parentConfig, Hud targetHud, String categoryKey) {
         OptionPage out = new OptionPage(title, parentConfig.mod);
         OptionCategory single = new OptionCategory();
-        OptionSubcategory filteredSub = new OptionSubcategory(title, "Settings");
         OptionCategory srcCat = parentConfig.mod.defaultPage.categories.get(categoryKey);
         if (srcCat != null) {
+            Map<String, OptionSubcategory> grouped = new LinkedHashMap<>();
             for (OptionSubcategory sub : srcCat.subcategories) {
                 for (BasicOption opt : sub.options) {
-                    if (opt.getParent() == targetHud) {
-                        filteredSub.options.add(opt);
+                    if (opt.getParent() != targetHud) continue;
+                    if (opt instanceof cc.polyfrost.oneconfig.gui.elements.config.ConfigHeader) continue;
+                    String groupName = (opt.subcategory != null && !opt.subcategory.trim().isEmpty())
+                            ? opt.subcategory
+                            : "Module Settings";
+                    OptionSubcategory targetSub = grouped.get(groupName);
+                    if (targetSub == null) {
+                        targetSub = new OptionSubcategory(groupName, "Settings");
+                        grouped.put(groupName, targetSub);
                     }
+                    targetSub.options.add(opt);
                 }
             }
-        }
-        if (!filteredSub.options.isEmpty()) {
-            single.subcategories.add(filteredSub);
+            for (OptionSubcategory group : grouped.values()) {
+                if (!group.options.isEmpty()) {
+                    single.subcategories.add(group);
+                }
+            }
         }
         out.categories.put("Settings", single);
         return out;
@@ -2233,6 +2451,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 resetBasicHudDefaults(huds.cpsHud, true, 12f, 42f);
                 huds.cpsHud.showRmb = true;
                 huds.cpsHud.highlightClicks = true;
+                huds.cpsHud.cpsPeakToastEnabled = false;
+                huds.cpsHud.cpsPeakThreshold = 14;
                 huds.save();
                 break;
             case "hud_ping":
@@ -2277,6 +2497,45 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 huds.bwResourcesHud.showLabels = false;
                 huds.save();
                 break;
+            case "hud_keystrokes":
+                resetBasicHudDefaults(huds.keystrokesHud, false, 12f, 294f);
+                huds.keystrokesHud.paddingX = 0f;
+                huds.keystrokesHud.paddingY = 0f;
+                huds.keystrokesHud.cornerRadius = 5f;
+                huds.keystrokesHud.showMouseButtons = true;
+                huds.keystrokesHud.showCps = true;
+                huds.keystrokesHud.showSpacebar = true;
+                huds.keystrokesHud.useArrows = false;
+                huds.keystrokesHud.chromaMode = false;
+                huds.keystrokesHud.keyGap = 2.5f;
+                huds.keystrokesHud.textColor = new OneColor(255, 255, 255, 255);
+                huds.keystrokesHud.pressedTextColor = new OneColor(16, 14, 20, 255);
+                huds.save();
+                break;
+            case "hud_armor":
+                resetBasicHudDefaults(huds.armorHud, false, 12f, 408f);
+                huds.armorHud.paddingX = 6f;
+                huds.armorHud.paddingY = 5f;
+                huds.armorHud.horizontal = false;
+                huds.armorHud.showHeldItem = true;
+                huds.armorHud.reverseOrder = false;
+                huds.armorHud.durabilityMode = 0;
+                huds.armorHud.showDurabilityBar = true;
+                huds.armorHud.textColor = new OneColor(255, 255, 255, 255);
+                huds.save();
+                break;
+            case "hud_togglesprint":
+                resetBasicHudDefaults(huds.toggleSprintHud, false, 12f, 496f);
+                huds.toggleSprintHud.sprintToggled = true;
+                huds.toggleSprintHud.toggleWithSprintKey = true;
+                huds.toggleSprintHud.toggleSneakFeature = false;
+                huds.toggleSprintHud.showIdleText = true;
+                try {
+                    setField(SingleTextHud.class, huds.toggleSprintHud, "brackets", true);
+                } catch (Throwable ignored) {
+                }
+                huds.save();
+                break;
             case "hud_chat":
                 RTConfigInterfaceConfig.animatedChat = false;
                 RTConfigInterfaceConfig.chatOpenDurationMs = 200;
@@ -2289,7 +2548,6 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigInterfaceConfig.chatBackgroundStyle = 0;
                 RTConfigInterfaceConfig.chatBgOpacity = 65;
                 RTConfigInterfaceConfig.chatDoubleClickCopy = true;
-                RTConfigInterfaceConfig.chatTabFontMode = 0;
                 RTConfigInterfaceConfig.compactChatDuplicates = true;
                 RTConfigInterfaceConfig.extendedChatHistory = true;
                 RTConfigInterfaceConfig.chatTimestamps = false;
@@ -2330,8 +2588,20 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigInterfaceConfig.scoreboardAccentHeader = true;
                 iface.save();
                 break;
+            case "hud_hotbar":
+                RTConfigInterfaceConfig.hotbarStyle = 0;
+                RTConfigInterfaceConfig.hotbarBgOpacity = 75;
+                RTConfigInterfaceConfig.hotbarCornerRadius = 4.0f;
+                RTConfigInterfaceConfig.hotbarSlotGlow = true;
+                RTConfigInterfaceConfig.heartsTheme = 0;
+                RTConfigInterfaceConfig.foodTheme = 0;
+                RTConfigInterfaceConfig.xpBarTheme = 0;
+                iface.save();
+                break;
             case "hud_layout":
                 RTConfigInterfaceConfig.resetAllLayouts();
+                RTConfigInterfaceConfig.hudSafeZoneEnabled = true;
+                RTConfigInterfaceConfig.hudSafeZoneMargin = 10;
                 iface.save();
                 break;
 
@@ -2461,6 +2731,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigVisualsConfig.viewmodelRotY = 0.0f;
                 RTConfigVisualsConfig.viewmodelRotZ = 0.0f;
                 RTConfigVisualsConfig.viewmodelSwingSpeed = 1.0f;
+                RTConfigVisualsConfig.lowFireEnabled = true;
+                RTConfigVisualsConfig.fireHeightOffset = -0.30f;
                 visuals.save();
                 break;
             case "vis_chunkanim":
@@ -2472,8 +2744,11 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 visuals.save();
                 break;
             case "vis_mcfont":
+                RTConfigInterfaceConfig.gameFontEngine = 0;
                 RTConfigInterfaceConfig.customGameFontEnabled = false;
-                RTConfigInterfaceConfig.minecraftFontMode = 0;
+                RTConfigInterfaceConfig.applyGlobalFontToUi = true;
+                RTConfigInterfaceConfig.chatTabFontMode = 0;
+                RTConfigInterfaceConfig.syncThemeFontState();
                 iface.save();
                 break;
             case "vis_customskin":
@@ -2565,23 +2840,30 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigTweaksConfig.mentionKeyword = "";
                 tweaks.save();
                 break;
-            case "misc_cpsalert":
-                RTConfigTweaksConfig.cpsPeakToastEnabled = false;
-                RTConfigTweaksConfig.cpsPeakThreshold = 14;
-                tweaks.save();
-                break;
             case "misc_screenshots":
                 RTConfigTweaksConfig.screenshotHelperEnabled = true;
                 RTConfigTweaksConfig.screenshotCopyOnCapture = false;
                 RTConfigTweaksConfig.screenshotViewerKeyBind.clearKeys();
                 tweaks.save();
                 break;
+            case "misc_reconnect":
+                RTConfigTweaksConfig.autoReconnectEnabled = true;
+                RTConfigTweaksConfig.autoReconnectDelaySec = 5f;
+                RTConfigTweaksConfig.autoReconnectMaxAttempts = 5;
+                RTConfigTweaksConfig.autoReconnectMode = 0;
+                RTConfigTweaksConfig.autoReconnectResetOnJoin = true;
+                RTConfigTweaksConfig.reconnectButtonEnabled = true;
+                tweaks.save();
+                break;
+            case "misc_backup":
+                RTConfigTweaksConfig.autoBackupOnExit = true;
+                RTConfigTweaksConfig.autoBackupKeepCount = 8;
+                tweaks.save();
+                break;
             case "misc_optimizer":
                 opt.enabled = true;
                 RTConfigOptimizationConfig.optimizationsEnabled = true;
                 RTConfigOptimizationConfig.optimizationLevel = RTConfigOptimizationConfig.LEVEL_AVERAGE;
-                RTConfigOptimizationConfig.lowFireEnabled = true;
-                RTConfigOptimizationConfig.fireHeightOffset = -0.30f;
                 RTConfigOptimizationConfig.profilerOverlayEnabled = false;
                 RTConfigOptimizationConfig.profilerShowGraph = true;
                 RTConfigOptimizationConfig.optifineCompatMode = true;
@@ -2735,6 +3017,23 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     public boolean isHudHidden() {
         RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
         return cfg.enabled && RTConfigInterfaceConfig.hideHud;
+    }
+
+    @Override
+    public int getHudSafeZoneMargin() {
+        return RTConfigInterfaceConfig.hudSafeZoneEnabled ? Math.max(0, RTConfigInterfaceConfig.hudSafeZoneMargin) : 0;
+    }
+
+    @Override
+    public boolean isHudSafeZoneEnabled() {
+        return RTConfigInterfaceConfig.hudSafeZoneEnabled;
+    }
+
+    @Override
+    public boolean toggleHudSafeZoneEnabled() {
+        RTConfigInterfaceConfig.hudSafeZoneEnabled = !RTConfigInterfaceConfig.hudSafeZoneEnabled;
+        RTConfigInterfaceConfig.getInstance().save();
+        return RTConfigInterfaceConfig.hudSafeZoneEnabled;
     }
 
     @Override

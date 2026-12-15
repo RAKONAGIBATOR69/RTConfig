@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.internal.gui;
 
 import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
-import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
@@ -118,7 +117,7 @@ public class RTConfigLayoutGui extends GuiScreen {
             nvg.drawLine(vg, this.width * 0.5f, 0f, this.width * 0.5f, this.height, 1.1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 44));
             nvg.drawLine(vg, 0f, this.height * 0.5f, this.width, this.height * 0.5f, 1.1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 44));
 
-            int safeMargin = Preferences.hudSafeZoneEnabled ? Math.max(0, Preferences.hudSafeZoneMargin) : 0;
+            int safeMargin = RTConfigInterfaceConfig.hudSafeZoneEnabled ? Math.max(0, RTConfigInterfaceConfig.hudSafeZoneMargin) : 0;
             if (safeMargin > 0) {
                 float sx1 = safeMargin;
                 float sy1 = safeMargin;
@@ -369,8 +368,8 @@ public class RTConfigLayoutGui extends GuiScreen {
                 nextY = 0f;
             }
             setOffset(selectedElement, nextX, nextY);
-            if (Preferences.hudSafeZoneEnabled && Preferences.hudSafeZoneMargin > 0) {
-                int m = Preferences.hudSafeZoneMargin;
+            if (RTConfigInterfaceConfig.hudSafeZoneEnabled && RTConfigInterfaceConfig.hudSafeZoneMargin > 0) {
+                int m = RTConfigInterfaceConfig.hudSafeZoneMargin;
                 float[] b = getElementBounds(selectedElement);
                 float curX = getOffsetX(selectedElement);
                 float curY = getOffsetY(selectedElement);

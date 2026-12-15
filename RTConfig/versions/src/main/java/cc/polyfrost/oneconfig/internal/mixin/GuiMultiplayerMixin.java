@@ -40,6 +40,30 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
         }
     }
 
+    @Inject(method = "drawScreen", at = @At("HEAD"), require = 0)
+    private void rtconfig$beginSuppressVanillaTitle(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        RTConfigMenuSkinRenderer.suppressVanillaTitleDraw = RTConfigMenuSkinRenderer.shouldSkinScreen((GuiScreen) (Object) this);
+    }
+
+    @Inject(method = "drawScreen", at = @At("RETURN"), require = 0)
+    private void rtconfig$endSuppressVanillaTitle(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        RTConfigMenuSkinRenderer.suppressVanillaTitleDraw = false;
+    }
+
+    @Redirect(
+            method = "drawScreen",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/Gui;drawCenteredString(Lnet/minecraft/client/gui/FontRenderer;Ljava/lang/String;III)V"
+            ),
+            require = 0
+    )
+    private void rtconfig$suppressVanillaTitleSuper(net.minecraft.client.gui.Gui instance, FontRenderer fontRenderer, String text, int x, int y, int color) {
+        if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) {
+            instance.drawCenteredString(fontRenderer, text, x, y, color);
+        }
+    }
+
     @Redirect(
             method = "drawScreen",
             at = @At(
@@ -48,7 +72,7 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
             ),
             require = 0
     )
-    private void rtconfig$suppressVanillaTitle(GuiMultiplayer instance, FontRenderer fontRenderer, String text, int x, int y, int color) {
+    private void rtconfig$suppressVanillaTitleSelf(GuiMultiplayer instance, FontRenderer fontRenderer, String text, int x, int y, int color) {
         if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) {
             instance.drawCenteredString(fontRenderer, text, x, y, color);
         }

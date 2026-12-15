@@ -2,10 +2,14 @@ package cc.polyfrost.oneconfig.internal.config;
 
 import cc.polyfrost.oneconfig.config.Config;
 import cc.polyfrost.oneconfig.config.annotations.Button;
+import cc.polyfrost.oneconfig.config.annotations.Color;
 import cc.polyfrost.oneconfig.config.annotations.Dropdown;
 import cc.polyfrost.oneconfig.config.annotations.HUD;
+import cc.polyfrost.oneconfig.config.annotations.Slider;
 import cc.polyfrost.oneconfig.config.annotations.Switch;
 import cc.polyfrost.oneconfig.config.annotations.Text;
+import cc.polyfrost.oneconfig.config.core.OneColor;
+import cc.polyfrost.oneconfig.hud.BasicHud;
 import cc.polyfrost.oneconfig.hud.SingleTextHud;
 import cc.polyfrost.oneconfig.hud.TextHud;
 import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
@@ -25,6 +29,7 @@ import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -130,6 +135,24 @@ public class RTConfigBuiltinHudsConfig extends Config {
     )
     public BedwarsResourcesHud bwResourcesHud = new BedwarsResourcesHud();
 
+    @HUD(
+            name = "Keystrokes",
+            category = "Combat"
+    )
+    public KeystrokesHud keystrokesHud = new KeystrokesHud();
+
+    @HUD(
+            name = "Armor Status",
+            category = "Combat"
+    )
+    public ArmorStatusHud armorHud = new ArmorStatusHud();
+
+    @HUD(
+            name = "Toggle Sprint",
+            category = "Movement"
+    )
+    public ToggleSprintHud toggleSprintHud = new ToggleSprintHud();
+
     public RTConfigBuiltinHudsConfig() {
         super(new cc.polyfrost.oneconfig.config.data.Mod("HUDs", cc.polyfrost.oneconfig.config.data.ModType.HUD, SVGs.GAUGE_FILL.filePath), "rtconfig_huds.json");
         initialize();
@@ -151,12 +174,16 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     public static class FpsHud extends SingleTextHud {
         @Switch(
-                name = "Color-Code FPS"
+                name = "Color-Code FPS",
+                description = "Color FPS values green, yellow, orange, or red based on frame rate.",
+                subcategory = "Module Settings"
         )
         public boolean dynamicColor = false;
 
         @Switch(
-                name = "Status Dot"
+                name = "Status Dot",
+                description = "Show a colored status indicator dot next to your FPS counter.",
+                subcategory = "Module Settings"
         )
         public boolean showDot = false;
 
@@ -196,14 +223,35 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     public static class CpsHud extends SingleTextHud {
         @Switch(
-                name = "Show RMB"
+                name = "Show RMB",
+                description = "Display both Left (LMB) and Right (RMB) click counters side by side.",
+                subcategory = "Module Settings"
         )
         public boolean showRmb = true;
 
         @Switch(
-                name = "Click Highlight"
+                name = "Click Highlight",
+                description = "Tint the CPS number with your theme accent while actively clicking.",
+                subcategory = "Module Settings"
         )
         public boolean highlightClicks = true;
+
+        @Switch(
+                name = "Peak Alert",
+                description = "Display a toast notification when your left-click CPS reaches the threshold.",
+                subcategory = "Module Settings"
+        )
+        public boolean cpsPeakToastEnabled = false;
+
+        @Slider(
+                name = "CPS Threshold",
+                min = 8f,
+                max = 30f,
+                step = 1,
+                description = "Minimum LMB CPS required to trigger a peak toast alert.",
+                subcategory = "Module Settings"
+        )
+        public int cpsPeakThreshold = 14;
 
         public CpsHud() {
             super("CPS", true, 12, 42, 1.0f, true, true, 6f, 8f, 5f, defaultHudBg(), true, 1.1f, defaultHudBorder());
@@ -235,12 +283,16 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     public static class PingHud extends SingleTextHud {
         @Switch(
-                name = "Color-Code Ping"
+                name = "Color-Code Ping",
+                description = "Color your ping reading automatically by latency quality.",
+                subcategory = "Module Settings"
         )
         public boolean colorCodePing = true;
 
         @Switch(
-                name = "Signal Dot"
+                name = "Signal Dot",
+                description = "Display a colored latency dot beside the ping counter.",
+                subcategory = "Module Settings"
         )
         public boolean showSignalDot = true;
 
@@ -286,17 +338,24 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     public static class CoordsHud extends SingleTextHud {
         @Switch(
-                name = "Compact Format"
+                name = "Compact Format",
+                description = "Remove commas between coordinates for a tighter readout.",
+                subcategory = "Module Settings"
         )
         public boolean compact = false;
 
         @Switch(
-                name = "Show Facing"
+                name = "Show Facing",
+                description = "Append the cardinal direction [N/NE/E/...] next to your coordinates.",
+                subcategory = "Module Settings"
         )
         public boolean showFacing = true;
 
         @Switch(
-                name = "Nether Coords"
+                name = "Nether Coords",
+                description = "Display corresponding Nether / Overworld coordinates in parentheses.",
+                subcategory = "Module Settings",
+                size = 2
         )
         public boolean showNether = false;
 
@@ -343,16 +402,20 @@ public class RTConfigBuiltinHudsConfig extends Config {
     }
 
     public static class SpeedHud extends SingleTextHud {
-        @Switch(
-                name = "Include Y"
-        )
-        public boolean includeVertical = false;
-
         @Dropdown(
                 name = "Speed Unit",
+                description = "Choose between blocks per second (b/s) and kilometers per hour (km/h).",
+                subcategory = "Module Settings",
                 options = {"b/s", "km/h"}
         )
         public int unitMode = 0;
+
+        @Switch(
+                name = "Include Y",
+                description = "Include vertical velocity (jumping/falling) in total speed.",
+                subcategory = "Module Settings"
+        )
+        public boolean includeVertical = false;
 
         public SpeedHud() {
             super("Speed", false, 12, 132, 1.0f, true, true, 6f, 8f, 5f, defaultHudBg(), true, 1.1f, defaultHudBorder());
@@ -371,6 +434,9 @@ public class RTConfigBuiltinHudsConfig extends Config {
     public static class SessionHud extends SingleTextHud {
         @Dropdown(
                 name = "Display Mode",
+                description = "Choose which timers appear: current session, per-server total, all-time total, or full readout.",
+                subcategory = "Module Settings",
+                size = 2,
                 options = {"Srv Time", "Total Time", "Session", "Full"}
         )
         public int displayMode = 0;
@@ -406,24 +472,33 @@ public class RTConfigBuiltinHudsConfig extends Config {
     public static class PotionStatusHud extends TextHud {
         @Dropdown(
                 name = "Icon Style",
+                description = "Choose whether effects display native icons, colored dots, letters, tags, or a custom PNG.",
+                subcategory = "Module Settings",
                 options = {"Potion Icon", "Colored Dot", "Effect Letter", "Text Format", "Custom Image"}
         )
         public int indicatorStyle = 0;
 
         @Dropdown(
                 name = "Text Format",
+                description = "Format used for effect names and Roman or numeric amplifier levels.",
+                subcategory = "Module Settings",
                 options = {"Roman", "Numeric", "Short Tag", "Name Only"}
         )
         public int effectTextFormat = 0;
 
         @Text(
                 name = "Custom Tag",
+                description = "Optional custom short label used by Effect Letter and Text Format styles.",
+                subcategory = "Module Settings",
+                size = 2,
                 placeholder = "EFX"
         )
         public String customBadgeText = "";
 
         @Button(
                 name = "Custom Icon",
+                description = "Choose a local PNG image used when Icon Style is set to Custom Image.",
+                subcategory = "Module Settings",
                 text = "Choose PNG",
                 size = 1
         )
@@ -444,6 +519,8 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
         @Button(
                 name = "Clear Icon",
+                description = "Remove the custom potion indicator image.",
+                subcategory = "Module Settings",
                 text = "Clear",
                 size = 1
         )
@@ -459,32 +536,44 @@ public class RTConfigBuiltinHudsConfig extends Config {
         public String customIndicatorPath = "";
 
         @Switch(
-                name = "Show Duration"
+                name = "Show Duration",
+                description = "Display remaining effect duration alongside each active potion.",
+                subcategory = "Module Settings"
         )
         public boolean showDuration = true;
 
         @Switch(
-                name = "Duration Bar"
+                name = "Duration Bar",
+                description = "Draw a thin progress bar below each active effect row.",
+                subcategory = "Module Settings"
         )
         public boolean showDurationBar = true;
 
         @Switch(
-                name = "Timer Pills"
+                name = "Timer Pills",
+                description = "Highlight effect durations inside rounded pills.",
+                subcategory = "Module Settings"
         )
         public boolean showDurationPill = true;
 
         @Switch(
-                name = "Expire Blink"
+                name = "Expire Blink",
+                description = "Flash the duration warning red/amber when under 5 seconds remain.",
+                subcategory = "Module Settings"
         )
         public boolean blinkExpiring = true;
 
         @Switch(
-                name = "Compact Layout"
+                name = "Compact Layout",
+                description = "Reduce row spacing and badge padding for a smaller footprint.",
+                subcategory = "Module Settings"
         )
         public boolean compactMode = false;
 
         @Switch(
-                name = "Beacon Effects"
+                name = "Beacon Effects",
+                description = "Include ambient beacon and environmental effects in the list.",
+                subcategory = "Module Settings"
         )
         public boolean showAmbient = true;
 
@@ -892,22 +981,30 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     public static class BedwarsResourcesHud extends TextHud {
         @Switch(
-                name = "Horizontal Layout"
+                name = "Horizontal Layout",
+                description = "Arrange resource counters in one horizontal row instead of a vertical list.",
+                subcategory = "Module Settings"
         )
         public boolean horizontal = true;
 
         @Switch(
-                name = "Item Icons"
+                name = "Item Icons",
+                description = "Render Iron, Gold, Diamond, and Emerald sprites beside each count.",
+                subcategory = "Module Settings"
         )
         public boolean showIcons = true;
 
         @Switch(
-                name = "Hide Zeros"
+                name = "Hide Zeros",
+                description = "Hide resources with 0 count in your inventory.",
+                subcategory = "Module Settings"
         )
         public boolean hideZeros = false;
 
         @Switch(
-                name = "Resource Labels"
+                name = "Resource Labels",
+                description = "Show short resource names before each amount.",
+                subcategory = "Module Settings"
         )
         public boolean showLabels = false;
 
@@ -1139,6 +1236,568 @@ public class RTConfigBuiltinHudsConfig extends Config {
                     }
                 }
             }
+        }
+    }
+
+    public static class KeystrokesHud extends BasicHud {
+        @Switch(
+                name = "Mouse Buttons",
+                description = "Include Left (LMB) and Right (RMB) click tiles beneath WASD.",
+                subcategory = "Module Settings"
+        )
+        public boolean showMouseButtons = true;
+
+        @Switch(
+                name = "Show CPS",
+                description = "Display live Left and Right CPS inside the mouse button tiles.",
+                subcategory = "Module Settings"
+        )
+        public boolean showCps = true;
+
+        @Switch(
+                name = "Spacebar",
+                description = "Include a bottom Spacebar jump bar tile.",
+                subcategory = "Module Settings"
+        )
+        public boolean showSpacebar = true;
+
+        @Switch(
+                name = "Arrow Labels",
+                description = "Render directional chevrons instead of key letters on movement keys.",
+                subcategory = "Module Settings"
+        )
+        public boolean useArrows = false;
+
+        @Switch(
+                name = "Chroma Press",
+                description = "Highlight pressed key tiles with a rotating rainbow gradient instead of theme accent.",
+                subcategory = "Module Settings"
+        )
+        public boolean chromaMode = false;
+
+        @Slider(
+                name = "Key Spacing",
+                min = 1f,
+                max = 6f,
+                step = 0.5f,
+                description = "Gap in pixels between individual key tiles.",
+                subcategory = "Module Settings"
+        )
+        public float keyGap = 2.5f;
+
+        @Color(
+                name = "Key Text",
+                description = "Label color when a key tile is not pressed.",
+                subcategory = "Text & Title"
+        )
+        public OneColor textColor = new OneColor(255, 255, 255, 255);
+
+        @Color(
+                name = "Pressed Text",
+                description = "Label color when a key tile is actively pressed.",
+                subcategory = "Text & Title"
+        )
+        public OneColor pressedTextColor = new OneColor(16, 14, 20, 255);
+
+        private transient final float[] pressAnim = new float[7];
+        private transient long lastAnimMs = 0L;
+
+        private static final float KEY_SIZE = 28f;
+        private static final float MOUSE_HEIGHT = 22f;
+        private static final float SPACE_HEIGHT = 15f;
+
+        public KeystrokesHud() {
+            super(false, 12, 294, 1.0f, true, true, 5f, 0f, 0f, defaultHudBg(), true, 1.1f, defaultHudBorder());
+        }
+
+        @Override
+        protected boolean shouldDrawBackground() {
+            return false;
+        }
+
+        private float baseWidth() {
+            return KEY_SIZE * 3f + keyGap * 2f;
+        }
+
+        @Override
+        protected float getWidth(float scale, boolean example) {
+            return baseWidth() * scale;
+        }
+
+        @Override
+        protected float getHeight(float scale, boolean example) {
+            float h = KEY_SIZE * 2f + keyGap;
+            if (showMouseButtons) {
+                h += keyGap + MOUSE_HEIGHT;
+            }
+            if (showSpacebar) {
+                h += keyGap + SPACE_HEIGHT;
+            }
+            return h * scale;
+        }
+
+        private static boolean isBindingDown(KeyBinding kb) {
+            return kb != null && kb.getKeyCode() != 0 && RTConfigTweaks.isSingleCodePressed(kb.getKeyCode());
+        }
+
+        private static String keyLabel(KeyBinding kb, String fallback) {
+            if (kb == null || kb.getKeyCode() == 0) return fallback;
+            String raw = RTConfigTweaks.formatKeyCode(kb.getKeyCode());
+            if (raw == null || raw.isEmpty() || "NONE".equals(raw)) return fallback;
+            if (raw.length() <= 3) return raw;
+            return raw.substring(0, 2);
+        }
+
+        @Override
+        public void draw(UMatrixStack matrices, float x, float y, float scale, boolean example) {
+            Minecraft mc = Minecraft.getMinecraft();
+            long now = System.currentTimeMillis();
+            float dt = lastAnimMs == 0L ? 0.016f : Math.max(0.001f, Math.min(0.1f, (now - lastAnimMs) / 1000f));
+            lastAnimMs = now;
+
+            boolean[] down = new boolean[7];
+            String wLbl = "W", aLbl = "A", sLbl = "S", dLbl = "D";
+            if (example) {
+                long phase = (now / 420L) % 4L;
+                down[0] = (phase == 0L || phase == 1L);
+                down[4] = (phase == 1L || phase == 2L);
+                down[6] = (phase == 3L);
+            } else if (mc != null && mc.gameSettings != null && mc.currentScreen == null) {
+                down[0] = isBindingDown(mc.gameSettings.keyBindForward);
+                down[1] = isBindingDown(mc.gameSettings.keyBindLeft);
+                down[2] = isBindingDown(mc.gameSettings.keyBindBack);
+                down[3] = isBindingDown(mc.gameSettings.keyBindRight);
+                down[4] = isBindingDown(mc.gameSettings.keyBindAttack);
+                down[5] = isBindingDown(mc.gameSettings.keyBindUseItem);
+                down[6] = isBindingDown(mc.gameSettings.keyBindJump);
+                wLbl = keyLabel(mc.gameSettings.keyBindForward, "W");
+                aLbl = keyLabel(mc.gameSettings.keyBindLeft, "A");
+                sLbl = keyLabel(mc.gameSettings.keyBindBack, "S");
+                dLbl = keyLabel(mc.gameSettings.keyBindRight, "D");
+            } else if (mc != null && mc.gameSettings != null) {
+                wLbl = keyLabel(mc.gameSettings.keyBindForward, "W");
+                aLbl = keyLabel(mc.gameSettings.keyBindLeft, "A");
+                sLbl = keyLabel(mc.gameSettings.keyBindBack, "S");
+                dLbl = keyLabel(mc.gameSettings.keyBindRight, "D");
+            }
+
+            for (int i = 0; i < 7; i++) {
+                float target = down[i] ? 1f : 0f;
+                float speed = down[i] ? 24f : 14f;
+                pressAnim[i] += (target - pressAnim[i]) * Math.min(1f, dt * speed);
+                if (Math.abs(target - pressAnim[i]) < 0.005f) pressAnim[i] = target;
+            }
+
+            final String fW = wLbl, fA = aLbl, fS = sLbl, fD = dLbl;
+            final int lmbCps = example ? 12 : RTConfigTweaks.INSTANCE.getLeftCps();
+            final int rmbCps = example ? 4 : RTConfigTweaks.INSTANCE.getRightCps();
+
+            final float ks = KEY_SIZE * scale;
+            final float gap = keyGap * scale;
+            final float totalW = baseWidth() * scale;
+            final float rad = rounded ? Math.min(cornerRadius * scale, ks * 0.45f) : 0f;
+            final float stroke = Math.max(0.75f, borderSize * scale);
+
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+                float rowY = y;
+                // W key centered in top row
+                drawKeyTile(nvg, vg, x + ks + gap, rowY, ks, ks, rad, stroke, scale, pressAnim[0], fW, null, 0, useArrows ? 1 : 0);
+
+                // A S D row
+                rowY += ks + gap;
+                drawKeyTile(nvg, vg, x, rowY, ks, ks, rad, stroke, scale, pressAnim[1], fA, null, 1, useArrows ? 2 : 0);
+                drawKeyTile(nvg, vg, x + ks + gap, rowY, ks, ks, rad, stroke, scale, pressAnim[2], fS, null, 2, useArrows ? 3 : 0);
+                drawKeyTile(nvg, vg, x + (ks + gap) * 2f, rowY, ks, ks, rad, stroke, scale, pressAnim[3], fD, null, 3, useArrows ? 4 : 0);
+                rowY += ks;
+
+                if (showMouseButtons) {
+                    rowY += gap;
+                    float mh = MOUSE_HEIGHT * scale;
+                    float mw = (totalW - gap) * 0.5f;
+                    String lSub = showCps ? (lmbCps + " CPS") : null;
+                    String rSub = showCps ? (rmbCps + " CPS") : null;
+                    drawKeyTile(nvg, vg, x, rowY, mw, mh, rad, stroke, scale, pressAnim[4], "LMB", lSub, 4, 0);
+                    drawKeyTile(nvg, vg, x + mw + gap, rowY, mw, mh, rad, stroke, scale, pressAnim[5], "RMB", rSub, 5, 0);
+                    rowY += mh;
+                }
+
+                if (showSpacebar) {
+                    rowY += gap;
+                    float sh = SPACE_HEIGHT * scale;
+                    drawKeyTile(nvg, vg, x, rowY, totalW, sh, rad, stroke, scale, pressAnim[6], "", null, 6, 5);
+                }
+            });
+        }
+
+        private void drawKeyTile(NanoVGHelper nvg, long vg, float x, float y, float w, float h,
+                                 float rad, float stroke, float scale, float press,
+                                 String title, String sub, int idx, int glyphMode) {
+            int accent = (chromaMode || cardStyle == 6)
+                    ? RTConfigTheme.rainbowColor(idx * 38f, 255)
+                    : RTConfigTheme.accentLight();
+            int baseBg = bgColor != null ? bgColor.getRGB() : 0xD20E0A0E;
+            if (cardStyle == 7) {
+                baseBg = 0x1A000000;
+            }
+            int pressFill = RTConfigTheme.withAlpha(accent, 235);
+            int fillCol = RTConfigTheme.blend(baseBg, pressFill, press);
+
+            if (dropShadow && cardStyle != 7) {
+                nvg.drawDropShadow(vg, x, y + 0.8f * scale, w, h, 7f * scale, 1.0f * scale, rad);
+            }
+
+            if (cardStyle == 5) {
+                int stoneBorder = borderColor != null ? borderColor.getRGB() : 0xFF8A888A;
+                RTConfigTheme.drawMinecraftStoneCard(nvg, vg, x, y, w, h, scale, fillCol, RTConfigTheme.blend(stoneBorder, accent, press));
+            } else {
+                if (rounded && rad > 0.2f) {
+                    nvg.drawRoundedRect(vg, x, y, w, h, fillCol, rad);
+                } else {
+                    nvg.drawRect(vg, x, y, w, h, fillCol);
+                }
+                if (border && stroke > 0.1f && cardStyle != 7) {
+                    int baseBorder = borderColor != null ? borderColor.getRGB() : RTConfigTheme.withAlpha(accent, 155);
+                    int bCol = RTConfigTheme.blend(baseBorder, RTConfigTheme.withAlpha(accent, 245), press);
+                    float half = stroke * 0.5f;
+                    nvg.drawHollowRoundRect(vg, x + half, y + half, Math.max(1f, w - stroke), Math.max(1f, h - stroke), bCol, Math.max(0f, rad - half), stroke);
+                }
+            }
+
+            int idleCol = textColor != null ? textColor.getRGB() : 0xFFFFFFFF;
+            int activeCol = pressedTextColor != null ? pressedTextColor.getRGB() : 0xFF100E14;
+            int fg = RTConfigTheme.blend(idleCol, activeCol, press);
+            float cx = x + w * 0.5f;
+            float cy = y + h * 0.5f;
+
+            if (glyphMode >= 1 && glyphMode <= 4) {
+                float r = 4.0f * scale;
+                float sw = 1.5f * scale;
+                if (glyphMode == 1) { // Up
+                    nvg.drawLine(vg, cx - r, cy + r * 0.45f, cx, cy - r * 0.55f, sw, fg);
+                    nvg.drawLine(vg, cx, cy - r * 0.55f, cx + r, cy + r * 0.45f, sw, fg);
+                } else if (glyphMode == 2) { // Left
+                    nvg.drawLine(vg, cx + r * 0.45f, cy - r, cx - r * 0.55f, cy, sw, fg);
+                    nvg.drawLine(vg, cx - r * 0.55f, cy, cx + r * 0.45f, cy + r, sw, fg);
+                } else if (glyphMode == 3) { // Down
+                    nvg.drawLine(vg, cx - r, cy - r * 0.45f, cx, cy + r * 0.55f, sw, fg);
+                    nvg.drawLine(vg, cx, cy + r * 0.55f, cx + r, cy - r * 0.45f, sw, fg);
+                } else { // Right
+                    nvg.drawLine(vg, cx - r * 0.45f, cy - r, cx + r * 0.55f, cy, sw, fg);
+                    nvg.drawLine(vg, cx + r * 0.55f, cy, cx - r * 0.45f, cy + r, sw, fg);
+                }
+            } else if (glyphMode == 5) { // Spacebar pill
+                float barW = Math.max(14f * scale, w * 0.46f);
+                float barH = Math.max(1.8f, 2.2f * scale);
+                nvg.drawRoundedRect(vg, cx - barW * 0.5f, cy - barH * 0.5f, barW, barH, fg, barH * 0.5f);
+            } else if (sub != null && !sub.isEmpty()) {
+                nvg.drawCenteredText(vg, title, cx, cy - 3.6f * scale, fg, 8.2f * scale, Fonts.BOLD);
+                int subCol = RTConfigTheme.withAlpha(fg, 200);
+                nvg.drawCenteredText(vg, sub, cx, cy + 4.8f * scale, subCol, 6.6f * scale, Fonts.MEDIUM);
+            } else if (title != null && !title.isEmpty()) {
+                nvg.drawCenteredText(vg, title, cx, cy + 0.5f * scale, fg, (title.length() > 2 ? 8.2f : 9.8f) * scale, Fonts.BOLD);
+            }
+        }
+    }
+
+    public static class ArmorStatusHud extends BasicHud {
+        @Switch(
+                name = "Horizontal Layout",
+                description = "Arrange equipped armor pieces and held item horizontally instead of vertically.",
+                subcategory = "Module Settings"
+        )
+        public boolean horizontal = false;
+
+        @Switch(
+                name = "Show Held Item",
+                description = "Display your currently held item alongside equipped armor.",
+                subcategory = "Module Settings"
+        )
+        public boolean showHeldItem = true;
+
+        @Switch(
+                name = "Reverse Order",
+                description = "Display boots first instead of helmet first.",
+                subcategory = "Module Settings"
+        )
+        public boolean reverseOrder = false;
+
+        @Dropdown(
+                name = "Durability Display",
+                description = "Choose how item durability is shown beside each piece.",
+                subcategory = "Module Settings",
+                options = {"Percentage (%)", "Remaining Uses", "Bar Only", "None"}
+        )
+        public int durabilityMode = 0;
+
+        @Switch(
+                name = "Durability Bar",
+                description = "Draw a color-coded durability progress bar beneath damageable items.",
+                subcategory = "Module Settings"
+        )
+        public boolean showDurabilityBar = true;
+
+        @Color(
+                name = "Text Color",
+                description = "Fallback text color for non-damageable items.",
+                subcategory = "Text & Title"
+        )
+        public OneColor textColor = new OneColor(255, 255, 255, 255);
+
+        private static final class ArmorEntry {
+            final ItemStack stack;
+            final String label;
+            final int labelColor;
+            final float ratio;
+            final boolean damageable;
+
+            ArmorEntry(ItemStack stack, String label, int labelColor, float ratio, boolean damageable) {
+                this.stack = stack;
+                this.label = label;
+                this.labelColor = labelColor;
+                this.ratio = ratio;
+                this.damageable = damageable;
+            }
+        }
+
+        private transient final List<ArmorEntry> entries = new ArrayList<>();
+        private transient ItemStack[] exampleStacks;
+        private transient float measuredMaxTextW = 24f;
+
+        public ArmorStatusHud() {
+            super(false, 12, 408, 1.0f, true, true, 6f, 6f, 5f, defaultHudBg(), true, 1.1f, defaultHudBorder());
+        }
+
+        private void ensureExampleStacks() {
+            if (exampleStacks != null) return;
+            exampleStacks = new ItemStack[]{
+                    new ItemStack(Items.diamond_helmet),
+                    new ItemStack(Items.diamond_chestplate),
+                    new ItemStack(Items.diamond_leggings),
+                    new ItemStack(Items.diamond_boots),
+                    new ItemStack(Items.diamond_sword)
+            };
+        }
+
+        private static int durabilityColor(float ratio) {
+            if (ratio >= 0.60f) return 0xFF4ADE80;
+            if (ratio >= 0.25f) return 0xFFFACC15;
+            return 0xFFF87171;
+        }
+
+        private void addStackEntry(ItemStack stack, float sampleRatio) {
+            if (stack == null || stack.getItem() == null) return;
+            boolean damageable = stack.isItemStackDamageable() && stack.getMaxDamage() > 0;
+            int max = damageable ? stack.getMaxDamage() : 0;
+            float ratio = sampleRatio >= 0f
+                    ? sampleRatio
+                    : (damageable ? Math.max(0f, Math.min(1f, (float) (max - stack.getItemDamage()) / (float) max)) : 1f);
+            int remaining = damageable ? Math.max(0, Math.round(max * ratio)) : stack.stackSize;
+            String lbl = "";
+            if (durabilityMode == 0 && damageable) {
+                lbl = Math.round(ratio * 100f) + "%";
+            } else if (durabilityMode == 1) {
+                lbl = damageable ? String.valueOf(remaining) : (stack.stackSize > 1 ? ("x" + stack.stackSize) : "");
+            }
+            int col = damageable ? durabilityColor(ratio) : (textColor != null ? textColor.getRGB() : 0xFFFFFFFF);
+            entries.add(new ArmorEntry(stack, lbl, col, ratio, damageable));
+        }
+
+        private void rebuildEntries(boolean example) {
+            if (entries == null) return;
+            entries.clear();
+            if (example) {
+                ensureExampleStacks();
+                float[] ratios = new float[]{0.94f, 0.78f, 0.52f, 0.21f};
+                if (reverseOrder) {
+                    for (int i = 3; i >= 0; i--) addStackEntry(exampleStacks[i], ratios[i]);
+                } else {
+                    for (int i = 0; i < 4; i++) addStackEntry(exampleStacks[i], ratios[i]);
+                }
+                if (showHeldItem) {
+                    addStackEntry(exampleStacks[4], 0.88f);
+                }
+            } else {
+                Minecraft mc = Minecraft.getMinecraft();
+                if (mc != null && mc.thePlayer != null && mc.thePlayer.inventory != null) {
+                    ItemStack[] arm = mc.thePlayer.inventory.armorInventory;
+                    if (arm != null && arm.length >= 4) {
+                        if (reverseOrder) {
+                            for (int i = 0; i < 4; i++) addStackEntry(arm[i], -1f);
+                        } else {
+                            for (int i = 3; i >= 0; i--) addStackEntry(arm[i], -1f);
+                        }
+                    }
+                    if (showHeldItem) {
+                        addStackEntry(mc.thePlayer.getHeldItem(), -1f);
+                    }
+                }
+            }
+
+            final float[] maxW = new float[]{0f};
+            if (durabilityMode < 2 && !entries.isEmpty()) {
+                NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                    for (ArmorEntry e : entries) {
+                        if (!e.label.isEmpty()) {
+                            float w = NanoVGHelper.INSTANCE.getTextWidth(vg, e.label, 8.8f, Fonts.SEMIBOLD);
+                            if (w > maxW[0]) maxW[0] = w;
+                        }
+                    }
+                });
+            }
+            measuredMaxTextW = maxW[0];
+        }
+
+        @Override
+        protected void preRender(boolean example) {
+            rebuildEntries(example);
+        }
+
+        @Override
+        public boolean shouldDrawBackground() {
+            return super.shouldDrawBackground() && entries != null && !entries.isEmpty();
+        }
+
+        private float slotBaseWidth() {
+            return 16f + (durabilityMode < 2 && measuredMaxTextW > 0f ? (4f + measuredMaxTextW) : 0f);
+        }
+
+        private float slotBaseHeight() {
+            return (showDurabilityBar && durabilityMode != 3) ? 18f : 16f;
+        }
+
+        @Override
+        protected float getWidth(float scale, boolean example) {
+            if (entries == null || entries.isEmpty()) return 0f;
+            float sw = slotBaseWidth();
+            if (horizontal) {
+                return (entries.size() * sw + Math.max(0, entries.size() - 1) * 5f) * scale;
+            }
+            return sw * scale;
+        }
+
+        @Override
+        protected float getHeight(float scale, boolean example) {
+            if (entries == null || entries.isEmpty()) return 0f;
+            float sh = slotBaseHeight();
+            if (horizontal) {
+                return sh * scale;
+            }
+            return (entries.size() * sh + Math.max(0, entries.size() - 1) * 2f) * scale;
+        }
+
+        @Override
+        public void draw(UMatrixStack matrices, float x, float y, float scale, boolean example) {
+            if (entries == null || entries.isEmpty()) return;
+            Minecraft mc = Minecraft.getMinecraft();
+            final float sw = slotBaseWidth() * scale;
+            final float sh = slotBaseHeight() * scale;
+            final float stepX = sw + 5f * scale;
+            final float stepY = sh + 2f * scale;
+
+            if (mc != null && mc.getRenderItem() != null) {
+                GlStateManager.pushMatrix();
+                RenderHelper.enableGUIStandardItemLighting();
+                GlStateManager.enableDepth();
+                for (int i = 0; i < entries.size(); i++) {
+                    ArmorEntry e = entries.get(i);
+                    float sx = horizontal ? (x + i * stepX) : x;
+                    float sy = horizontal ? y : (y + i * stepY);
+                    GlStateManager.pushMatrix();
+                    GlStateManager.translate(sx, sy, 0f);
+                    GlStateManager.scale(scale, scale, 1f);
+                    mc.getRenderItem().renderItemAndEffectIntoGUI(e.stack, 0, 0);
+                    GlStateManager.popMatrix();
+                }
+                RenderHelper.disableStandardItemLighting();
+                GlStateManager.disableDepth();
+                GlStateManager.enableBlend();
+                GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+                GlStateManager.color(1f, 1f, 1f, 1f);
+                GlStateManager.popMatrix();
+            }
+
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+                for (int i = 0; i < entries.size(); i++) {
+                    ArmorEntry e = entries.get(i);
+                    float sx = horizontal ? (x + i * stepX) : x;
+                    float sy = horizontal ? y : (y + i * stepY);
+                    if (durabilityMode < 2 && !e.label.isEmpty()) {
+                        nvg.drawText(vg, e.label, sx + 19.5f * scale + 0.6f * scale, sy + 8.5f * scale + 0.6f * scale, 0x99000000, 8.8f * scale, Fonts.SEMIBOLD);
+                        nvg.drawText(vg, e.label, sx + 19.5f * scale, sy + 8.5f * scale, e.labelColor, 8.8f * scale, Fonts.SEMIBOLD);
+                    }
+                    if (showDurabilityBar && durabilityMode != 3 && e.damageable) {
+                        float barX = sx + 1.5f * scale;
+                        float barW = 13f * scale;
+                        float barY = sy + 16.0f * scale;
+                        float barH = 1.6f * scale;
+                        nvg.drawRoundedRect(vg, barX, barY, barW, barH, 0x66000000, barH * 0.5f);
+                        float fillW = Math.max(barH, barW * e.ratio);
+                        nvg.drawRoundedRect(vg, barX, barY, fillW, barH, e.labelColor, barH * 0.5f);
+                    }
+                }
+            });
+        }
+    }
+
+    public static class ToggleSprintHud extends SingleTextHud {
+        @Switch(
+                name = "Sprint Always On",
+                description = "Keep sprinting automatically while moving without holding the Sprint key.",
+                subcategory = "Module Settings"
+        )
+        public boolean sprintToggled = true;
+
+        @Switch(
+                name = "Use Vanilla Sprint Key",
+                description = "Pressing your Minecraft Sprint key toggles auto-sprint on or off.",
+                subcategory = "Module Settings"
+        )
+        public boolean toggleWithSprintKey = true;
+
+        @Switch(
+                name = "Toggle Sneak",
+                description = "Pressing your Minecraft Sneak key toggles sneaking on or off in-world.",
+                subcategory = "Module Settings"
+        )
+        public boolean toggleSneakFeature = false;
+
+        @Switch(
+                name = "Show When Idle",
+                description = "Keep this HUD visible even when neither sprinting, sneaking, nor flying.",
+                subcategory = "Module Settings"
+        )
+        public boolean showIdleText = true;
+
+        public ToggleSprintHud() {
+            super("", false, 12, 496, 1.0f, true, true, 6f, 8f, 5f, defaultHudBg(), true, 1.1f, defaultHudBorder());
+            this.brackets = true;
+        }
+
+        @Override
+        protected boolean shouldShow() {
+            if (!super.shouldShow()) return false;
+            if (!showIdleText && RTConfigTweaks.INSTANCE.isToggleSprintHudIdleNow()) {
+                return false;
+            }
+            return true;
+        }
+
+        @Override
+        protected int getIndicatorDotColor(boolean example) {
+            if (example || RTConfigTweaks.INSTANCE.isSprintToggledOn()) {
+                return RTConfigTheme.accentLight();
+            }
+            if (RTConfigTweaks.INSTANCE.isSneakToggledActive()) {
+                return 0xFFFACC15;
+            }
+            return 0;
+        }
+
+        @Override
+        protected String getText(boolean example) {
+            return RTConfigTweaks.INSTANCE.getToggleSprintStatusText(example);
         }
     }
 }

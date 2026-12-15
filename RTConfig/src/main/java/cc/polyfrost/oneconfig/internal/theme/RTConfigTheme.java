@@ -95,11 +95,11 @@ public final class RTConfigTheme {
                     "White",
                     "Quartz light",
                     0xFFE11D48,
-                    0xFFF4F5F7,
-                    0xF2E8EBF0,
-                    0xFFFFFFFF,
-                    0xFFD2D6DE,
-                    0xFF111827
+                    0xFFD0D6E0,
+                    0xF0C0C8D6,
+                    0xFFDCE2EC,
+                    0xFF9BA8BE,
+                    0xFF0F172A
             ),
             new ThemePreset(
                     "RGB",
@@ -114,62 +114,62 @@ public final class RTConfigTheme {
             new ThemePreset(
                     "Glass",
                     "Frosted UI",
-                    0xFFFFFFFF,
-                    0x1609090D,
-                    0x1A09090D,
-                    0x20FFFFFF,
-                    0x38FFFFFF,
+                    0xFF7DD3FC,
+                    0x480A101D,
+                    0x5E070B14,
+                    0x4A131C30,
+                    0x48BAE6FD,
                     0xFFFFFFFF
             ),
             new ThemePreset(
                     "Light Redstone",
                     "Rose quartz",
                     0xFFE11D48,
-                    0xFFFCF4F6,
-                    0xF2F7E9ED,
-                    0xFFFFFFFF,
-                    0xFFE7CDD4,
-                    0xFF1F1218
+                    0xFFDBC9CF,
+                    0xF0CCB5BD,
+                    0xFFE6D7DC,
+                    0xFFB3919C,
+                    0xFF1F1016
             ),
             new ThemePreset(
                     "Light Lapis",
                     "Frost sapphire",
                     0xFF2563EB,
-                    0xFFF2F7FF,
-                    0xF2E6EFFD,
-                    0xFFFFFFFF,
-                    0xFFCADBF7,
+                    0xFFC6D3E6,
+                    0xF0B5C5DE,
+                    0xFFD4DFF0,
+                    0xFF8CA4CE,
                     0xFF0F172A
             ),
             new ThemePreset(
                     "Light Amethyst",
                     "Pearl violet",
                     0xFF9333EA,
-                    0xFFF9F5FF,
-                    0xF2EFE5FC,
-                    0xFFFFFFFF,
-                    0xFFDFCCF7,
+                    0xFFD3C7E3,
+                    0xF0C3B4D9,
+                    0xFFE0D4ED,
+                    0xFFA58EC9,
                     0xFF1A102B
             ),
             new ThemePreset(
                     "Light Emerald",
                     "Mint crystal",
                     0xFF059669,
-                    0xFFF1FBF6,
-                    0xF2E3F5EC,
-                    0xFFFFFFFF,
-                    0xFFC4EBDA,
-                    0xFF0C1F17
+                    0xFFC2DBD0,
+                    0xF0AFCDBD,
+                    0xFFD1E7DD,
+                    0xFF84B09C,
+                    0xFF0B1F16
             ),
             new ThemePreset(
                     "Paradise Island",
                     "White & Gold",
                     0xFFE5A918,
-                    0xFFFCF9F0,
-                    0xF2F7F0DC,
-                    0xFFFFFFFF,
-                    0xFFE7D39C,
-                    0xFF2B2110
+                    0xFFDDD3B8,
+                    0xF0D0C3A0,
+                    0xFFE8DFC6,
+                    0xFFBCA46B,
+                    0xFF261C0D
             )
     };
 
@@ -220,11 +220,37 @@ public final class RTConfigTheme {
     private static int text50;
     private static int onAccentBase;
 
+    private static volatile int globalFontMode = 0; // 0 = Vanilla/Default, 1 = Serif, 2 = Sharp, 3 = Pixel, 4 = Clean
+    private static volatile boolean applyFontToUi = true;
+    private static volatile boolean suppressGlobalFontOverride = false;
+
     static {
         recompute();
     }
 
     private RTConfigTheme() {
+    }
+
+    public static void setGlobalFont(int mode, boolean uiEnabled) {
+        globalFontMode = Math.max(0, Math.min(4, mode));
+        applyFontToUi = uiEnabled;
+        revision++;
+    }
+
+    public static int getGlobalFontMode() {
+        return globalFontMode;
+    }
+
+    public static boolean isApplyFontToUi() {
+        return applyFontToUi;
+    }
+
+    public static void setSuppressGlobalFontOverride(boolean suppress) {
+        suppressGlobalFontOverride = suppress;
+    }
+
+    public static boolean isSuppressGlobalFontOverride() {
+        return suppressGlobalFontOverride;
     }
 
     public static long getRevision() {
@@ -378,21 +404,23 @@ public final class RTConfigTheme {
         bgSidebar = withAlpha(rawSidebar, sideAlpha);
         bgCard = withAlpha(rawSurface, surfAlpha);
         bgInput = transparentMode
-                ? 0x24FFFFFF
+                ? 0x42162035
                 : (darkTheme ? blend(bgCard, 0xFFFFFFFF, 0.04f) : blend(bgCard, bgMain, 0.45f));
         bgTooltip = transparentMode
-                ? 0xD8121216
+                ? 0xE60B0F1A
                 : (darkTheme ? blend(bgMain, 0xFFFFFFFF, 0.09f) : blend(bgCard, bgMain, 0.15f));
 
         controlNormal = transparentMode
-                ? 0x20FFFFFF
+                ? 0x461A253D
                 : (darkTheme ? blend(bgMain, bgBorderSafe(rawBorder), 0.55f) : blend(bgMain, bgBorderSafe(rawBorder), 0.65f));
         controlHover = transparentMode
-                ? 0x36FFFFFF
+                ? 0x64273759
                 : (darkTheme ? blend(controlNormal, 0xFFFFFFFF, 0.10f) : blend(controlNormal, 0xFF000000, 0.08f));
         controlPressed80 = withAlpha(controlHover, 204);
-        controlBorder = withAlpha(rawBorder, Math.max(24, bordAlpha));
-        divider = transparentMode ? 0x26FFFFFF : blend(bgMain, controlBorder, 0.65f);
+        controlBorder = transparentMode
+                ? withAlpha(rawBorder, Math.max(48, bordAlpha))
+                : withAlpha(rawBorder, Math.max(24, bordAlpha));
+        divider = transparentMode ? 0x36BAE6FD : blend(bgMain, controlBorder, 0.65f);
 
         int baseText = ensureAlpha(rawText, 255);
         text100 = baseText;
@@ -511,11 +539,13 @@ public final class RTConfigTheme {
         int base;
         if (isTransparentTheme() && !buttonSingleColor && !isFullRgbTheme()) {
             if (active) {
-                base = pressed ? 0x38FFFFFF : (hovered ? 0x58FFFFFF : 0x44FFFFFF);
-            } else {
-                base = pressed ? 0x22FFFFFF : (hovered ? 0x34FFFFFF : 0x1AFFFFFF);
+                int ac = accent();
+                base = pressed ? withAlpha(blend(ac, 0xFF000000, 0.15f), 215)
+                        : (hovered ? withAlpha(blend(ac, 0xFFFFFFFF, 0.18f), 235) : withAlpha(ac, 210));
+                return disabled ? withAlpha(ac, 95) : base;
             }
-            return disabled ? 0x10FFFFFF : base;
+            base = pressed ? 0x5011192B : (hovered ? 0x721E2D4C : 0x52121B2E);
+            return disabled ? 0x2E0D1424 : base;
         }
         if (buttonSingleColor) {
             base = isFullRgbTheme() ? rainbowColor(25f, Math.max(150, ColorUtils.getAlpha(customButtonColor))) : customButtonColor;
@@ -537,7 +567,7 @@ public final class RTConfigTheme {
             if (active) {
                 base = pressed ? 0xFFF59E0B : (hovered ? 0xFFFCD34D : 0xFFFDE68A);
             } else {
-                base = pressed ? 0xFFFEF0C7 : (hovered ? 0xFFFFF8E1 : 0xFFFFFEFA);
+                base = pressed ? 0xFFFAE2A2 : (hovered ? 0xFFF4EBD2 : 0xFFECE3C8);
             }
             return disabled ? withAlpha(base, 130) : base;
         }
@@ -559,7 +589,8 @@ public final class RTConfigTheme {
             return rainbowColor(140f, disabled ? 95 : 225);
         }
         if (isTransparentTheme()) {
-            return hovered ? 0x88FFFFFF : 0x38FFFFFF;
+            if (active) return hovered ? 0xE8BAE6FD : 0xC87DD3FC;
+            return hovered ? 0xAA7DD3FC : 0x4CBAE6FD;
         }
         if (isParadiseTheme() && !buttonSingleColor) {
             if (disabled) return 0x60D9A93E;
@@ -580,6 +611,9 @@ public final class RTConfigTheme {
             return disabled ? 0x88FFFFFF : 0xFFFFFFFF;
         }
         if (isTransparentTheme() && !buttonSingleColor && !isFullRgbTheme()) {
+            if (active) {
+                return disabled ? withAlpha(onAccentBase, 130) : onAccentBase;
+            }
             return disabled ? 0x80FFFFFF : 0xFFFFFFFF;
         }
         if (isParadiseTheme() && !buttonSingleColor) {

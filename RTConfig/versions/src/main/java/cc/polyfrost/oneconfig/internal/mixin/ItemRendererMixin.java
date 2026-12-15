@@ -1,6 +1,5 @@
 package cc.polyfrost.oneconfig.internal.mixin;
 
-import cc.polyfrost.oneconfig.internal.config.RTConfigOptimizationConfig;
 import cc.polyfrost.oneconfig.internal.config.RTConfigVisualsConfig;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -19,10 +18,11 @@ public class ItemRendererMixin {
     @Inject(method = "renderFireInFirstPerson", at = @At("HEAD"))
     private void rtconfig$onRenderFireHead(float partialTicks, CallbackInfo ci) {
         rtconfig$lowFirePushed = false;
-        if (!RTConfigOptimizationConfig.isActive() || !RTConfigOptimizationConfig.lowFireEnabled) {
+        RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
+        if (!cfg.enabled || !RTConfigVisualsConfig.lowFireEnabled) {
             return;
         }
-        float offset = Math.max(-0.6f, Math.min(0.2f, RTConfigOptimizationConfig.fireHeightOffset));
+        float offset = Math.max(-0.6f, Math.min(0.2f, RTConfigVisualsConfig.fireHeightOffset));
         if (Math.abs(offset) <= 0.001f) return;
 
         GlStateManager.pushMatrix();

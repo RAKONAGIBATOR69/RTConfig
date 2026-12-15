@@ -2246,6 +2246,11 @@ public final class RTConfigI18n {
         put("Open Backups Folder", "Открыть папку копий");
         put("Open the OneConfig/backups folder in your system file explorer.", "Открыть папку OneConfig/backups в файловом менеджере.");
         put("Open Folder", "Открыть папку");
+        put("Auto-reconnect countdown & quick Reconnect button.", "Авто-таймер переподключения и кнопка реконнекта.");
+        put("Config Backup", "Бэкап конфигов");
+        put("Auto-backup configs and profiles on game exit.", "Автосохранение копий конфигов и профилей при выходе.");
+        put("Reconnect", "Реконнект");
+        put("Backup", "Бэкап");
 
         put("RT Button", "Кнопка RTConfig");
         put("Style the featured RTConfig button in white or your active UI theme.", "Стиль главной кнопки RTConfig: белая или в цвет активной темы.");
@@ -2258,6 +2263,158 @@ public final class RTConfigI18n {
         put("Gaussian blur intensity behind Multiplayer, Singleplayer, Options, and Pause menus.", "Сила размытия фона в сетевой и одиночной игре, настройках и меню паузы.");
         put("Background Blur", "Размытие фона");
         put("Gaussian blur intensity applied to your main menu wallpaper or 360° panorama.", "Сила размытия фона или 360° панорамы в главном меню.");
+
+        // Global Font Modes & Controls Screen
+        put("Global Font", "Глобальный шрифт");
+        put("Switch Minecraft & UI font between Vanilla, Serif, Sharp, Pixel, and Clean.", "Переключает шрифт в Minecraft и меню между Vanilla, Serif, Sharp, Pixel и Clean.");
+        put("Global Typography", "Глобальный шрифт");
+        put("Global Font Mode", "Режим шрифта игры");
+        put("Apply Vanilla or a Main Menu Hero font (Serif, Sharp, Pixel, Clean) across Minecraft and RTConfig menus.", "Применяет Ванильный или шрифт заголовка меню (Сериф, Чёткий, Пиксель, Чистый) во всём Minecraft и меню RTConfig.");
+        put("Apply to Menus & HUD", "Шрифт в меню и HUD");
+        put("Also apply your selected font style across OneConfig menus and HUD modules.", "Также применяет выбранный шрифт ко всем меню OneConfig и модулям HUD.");
+        put("Hotbar & Bars", "Хотбар и шкалы");
+        put("Custom hotbar style plus Terrarian, Amethyst & Glass hearts, food & XP bars.", "Свой стиль хотбара, а также темы сердечек, голода и опыта (Terrarian, Аметист, Стекло).");
+        put("First-person hand offset, scale, swing speed & low fire.", "Положение руки, размер, скорость взмаха и низкий огонь.");
+        put("Entity culling, particle cap, RAM clean & ping opt.", "Отсечение сущностей, лимит частиц, чистка RAM и оптимизация пинга.");
+        put("Visibility", "Видимость");
+        put("Fire Overlay", "Наложение огня");
+        put("Safe Margin", "Отступ края");
+        put("Margin in pixels kept away from screen borders when dragging HUDs.", "Отступ в пикселях от краёв экрана при перетаскивании HUD.");
+        put("Theme Letters", "Букв цвета темы");
+        put("Number of leading title letters colored with your active theme before dark theme-shimmer letters begin.", "Сколько начальных букв заголовка красить в цвет темы (остальные будут чёрными с переливом).");
+        put("Black Letters", "Чёрные символы");
+        put("Custom letters, words, or ranges (e.g. Config or 3-8) rendered in black with theme shimmer (leave empty to use Theme Letters count).", "Какие символы или диапазоны делать чёрными с переливом темы (например, Config или 3-8). Пусто = после первых букв темы.");
+        put("Controls", "Управление");
+        put("Options", "Настройки");
+        put("Video Settings", "Настройки графики");
+        put("Quick Actions", "Быстрые действия");
+
+        // Organized HUD Subcategories & Clear HUD Descriptions
+        put("Module Settings", "Настройки модуля");
+        put("Text & Title", "Текст и заголовок");
+        put("Card Appearance", "Внешний вид");
+        put("HUD Element", "Элемент HUD");
+        put("Additional Option", "Дополнительно");
+        put("Scale", "Масштаб");
+        put("Overall HUD scaling multiplier.", "Общий масштаб отображения элемента HUD.");
+        put("Lock Position", "Закрепить позицию");
+        put("Prevent dragging this HUD element in the HUD editor.", "Запретить перемещение элемента в редакторе HUD.");
+        put("Alignment", "Выравнивание");
+        put("Horizontal alignment inside the HUD bounding box.", "Горизонтальное выравнивание текста внутри рамки HUD.");
+        put("Background", "Фон карточки");
+        put("Draw a background panel behind this HUD.", "Показывать подложку карточки позади этого HUD.");
+        put("Rounded Corners", "Скругление углов");
+        put("Round the corners of the HUD background.", "Закруглять углы подложки HUD.");
+        put("Outline / Border", "Рамка карточки");
+        put("Draw an outline border around the HUD background.", "Рисовать тонкую рамку вокруг подложки HUD.");
+        put("Background Color", "Цвет подложки");
+        put("Fill color of the HUD background.", "Цвет заливки фоновой карточки HUD.");
+        put("Border Color", "Цвет рамки");
+        put("Color of the HUD outline border.", "Цвет обводки вокруг карточки HUD.");
+        put("Roundness of the HUD background corners.", "Радиус скругления углов карточки HUD.");
+        put("Border Thickness", "Толщина рамки");
+        put("Stroke width of the HUD outline border.", "Толщина линии обводки вокруг карточки HUD.");
+        put("X-Padding", "Отступ по X");
+        put("Horizontal inner padding inside the HUD panel.", "Внутренний отступ слева и справа внутри карточки.");
+        put("Y-Padding", "Отступ по Y");
+        put("Vertical inner padding inside the HUD panel.", "Внутренний отступ сверху и снизу внутри карточки.");
+        put("Ignore Caching", "Без кэширования");
+        put("Redraw every frame instead of using the cached framebuffer.", "Перерисовывать каждый кадр без буферного кэша.");
+        put("Visual style of the HUD panel.", "Визуальный стиль подложки этого HUD.");
+        put("Render a soft shadow beneath the HUD card.", "Мягкая тень под карточкой HUD.");
+        put("Keep this HUD visible while chat input is open.", "Показывать элемент при открытом чате.");
+        put("Keep this HUD visible while the F3 debug overlay is shown.", "Показывать элемент поверх экрана отладки F3.");
+        put("Keep this HUD visible when inventories or menus are open.", "Показывать элемент поверх открытого инвентаря и меню.");
+        put("Main color of the HUD value text.", "Основной цвет отображаемого значения HUD.");
+        put("Shadow or outline edge behind the HUD text.", "Тип тени или обводки вокруг текста HUD.");
+        put("Use crisp anti-aliased vector typography instead of bitmap font.", "Использовать гладкий векторный шрифт вместо растрового.");
+        put("Label shown before or after the value (leave blank to hide).", "Подпись рядом со значением (оставьте пустым, чтобы скрыть).");
+        put("Place the title to the left or right of the value.", "Расположение подписи слева или справа от значения.");
+        put("Use separate colors for the HUD title and value.", "Задать разные цвета для заголовка и значения.");
+        put("Automatically tint the title with your active UI theme accent.", "Окрашивать заголовок в цвет акцента текущей темы.");
+        put("Custom title color when Accent Title is off.", "Свой цвет заголовка при выключенном цвете акцента.");
+        put("Wrap the HUD text inside square [brackets].", "Заключить текст HUD в квадратные [скобки].");
+        put("Color of the square brackets around the HUD.", "Цвет квадратных скобок вокруг текста HUD.");
+
+        // Built-in HUD Module Settings Descriptions
+        put("Show a colored status indicator dot next to your FPS counter.", "Показывать цветную точку-индикатор рядом со счётчиком FPS.");
+        put("Color FPS values green, yellow, orange, or red based on frame rate.", "Окрашивать FPS в зелёный, жёлтый или красный в зависимости от частоты кадров.");
+        put("Display both Left (LMB) and Right (RMB) click counters side by side.", "Показывать клики левой (ЛКМ) и правой (ПКМ) кнопок мыши.");
+        put("Tint the CPS number with your theme accent while actively clicking.", "Подсвечивать значение CPS цветом темы во время кликов.");
+        put("Display a colored latency dot beside the ping counter.", "Показывать цветную точку качества соединения рядом с пингом.");
+        put("Color your ping reading automatically by latency quality.", "Автоматически окрашивать значение пинга по уровню задержки.");
+        put("Append the cardinal direction [N/NE/E/...] next to your coordinates.", "Добавлять сторону света [N/NE/E/...] рядом с координатами.");
+        put("Display corresponding Nether / Overworld coordinates in parentheses.", "Показывать пересчитанные координаты Незера / Обычного мира в скобках.");
+        put("Remove commas between coordinates for a tighter readout.", "Убрать запятые между X, Y и Z для компактного вида.");
+        put("Choose between blocks per second (b/s) and kilometers per hour (km/h).", "Единицы измерения скорости: блоки/с (b/s) или км/ч (km/h).");
+        put("Include vertical velocity (jumping/falling) in total speed.", "Учитывать вертикальную скорость при прыжках и падении.");
+        put("Choose which timers appear: current session, per-server total, all-time total, or full readout.", "Какие таймеры выводить: текущая сессия, время на сервере, общее или всё вместе.");
+        put("Choose whether effects display native icons, colored dots, letters, tags, or a custom PNG.", "Стиль индикатора эффекта: иконка, точка, буква, тег или своё PNG.");
+        put("Format used for effect names and Roman or numeric amplifier levels.", "Формат отображения названий эффектов и уровней (римские или цифры).");
+        put("Optional custom short label used by Effect Letter and Text Format styles.", "Короткий префикс для текстового режима отображения эффектов.");
+        put("Display remaining effect duration alongside each active potion.", "Показывать оставшееся время действия каждого эффекта.");
+        put("Include ambient beacon and environmental effects in the list.", "Включать в список эффекты маяка и окружения.");
+        put("Flash the duration warning red/amber when under 5 seconds remain.", "Мигать предупреждением, когда до конца эффекта меньше 5 секунд.");
+        put("Draw a thin progress bar below each active effect row.", "Рисовать тонкую полоску длительности под каждым эффектом.");
+        put("Highlight effect durations inside rounded pills.", "Выделять таймер эффектов аккуратными закруглёнными плашками.");
+        put("Reduce row spacing and badge padding for a smaller footprint.", "Уменьшить отступы строк для более компактного списка эффектов.");
+        put("Choose a local PNG image used when Icon Style is set to Custom Image.", "Выбрать локальный PNG-файл для режима своей иконки эффекта.");
+        put("Remove the custom potion indicator image.", "Сбросить загруженную картинку индикатора эффектов.");
+        put("Arrange resource counters in one horizontal row instead of a vertical list.", "Выстраивать ресурсы в одну горизонтальную строку вместо столбца.");
+        put("Render Iron, Gold, Diamond, and Emerald sprites beside each count.", "Показывать иконки железа, золота, алмазов и изумрудов рядом со счётчиком.");
+        put("Show short resource names before each amount.", "Добавлять короткие подписи ресурсов перед количеством.");
+        put("Hide resources with 0 count in your inventory.", "Скрывать ресурсы, которых сейчас нет в инвентаре (0 шт.).");
+
+        // Adaptive Wallpaper Glow
+        put("Wallpaper Glow", "Свечение от обоев");
+        put("Adapt the Hero Crystal and button shimmer colors (including multi-glow) to your custom wallpaper.", "Подстраивать цвет кристалла и мульти-свечение кнопок под акцентные цвета ваших обоев.");
+
+        // Lunar Client-Inspired Modules: Keystrokes, Armor Status, Toggle Sprint
+        put("Keystrokes", "Клавиши (Keystrokes)");
+        put("Animated WASD, click CPS & spacebar overlay.", "Анимация WASD, кликов с CPS и пробела на экране.");
+        put("Mouse Buttons", "Кнопки мыши");
+        put("Include Left (LMB) and Right (RMB) click tiles beneath WASD.", "Показывать плитки ЛКМ и ПКМ под клавишами WASD.");
+        put("Show CPS", "Показывать CPS");
+        put("Display live Left and Right CPS inside the mouse button tiles.", "Выводить текущий CPS внутри плиток ЛКМ и ПКМ.");
+        put("Spacebar", "Пробел");
+        put("Include a bottom Spacebar jump bar tile.", "Показывать нижнюю плитку клавиши прыжка.");
+        put("Arrow Labels", "Стрелки");
+        put("Render directional chevrons instead of key letters on movement keys.", "Рисовать стрелки направления вместо букв WASD.");
+        put("Chroma Press", "RGB-нажатие");
+        put("Highlight pressed key tiles with a rotating rainbow gradient instead of theme accent.", "Подсвечивать нажатые клавиши переливающимся RGB вместо акцента темы.");
+        put("Key Spacing", "Отступ клавиш");
+        put("Gap in pixels between individual key tiles.", "Расстояние в пикселях между плитками клавиш.");
+        put("Key Text", "Цвет клавиш");
+        put("Label color when a key tile is not pressed.", "Цвет символов на ненажатых плитках клавиш.");
+        put("Pressed Text", "Цвет при нажатии");
+        put("Label color when a key tile is actively pressed.", "Цвет символов на зажатых плитках клавиш.");
+
+        put("Armor Status", "Статус брони");
+        put("Equipped armor & held item durability tracker.", "Отображение надетой брони, предмета в руке и прочности.");
+        put("Arrange equipped armor pieces and held item horizontally instead of vertically.", "Выстраивать броню и предмет в руке горизонтально вместо вертикального списка.");
+        put("Show Held Item", "Предмет в руке");
+        put("Display your currently held item alongside equipped armor.", "Показывать предмет в активной руке вместе с бронёй.");
+        put("Reverse Order", "Обратный порядок");
+        put("Display boots first instead of helmet first.", "Показывать от ботинок к шлему вместо обычного порядка.");
+        put("Durability Display", "Формат прочности");
+        put("Choose how item durability is shown beside each piece.", "Способ отображения прочности рядом с предметом.");
+        put("Percentage (%)", "Проценты (%)");
+        put("Remaining Uses", "Единицы прочности");
+        put("Bar Only", "Только полоса");
+        put("Durability Bar", "Полоска прочности");
+        put("Draw a color-coded durability progress bar beneath damageable items.", "Рисовать цветную полосу прочности под предметами.");
+        put("Fallback text color for non-damageable items.", "Цвет текста для неразрушаемых предметов.");
+
+        put("Toggle Sprint", "Авто-спринт");
+        put("Auto-sprint & optional toggle-sneak status HUD.", "Авто-бег (ToggleSprint) и опциональный ToggleSneak со статусом.");
+        put("Sprint Always On", "Спринт включён");
+        put("Keep sprinting automatically while moving without holding the Sprint key.", "Автоматически бежать при движении вперёд без удержания клавиши.");
+        put("Use Vanilla Sprint Key", "Перекл. клавишей бега");
+        put("Pressing your Minecraft Sprint key toggles auto-sprint on or off.", "Нажатие вашей клавиши спринта в Minecraft переключает авто-бег вкл/выкл.");
+        put("Toggle Sneak", "Переключаемый присед");
+        put("Pressing your Minecraft Sneak key toggles sneaking on or off in-world.", "Нажатие клавиши приседания фиксирует присед вкл/выкл в мире.");
+        put("Show When Idle", "Показывать в покое");
+        put("Keep this HUD visible even when neither sprinting, sneaking, nor flying.", "Оставлять виджет на экране, даже когда персонаж стоит.");
     }
 
     private RTConfigI18n() {

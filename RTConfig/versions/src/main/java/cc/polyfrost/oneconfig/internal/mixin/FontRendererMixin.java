@@ -2,8 +2,8 @@ package cc.polyfrost.oneconfig.internal.mixin;
 
 import cc.polyfrost.oneconfig.internal.gui.IRtFontAccess;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigInventoryRenderer;
-import cc.polyfrost.oneconfig.internal.gui.RTConfigMojanglesFont;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigOverlayRenderer;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigVectorFont;
 import net.minecraft.client.gui.FontRenderer;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * - Switches Minecraft FontRenderer to modern Mojangles (RU + EN) when enabled
+ * - Switches Minecraft FontRenderer to the global Main Menu hero font engine when enabled
  * - Enables GL_LINEAR filtering on downscaled Chat/Tab text
  * - Adapts dark gray container labels when custom inventory is active
  */
@@ -77,9 +77,9 @@ public class FontRendererMixin implements IRtFontAccess {
     }
 
     @Inject(method = "renderChar(CZ)F", at = @At("HEAD"), cancellable = true, require = 0)
-    private void rtconfig$renderMojanglesChar(char ch, boolean italic, CallbackInfoReturnable<Float> cir) {
-        if (RTConfigMojanglesFont.isActive() && RTConfigMojanglesFont.hasGlyph(ch)) {
-            float adv = RTConfigMojanglesFont.renderChar(ch, italic, this.posX, this.posY);
+    private void rtconfig$renderCustomGlobalChar(char ch, boolean italic, CallbackInfoReturnable<Float> cir) {
+        if (RTConfigVectorFont.isActive()) {
+            float adv = RTConfigVectorFont.renderChar(ch, italic, this.posX, this.posY);
             if (adv >= 0.0f) {
                 cir.setReturnValue(adv);
             }
@@ -87,16 +87,17 @@ public class FontRendererMixin implements IRtFontAccess {
     }
 
     @Inject(method = "getCharWidth(C)I", at = @At("HEAD"), cancellable = true, require = 0)
-    private void rtconfig$getMojanglesCharWidth(char ch, CallbackInfoReturnable<Integer> cir) {
-        if (RTConfigMojanglesFont.isActive() && RTConfigMojanglesFont.hasGlyph(ch)) {
-            cir.setReturnValue(RTConfigMojanglesFont.getCharAdvanceInt(ch));
+    private void rtconfig$getCustomGlobalCharWidth(char ch, CallbackInfoReturnable<Integer> cir) {
+        if (RTConfigVectorFont.isActive()) {
+            cir.setReturnValue(RTConfigVectorFont.getCharAdvanceInt(ch));
         }
     }
 
     @Inject(method = "getStringWidth(Ljava/lang/String;)I", at = @At("HEAD"), cancellable = true, require = 0)
-    private void rtconfig$getMojanglesStringWidth(String text, CallbackInfoReturnable<Integer> cir) {
-        if (RTConfigMojanglesFont.isActive() && text != null) {
-            cir.setReturnValue(RTConfigMojanglesFont.getStringWidth(text));
+    private void rtconfig$getCustomGlobalStringWidth(String text, CallbackInfoReturnable<Integer> cir) {
+        if (text == null) return;
+        if (RTConfigVectorFont.isActive()) {
+            cir.setReturnValue(RTConfigVectorFont.getStringWidth(text));
         }
     }
 

@@ -50,15 +50,16 @@ public class RTConfigTweaksConfig extends Config {
     @Switch(
             name = "Auto-GG",
             description = "Send your configured GG message immediately when pressing the keybind.",
-            category = "Macro",
-            subcategory = "Quick Auto-GG"
+            category = "Auto-GG",
+            subcategory = "Quick Auto-GG",
+            size = 2
     )
     public static boolean autoGgEnabled = true;
 
     @KeyBind(
             name = "Auto-GG Keybind",
             description = "Press this key in-game to send your GG message.",
-            category = "Macro",
+            category = "Auto-GG",
             subcategory = "Quick Auto-GG",
             size = 2
     )
@@ -68,10 +69,18 @@ public class RTConfigTweaksConfig extends Config {
             name = "GG Message",
             placeholder = "gg",
             description = "Message sent in chat when the Auto-GG keybind is pressed.",
-            category = "Macro",
+            category = "Auto-GG",
             subcategory = "Quick Auto-GG"
     )
     public static String autoGgMessage = "gg";
+
+    @Switch(
+            name = "Auto-GG Toast",
+            description = "Show a subtle notification when GG is sent via keybind.",
+            category = "Auto-GG",
+            subcategory = "Quick Auto-GG"
+    )
+    public static boolean autoGgShowToast = true;
 
     @Slider(
             name = "Cooldown (ms)",
@@ -79,18 +88,10 @@ public class RTConfigTweaksConfig extends Config {
             max = 5000f,
             step = 100,
             description = "Minimum cooldown between Auto-GG sends to prevent accidental spam.",
-            category = "Macro",
+            category = "Auto-GG",
             subcategory = "Quick Auto-GG"
     )
     public static int autoGgCooldownMs = 1500;
-
-    @Switch(
-            name = "Auto-GG Toast",
-            description = "Show a subtle notification when GG is sent via keybind.",
-            category = "Macro",
-            subcategory = "Quick Auto-GG"
-    )
-    public static boolean autoGgShowToast = true;
 
     // ==================== Chat Mention & CPS Alerts ====================
     @Switch(
@@ -138,23 +139,6 @@ public class RTConfigTweaksConfig extends Config {
                         : "Notifications are active and working!"
         );
     }
-
-    @Switch(
-            name = "Peak Alert",
-            description = "Display a toast notification when your left-click CPS reaches the threshold.",
-            category = "CPS Alert"
-    )
-    public static boolean cpsPeakToastEnabled = false;
-
-    @Slider(
-            name = "CPS Threshold",
-            min = 8f,
-            max = 30f,
-            step = 1,
-            description = "Minimum LMB CPS required to trigger a peak toast alert.",
-            category = "CPS Alert"
-    )
-    public static int cpsPeakThreshold = 14;
 
     // ==================== Screenshot Viewer & Snapper ====================
     @Switch(
@@ -361,6 +345,14 @@ public class RTConfigTweaksConfig extends Config {
     )
     public static int fastBuyClickMode = 0;
 
+    @Switch(
+            name = "Cap Overlay",
+            description = "Show a compact counter above chest shops displaying your current blocks vs target limit.",
+            category = "Fast Buy",
+            subcategory = "Fast Buy"
+    )
+    public static boolean fastBuyShowOverlay = true;
+
     @Slider(
             name = "Buy Delay",
             min = 25f,
@@ -373,18 +365,11 @@ public class RTConfigTweaksConfig extends Config {
     public static int fastBuyDelayMs = 75;
 
     @Switch(
-            name = "Cap Overlay",
-            description = "Show a compact counter above chest shops displaying your current blocks vs target limit.",
-            category = "Fast Buy",
-            subcategory = "Fast Buy"
-    )
-    public static boolean fastBuyShowOverlay = true;
-
-    @Switch(
             name = "Block Limit",
             description = "Stop purchasing blocks once your inventory (including in-flight packets) reaches the exact target limit.",
             category = "Fast Buy",
-            subcategory = "Block Limit"
+            subcategory = "Block Limit",
+            size = 2
     )
     public static boolean fastBuyBlockLimitEnabled = true;
 
@@ -465,7 +450,8 @@ public class RTConfigTweaksConfig extends Config {
             name = "Enable MouseTweaks",
             description = "Client-side inventory container QoL tweaks without altering combat or PvP mouse handling.",
             category = "MouseTweaks",
-            subcategory = "MouseTweaks"
+            subcategory = "MouseTweaks",
+            size = 2
     )
     public static boolean mouseTweaksEnabled = true;
 
@@ -539,7 +525,8 @@ public class RTConfigTweaksConfig extends Config {
             name = "Enable Mini-Game",
             description = "Play built-in arcade mini-games (Tetris, Ping-Pong, Flappy Bird, Snake, Minesweeper) while waiting for Bedwars to start or anytime.",
             category = "Mini-Game",
-            subcategory = "Mini-Game"
+            subcategory = "Mini-Game",
+            size = 2
     )
     public static boolean minigameEnabled = true;
 
@@ -627,6 +614,7 @@ public class RTConfigTweaksConfig extends Config {
             description = "Secondary ball, badge, and highlight color when Theme is Custom.",
             category = "Mini-Game",
             subcategory = "Appearance",
+            size = 2,
             allowAlpha = false
     )
     public static OneColor minigameCustomSecondaryColor = new OneColor(56, 214, 245, 255);
@@ -685,6 +673,12 @@ public class RTConfigTweaksConfig extends Config {
         addDependency("mentionHighlightColor", "mentionHighlightEnabled");
 
         addDependency("screenshotCopyOnCapture", "screenshotHelperEnabled");
+
+        addDependency("autoReconnectDelaySec", "autoReconnectEnabled");
+        addDependency("autoReconnectMaxAttempts", "autoReconnectEnabled");
+        addDependency("autoReconnectMode", "autoReconnectEnabled");
+        addDependency("autoReconnectResetOnJoin", "autoReconnectEnabled");
+        addDependency("autoBackupKeepCount", "autoBackupOnExit");
 
         addDependency("fastBuyMode", "fastBuyEnabled");
         addDependency("fastBuyChargeStepMs", () -> fastBuyEnabled && fastBuyMode == 0);

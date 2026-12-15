@@ -88,14 +88,17 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
 
     // Inline Logo Customization Modal
     private boolean logoModalOpen = false;
-    private int logoFocusedField = 0; // 0 = none, 1 = title, 2 = subtitle
+    private int logoFocusedField = 0; // 0 = none, 1 = title, 2 = subtitle, 3 = blackChars
     private float modalX = 0f;
     private float modalY = 0f;
     private float modalW = 308f;
-    private float modalH = 224f;
+    private float modalH = 264f;
     private float modalScale = 1.0f;
     private final float[] titleFieldRect = new float[4];
     private final float[] subFieldRect = new float[4];
+    private final float[] accentMinusRect = new float[4];
+    private final float[] accentPlusRect = new float[4];
+    private final float[] blackFieldRect = new float[4];
     private final float[][] styleBtnRects = new float[3][4];
     private final float[][] fontBtnRects = new float[4][4];
     private final float[][] backdropBtnRects = new float[4][4];
@@ -289,13 +292,15 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 return;
             }
             if (keyCode == Keyboard.KEY_TAB) {
-                logoFocusedField = (logoFocusedField == 1) ? 2 : 1;
+                logoFocusedField = (logoFocusedField == 1) ? 2 : (logoFocusedField == 2 ? 3 : 1);
                 return;
             }
-            if (logoFocusedField == 1 || logoFocusedField == 2) {
+            if (logoFocusedField >= 1 && logoFocusedField <= 3) {
                 String cur = (logoFocusedField == 1)
                         ? (RTConfigMainMenuConfig.logoTitle != null ? RTConfigMainMenuConfig.logoTitle : "")
-                        : (RTConfigMainMenuConfig.logoSubtitle != null ? RTConfigMainMenuConfig.logoSubtitle : "");
+                        : (logoFocusedField == 2
+                            ? (RTConfigMainMenuConfig.logoSubtitle != null ? RTConfigMainMenuConfig.logoSubtitle : "")
+                            : (RTConfigMainMenuConfig.logoBlackChars != null ? RTConfigMainMenuConfig.logoBlackChars : ""));
                 if (keyCode == Keyboard.KEY_BACK) {
                     if (!cur.isEmpty()) cur = cur.substring(0, cur.length() - 1);
                 } else if (keyCode == Keyboard.KEY_RETURN) {
@@ -316,6 +321,8 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                     RTConfigMainMenuConfig.logoTitle = cur;
                 } else if (logoFocusedField == 2) {
                     RTConfigMainMenuConfig.logoSubtitle = cur;
+                } else {
+                    RTConfigMainMenuConfig.logoBlackChars = cur;
                 }
                 return;
             }
@@ -372,6 +379,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         final boolean hasCustomBg = RTConfigMainMenuConfig.backgroundPath != null
                 && !RTConfigMainMenuConfig.backgroundPath.trim().isEmpty();
         final List<float[]> bloomTargets = new ArrayList<>();
+        final List<RTConfigMainMenuRenderer.EnchantGlintTarget> enchantTargets = new ArrayList<>();
         final RTConfigMainMenuRenderer.MenuButtonSlot logoSlot = findSlotById(list, RTConfigMainMenuRenderer.ACTION_LOGO);
 
         // Pass 1: Backdrop Dim, Particles, Crisp Configurable Grid, and 3D Block Hero Backdrop
@@ -412,7 +420,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                     Math.min(lRect[2], lRect[3]) * 0.62f, timeSec, 1.0f);
         }
 
-        // Pass 2: Elements, Selection Guides, Hints Card, Bottom Dock & Modal
+        // Pass 2: Elements, Selection Guides, Hints Card & Bottom Dock
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
 
@@ -467,7 +475,11 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                     } else if (RTConfigMainMenuRenderer.isUtilitySlot(slot.id)) {
                         RTConfigMainMenuRenderer.drawUtilitySlotVisual(nvg, vg, slot.id, x, y, bw, bh, uiScale, hov || activeDrag, hAnim, 1.0f, timeSec, prof);
                     } else {
-                        RTConfigMainMenuRenderer.drawMenuButtonVisual(nvg, vg, x, y, bw, bh, slot, hov || activeDrag, false, activeDrag ? 1f : hAnim, 1.0f);
+                        RTConfigMainMenuRenderer.EnchantGlintTarget enc = RTConfigMainMenuRenderer.drawGlassMenuButtonPass1(
+                                nvg, vg, x, y, bw, bh, slot, hov || activeDrag, false, activeDrag ? 1f : hAnim, 1.0f, prof);
+                        if (enc != null) {
+                            enchantTargets.add(enc);
+                        }
                         float glowPow = activeDrag ? 1.0f : (isSel ? Math.max(0.45f, hAnim) : hAnim);
                         if (glowPow > 0.05f && !RTConfigTheme.isButtonSingleColor()) {
                             bloomTargets.add(new float[]{x, y, bw, bh, RTConfigTheme.buttonCornerRadiusPx(bh), glowPow});
@@ -782,12 +794,12 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 nvg.scale(vg, invDock, invDock);
                 nvg.translate(vg, -dockX, -dockY);
             }
-
-            // Inline Logo Customization Modal
-            if (logoModalOpen) {
-                drawLogoModal(nvg, vg, mouseX, mouseY, ru, prof);
-            }
         });
+
+        // Rounded-corner GLSL Enchant Shimmer + Button Labels on preview
+        if (!enchantTargets.isEmpty()) {
+            RTConfigMainMenuRenderer.renderEnchantGlintAndForeground(enchantTargets);
+        }
 
         // Subtle outer-edge bloom on hovered/selected nav buttons
         if (!bloomTargets.isEmpty() && !logoModalOpen && RTConfigShaderPipeline.isAvailable()) {
@@ -801,6 +813,13 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             }
         }
 
+        // Inline Logo Customization Modal drawn cleanly on top of preview shimmer/bloom
+        if (logoModalOpen) {
+            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                drawLogoModal(NanoVGHelper.INSTANCE, vg, mouseX, mouseY, ru, prof);
+            });
+        }
+
         GlStateManager.color(1f, 1f, 1f, 1f);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
@@ -808,9 +827,9 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     private void drawLogoModal(NanoVGHelper nvg, long vg, int mouseX, int mouseY, boolean ru,
                                RTConfigMenuThemeFX.ThemeVisualProfile prof) {
         nvg.drawRect(vg, 0f, 0f, this.width, this.height, 0x80040308);
-        modalW = 316f;
+        modalW = 324f;
         int st = RTConfigMainMenuConfig.logoStyle;
-        modalH = (st == 2) ? 212f : (st == 1 ? 312f : 252f);
+        modalH = (st == 2) ? 256f : (st == 1 ? 356f : 296f);
         modalScale = RTConfigStudioWidgets.computeStudioScale(this.width, this.height, modalW, modalH, 24f);
         modalX = RTConfigStudioWidgets.computeStudioOriginX(this.width, modalW, modalScale);
         modalY = RTConfigStudioWidgets.computeStudioOriginY(this.height, modalH, modalScale);
@@ -844,50 +863,76 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
         RTConfigStudioWidgets.drawStudioTextField(vg, subFieldRect[0], subFieldRect[1], subFieldRect[2], subFieldRect[3],
                 RTConfigMainMenuConfig.logoSubtitle, ru ? "Пусто = скрыто" : "Blank = hidden", logoFocusedField == 2, caret);
 
-        nvg.drawText(vg, ru ? "Шрифт" : "Font", 14f, 129f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
+        // Theme Letters count + Custom Black Characters override
+        float accentColW = 104f;
+        float blackColX = 14f + accentColW + 8f;
+        float blackColW = modalW - 28f - accentColW - 8f;
+        nvg.drawText(vg, ru ? "Буквы темы" : "Theme Letters", 14f, 129f, RTConfigTheme.text75(), 9.0f, Fonts.MEDIUM);
+        nvg.drawText(vg, ru ? "Чёрные символы" : "Black Letters", blackColX, 129f, RTConfigTheme.text75(), 9.0f, Fonts.MEDIUM);
+
+        setRect(accentMinusRect, 14f, 136f, 24f, 22f);
+        setRect(accentPlusRect, 14f + accentColW - 24f, 136f, 24f, 22f);
+        boolean minHov = inBox(mx, my, accentMinusRect);
+        boolean plsHov = inBox(mx, my, accentPlusRect);
+        RTConfigStudioWidgets.drawStudioButton(vg, accentMinusRect[0], accentMinusRect[1], accentMinusRect[2], accentMinusRect[3],
+                4.5f, "-", 11f, Fonts.BOLD, RTConfigMainMenuConfig.logoAccentChars > 0, minHov,
+                RTConfigStudioWidgets.smoothHover("logo_ac_m", minHov), false, false);
+        nvg.drawRoundedRect(vg, 40f, 136f, accentColW - 52f, 22f, RTConfigTheme.bgInput(), 4.5f);
+        nvg.drawHollowRoundRect(vg, 40f, 136f, accentColW - 52f, 22f, RTConfigTheme.controlBorder(), 4.5f, 0.9f);
+        nvg.drawCenteredText(vg, String.valueOf(Math.max(0, RTConfigMainMenuConfig.logoAccentChars)),
+                14f + accentColW * 0.5f, 147.5f, RTConfigTheme.text95(), 10.2f, Fonts.SEMIBOLD);
+        RTConfigStudioWidgets.drawStudioButton(vg, accentPlusRect[0], accentPlusRect[1], accentPlusRect[2], accentPlusRect[3],
+                4.5f, "+", 11f, Fonts.BOLD, RTConfigMainMenuConfig.logoAccentChars < 16, plsHov,
+                RTConfigStudioWidgets.smoothHover("logo_ac_p", plsHov), false, false);
+
+        setRect(blackFieldRect, blackColX, 136f, blackColW, 22f);
+        RTConfigStudioWidgets.drawStudioTextField(vg, blackFieldRect[0], blackFieldRect[1], blackFieldRect[2], blackFieldRect[3],
+                RTConfigMainMenuConfig.logoBlackChars, ru ? "напр. Config / 3-8" : "e.g. Config / 3-8", logoFocusedField == 3, caret);
+
+        nvg.drawText(vg, ru ? "Шрифт" : "Font", 14f, 171f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
         String[] fontNames = ru
                 ? new String[]{"Сериф", "Чёткий", "Пиксель", "Чистый"}
                 : new String[]{"Serif", "Sharp", "Pixel", "Clean"};
         float fw = (modalW - 28f - 12f) / 4f;
         for (int i = 0; i < 4; i++) {
             float fx = 14f + i * (fw + 4f);
-            setRect(fontBtnRects[i], fx, 136f, fw, 20f);
+            setRect(fontBtnRects[i], fx, 178f, fw, 20f);
             boolean hov = inBox(mx, my, fontBtnRects[i]);
             boolean active = (RTConfigMainMenuConfig.logoFont == i);
-            RTConfigStudioWidgets.drawStudioButton(vg, fx, 136f, fw, 20f, 4.5f, fontNames[i], 8.2f, Fonts.SEMIBOLD,
+            RTConfigStudioWidgets.drawStudioButton(vg, fx, 178f, fw, 20f, 4.5f, fontNames[i], 8.2f, Fonts.SEMIBOLD,
                     true, hov, RTConfigStudioWidgets.smoothHover("logo_fnt_" + i, hov), active, false);
         }
 
-        nvg.drawText(vg, ru ? "Объект" : "Object", 14f, 169f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
+        nvg.drawText(vg, ru ? "Объект" : "Object", 14f, 211f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
         String[] styles = ru ? new String[]{"Кристалл", "3D Блок", "Нет"} : new String[]{"Crystal", "3D Block", "None"};
         float sw = (modalW - 28f - 8f) / 3f;
         for (int i = 0; i < 3; i++) {
             float sx = 14f + i * (sw + 4f);
-            setRect(styleBtnRects[i], sx, 176f, sw, 22f);
+            setRect(styleBtnRects[i], sx, 218f, sw, 22f);
             boolean hov = inBox(mx, my, styleBtnRects[i]);
             boolean active = (RTConfigMainMenuConfig.logoStyle == i);
-            RTConfigStudioWidgets.drawStudioButton(vg, sx, 176f, sw, 22f, 5f, styles[i], 9.2f, Fonts.SEMIBOLD,
+            RTConfigStudioWidgets.drawStudioButton(vg, sx, 218f, sw, 22f, 5f, styles[i], 9.2f, Fonts.SEMIBOLD,
                     true, hov, RTConfigStudioWidgets.smoothHover("logo_st_" + i, hov), active, false);
         }
 
         if (st != 2) {
-            nvg.drawText(vg, ru ? "Фон объекта" : "Backdrop FX", 14f, 211f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
+            nvg.drawText(vg, ru ? "Фон объекта" : "Backdrop FX", 14f, 253f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
             String[] fxs = ru
                     ? new String[]{"Кольцо", "Белый круг", "Аура", "Нет"}
                     : new String[]{"Orbit Ring", "White Halo", "Glow Aura", "None"};
             float fxW = (modalW - 28f - 12f) / 4f;
             for (int i = 0; i < 4; i++) {
                 float fxX = 14f + i * (fxW + 4f);
-                setRect(backdropBtnRects[i], fxX, 218f, fxW, 20f);
+                setRect(backdropBtnRects[i], fxX, 260f, fxW, 20f);
                 boolean hov = inBox(mx, my, backdropBtnRects[i]);
                 boolean active = (RTConfigMainMenuConfig.heroBackdropStyle == i);
-                RTConfigStudioWidgets.drawStudioButton(vg, fxX, 218f, fxW, 20f, 4.5f, fxs[i], 8.0f, Fonts.SEMIBOLD,
+                RTConfigStudioWidgets.drawStudioButton(vg, fxX, 260f, fxW, 20f, 4.5f, fxs[i], 8.0f, Fonts.SEMIBOLD,
                         true, hov, RTConfigStudioWidgets.smoothHover("logo_fx_" + i, hov), active, false);
             }
         }
 
         if (st == 1) {
-            nvg.drawText(vg, ru ? "Блок" : "Block", 14f, 251f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
+            nvg.drawText(vg, ru ? "Блок" : "Block", 14f, 293f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
             String[] blocks = ru
                     ? new String[]{"Дёрн", "Аметист", "Редстоун", "Изумруд", "Алмаз", "Обсидиан"}
                     : new String[]{"Grass", "Amethyst", "Redstone", "Emerald", "Diamond", "Obsidian"};
@@ -896,7 +941,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 int row = i / 3;
                 int col = i % 3;
                 float bx = 14f + col * (bw + 4f);
-                float by = 258f + row * 22f;
+                float by = 300f + row * 22f;
                 setRect(blockBtnRects[i], bx, by, bw, 19f);
                 boolean hov = inBox(mx, my, blockBtnRects[i]);
                 boolean active = (RTConfigMainMenuConfig.logoBlock == i);
@@ -954,6 +999,29 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             if (inBox(mx, my, subFieldRect)) {
                 RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.08f);
                 logoFocusedField = 2;
+                return;
+            }
+            if (inBox(mx, my, blackFieldRect)) {
+                RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.08f);
+                logoFocusedField = 3;
+                return;
+            }
+            if (inBox(mx, my, accentMinusRect)) {
+                if (RTConfigMainMenuConfig.logoAccentChars > 0) {
+                    RTConfigMainMenuConfig.logoAccentChars--;
+                    RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.04f);
+                    RTConfigMainMenuConfig.getInstance().save();
+                }
+                logoFocusedField = 0;
+                return;
+            }
+            if (inBox(mx, my, accentPlusRect)) {
+                if (RTConfigMainMenuConfig.logoAccentChars < 16) {
+                    RTConfigMainMenuConfig.logoAccentChars++;
+                    RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.1f);
+                    RTConfigMainMenuConfig.getInstance().save();
+                }
+                logoFocusedField = 0;
                 return;
             }
             logoFocusedField = 0;
@@ -1051,13 +1119,16 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                     RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.08f);
                     RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(
                             ru ? "Выберите фон (PNG/JPG/GIF)" : "Select Wallpaper (PNG/JPG/GIF)",
-                            new String[]{"png", "jpg", "jpeg", "gif"},
+                            new String[]{"png", "jpg", "jpeg", "gif", "bmp", "tga"},
                             path -> {
-                                String clean = path == null ? "" : path.trim().replace("\"", "");
-                                if (!clean.isEmpty() && new File(clean).isFile()) {
-                                    RTConfigMainMenuConfig.backgroundPath = clean;
+                                String clean = RTConfigAssetBridgeImpl.sanitizePickedPath(path);
+                                if (clean.isEmpty()) return;
+                                File f = new File(clean);
+                                if (f.isFile()) {
+                                    RTConfigMainMenuConfig.backgroundPath = f.getAbsolutePath();
                                     RTConfigMainMenuConfig.backgroundPreset = 0;
                                     RTConfigMainMenuConfig.customMenuEnabled = true;
+                                    RTConfigMainMenuConfig.getInstance().enabled = true;
                                     RTConfigMainMenuConfig.getInstance().save();
                                     RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
                                 }

@@ -2,6 +2,7 @@ package cc.polyfrost.oneconfig.internal.mixin;
 
 //#if MC<=11202
 import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
+import cc.polyfrost.oneconfig.internal.gui.IRtControlsSlot;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuSkinRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiListExtended;
@@ -26,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.nio.IntBuffer;
 
 @Mixin(GuiSlot.class)
-public abstract class GuiSlotMixin {
+public abstract class GuiSlotMixin implements IRtControlsSlot {
     @Shadow
     protected int left;
     @Shadow
@@ -79,11 +80,21 @@ public abstract class GuiSlotMixin {
     @Unique
     private boolean rtconfig$savedShowSelection = true;
 
+    @Override
+    public void rtconfig$setSlotBounds(int top, int bottom) {
+        this.top = top;
+        this.bottom = bottom;
+    }
+
     @Unique
     private void rtconfig$syncSlotBounds() {
         if (!RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || !RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) return;
+        if (mc == null) return;
+        if (!RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)
+                && !RTConfigMenuSkinRenderer.isControlsScreen(mc.currentScreen)) {
+            return;
+        }
         float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
         this.top = Math.round(rect[4]);
         this.bottom = Math.round(rect[5]);
@@ -168,6 +179,33 @@ public abstract class GuiSlotMixin {
         }
     }
 
+    @Redirect(
+            method = "drawScreen",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/GuiSlot;func_148135_f()I"
+            ),
+            require = 0
+    )
+    private int rtconfig$suppressVanillaScrollbarTrack(GuiSlot instance) {
+        if (RTConfigMenuSkinRenderer.shouldSkinCurrentScreen()) {
+            Minecraft mc = Minecraft.getMinecraft();
+            if (mc != null && (RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)
+                    || RTConfigMenuSkinRenderer.isControlsScreen(mc.currentScreen))) {
+                return 0;
+            }
+        }
+        return ((GuiSlotMixin) (Object) instance).rtconfig$callGetMaxScroll();
+    }
+
+    @org.spongepowered.asm.mixin.Shadow
+    public abstract int func_148135_f();
+
+    @Unique
+    private int rtconfig$callGetMaxScroll() {
+        return this.func_148135_f();
+    }
+
     @Inject(
             method = "drawScreen",
             at = @At(
@@ -228,9 +266,7 @@ public abstract class GuiSlotMixin {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null) return;
         if (RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)) {
-            float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
-            int targetW = Math.max(180, Math.round(rect[2] - 52f));
-            cir.setReturnValue(targetW);
+            cir.setReturnValue(RTConfigMenuSkinRenderer.computeSlotListWidth(this.width, this.height));
         } else if (RTConfigMenuSkinRenderer.isControlsScreen(mc.currentScreen)) {
             // Preserve vanilla 220 width so KeyEntry's [x-45 .. x+240] span stays visually centered inside the glass frame
             cir.setReturnValue(220);
@@ -244,8 +280,7 @@ public abstract class GuiSlotMixin {
         if (mc == null) return;
         if (RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)
                 || RTConfigMenuSkinRenderer.isControlsScreen(mc.currentScreen)) {
-            float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(mc.currentScreen, this.width, this.height);
-            cir.setReturnValue(Math.round(rect[6]));
+            cir.setReturnValue(RTConfigMenuSkinRenderer.computeSlotScrollBarX(this.width, this.height));
         }
     }
 
@@ -320,8 +355,8 @@ public abstract class GuiSlotMixin {
         int sf = Math.max(1, sr.getScaleFactor());
         float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(
                 mc.currentScreen, sr.getScaledWidth(), sr.getScaledHeight());
-        int clipX = Math.max(0, Math.round((rect[0] + 5f) * sf));
-        int clipW = Math.max(1, Math.round((rect[2] - 20f) * sf));
+        int clipX = Math.max(0, Math.round((rect[0] + 4f) * sf));
+        int clipW = Math.max(1, Math.round((rect[2] - 16f) * sf));
         int clipTop = this.top + 1;
         int clipBottom = this.bottom - 1;
         int clipH = Math.max(1, (clipBottom - clipTop) * sf);

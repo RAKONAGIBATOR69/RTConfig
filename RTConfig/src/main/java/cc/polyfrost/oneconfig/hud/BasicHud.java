@@ -50,12 +50,17 @@ public abstract class BasicHud extends Hud {
 
     @Dropdown(
             name = "Card Style",
+            description = "Visual style of the HUD panel.",
+            subcategory = "Card Appearance",
             options = {"Classic Solid", "Frosted Glass", "Dark Gradient", "Neon Glow", "Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
     )
     public int cardStyle = 1;
 
     @Switch(
-            name = "Drop Shadow"
+            name = "Drop Shadow",
+            description = "Render a soft shadow beneath the HUD card.",
+            subcategory = "Card Appearance",
+            size = 2
     )
     public boolean dropShadow = false;
 

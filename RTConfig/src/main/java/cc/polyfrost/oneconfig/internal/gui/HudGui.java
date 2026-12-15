@@ -32,7 +32,6 @@ import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.hud.Position;
 import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
-import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
 import cc.polyfrost.oneconfig.internal.hud.HudCore;
 import cc.polyfrost.oneconfig.internal.hud.utils.GrabOffset;
@@ -253,10 +252,12 @@ public class HudGui extends UScreen implements GuiPause {
 
     private void drawToolbar(NanoVGHelper nvg, long vg, float scaledW, float scaledH, int mouseX, int mouseY, boolean ru, int accent) {
         boolean narrow = scaledW < 560f;
+        RTConfigClientBridge bridge = RTConfigClientBridge.get();
+        boolean safeZoneOn = bridge != null && bridge.isHudSafeZoneEnabled();
         String[] labels = {
                 (ru ? (narrow ? "Прив: " : "Привязка: ") : "Snap: ") + (snapEnabled ? "ON" : "OFF"),
                 (ru ? "Сетка: " : "Grid: ") + (gridEnabled ? "ON" : "OFF"),
-                (ru ? "Зона: " : "Safe: ") + (Preferences.hudSafeZoneEnabled ? "ON" : "OFF"),
+                (ru ? "Зона: " : "Safe: ") + (safeZoneOn ? "ON" : "OFF"),
                 ru ? ("Отмена" + (undoStack.isEmpty() ? "" : " (" + undoStack.size() + ")")) : ("Undo" + (undoStack.isEmpty() ? "" : " (" + undoStack.size() + ")")),
                 editingHuds.isEmpty() ? (ru ? (narrow ? "Сброс" : "Сбросить все") : (narrow ? "Reset" : "Reset All")) : (ru ? "Сбросить" : "Reset"),
                 ru ? "Стиль FPS" : "Copy FPS",
@@ -302,7 +303,7 @@ public class HudGui extends UScreen implements GuiPause {
             boolean disabled = (i == TB_UNDO && undoStack.isEmpty());
             boolean hovered = !disabled && inRect(mouseX, mouseY, cx, by, bw, bh);
             boolean active = (i == TB_DONE) || (i == TB_SNAP && snapEnabled) || (i == TB_GRID && gridEnabled)
-                    || (i == TB_SAFEZONE && Preferences.hudSafeZoneEnabled);
+                    || (i == TB_SAFEZONE && safeZoneOn);
             int fallback = active
                     ? (hovered ? RTConfigTheme.accentHover() : accent)
                     : (hovered ? RTConfigTheme.controlHover() : RTConfigTheme.controlNormal());
@@ -502,9 +503,10 @@ public class HudGui extends UScreen implements GuiPause {
                 playUiSound(gridEnabled ? 1.12f : 0.90f);
                 break;
             case TB_SAFEZONE:
-                Preferences.hudSafeZoneEnabled = !Preferences.hudSafeZoneEnabled;
-                Preferences.getInstance().save();
-                playUiSound(Preferences.hudSafeZoneEnabled ? 1.14f : 0.88f);
+                if (bridge != null) {
+                    boolean safeNow = bridge.toggleHudSafeZoneEnabled();
+                    playUiSound(safeNow ? 1.14f : 0.88f);
+                }
                 break;
             case TB_UNDO:
                 undoLast();
@@ -653,7 +655,8 @@ public class HudGui extends UScreen implements GuiPause {
     }
 
     private static int getSafeZoneMargin() {
-        return Preferences.hudSafeZoneEnabled ? Math.max(0, Preferences.hudSafeZoneMargin) : 0;
+        RTConfigClientBridge bridge = RTConfigClientBridge.get();
+        return bridge != null ? bridge.getHudSafeZoneMargin() : 0;
     }
 
     private static void playUiSound(float pitch) {

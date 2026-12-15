@@ -2,6 +2,7 @@ package cc.polyfrost.oneconfig.internal;
 
 import cc.polyfrost.oneconfig.config.core.OneKeyBind;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
+import cc.polyfrost.oneconfig.internal.config.RTConfigBuiltinHudsConfig;
 import cc.polyfrost.oneconfig.internal.config.RTConfigTweaksConfig;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigScreenshotGui;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
@@ -11,6 +12,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -63,6 +65,11 @@ public class RTConfigTweaks {
 
     private boolean autoGgWasDown = false;
     private boolean screenshotViewerWasDown = false;
+    private boolean sprintKeyWasDown = false;
+    private boolean sneakKeyWasDown = false;
+    private boolean sneakToggledActive = false;
+    private boolean forcedSprintKeyDown = false;
+    private boolean forcedSneakKeyDown = false;
 
     private boolean hasLastPos = false;
     private double lastPosX = 0.0;
@@ -541,9 +548,9 @@ public class RTConfigTweaks {
                 pruneClicks(leftClicks, now);
                 cps = leftClicks.size();
             }
-            RTConfigTweaksConfig cfg = RTConfigTweaksConfig.getInstance();
-            if (cfg.enabled && RTConfigTweaksConfig.cpsPeakToastEnabled
-                    && cps >= RTConfigTweaksConfig.cpsPeakThreshold
+            RTConfigBuiltinHudsConfig huds = RTConfigBuiltinHudsConfig.getInstance();
+            if (huds.cpsHud.isEnabled() && huds.cpsHud.cpsPeakToastEnabled
+                    && cps >= huds.cpsHud.cpsPeakThreshold
                     && now - lastCpsToastMs > 4000L) {
                 lastCpsToastMs = now;
                 Notifications.INSTANCE.send(
@@ -571,11 +578,14 @@ public class RTConfigTweaks {
         lastPlaytimeTickMs = now;
 
         if (mc == null || mc.thePlayer == null || mc.theWorld == null) {
+            releaseForcedMovementKeys(mc);
             hasLastPos = false;
             horizontalSpeedBps = 0.0;
             fullSpeedBps = 0.0;
             return;
         }
+
+        updateToggleMovement(mc);
 
         if (dt > 0L) {
             synchronized (this) {
@@ -805,5 +815,136 @@ public class RTConfigTweaks {
             idx = haystackLower.indexOf(needleLower, idx + 1);
         }
         return false;
+    }
+
+    private void releaseForcedMovementKeys(Minecraft mc) {
+        sprintKeyWasDown = false;
+        sneakKeyWasDown = false;
+        sneakToggledActive = false;
+        if (mc != null && mc.gameSettings != null) {
+            if (forcedSprintKeyDown && mc.gameSettings.keyBindSprint != null) {
+                int code = mc.gameSettings.keyBindSprint.getKeyCode();
+                KeyBinding.setKeyBindState(code, mc.currentScreen == null && isSingleCodePressed(code));
+            }
+            if (forcedSneakKeyDown && mc.gameSettings.keyBindSneak != null) {
+                int code = mc.gameSettings.keyBindSneak.getKeyCode();
+                KeyBinding.setKeyBindState(code, mc.currentScreen == null && isSingleCodePressed(code));
+            }
+        }
+        forcedSprintKeyDown = false;
+        forcedSneakKeyDown = false;
+    }
+
+    private void updateToggleMovement(Minecraft mc) {
+        if (mc == null || mc.thePlayer == null || mc.gameSettings == null) return;
+        RTConfigBuiltinHudsConfig huds = RTConfigBuiltinHudsConfig.getInstance();
+        RTConfigBuiltinHudsConfig.ToggleSprintHud hud = huds != null ? huds.toggleSprintHud : null;
+        if (hud == null || !hud.isEnabled()) {
+            releaseForcedMovementKeys(mc);
+            return;
+        }
+
+        if (mc.currentScreen != null) {
+            releaseForcedMovementKeys(mc);
+            return;
+        }
+
+        int sprintCode = mc.gameSettings.keyBindSprint != null ? mc.gameSettings.keyBindSprint.getKeyCode() : 0;
+        boolean sprintHardwareDown = sprintCode != 0 && isSingleCodePressed(sprintCode);
+        if (hud.toggleWithSprintKey && sprintHardwareDown && !sprintKeyWasDown) {
+            hud.sprintToggled = !hud.sprintToggled;
+            huds.save();
+        }
+        sprintKeyWasDown = sprintHardwareDown;
+
+        int sneakCode = mc.gameSettings.keyBindSneak != null ? mc.gameSettings.keyBindSneak.getKeyCode() : 0;
+        boolean sneakHardwareDown = sneakCode != 0 && isSingleCodePressed(sneakCode);
+        if (hud.toggleSneakFeature) {
+            if (sneakHardwareDown && !sneakKeyWasDown) {
+                sneakToggledActive = !sneakToggledActive;
+            }
+            sneakKeyWasDown = sneakHardwareDown;
+        } else {
+            sneakKeyWasDown = false;
+            sneakToggledActive = false;
+        }
+
+        boolean wantSneak = hud.toggleSneakFeature && sneakToggledActive;
+        if (wantSneak && sneakCode != 0) {
+            KeyBinding.setKeyBindState(sneakCode, true);
+            forcedSneakKeyDown = true;
+        } else if (forcedSneakKeyDown) {
+            if (sneakCode != 0) {
+                KeyBinding.setKeyBindState(sneakCode, sneakHardwareDown);
+            }
+            forcedSneakKeyDown = false;
+        }
+
+        boolean wantSprint = hud.sprintToggled && !wantSneak && !mc.thePlayer.isSneaking();
+        if (wantSprint && sprintCode != 0) {
+            KeyBinding.setKeyBindState(sprintCode, true);
+            forcedSprintKeyDown = true;
+            if (mc.thePlayer.moveForward > 0.0f
+                    && !mc.thePlayer.isCollidedHorizontally
+                    && !mc.thePlayer.isUsingItem()
+                    && (mc.thePlayer.getFoodStats().getFoodLevel() > 6 || mc.thePlayer.capabilities.allowFlying)) {
+                mc.thePlayer.setSprinting(true);
+            }
+        } else if (forcedSprintKeyDown) {
+            if (sprintCode != 0) {
+                KeyBinding.setKeyBindState(sprintCode, sprintHardwareDown);
+            }
+            forcedSprintKeyDown = false;
+        }
+    }
+
+    public boolean isSprintToggledOn() {
+        RTConfigBuiltinHudsConfig huds = RTConfigBuiltinHudsConfig.getInstance();
+        return huds != null && huds.toggleSprintHud != null && huds.toggleSprintHud.isEnabled() && huds.toggleSprintHud.sprintToggled;
+    }
+
+    public boolean isSneakToggledActive() {
+        return sneakToggledActive;
+    }
+
+    public boolean isToggleSprintHudIdleNow() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || mc.thePlayer == null) return true;
+        if (mc.thePlayer.capabilities.isFlying || mc.thePlayer.isSneaking() || sneakToggledActive || mc.thePlayer.isSprinting()) {
+            return false;
+        }
+        return !isSprintToggledOn();
+    }
+
+    public String getToggleSprintStatusText(boolean example) {
+        boolean ru = RTConfigI18n.isRussian();
+        if (example) {
+            return ru ? "Бег (Перекл.)" : "Sprinting (Toggled)";
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc == null || mc.thePlayer == null) {
+            return isSprintToggledOn()
+                    ? (ru ? "Бег (Перекл.)" : "Sprinting (Toggled)")
+                    : (ru ? "Обычный режим" : "Standing");
+        }
+        if (mc.thePlayer.capabilities.isFlying) {
+            if (isSprintToggledOn() || (mc.gameSettings.keyBindSprint != null && mc.gameSettings.keyBindSprint.isKeyDown())) {
+                return ru ? "Полёт (Ускор.)" : "Flying (Boost)";
+            }
+            return ru ? "Полёт" : "Flying";
+        }
+        if (sneakToggledActive) {
+            return ru ? "Присед (Перекл.)" : "Sneaking (Toggled)";
+        }
+        if (mc.thePlayer.isSneaking()) {
+            return ru ? "Присед (Зажат)" : "Sneaking (Key)";
+        }
+        if (isSprintToggledOn()) {
+            return ru ? "Бег (Перекл.)" : "Sprinting (Toggled)";
+        }
+        if (mc.thePlayer.isSprinting() || (mc.gameSettings.keyBindSprint != null && mc.gameSettings.keyBindSprint.isKeyDown())) {
+            return ru ? "Бег (Зажат)" : "Sprinting (Key)";
+        }
+        return ru ? "Ходьба" : "Walking";
     }
 }

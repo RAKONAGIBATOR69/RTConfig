@@ -48,7 +48,7 @@ public class GuiChatMixin extends GuiScreen {
     @Inject(method = "updateScreen", at = @At("TAIL"))
     private void rtconfig$onUpdateScreen(CallbackInfo ci) {
         if (this.inputField != null) {
-            RTConfigSmartChat.updateSuggestions(this.inputField.getText());
+            RTConfigSmartChat.updateSuggestions(this.inputField.getText(), this.inputField.getCursorPosition());
         }
     }
 
@@ -71,8 +71,9 @@ public class GuiChatMixin extends GuiScreen {
 
     @Inject(method = "onAutocompleteResponse", at = @At("HEAD"), cancellable = true, require = 0)
     private void rtconfig$onAutocompleteResponse(String[] responses, CallbackInfo ci) {
-        RTConfigSmartChat.onAutocompleteResponse(responses);
-        ci.cancel();
+        if (RTConfigSmartChat.consumeServerTab(responses)) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "drawScreen", at = @At("HEAD"))
@@ -92,24 +93,30 @@ public class GuiChatMixin extends GuiScreen {
 
     @Inject(method = "drawScreen", at = @At("RETURN"))
     private void rtconfig$onDrawScreenReturn(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        if (this.inputField != null && RTConfigSmartChat.isCursorAtEnd(this.inputField)) {
+            String ghost = RTConfigSmartChat.getGhostCompletion(this.inputField.getText(), this.inputField.getCursorPosition());
+            if (ghost != null && !ghost.isEmpty()) {
+                Minecraft mc = Minecraft.getMinecraft();
+                if (mc != null && mc.fontRendererObj != null) {
+                    int baseX = this.inputField.getEnableBackgroundDrawing() ? (this.inputField.xPosition + 4) : this.inputField.xPosition;
+                    int cursorPad = Math.max(5, mc.fontRendererObj.getStringWidth("_") + 1);
+                    int x = baseX + mc.fontRendererObj.getStringWidth(this.inputField.getText()) + cursorPad;
+                    int y = this.inputField.getEnableBackgroundDrawing()
+                            ? (this.inputField.yPosition + (this.inputField.height - 8) / 2)
+                            : this.inputField.yPosition;
+                    mc.fontRendererObj.drawStringWithShadow(ghost, x, y, 0x6E8D99AE);
+                }
+            }
+        }
+
         if (rtconfig$chatGuiPushed) {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.popMatrix();
             rtconfig$chatGuiPushed = false;
         }
 
-        // Draw ghost text & smart chat popup
         if (this.inputField != null) {
-            RTConfigSmartChat.renderPopup(this.inputField);
-            String ghost = RTConfigSmartChat.getGhostCompletion(this.inputField.getText());
-            if (ghost != null && !ghost.isEmpty()) {
-                Minecraft mc = Minecraft.getMinecraft();
-                if (mc != null && mc.fontRendererObj != null) {
-                    int x = this.inputField.xPosition + mc.fontRendererObj.getStringWidth(this.inputField.getText()) + 4;
-                    int y = this.inputField.yPosition + (this.inputField.height - 8) / 2;
-                    mc.fontRendererObj.drawStringWithShadow(ghost, x, y, 0x777777);
-                }
-            }
+            RTConfigSmartChat.renderPopup(this.inputField, mouseX, mouseY);
         }
     }
 

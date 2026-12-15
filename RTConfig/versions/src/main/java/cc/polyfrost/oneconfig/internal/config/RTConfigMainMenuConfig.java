@@ -25,21 +25,25 @@ public class RTConfigMainMenuConfig extends Config {
     @Switch(
             name = "Main Menu",
             description = "Replace the vanilla title screen with the customizable Menu Studio layout and dynamic backdrops.",
-            category = "Main Menu"
+            category = "Main Menu",
+            subcategory = "General",
+            size = 2
     )
     public static boolean customMenuEnabled = true;
 
     @Switch(
             name = "Hide Accounts",
             description = "Hide the quick account switcher badge in the top-right corner.",
-            category = "Main Menu"
+            category = "Main Menu",
+            subcategory = "General"
     )
     public static boolean hideAccountSwitcher = false;
 
     @Switch(
             name = "Hide Studio",
             description = "Hide the Menu Studio shortcut button in the bottom-right corner.",
-            category = "Main Menu"
+            category = "Main Menu",
+            subcategory = "General"
     )
     public static boolean hideCustomizeButton = false;
 
@@ -48,6 +52,7 @@ public class RTConfigMainMenuConfig extends Config {
             description = "Drag, resize, align, or hide title screen buttons inside Menu Studio.",
             text = "Open Studio",
             category = "Main Menu",
+            subcategory = "Quick Actions",
             size = 2
     )
     public void openEditorStudio() {
@@ -59,6 +64,7 @@ public class RTConfigMainMenuConfig extends Config {
             description = "Switch between offline and Microsoft accounts instantly without restarting.",
             text = "Manage Accounts",
             category = "Main Menu",
+            subcategory = "Quick Actions",
             size = 2
     )
     public void openAccountSwitcherModal() {
@@ -82,6 +88,26 @@ public class RTConfigMainMenuConfig extends Config {
             subcategory = "Logo"
     )
     public static String logoSubtitle = "Minecraft 1.8.9 • Forge";
+
+    @Slider(
+            name = "Theme Letters",
+            description = "Number of leading title letters colored in the active theme color (default: 2 for RT).",
+            category = "Main Menu",
+            subcategory = "Logo",
+            min = 0f,
+            max = 16f,
+            step = 1
+    )
+    public static int logoAccentChars = 2;
+
+    @Text(
+            name = "Black Letters",
+            description = "Custom letters, words, or ranges (e.g. Config or 3-8) rendered in black with a theme shimmer. Leave blank to color all remaining letters.",
+            placeholder = "e.g. Config or 3-8",
+            category = "Main Menu",
+            subcategory = "Logo"
+    )
+    public static String logoBlackChars = "";
 
     @Dropdown(
             name = "Logo Object",
@@ -174,7 +200,8 @@ public class RTConfigMainMenuConfig extends Config {
             name = "Hide Toolbar",
             description = "Hide the top header and undo pills inside Menu Studio.",
             category = "Main Menu",
-            subcategory = "Studio"
+            subcategory = "Studio",
+            size = 2
     )
     public static boolean editorHideTopBar = false;
 
@@ -247,6 +274,7 @@ public class RTConfigMainMenuConfig extends Config {
             name = "Panorama World",
             description = "Switch between your Resource Pack 360° panorama and the built-in Crimson panorama.",
             category = "Background",
+            size = 2,
             options = {"Vanilla", "Nether"}
     )
     public static int panoramaStyle = 0;
@@ -272,15 +300,21 @@ public class RTConfigMainMenuConfig extends Config {
                 RTConfigI18n.isRussian() ? "Выберите фон главного меню (PNG/JPG/GIF)" : "Select Main Menu Background (PNG/JPG/GIF)",
                 new String[]{"png", "jpg", "jpeg", "gif", "bmp", "tga"},
                 path -> {
-                    String clean = path == null ? "" : path.trim().replace("\"", "");
-                    if (!clean.isEmpty() && new File(clean).isFile()) {
+                    String clean = RTConfigAssetBridgeImpl.sanitizePickedPath(path);
+                    if (clean.isEmpty()) return;
+                    File f = new File(clean);
+                    if (f.isFile()) {
+                        this.enabled = true;
                         customMenuEnabled = true;
-                        backgroundPath = clean;
+                        backgroundPath = f.getAbsolutePath();
                         backgroundPreset = 0;
                         save();
                         RTConfigMainMenuRenderer.INSTANCE.invalidateMedia();
                         Notifications.INSTANCE.send("RTConfig Menu",
                                 RTConfigI18n.isRussian() ? "Фон главного меню обновлён!" : "Main menu background updated!");
+                    } else {
+                        Notifications.INSTANCE.send("RTConfig Menu",
+                                RTConfigI18n.isRussian() ? "Не удалось прочитать выбранный файл!" : "Could not read selected image file!");
                     }
                 }
         );
@@ -333,9 +367,18 @@ public class RTConfigMainMenuConfig extends Config {
     @Switch(
             name = "Theme Particles",
             description = "Render animated ambient particles, sparks, crystals, or fireflies matching your active UI theme.",
-            category = "Background"
+            category = "Background",
+            size = 1
     )
     public static boolean menuParticlesEnabled = true;
+
+    @Switch(
+            name = "Wallpaper Glow",
+            description = "Adapt the Hero Crystal and button shimmer colors (including multi-glow) to your custom wallpaper.",
+            category = "Background",
+            size = 1
+    )
+    public static boolean menuAdaptiveGlow = true;
 
     public static String backgroundPath = "";
     public static String lastServerIp = "";
@@ -346,7 +389,8 @@ public class RTConfigMainMenuConfig extends Config {
             name = "Loading Screen",
             description = "Replace the Mojang splash and world-loading screen with a themed RTConfig screen.",
             category = "Loading",
-            subcategory = "Loading"
+            subcategory = "Loading",
+            size = 2
     )
     public static boolean betterLoadingEnabled = true;
 
@@ -372,12 +416,15 @@ public class RTConfigMainMenuConfig extends Config {
         addDependency("hideAccountSwitcher", "customMenuEnabled");
         addDependency("hideCustomizeButton", "customMenuEnabled");
         addDependency("logoFont", "customMenuEnabled");
+        addDependency("logoAccentChars", "customMenuEnabled");
+        addDependency("logoBlackChars", "customMenuEnabled");
         addDependency("menuRtButtonStyle", "customMenuEnabled");
         addDependency("menuNavButtonStyle", "customMenuEnabled");
         addDependency("logoBlock", () -> customMenuEnabled && logoStyle == 1);
         addDependency("heroBackdropStyle", () -> customMenuEnabled && logoStyle != 2);
         addDependency("backgroundDim", "customMenuEnabled");
         addDependency("backgroundBlur", "customMenuEnabled");
+        addDependency("menuAdaptiveGlow", "customMenuEnabled");
         addDependency("panoramaStyle", "panoramaEnabled");
         addDependency("panoramaSpeed", "panoramaEnabled");
         addDependency("menuAnimationsEnabled", "universalMenusEnabled");

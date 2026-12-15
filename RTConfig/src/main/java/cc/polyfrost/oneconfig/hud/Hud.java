@@ -269,17 +269,24 @@ public abstract class Hud {
     }
 
     @Switch(
-            name = "Show in Chat"
+            name = "Show in Chat",
+            description = "Keep this HUD visible while chat input is open.",
+            subcategory = "Visibility"
     )
     public boolean showInChat = true;
 
     @Switch(
-            name = "Show in F3 (Debug)"
+            name = "Show in F3 (Debug)",
+            description = "Keep this HUD visible while the F3 debug overlay is shown.",
+            subcategory = "Visibility",
+            size = 2
     )
     public boolean showInDebug = false;
 
     @Switch(
-            name = "Show in GUIs"
+            name = "Show in GUIs",
+            description = "Keep this HUD visible when inventories or menus are open.",
+            subcategory = "Visibility"
     )
     public boolean showInGuis = true;
 

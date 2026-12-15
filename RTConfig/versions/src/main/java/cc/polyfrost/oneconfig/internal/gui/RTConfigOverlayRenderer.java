@@ -196,7 +196,7 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
         boolean needLinear = (RTConfigInterfaceConfig.chatTabFontMode == 1) || (elementScale < 0.99f);
         smoothFontContextActive = needLinear;
         smoothFontUnicodeSwapped = false;
-        if (RTConfigInterfaceConfig.chatTabFontMode == 1 && !RTConfigMojanglesFont.isActive() && mc != null && mc.fontRendererObj != null) {
+        if (RTConfigInterfaceConfig.chatTabFontMode == 1 && !RTConfigVectorFont.isActive() && mc != null && mc.fontRendererObj != null) {
             smoothFontPrevUnicode = mc.fontRendererObj.getUnicodeFlag();
             if (!smoothFontPrevUnicode) {
                 mc.fontRendererObj.setUnicodeFlag(true);
@@ -653,10 +653,10 @@ public class RTConfigOverlayRenderer implements Notifications.ToastListener {
                         RTConfigTheme.withAlpha(accent, Math.round(30 * slide)), radius + 2f);
 
                 int topCol = RTConfigTheme.isTransparentTheme()
-                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(44 * slide))
+                        ? RTConfigTheme.withAlpha(0xFF121B2E, Math.round(176 * slide))
                         : RTConfigTheme.withAlpha(RTConfigTheme.blend(bgCard, accent, 0.14f), Math.round(218 * slide));
                 int botCol = RTConfigTheme.isTransparentTheme()
-                        ? RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(24 * slide))
+                        ? RTConfigTheme.withAlpha(0xFF0A0F1C, Math.round(196 * slide))
                         : RTConfigTheme.withAlpha(RTConfigTheme.blend(bgMain, accent, 0.05f), Math.round(230 * slide));
                 nvg.drawGradientRoundedRect(vg, x, top, cardW, cardH, topCol, botCol, radius, NanoVGHelper.GradientDirection.DOWN);
                 nvg.drawLine(vg, x + radius, top + 0.85f, x + cardW - radius, top + 0.85f, 0.8f,

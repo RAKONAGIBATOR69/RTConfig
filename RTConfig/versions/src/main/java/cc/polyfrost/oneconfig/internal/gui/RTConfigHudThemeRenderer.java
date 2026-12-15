@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.internal.gui;
 
 import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
-import cc.polyfrost.oneconfig.internal.config.RTConfigVisualsConfig;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import net.minecraft.client.Minecraft;
@@ -25,23 +24,23 @@ public final class RTConfigHudThemeRenderer {
     }
 
     public static boolean isCustomHotbarActive() {
-        RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
-        return cfg.enabled && RTConfigVisualsConfig.hotbarStyle > 0;
+        RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
+        return cfg.enabled && RTConfigInterfaceConfig.hotbarStyle > 0;
     }
 
     public static boolean isCustomHeartsActive() {
-        RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
-        return cfg.enabled && RTConfigVisualsConfig.heartsTheme > 0;
+        RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
+        return cfg.enabled && RTConfigInterfaceConfig.heartsTheme > 0;
     }
 
     public static boolean isCustomFoodActive() {
-        RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
-        return cfg.enabled && RTConfigVisualsConfig.foodTheme > 0;
+        RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
+        return cfg.enabled && RTConfigInterfaceConfig.foodTheme > 0;
     }
 
     public static boolean isCustomXpBarActive() {
-        RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
-        return cfg.enabled && RTConfigVisualsConfig.xpBarTheme > 0;
+        RTConfigInterfaceConfig cfg = RTConfigInterfaceConfig.getInstance();
+        return cfg.enabled && RTConfigInterfaceConfig.xpBarTheme > 0;
     }
 
     public static void renderHotbarBackground(int x, int y, int width, int height) {
@@ -59,9 +58,9 @@ public final class RTConfigHudThemeRenderer {
         final float ry = oy + anchorY + (y - anchorY) * s;
         final float rw = width * s;
         final float rh = height * s;
-        final float radius = Math.max(0f, Math.min(RTConfigVisualsConfig.hotbarCornerRadius * s, rh * 0.5f));
-        final int style = RTConfigVisualsConfig.hotbarStyle;
-        final float op = Math.max(0.10f, Math.min(1.0f, RTConfigVisualsConfig.hotbarBgOpacity / 100.0f));
+        final float radius = Math.max(0f, Math.min(RTConfigInterfaceConfig.hotbarCornerRadius * s, rh * 0.5f));
+        final int style = RTConfigInterfaceConfig.hotbarStyle;
+        final float op = Math.max(0.10f, Math.min(1.0f, RTConfigInterfaceConfig.hotbarBgOpacity / 100.0f));
         final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
 
         int prevTex = captureBoundTexture2D();
@@ -175,9 +174,9 @@ public final class RTConfigHudThemeRenderer {
         final float sy = oy + anchorY + ((y + 1f) - anchorY) * s;
         final float swBox = 22f * s;
         final float shBox = 22f * s;
-        final float radius = Math.max(1f, Math.min(RTConfigVisualsConfig.hotbarCornerRadius * s, shBox * 0.45f));
-        final boolean glow = RTConfigVisualsConfig.hotbarSlotGlow;
-        final int style = RTConfigVisualsConfig.hotbarStyle;
+        final float radius = Math.max(1f, Math.min(RTConfigInterfaceConfig.hotbarCornerRadius * s, shBox * 0.45f));
+        final boolean glow = RTConfigInterfaceConfig.hotbarSlotGlow;
+        final int style = RTConfigInterfaceConfig.hotbarStyle;
         final double timeSec = (now % 120000L) / 1000.0;
 
         int prevTex = captureBoundTexture2D();
@@ -214,7 +213,7 @@ public final class RTConfigHudThemeRenderer {
         if (mc == null || mc.thePlayer == null || mc.theWorld == null) return;
         EntityPlayer player = mc.thePlayer;
 
-        int theme = RTConfigVisualsConfig.heartsTheme;
+        int theme = RTConfigInterfaceConfig.heartsTheme;
         if (theme <= 0) return;
 
         int health = MathHelper.ceiling_float_int(player.getHealth());
@@ -365,7 +364,7 @@ public final class RTConfigHudThemeRenderer {
         if (mc == null || mc.thePlayer == null || mc.theWorld == null) return;
         EntityPlayer player = mc.thePlayer;
 
-        final int theme = RTConfigVisualsConfig.foodTheme;
+        final int theme = RTConfigInterfaceConfig.foodTheme;
         if (theme <= 0) return;
 
         final int foodLevel = player.getFoodStats().getFoodLevel();
@@ -461,7 +460,7 @@ public final class RTConfigHudThemeRenderer {
     public static void renderCustomXpBar(int screenW, int screenH) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null || mc.thePlayer == null) return;
-        int theme = RTConfigVisualsConfig.xpBarTheme;
+        int theme = RTConfigInterfaceConfig.xpBarTheme;
         if (theme <= 0) return;
 
         final float x = screenW * 0.5f - 91f;

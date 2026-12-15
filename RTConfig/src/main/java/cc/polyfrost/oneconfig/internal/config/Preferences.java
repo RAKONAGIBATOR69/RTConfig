@@ -77,7 +77,8 @@ public class Preferences extends InternalConfig {
 
     @Switch(
             name = "Custom Scale",
-            subcategory = "GUI Settings"
+            subcategory = "GUI Settings",
+            size = 2
     )
     public static boolean enableCustomScale = false;
 
@@ -93,7 +94,8 @@ public class Preferences extends InternalConfig {
             name = "UI Sounds",
             category = "Behavior",
             subcategory = "GUI Settings",
-            description = "Play click and toggle sounds in RTConfig menus."
+            description = "Play click and toggle sounds in RTConfig menus.",
+            size = 2
     )
     public static boolean uiSoundFeedback = true;
 
@@ -106,24 +108,6 @@ public class Preferences extends InternalConfig {
             max = 100f
     )
     public static int uiSoundVolume = 45;
-
-    @Switch(
-            name = "Safe Zone",
-            category = "Behavior",
-            subcategory = "Safe Zone",
-            description = "Keep dragged HUD elements inside screen-edge margins in Edit HUD."
-    )
-    public static boolean hudSafeZoneEnabled = true;
-
-    @Slider(
-            name = "Safe Margin",
-            category = "Behavior",
-            subcategory = "Safe Zone",
-            description = "Minimum distance in pixels from screen edges when moving HUDs.",
-            min = 4f,
-            max = 32f
-    )
-    public static int hudSafeZoneMargin = 10;
 
     @Switch(
             name = "Menu Background",
@@ -153,12 +137,20 @@ public class Preferences extends InternalConfig {
     public void pickCustomBackground() {
         RTConfigClientBridge bridge = RTConfigClientBridge.get();
         if (bridge == null) return;
-        bridge.pickFileAsync("Select RTConfig Background (PNG, JPG, GIF)", new String[]{"png", "jpg", "jpeg", "gif"}, chosen -> {
-            if (chosen != null && !chosen.trim().isEmpty()) {
-                customConfigBgPath = chosen;
+        bridge.pickFileAsync("Select RTConfig Background (PNG, JPG, GIF)", new String[]{"png", "jpg", "jpeg", "gif", "bmp", "tga"}, chosen -> {
+            if (chosen == null) return;
+            String p = chosen.trim();
+            if ((p.startsWith("\"") && p.endsWith("\"")) || (p.startsWith("'") && p.endsWith("'"))) {
+                p = p.substring(1, p.length() - 1).trim();
+            }
+            if (p.startsWith("file:///")) {
+                p = p.substring("file:///".length());
+            }
+            if (!p.isEmpty() && new java.io.File(p).isFile()) {
+                customConfigBgPath = new java.io.File(p).getAbsolutePath();
                 customConfigBgEnabled = true;
                 save();
-                bridge.showToast("RTConfig Background", chosen);
+                bridge.showToast("RTConfig Background", customConfigBgPath);
             }
         });
     }
@@ -319,14 +311,16 @@ public class Preferences extends InternalConfig {
     public static int updateChannel = 0;
 
     @Switch(
-            name = "Debug Mode"
+            name = "Debug Mode",
+            size = 2
     )
     public static boolean DEBUG = false;
 
     @Button(
             name = "Welcome Popup",
             description = "Shows the first launch message again",
-            text = "Show"
+            text = "Show",
+            size = 2
     )
     public void showFirstLaunchMessage() {
         firstLaunch = true;
@@ -364,7 +358,6 @@ public class Preferences extends InternalConfig {
         addDependency("customConfigBgOpacity", "customConfigBgEnabled");
         addDependency("configParticleStyle", "configParticlesEnabled");
         addDependency("uiSoundVolume", "uiSoundFeedback");
-        addDependency("hudSafeZoneMargin", "hudSafeZoneEnabled");
         INSTANCE = this;
     }
 

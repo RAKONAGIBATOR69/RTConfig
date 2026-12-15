@@ -8,70 +8,110 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 import java.io.File;
+import java.util.Locale;
 
 public class TinyFDImpl implements TinyFD {
 
+    private static String sanitizeTinyFdString(String s) {
+        if (s == null) return null;
+        return s.replace("\"", "").replace("`", "").replace("$", "");
+    }
+
+    private static String[] normalizePatterns(String[] filterPatterns) {
+        if (filterPatterns == null || filterPatterns.length == 0) return null;
+        String[] out = new String[filterPatterns.length];
+        int count = 0;
+        for (String raw : filterPatterns) {
+            if (raw == null) continue;
+            String ext = raw.trim().toLowerCase(Locale.ENGLISH);
+            if (ext.isEmpty()) continue;
+            while (ext.startsWith(".")) {
+                ext = ext.substring(1);
+            }
+            if (!ext.startsWith("*")) {
+                ext = "*." + ext;
+            }
+            out[count++] = ext;
+        }
+        if (count == 0) return null;
+        if (count == out.length) return out;
+        String[] trimmed = new String[count];
+        System.arraycopy(out, 0, trimmed, 0, count);
+        return trimmed;
+    }
+
+    private static PointerBuffer allocPatterns(MemoryStack stack, String[] normalizedPatterns) {
+        if (normalizedPatterns == null || normalizedPatterns.length == 0) return null;
+        PointerBuffer p = stack.mallocPointer(normalizedPatterns.length);
+        for (int i = 0; i < normalizedPatterns.length; i++) {
+            p.put(i, stack.UTF8(normalizedPatterns[i]));
+        }
+        p.rewind();
+        return p;
+    }
+
     @Override
     public File openSaveSelector(String title, @Nullable String defaultFilePath, String[] filterPatterns, String filterDescription) {
-        PointerBuffer p = null;
-        if (filterPatterns != null && filterPatterns.length != 0) {
-            p = stringsToPointerBuffer(filterPatterns);
+        String safeTitle = sanitizeTinyFdString(title == null ? "Save" : title);
+        String safeDefault = sanitizeTinyFdString(defaultFilePath);
+        String safeDesc = sanitizeTinyFdString(filterDescription);
+        String[] patterns = normalizePatterns(filterPatterns);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            PointerBuffer p = allocPatterns(stack, patterns);
+            String out = TinyFileDialogs.tinyfd_saveFileDialog(safeTitle, safeDefault, p, safeDesc);
+            return out == null ? null : new File(out);
         }
-        String out = TinyFileDialogs.tinyfd_saveFileDialog(title == null ? "Save" : title, defaultFilePath, p, filterDescription);
-        return out == null ? null : new File(out);
     }
 
     @Override
     public File openFileSelector(String title, @Nullable String defaultFilePath, String[] filterPatterns, String filterDescription) {
-        PointerBuffer p = null;
-        if (filterPatterns != null && filterPatterns.length != 0) {
-            p = stringsToPointerBuffer(filterPatterns);
+        String safeTitle = sanitizeTinyFdString(title == null ? "Open file" : title);
+        String safeDefault = sanitizeTinyFdString(defaultFilePath);
+        String safeDesc = sanitizeTinyFdString(filterDescription);
+        String[] patterns = normalizePatterns(filterPatterns);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            PointerBuffer p = allocPatterns(stack, patterns);
+            String out = TinyFileDialogs.tinyfd_openFileDialog(safeTitle, safeDefault, p, safeDesc, false);
+            return out == null ? null : new File(out);
         }
-        String out = TinyFileDialogs.tinyfd_openFileDialog(title == null ? "Open file" : title, defaultFilePath, p, filterDescription, false);
-        return out == null ? null : new File(out);
     }
 
     @Override
     public File[] openMultiFileSelector(String title, @Nullable String defaultFilePath, String[] filterPatterns, String filterDescription) {
-        PointerBuffer p = null;
-        if (filterPatterns != null && filterPatterns.length != 0) {
-            p = stringsToPointerBuffer(filterPatterns);
+        String safeTitle = sanitizeTinyFdString(title == null ? "Open files" : title);
+        String safeDefault = sanitizeTinyFdString(defaultFilePath);
+        String safeDesc = sanitizeTinyFdString(filterDescription);
+        String[] patterns = normalizePatterns(filterPatterns);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            PointerBuffer p = allocPatterns(stack, patterns);
+            String out = TinyFileDialogs.tinyfd_openFileDialog(safeTitle, safeDefault, p, safeDesc, true);
+            if (out == null) {
+                return null;
+            }
+            String[] split = out.split("\\|");
+            File[] files = new File[split.length];
+            for (int i = 0; i < split.length; i++) {
+                files[i] = new File(split[i]);
+            }
+            return files;
         }
-        String out = TinyFileDialogs.tinyfd_openFileDialog(title == null ? "Open files" : title, defaultFilePath, p, filterDescription, true);
-        if (out == null) {
-            return null;
-        }
-        String[] split = out.split("\\|");
-        File[] files = new File[split.length];
-        for (int i = 0; i < split.length; i++) {
-            files[i] = new File(split[i]);
-        }
-        return files;
     }
 
     @Override
     public File openFolderSelector(String title, @Nullable String defaultFolderPath) {
-        String out = TinyFileDialogs.tinyfd_selectFolderDialog(title == null ? "Select folder" : title, defaultFolderPath);
+        String safeTitle = sanitizeTinyFdString(title == null ? "Select folder" : title);
+        String safeDefault = sanitizeTinyFdString(defaultFolderPath);
+        String out = TinyFileDialogs.tinyfd_selectFolderDialog(safeTitle, safeDefault);
         return out == null ? null : new File(out);
     }
 
     @Override
     public boolean showMessageBox(String title, String message, @NotNull String dialog, String icon, boolean defaultState) {
-        return TinyFileDialogs.tinyfd_messageBox(title, message, dialog, icon, defaultState);
+        return TinyFileDialogs.tinyfd_messageBox(sanitizeTinyFdString(title), sanitizeTinyFdString(message), dialog, icon, defaultState);
     }
 
     @Override
     public int showNotification(String title, String message, String icon) {
-        return TinyFileDialogs.tinyfd_notifyPopup(title, message, icon);
-    }
-
-    private static PointerBuffer stringsToPointerBuffer(String[] strings) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            PointerBuffer p = stack.mallocPointer(strings.length);
-            for (int i = 0; i < strings.length; i++) {
-                p.put(i, stack.UTF8(strings[i]));
-            }
-            return p.flip();
-        }
+        return TinyFileDialogs.tinyfd_notifyPopup(sanitizeTinyFdString(title), sanitizeTinyFdString(message), icon);
     }
 }

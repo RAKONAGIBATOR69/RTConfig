@@ -286,37 +286,51 @@ public abstract class SingleTextHud extends TextHud {
     }
 
     @Switch(
-        name = "Split Color"
+        name = "Split Color",
+        description = "Use separate colors for the HUD title and value.",
+        subcategory = "Text & Title"
     )
     public boolean splitTitleColor = true;
 
     @Switch(
-        name = "Accent Title"
+        name = "Accent Title",
+        description = "Automatically tint the title with your active UI theme accent.",
+        subcategory = "Text & Title"
     )
     public boolean titleFollowsAccent = true;
 
     @Color(
-        name = "Title Color"
+        name = "Title Color",
+        description = "Custom title color when Accent Title is off.",
+        subcategory = "Text & Title"
     )
     public OneColor titleColor = new OneColor(225, 29, 46, 255);
 
     @Switch(
-        name = "Brackets"
+        name = "Brackets",
+        description = "Wrap the HUD text inside square [brackets].",
+        subcategory = "Text & Title"
     )
     protected boolean brackets = false;
 
     @Color(
-        name = "Brackets Color"
+        name = "Brackets Color",
+        description = "Color of the square brackets around the HUD.",
+        subcategory = "Text & Title"
     )
     protected OneColor bracketsColor = new OneColor(0xFFFFFFFF);
 
     @Text(
-        name = "Title"
+        name = "Title",
+        description = "Label shown before or after the value (leave blank to hide).",
+        subcategory = "Text & Title"
     )
     protected String title;
 
     @Dropdown(
         name = "Title Location",
+        description = "Place the title to the left or right of the value.",
+        subcategory = "Text & Title",
         options = {"Left", "Right"}
     )
     protected int titleLocation = 0;

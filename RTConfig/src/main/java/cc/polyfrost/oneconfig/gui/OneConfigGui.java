@@ -294,7 +294,7 @@ public class OneConfigGui extends OneUIScreen {
             RTConfigClientBridge particleBridge = RTConfigClientBridge.get();
             if (particleBridge != null) {
                 nanoVGHelper.translate(vg, x + 224f - 20f, y);
-                particleBridge.renderUiParticles(vg, 1056f + 20f, 800f, 0.48f * transparencyFactor, Preferences.configParticleStyle, 18, 0.75f);
+                particleBridge.renderUiParticles(vg, 1056f + 20f, 800f, 0.22f * transparencyFactor, Preferences.configParticleStyle, 14, 0.65f);
                 nanoVGHelper.translate(vg, -(x + 224f - 20f), -y);
             }
         }
@@ -308,10 +308,13 @@ public class OneConfigGui extends OneUIScreen {
             nanoVGHelper.drawRect(vg, x + 223, y, 2, 800, 0xFF1C1A1C);
             nanoVGHelper.drawRect(vg, x + 224, y + 71, 1056, 2, 0xFF1C1A1C);
         } else {
+            if (RTConfigTheme.isTransparentTheme()) {
+                nanoVGHelper.drawLine(vg, x + 22f, y + 1.2f, x + 1258f, y + 1.2f, 1.0f, 0x42FFFFFF);
+            }
             nanoVGHelper.drawLine(vg, x + 224, y + 72, x + 1280, y + 72, 1, RTConfigTheme.divider());
             nanoVGHelper.drawLine(vg, x + 224, y, x + 222, y + 800, 1, RTConfigTheme.divider());
             nanoVGHelper.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, 1279f, 799f,
-                    RTConfigTheme.isTransparentTheme() ? 0x38FFFFFF : RTConfigTheme.controlBorder(), 20f, 1.0f);
+                    RTConfigTheme.isTransparentTheme() ? 0x52BAE6FD : RTConfigTheme.controlBorder(), 20f, 1.0f);
             if (RTConfigTheme.isFullRgbTheme()) {
                 nanoVGHelper.drawRoundedRect(vg, x + 22f, y + 0.5f, 1236f, 2.0f, RTConfigTheme.rainbowColor(0f, 220), 1.0f);
             }
@@ -915,7 +918,7 @@ public class OneConfigGui extends OneUIScreen {
 
     @Override
     public boolean hasBackgroundBlur() {
-        return Preferences.enableBlur;
+        return Preferences.enableBlur || RTConfigTheme.isTransparentTheme();
     }
 
     public boolean isDrawing() {

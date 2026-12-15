@@ -462,6 +462,14 @@ public interface RTConfigClientBridge {
         return 0;
     }
 
+    default boolean isHudSafeZoneEnabled() {
+        return getHudSafeZoneMargin() > 0;
+    }
+
+    default boolean toggleHudSafeZoneEnabled() {
+        return isHudSafeZoneEnabled();
+    }
+
     default void openAccountSwitcher() {
     }
 
