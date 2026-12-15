@@ -7,10 +7,10 @@
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.8.9-7928CA?style=for-the-badge&logo=minecraft&logoColor=white)](https://minecraft.net)
 [![Forge](https://img.shields.io/badge/Forge-1.8.9--11.15.1-6b21a8?style=for-the-badge)](https://files.minecraftforge.net)
-[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha245-8b5cf6?style=for-the-badge)](../../releases)
+[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha246-8b5cf6?style=for-the-badge)](../../releases)
 [![Java](https://img.shields.io/badge/Java-8%20%7C%2021-9333ea?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net)
 
-All-in-one configuration dashboard, HUD modules, visuals, inventory QoL, menu customization, advanced performance/shader compatibility, terminal-style smart chat autocomplete, auto-reconnect, and automated configuration backups for Minecraft 1.8.9 Forge.
+All-in-one configuration dashboard, HUD modules (Keystrokes, Armor Status, Toggle Sprint/Sneak, FPS, CPS), adaptive wallpaper multi-glow, OpenGL screenshot gallery, custom menu and inventory backgrounds, and performance optimizations for Minecraft 1.8.9 Forge.
 
 [Installation](#installation) • [Features](#features) • [Themes](#themes) • [Building](#building-from-source)
 
@@ -20,22 +20,22 @@ All-in-one configuration dashboard, HUD modules, visuals, inventory QoL, menu cu
 
 ## Features
 
-- **HUD Modules**: FPS, CPS, Ping, Coordinates (with facing & Nether coords), Speed (`b/s` / `km/h`), Session Timer, Potion Status, and BedWars Resources.
-- **Custom Menus & Loading Screen**:
-  - Customizable Main Menu with minimalist hero font selector (`Serif`, `Sharp`, `Pixel`, `Clean`), draggable/resizable buttons, 360° panorama, built-in presets (including Light Lapis/Emerald and Paradise Island), custom wallpapers, Account Switcher (IAS), and optional button visibility toggles.
-  - Restyled vanilla menus (Singleplayer, Multiplayer, Options, Pause, Controls, Mods) with proper text wrapping and sliders.
+- **HUD Modules**: FPS, CPS, Ping, Coordinates (with facing & Nether coords), Speed (`b/s` / `km/h`), Session Timer, Potion Status, BedWars Resources, **Keystrokes (WASD, Mouse Clicks with CPS, Spacebar)**, **Armor Status (Durability % / uses / bar & held item)**, and **Toggle Sprint / Toggle Sneak**.
+- **Custom Menus & Wallpaper Glow**:
+  - Customizable Main Menu with minimalist hero font selector (`Serif`, `Sharp`, `Pixel`, `Clean`), draggable/resizable buttons, 360° panorama, built-in presets, custom image/GIF wallpapers with **adaptive wallpaper multi-glow for Hero Crystal and buttons**, and Account Switcher (IAS).
+  - Restyled vanilla menus (Singleplayer, Multiplayer, Options, Pause, Controls, Mods) with proper text wrapping and glass theme rendering fixes.
+- **Screenshot Gallery & Background Pickers**:
+  - In-game OpenGL screenshot gallery with async loading, zoom (`1.0x..5.0x`), pan, and clipboard copy.
+  - Robust native file picker supporting PNG, JPG, GIF, BMP, and TGA for both main menu wallpapers and custom inventory backgrounds.
 - **Interface & Font**:
-  - Modern **Mojangles** font option (1.13–1.21 style) supporting both Russian (`А–Я`, `Ё`) and English characters.
-  - Animated Chat & Tab, Chat Peek, Custom Scoreboard, layout editor (`Edit HUD`), and **Smart Chat (Terminal-Style Autocomplete with inline ghost completion and server/player suggestions)**.
+  - Global vector typography engine applying custom fonts across Minecraft and OneConfig menus.
+  - Animated Chat & Tab, Chat Peek, Custom Scoreboard, layout editor (`Edit HUD`), and Smart Chat Autocomplete.
 - **Visuals & Shader Compatibility**:
-  - Pixel-art & animated Crosshair editor (`15x15` to `120x120`), Custom Inventory & Container styling with animated slot hover borders, Custom Hit Color, Smooth FOV Zoom, FreeLook 360°, Time & Weather Changer, Block & Entity Reach Overlays, Kill Effects, Motion Blur, Viewmodel, Chunk Animator, CustomSkinLoader, and robust **OptiFine Shader / GL program safety checks**.
-- **Performance, Server Micro-Stutter Fix & Ping Optimization**:
-  - Low-Spec Performance mode, TCP NoDelay client ping optimization, server micro-stutter packet queue stabilization, entity/particle culling, and unfocused FPS limiter.
-- **Gameplay, Fast Buy & Reconnect QoL**:
-  - **Hold-LMB Fixed-Count FastBuy** (charges a fixed purchase batch based on hold duration with live charge bar & `×N` badge) alongside continuous Hold Bind mode, Hit Delay Fix (1.8.9), MouseTweaks, ChatMacros, Auto-GG keybind, Chat Mention Highlight, Screenshot Gallery, **Auto-Reconnect with customizable delay slider and disconnect status UI**, **Automatic Exit Config Backups** rotating snapshots in `OneConfig/backups/`, and built-in Mini-Games (Tetris, Ping-Pong, Flappy Bird, Snake).
+  - Pixel-art & animated Crosshair editor, Custom Inventory styling, Custom Hit Color, Smooth FOV Zoom, FreeLook 360°, Time & Weather Changer, Block & Entity Reach Overlays, Kill Effects, Motion Blur, Viewmodel, Chunk Animator, CustomSkinLoader, and robust OptiFine shader safety checks.
+- **Performance & Gameplay QoL**:
+  - Hold-LMB Fixed-Count FastBuy, Hit Delay Fix (1.8.9), MouseTweaks, ChatMacros, Auto-GG keybind, Chat Mention Highlight, Auto-Reconnect with delay slider, Automatic Exit Config Backups, and built-in Mini-Games.
 - **Profiles & Localization**:
-  - Isolated per-profile `.json` configs with cloning and instant switching.
-  - Full English and Russian (`EN / RU`) interface translation.
+  - Isolated per-profile `.json` configs with instant switching and full English / Russian (`EN / RU`) translation.
 
 ---
 
@@ -63,7 +63,7 @@ Built-in presets (plus custom color picker & Full RGB / Transparent / Paradise I
 
 ## Installation
 
-1. Download the latest JAR (`RTConfig-1.8.9-forge-0.2.2-alpha245-full.jar`) from **[Releases](../../releases)**.
+1. Download the latest JAR (`RTConfig-1.8.9-forge-0.2.2-alpha246-full.jar`) from **[Releases](../../releases)**.
 2. Put it into your `.minecraft/mods` folder.
 3. Launch Minecraft **1.8.9** with **Forge 11.15.1**.
 4. Press **Right Shift** or type `/rtconfig` in chat to open the menu.
@@ -87,7 +87,7 @@ cd RTConfig/RTConfig
 
 Output JAR:
 ```
-build/libs/RTConfig-1.8.9-forge-0.2.2-alpha245-full.jar
+build/libs/RTConfig-1.8.9-forge-0.2.2-alpha246-full.jar
 ```
 
 ---

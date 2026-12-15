@@ -124,13 +124,11 @@ jobs:
         run: |
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
           sed 's/^          //' <<'EOF' >> release_notes.md
-          ### What's New in v245
-          - **Hold-LMB Fixed-Count FastBuy**: Holding LMB in Bedwars shops charges a fixed purchase quantity with a live progress bar and `×N` badge, committing exact batches on release while retaining continuous Hold Bind mode.
-          - **Smart Chat (Terminal Autocomplete)**: Live terminal-style command & player nickname autocomplete popup with inline ghost completion, Tab/arrow/mouse selection, and throttled server tab completion.
-          - **Auto-Reconnect & Disconnect UI**: Automatic reconnect on disconnect with configurable delay, attempts counter, smart backoff, and frosted NanoVG countdown pill on `GuiDisconnected`.
-          - **Automatic Config Save & Backup**: Automated snapshot backup of OneConfig configs and profiles into `OneConfig/backups/` before exit, rotating backup retention, and a manual "Backup Now" button.
-          - **Minimalist Hero Fonts**: Replaced legacy font names with clean typography choices (`Serif`, `Sharp`, `Pixel`, `Clean` / `Сериф`, `Чёткий`, `Пиксель`, `Чистый`).
-          - **Themes & Menu Customization**: Added new presets (`Light Redstone`, `Light Lapis`, `Light Amethyst`, `Light Emerald`, `Paradise Island` white & gold), sub-menu Gaussian blur controls, and favorite world/server pinning.
+          ### What's New in v246
+          - **New HUD Modules**: Added Keystrokes (WASD, LMB/RMB with CPS, Spacebar), Armor Status (armor & held item durability), and Toggle Sprint / Toggle Sneak.
+          - **Adaptive Wallpaper Multi-Glow**: Hero Crystal and menu button glow automatically adapt to up to 3 accent colors extracted from your custom wallpaper.
+          - **Screenshot Gallery Fix**: Rebuilt the in-game OpenGL gallery with async image loading, zoom, drag-pan, and clipboard copy.
+          - **Custom Background Fixes**: Fixed image selection and OpenGL rendering for custom main menu wallpapers and custom inventory backgrounds.
           EOF
 
           PRERELEASE_FLAG=""
