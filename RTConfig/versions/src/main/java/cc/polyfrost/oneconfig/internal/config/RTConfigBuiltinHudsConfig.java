@@ -1279,7 +1279,6 @@ public class RTConfigBuiltinHudsConfig extends Config {
                 name = "Key Spacing",
                 min = 1f,
                 max = 6f,
-                step = 0.5f,
                 description = "Gap in pixels between individual key tiles.",
                 subcategory = "Module Settings"
         )
