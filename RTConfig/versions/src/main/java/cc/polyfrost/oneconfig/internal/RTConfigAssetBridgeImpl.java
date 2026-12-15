@@ -2775,8 +2775,9 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
 
             case "misc_fastbuy":
                 RTConfigTweaksConfig.fastBuyEnabled = true;
+                RTConfigTweaksConfig.fastBuyMode = 0;
+                RTConfigTweaksConfig.fastBuyChargeStepMs = 130;
                 RTConfigTweaksConfig.fastBuyHoldBind.clearKeys();
-                RTConfigTweaksConfig.fastBuyHoldBind.addKey(UKeyboard.KEY_LSHIFT);
                 RTConfigTweaksConfig.fastBuyHoldBind.addKey(0, true);
                 RTConfigTweaksConfig.fastBuyRequireShift = false;
                 RTConfigTweaksConfig.fastBuyShopDetection = 0;

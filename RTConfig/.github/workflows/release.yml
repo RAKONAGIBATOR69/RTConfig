@@ -129,6 +129,7 @@ jobs:
           - **Adaptive Wallpaper Multi-Glow**: Hero Crystal and menu button glow automatically adapt to up to 3 accent colors extracted from your custom wallpaper.
           - **Screenshot Gallery Fix**: Rebuilt the in-game OpenGL gallery with async image loading, zoom, drag-pan, and clipboard copy.
           - **Custom Background Fixes**: Fixed image selection and OpenGL rendering for custom main menu wallpapers and custom inventory backgrounds.
+          - **FastBuy Improvements**: Restricted FastBuy strictly to shop GUIs (never Ender Chests or storage chests), enabled customizable binds (e.g. `LMB`, `ALT+LMB`, `Shift+LMB`) in both modes, and fixed hold-to-buy packet accuracy.
           EOF
 
           PRERELEASE_FLAG=""

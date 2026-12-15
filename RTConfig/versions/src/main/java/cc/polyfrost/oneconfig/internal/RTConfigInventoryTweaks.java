@@ -13,6 +13,7 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiChest;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
+import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Blocks;
@@ -24,28 +25,34 @@ import net.minecraft.inventory.SlotCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.client.C0EPacketClickWindow;
 import net.minecraft.util.EnumChatFormatting;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Client-side container-only utilities for 1.8.9 Forge:
- * 1. Bedwars Fast Buy (hold configurable bind with ping-safe exact block cap)
+ * 1. Bedwars Fast Buy (shop-only, configurable key/mouse bind, ping-safe exact block cap)
  * 2. MouseTweaks inside GuiContainer only (Shift+LMB drag, Scroll Wheel quick-move, Shift+RMB mass transfer/drag)
  */
 public final class RTConfigInventoryTweaks {
 
-    private static final long PENDING_PURCHASE_TTL_MS = 480L;
+    private static final Pattern SHOP_COST_AFTER_NUM = Pattern.compile(
+            "(?:^|\\s|:)\\d{1,4}\\s*(?:x\\s*)?(?:iron|gold|diamond|diamonds|emerald|emeralds|bronze|brick|bricks|coin|coins|token|tokens|\u0436\u0435\u043b(?:\u0435\u0437[\u0430\u043e]?|\\.)|\u0437\u043e\u043b\u043e\u0442[\u0430\u043e]?|\u0430\u043b\u043c\u0430\u0437(?:\u0430|\u043e\u0432)?|\u0438\u0437\u0443\u043c\u0440\u0443\u0434(?:\u0430|\u043e\u0432)?|\u0431\u0440\u043e\u043d\u0437[\u044b\u0430]?|\u043c\u043e\u043d\u0435\u0442(?:\u044b|\u0430)?|\u043a\u0438\u0440\u043f\u0438\u0447(?:\u0430|\u0435\u0439)?)");
+    private static final Pattern SHOP_COST_AFTER_CUR = Pattern.compile(
+            "(?:iron|gold|diamond|emerald|bronze|\u0436\u0435\u043b\u0435\u0437\u043e|\u0437\u043e\u043b\u043e\u0442\u043e|\u0430\u043b\u043c\u0430\u0437|\u0438\u0437\u0443\u043c\u0440\u0443\u0434|\u0431\u0440\u043e\u043d\u0437\u0430)\\s*[:\\-]\\s*\\d{1,4}");
 
     private static final Pattern BUNDLE_COUNT_AFTER_X = Pattern.compile("(?:^|\\s|\\()[x\u0445]\\s*(\\d{1,2})(?:$|\\s|\\)|[^\\da-zA-Z])");
     private static final Pattern BUNDLE_COUNT_BEFORE_X = Pattern.compile("(?:^|\\s|\\()(\\d{1,2})\\s*[x\u0445](?:$|\\s|\\)|[^\\da-zA-Z])");
@@ -55,13 +62,13 @@ public final class RTConfigInventoryTweaks {
     private static final class PendingPurchase {
         final String familyKey;
         int remainingPending;
-        int lastObservedActual;
+        final long createdAtMs;
         final long expiresAtMs;
 
-        PendingPurchase(String familyKey, int yield, int currentActual, long expiresAtMs) {
+        PendingPurchase(String familyKey, int yield, long createdAtMs, long expiresAtMs) {
             this.familyKey = familyKey;
             this.remainingPending = Math.max(1, yield);
-            this.lastObservedActual = currentActual;
+            this.createdAtMs = createdAtMs;
             this.expiresAtMs = expiresAtMs;
         }
     }
@@ -71,6 +78,7 @@ public final class RTConfigInventoryTweaks {
 
     private static int activeWindowId = -1;
     private static final List<PendingPurchase> pendingPurchases = new ArrayList<>();
+    private static final Map<String, Integer> lastObservedFamilyActual = new HashMap<>();
     private static long lastFastBuyAttemptMs = 0L;
     private static int lastFastBuySlot = -1;
     private static boolean fastBuyCapReachedFeedback = false;
@@ -78,7 +86,12 @@ public final class RTConfigInventoryTweaks {
     private static boolean lastOverlayCapped = false;
     private static long lastOverlayTimeMs = 0L;
 
-    // Hold-LMB Fixed Quantity Charge State
+    // Continuous Hold state
+    private static boolean continuousHoldActive = false;
+    private static boolean continuousSingleClickOnly = false;
+    private static boolean keyboardBindWasDown = false;
+
+    // Charge Batch State (fastBuyMode == 1)
     private static boolean chargingLmb = false;
     private static boolean chargeCancelled = false;
     private static int chargeSlotNumber = -1;
@@ -133,36 +146,51 @@ public final class RTConfigInventoryTweaks {
         long now = System.currentTimeMillis();
         prunePendingPurchases(mc, now);
 
-        // 1. Fast Buy: Fixed Batch Dispatcher + Hold-LMB Charge / Continuous Hold Bind
+        // 1. Fast Buy: Continuous Hold (mode 0) + Charge Fixed Batch (mode 1), shop-only
         if (RTConfigTweaksConfig.isFastBuyActive()) {
             processQueuedBatch(mc, gui, now);
+            boolean bindHeld = isFastBuyBindDown(-1);
+            boolean keyboardEdgeTrigger = !bindHasAnyMouseButton() && bindHeld && !keyboardBindWasDown;
+            keyboardBindWasDown = bindHeld;
 
             if (RTConfigTweaksConfig.fastBuyMode == 0) {
                 if (chargingLmb) {
-                    if (!Mouse.isCreated() || !Mouse.isButtonDown(0)) {
-                        commitLmbCharge(mc, gui, now);
-                    } else if (Mouse.isButtonDown(1)) {
-                        cancelLmbCharge(now);
-                    } else {
-                        updateLmbChargeState(mc, gui, now);
+                    clearChargeState();
+                }
+                if (keyboardEdgeTrigger && hoveredSlot != null && isFastBuyTargetSlot(mc, gui, hoveredSlot)) {
+                    startContinuousHold(mc, gui, hoveredSlot, now);
+                } else if (continuousHoldActive) {
+                    if (!bindHeld) {
+                        continuousHoldActive = false;
+                        continuousSingleClickOnly = false;
+                        fastBuyCapReachedFeedback = false;
+                    } else if (!continuousSingleClickOnly && hoveredSlot != null && isFastBuyTargetSlot(mc, gui, hoveredSlot)) {
+                        tryFastBuySlot(mc, gui, hoveredSlot, now, false);
                     }
-                } else if (batchRemainingClicks <= 0) {
+                } else {
                     fastBuyCapReachedFeedback = false;
                     if (hoveredSlot != null && isFastBuyTargetSlot(mc, gui, hoveredSlot)) {
                         updateOverlayForSlot(mc, hoveredSlot.getStack(), now);
                     }
                 }
             } else {
-                if (chargingLmb) {
-                    clearChargeState();
-                }
-                boolean bindHeld = isFastBuyBindDown(-1);
-                if (bindHeld && hoveredSlot != null && isFastBuyTargetSlot(mc, gui, hoveredSlot)) {
-                    tryFastBuySlot(mc, gui, hoveredSlot, now);
-                } else {
+                continuousHoldActive = false;
+                continuousSingleClickOnly = false;
+                if (keyboardEdgeTrigger
+                        && !chargingLmb
+                        && hoveredSlot != null
+                        && isFastBuyTargetSlot(mc, gui, hoveredSlot)) {
+                    beginLmbCharge(mc, gui, hoveredSlot, now);
+                } else if (chargingLmb) {
                     if (!bindHeld) {
-                        fastBuyCapReachedFeedback = false;
+                        commitLmbCharge(mc, gui, now);
+                    } else if (!bindHasMouseButton(1) && Mouse.isCreated() && Mouse.isButtonDown(1)) {
+                        cancelLmbCharge(now);
+                    } else {
+                        updateLmbChargeState(mc, gui, now);
                     }
+                } else if (batchRemainingClicks <= 0) {
+                    fastBuyCapReachedFeedback = false;
                     if (hoveredSlot != null && isFastBuyTargetSlot(mc, gui, hoveredSlot)) {
                         updateOverlayForSlot(mc, hoveredSlot.getStack(), now);
                     }
@@ -174,12 +202,15 @@ public final class RTConfigInventoryTweaks {
                 renderFastBuyOverlay(gui, hoveredSlot, now);
             }
         } else {
+            continuousHoldActive = false;
+            continuousSingleClickOnly = false;
+            keyboardBindWasDown = false;
             clearChargeState();
             clearBatchState();
         }
 
         // 2. MouseTweaks continuous drag sweep in frames where cursor jumped rapidly
-        if (RTConfigTweaksConfig.isMouseTweaksActive() && canRunMouseTweaksInGui(gui) && !chargingLmb) {
+        if (RTConfigTweaksConfig.isMouseTweaksActive() && canRunMouseTweaksInGui(gui) && !chargingLmb && !continuousHoldActive) {
             boolean shift = GuiScreen.isShiftKeyDown();
             if (lmbDragging) {
                 if (!shift || !Mouse.isCreated() || !Mouse.isButtonDown(0)) {
@@ -213,24 +244,22 @@ public final class RTConfigInventoryTweaks {
         long now = System.currentTimeMillis();
         prunePendingPurchases(mc, now);
 
-        // Priority 1: Fast Buy on shop slots (overrides vanilla click & MouseTweaks on shop items)
+        // Priority 1: Fast Buy inside shop containers when configured bind matches
         if (RTConfigTweaksConfig.isFastBuyActive()) {
-            if (RTConfigTweaksConfig.fastBuyMode == 0) {
-                if (mouseButton == 1 && chargingLmb) {
-                    cancelLmbCharge(now);
-                    return true;
-                }
-                if (mouseButton == 0
-                        && mc.thePlayer.inventory.getItemStack() == null
-                        && hoveredSlot != null
-                        && isFastBuyTargetSlot(mc, gui, hoveredSlot)) {
-                    beginLmbCharge(mc, gui, hoveredSlot, now);
-                    return true;
-                }
-            } else if (hoveredSlot != null
+            if (RTConfigTweaksConfig.fastBuyMode == 1 && chargingLmb && mouseButton == 1 && !bindHasMouseButton(1)) {
+                cancelLmbCharge(now);
+                return true;
+            }
+            if (hoveredSlot != null
+                    && mc.thePlayer.inventory.getItemStack() == null
+                    && bindHasMouseButton(mouseButton)
                     && isFastBuyBindDown(mouseButton)
                     && isFastBuyTargetSlot(mc, gui, hoveredSlot)) {
-                tryFastBuySlot(mc, gui, hoveredSlot, now);
+                if (RTConfigTweaksConfig.fastBuyMode == 1) {
+                    beginLmbCharge(mc, gui, hoveredSlot, now);
+                } else {
+                    startContinuousHold(mc, gui, hoveredSlot, now);
+                }
                 return true;
             }
         }
@@ -286,7 +315,7 @@ public final class RTConfigInventoryTweaks {
     }
 
     public static boolean onMouseClickMove(GuiContainer gui, int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-        if (chargingLmb) {
+        if (chargingLmb || continuousHoldActive) {
             return true;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -312,12 +341,16 @@ public final class RTConfigInventoryTweaks {
     }
 
     public static void onMouseReleased(GuiContainer gui, int mouseX, int mouseY, int state) {
-        if (state == 0 && chargingLmb) {
-            Minecraft mc = Minecraft.getMinecraft();
-            if (mc != null && mc.thePlayer != null && gui != null && gui.inventorySlots != null) {
-                commitLmbCharge(mc, gui, System.currentTimeMillis());
-            } else {
-                clearChargeState();
+        if (bindHasMouseButton(state) && state >= 0) {
+            continuousHoldActive = false;
+            continuousSingleClickOnly = false;
+            if (chargingLmb) {
+                Minecraft mc = Minecraft.getMinecraft();
+                if (mc != null && mc.thePlayer != null && gui != null && gui.inventorySlots != null) {
+                    commitLmbCharge(mc, gui, System.currentTimeMillis());
+                } else {
+                    clearChargeState();
+                }
             }
         }
         if (state == 0 || state == 1 || state == -1) {
@@ -369,13 +402,44 @@ public final class RTConfigInventoryTweaks {
 
     // ==================== Fast Buy Logic ====================
 
+    private static boolean bindHasMouseButton(int mouseButton) {
+        if (mouseButton < 0) return false;
+        OneKeyBind bind = RTConfigTweaksConfig.fastBuyHoldBind;
+        if (bind == null) return false;
+        List<Integer> keys = bind.getKeyBinds();
+        if (keys == null || keys.isEmpty()) return false;
+        int targetCode = mouseButton - 100;
+        for (int i = 0; i < keys.size(); i++) {
+            Integer code = keys.get(i);
+            if (code != null && code == targetCode) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean bindHasAnyMouseButton() {
+        OneKeyBind bind = RTConfigTweaksConfig.fastBuyHoldBind;
+        if (bind == null) return false;
+        List<Integer> keys = bind.getKeyBinds();
+        if (keys == null || keys.isEmpty()) return false;
+        for (int i = 0; i < keys.size(); i++) {
+            Integer code = keys.get(i);
+            if (code != null && code < 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean isFastBuyBindDown(int justPressedMouseButton) {
         OneKeyBind bind = RTConfigTweaksConfig.fastBuyHoldBind;
         if (bind == null) return false;
         List<Integer> keys = bind.getKeyBinds();
         if (keys == null || keys.isEmpty()) return false;
 
-        for (Integer codeObj : keys) {
+        for (int i = 0; i < keys.size(); i++) {
+            Integer codeObj = keys.get(i);
             if (codeObj == null || codeObj == 0) return false;
             int code = codeObj;
             if (code < 0) {
@@ -388,13 +452,23 @@ public final class RTConfigInventoryTweaks {
                 if (!matchJustPressed && !matchHeld) {
                     return false;
                 }
-            } else if (code == Keyboard.KEY_LSHIFT) {
+            } else if (code == Keyboard.KEY_LSHIFT || code == Keyboard.KEY_RSHIFT) {
                 if (!Keyboard.isCreated()
                         || (!Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) && !Keyboard.isKeyDown(Keyboard.KEY_RSHIFT))) {
                     return false;
                 }
+            } else if (code == Keyboard.KEY_LMENU || code == Keyboard.KEY_RMENU) {
+                if (!Keyboard.isCreated()
+                        || (!Keyboard.isKeyDown(Keyboard.KEY_LMENU) && !Keyboard.isKeyDown(Keyboard.KEY_RMENU))) {
+                    return false;
+                }
+            } else if (code == Keyboard.KEY_LCONTROL || code == Keyboard.KEY_RCONTROL) {
+                if (!Keyboard.isCreated()
+                        || (!Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) && !Keyboard.isKeyDown(Keyboard.KEY_RCONTROL))) {
+                    return false;
+                }
             } else {
-                if (!Keyboard.isCreated() || code >= Keyboard.KEYBOARD_SIZE || !Keyboard.isKeyDown(code)) {
+                if (!Keyboard.isCreated() || code < 0 || code >= Keyboard.KEYBOARD_SIZE || !Keyboard.isKeyDown(code)) {
                     return false;
                 }
             }
@@ -406,51 +480,104 @@ public final class RTConfigInventoryTweaks {
         return true;
     }
 
+    private static boolean isBlockedNonShopContainer(IInventory lower) {
+        if (lower == null) return false;
+        String rawName = lower.getName() != null
+                ? stripFormatting(lower.getName()).toLowerCase(Locale.ENGLISH)
+                : "";
+        if (containsAnyKeyword(rawName, "enderchest", "container.enderchest", "shulker")) {
+            return true;
+        }
+        String rawTitle = lower.getDisplayName() != null
+                ? stripFormatting(lower.getDisplayName().getUnformattedText()).toLowerCase(Locale.ENGLISH)
+                : "";
+        return containsAnyKeyword(rawTitle,
+                "ender chest", "enderchest", "e-chest", "echest",
+                "\u044d\u043d\u0434\u0435\u0440", "\u0441\u0443\u043d\u0434\u0443\u043a \u043a\u0440\u0430\u044f",
+                "personal chest", "personal vault", "vault",
+                "\u043b\u0438\u0447\u043d\u044b\u0439 \u0441\u0443\u043d\u0434\u0443\u043a", "\u0445\u0440\u0430\u043d\u0438\u043b\u0438\u0449",
+                "backpack", "\u0440\u044e\u043a\u0437\u0430\u043a",
+                "shulker", "\u0448\u0430\u043b\u043a\u0435\u0440",
+                "trash", "\u043c\u0443\u0441\u043e\u0440\u043a");
+    }
+
     private static boolean isShopContainer(Minecraft mc, GuiContainer gui, Slot hoveredSlot) {
-        if (!(gui instanceof GuiChest) || !(gui.inventorySlots instanceof ContainerChest)) {
+        if (mc == null || mc.thePlayer == null || !(gui instanceof GuiChest) || !(gui.inventorySlots instanceof ContainerChest)) {
+            return false;
+        }
+
+        ContainerChest chest = (ContainerChest) gui.inventorySlots;
+        IInventory lower = chest.getLowerChestInventory();
+        if (isBlockedNonShopContainer(lower)) {
             return false;
         }
         if (RTConfigTweaksConfig.fastBuyShopDetection == 1) {
             return true;
         }
 
-        ContainerChest chest = (ContainerChest) gui.inventorySlots;
-        IInventory lower = chest.getLowerChestInventory();
         String rawTitle = lower != null && lower.getDisplayName() != null
                 ? stripFormatting(lower.getDisplayName().getUnformattedText()).toLowerCase(Locale.ENGLISH)
                 : "";
 
         if (containsAnyKeyword(rawTitle,
-                "shop", "quick buy", "upgrades", "blocks", "armory", "armor",
-                "tools", "weapons", "potions", "utility", "ranged", "bedwars", "bed wars",
-                "\u043c\u0430\u0433\u0430\u0437\u0438\u043d", "\u0431\u044b\u0441\u0442\u0440\u0430\u044f \u043f\u043e\u043a\u0443\u043f\u043a\u0430",
-                "\u0437\u0430\u043a\u0443\u043f", "\u0431\u043b\u043e\u043a\u0438", "\u0431\u0440\u043e\u043d\u044f",
-                "\u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442", "\u043e\u0440\u0443\u0436\u0438\u0435",
-                "\u0437\u0435\u043b\u044c\u044f", "\u0442\u043e\u0440\u0433\u043e\u0432", "\u043b\u0430\u0432\u043e\u0447")) {
+                "team chest", "storage",
+                "\u043a\u043e\u043c\u0430\u043d\u0434\u043d\u044b\u0439 \u0441\u0443\u043d\u0434\u0443\u043a",
+                "\u0441\u0443\u043d\u0434\u0443\u043a \u043a\u043e\u043c\u0430\u043d\u0434\u044b",
+                "\u0442\u0430\u0439\u043d\u0438\u043a")) {
+            return false;
+        }
+
+        if (hoveredSlot != null && hoveredSlot.inventory != mc.thePlayer.inventory && hoveredSlot.getHasStack()
+                && hasStrictShopTooltip(mc, hoveredSlot.getStack())) {
             return true;
         }
 
-        if (hoveredSlot != null && hoveredSlot.inventory != mc.thePlayer.inventory && hoveredSlot.getHasStack()) {
-            return hasShopTooltip(mc, hoveredSlot.getStack());
+        if (containsAnyKeyword(rawTitle,
+                "shop", "quick buy", "bedwars", "bed wars", "item shop", "team upgrades",
+                "\u043c\u0430\u0433\u0430\u0437\u0438\u043d",
+                "\u0431\u044b\u0441\u0442\u0440\u0430\u044f \u043f\u043e\u043a\u0443\u043f\u043a\u0430",
+                "\u0437\u0430\u043a\u0443\u043f", "\u0442\u043e\u0440\u0433\u043e\u0432",
+                "\u043b\u0430\u0432\u043e\u0447", "\u043b\u0430\u0432\u043a\u0430",
+                "\u0443\u043b\u0443\u0447\u0448\u0435\u043d")) {
+            return true;
+        }
+
+        // Check if any item in the chest half carries an explicit shop price/purchase lore line
+        List<Slot> slots = gui.inventorySlots.inventorySlots;
+        for (int i = 0; i < slots.size(); i++) {
+            Slot s = slots.get(i);
+            if (s != null && s.inventory != mc.thePlayer.inventory && s.getHasStack()) {
+                if (hasStrictShopTooltip(mc, s.getStack())) {
+                    return true;
+                }
+            }
         }
         return false;
     }
 
-    private static boolean hasShopTooltip(Minecraft mc, ItemStack stack) {
+    private static boolean hasStrictShopTooltip(Minecraft mc, ItemStack stack) {
         if (stack == null || mc == null || mc.thePlayer == null) return false;
         try {
             List<String> lines = stack.getTooltip(mc.thePlayer, false);
-            if (lines == null) return false;
-            for (int i = 0; i < lines.size(); i++) {
+            if (lines == null || lines.size() <= 1) return false;
+            // Start at i = 1 to ignore item display name (e.g. "Iron Ingot" or "Diamond Sword" inside a chest)
+            for (int i = 1; i < lines.size(); i++) {
                 String clean = stripFormatting(lines.get(i)).toLowerCase(Locale.ENGLISH);
+                if (clean.isEmpty()) continue;
                 if (containsAnyKeyword(clean,
-                        "cost:", "price:", "click to purchase", "click to buy",
-                        "iron", "gold", "diamond", "emerald", "bronze", "coins",
+                        "cost:", "price:", "click to purchase", "click to buy", "click to equip",
+                        "quick buy", "already unlocked", "cannot afford", "don't have enough",
                         "\u0446\u0435\u043d\u0430", "\u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c",
-                        "\u043a\u0443\u043f\u0438\u0442\u044c", "\u043d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b",
-                        "\u0436\u0435\u043b\u0435\u0437", "\u0437\u043e\u043b\u043e\u0442",
-                        "\u0430\u043b\u043c\u0430\u0437", "\u0438\u0437\u0443\u043c\u0440\u0443\u0434",
-                        "\u0431\u0440\u043e\u043d\u0437", "\u043c\u043e\u043d\u0435\u0442")) {
+                        "\u043d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u043a\u0443\u043f\u0438\u0442\u044c",
+                        "\u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u0434\u043b\u044f \u043f\u043e\u043a\u0443\u043f\u043a\u0438",
+                        "\u043a\u0443\u043f\u0438\u0442\u044c \u0437\u0430",
+                        "\u043d\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442",
+                        "\u043d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e",
+                        "\u043b\u043a\u043c -", "\u043b\u043a\u043c \u2014",
+                        "\u043f\u043a\u043c -", "\u043f\u043a\u043c \u2014")) {
+                    return true;
+                }
+                if (SHOP_COST_AFTER_NUM.matcher(clean).find() || SHOP_COST_AFTER_CUR.matcher(clean).find()) {
                     return true;
                 }
             }
@@ -472,7 +599,7 @@ public final class RTConfigInventoryTweaks {
         if (stack.getItem() instanceof ItemBlock) {
             Block b = ((ItemBlock) stack.getItem()).getBlock();
             if ((b == Blocks.stained_glass_pane || b == Blocks.glass_pane || b == Blocks.barrier)
-                    && !hasShopTooltip(mc, stack)) {
+                    && !hasStrictShopTooltip(mc, stack)) {
                 return false;
             }
         }
@@ -488,7 +615,18 @@ public final class RTConfigInventoryTweaks {
                 && isShopContainer(mc, gui, slot);
     }
 
-    private static void tryFastBuySlot(Minecraft mc, GuiContainer gui, Slot slot, long now) {
+    private static void startContinuousHold(Minecraft mc, GuiContainer gui, Slot slot, long now) {
+        ItemStack shopStack = slot.getStack();
+        if (shopStack == null) return;
+        boolean isBuildingBlock = isBuildingBlock(shopStack);
+        int yield = resolvePurchaseYield(mc, shopStack, isBuildingBlock);
+        boolean hasPrice = hasStrictShopTooltip(mc, shopStack);
+        continuousHoldActive = true;
+        continuousSingleClickOnly = (RTConfigTweaksConfig.fastBuyShopDetection == 0 && !hasPrice && yield == 1);
+        tryFastBuySlot(mc, gui, slot, now, true);
+    }
+
+    private static void tryFastBuySlot(Minecraft mc, GuiContainer gui, Slot slot, long now, boolean initialPress) {
         ItemStack shopStack = slot.getStack();
         if (shopStack == null) return;
 
@@ -499,10 +637,13 @@ public final class RTConfigInventoryTweaks {
 
         boolean isBuildingBlock = isBuildingBlock(shopStack);
         String familyKey = resolveFamilyKey(shopStack, isBuildingBlock);
+        int yieldPerClick = resolvePurchaseYield(mc, shopStack, isBuildingBlock);
         int actualCount = countMatchingInventoryItems(mc, shopStack, isBuildingBlock);
+        if (initialPress) {
+            expireStaleFailedPending(familyKey, now);
+        }
         int pendingCount = getPendingCountForFamily(familyKey);
         int effectiveCount = actualCount + pendingCount;
-        int yieldPerClick = resolvePurchaseYield(mc, shopStack, isBuildingBlock);
 
         int cap = isBuildingBlock
                 ? (RTConfigTweaksConfig.fastBuyBlockLimitEnabled ? Math.max(1, RTConfigTweaksConfig.fastBuyMaxBlocks) : 0)
@@ -521,22 +662,81 @@ public final class RTConfigInventoryTweaks {
             updateOverlayText(effectiveCount, 0, isBuildingBlock, false, now);
         }
 
-        long minDelay = Math.max(20L, RTConfigTweaksConfig.fastBuyDelayMs);
-        if (now - lastFastBuyAttemptMs < minDelay) {
+        long minDelay = Math.max(25L, RTConfigTweaksConfig.fastBuyDelayMs);
+        if (!initialPress && now - lastFastBuyAttemptMs < minDelay) {
             return;
         }
 
-        int mode = RTConfigTweaksConfig.fastBuyClickMode == 1 ? 1 : 0;
-        mc.playerController.windowClick(gui.inventorySlots.windowId, slot.slotNumber, 0, mode, mc.thePlayer);
+        boolean hasPrice = hasStrictShopTooltip(mc, shopStack);
+        if (!initialPress && RTConfigTweaksConfig.fastBuyShopDetection == 0 && !hasPrice && yieldPerClick == 1) {
+            return;
+        }
+        int mode = (continuousSingleClickOnly || (!hasPrice && RTConfigTweaksConfig.fastBuyShopDetection == 0 && yieldPerClick == 1))
+                ? 0
+                : (RTConfigTweaksConfig.fastBuyClickMode == 1 ? 1 : 0);
+
+        if (!sendShopClickPacket(mc, gui, slot, mode)) {
+            return;
+        }
         lastFastBuyAttemptMs = now;
         fastBuyCapReachedFeedback = false;
 
-        pendingPurchases.add(new PendingPurchase(familyKey, yieldPerClick, actualCount, now + PENDING_PURCHASE_TTL_MS));
+        long ttl = getDynamicPendingTtlMs(mc);
+        lastObservedFamilyActual.put(familyKey, actualCount);
+        pendingPurchases.add(new PendingPurchase(familyKey, yieldPerClick, now, now + ttl));
         updateOverlayText(effectiveCount + yieldPerClick, cap, isBuildingBlock,
                 cap > 0 && ((effectiveCount + yieldPerClick) >= cap
                         || (isBuildingBlock && RTConfigTweaksConfig.fastBuyPreventOvercap
                         && (effectiveCount + yieldPerClick * 2) > cap)),
                 now);
+    }
+
+    private static boolean sendShopClickPacket(Minecraft mc, GuiContainer gui, Slot slot, int mode) {
+        if (mc == null || mc.thePlayer == null || gui == null || gui.inventorySlots == null || slot == null) {
+            return false;
+        }
+        ItemStack stack = slot.getStack();
+        if (stack == null) {
+            return false;
+        }
+        if (mc.getNetHandler() != null) {
+            short actionNumber = gui.inventorySlots.getNextTransactionID(mc.thePlayer.inventory);
+            mc.getNetHandler().addToSendQueue(new C0EPacketClickWindow(
+                    gui.inventorySlots.windowId,
+                    slot.slotNumber,
+                    0,
+                    mode,
+                    stack.copy(),
+                    actionNumber
+            ));
+            return true;
+        }
+        mc.playerController.windowClick(gui.inventorySlots.windowId, slot.slotNumber, 0, mode, mc.thePlayer);
+        return true;
+    }
+
+    private static long getDynamicPendingTtlMs(Minecraft mc) {
+        int pingMs = 90;
+        try {
+            if (mc != null && mc.getNetHandler() != null && mc.thePlayer != null) {
+                NetworkPlayerInfo info = mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
+                if (info != null && info.getResponseTime() > 0) {
+                    pingMs = info.getResponseTime();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return Math.max(240L, Math.min(750L, pingMs * 2L + 140L));
+    }
+
+    private static void expireStaleFailedPending(String familyKey, long now) {
+        Iterator<PendingPurchase> it = pendingPurchases.iterator();
+        while (it.hasNext()) {
+            PendingPurchase p = it.next();
+            if (p != null && p.familyKey.equals(familyKey) && now - p.createdAtMs >= 140L) {
+                it.remove();
+            }
+        }
     }
 
     private static void beginLmbCharge(Minecraft mc, GuiContainer gui, Slot slot, long now) {
@@ -551,7 +751,7 @@ public final class RTConfigInventoryTweaks {
         chargeIsBlock = isBuildingBlock(shopStack);
         chargeFamilyKey = resolveFamilyKey(shopStack, chargeIsBlock);
         chargeYieldPerClick = resolvePurchaseYield(mc, shopStack, chargeIsBlock);
-        chargeHasShopPrice = hasShopTooltip(mc, shopStack);
+        chargeHasShopPrice = hasStrictShopTooltip(mc, shopStack);
         chargeCap = chargeIsBlock
                 ? (RTConfigTweaksConfig.fastBuyBlockLimitEnabled ? Math.max(1, RTConfigTweaksConfig.fastBuyMaxBlocks) : 0)
                 : Math.max(0, RTConfigTweaksConfig.fastBuyNonBlockLimit);
@@ -722,18 +922,22 @@ public final class RTConfigInventoryTweaks {
 
         int mode = (!batchForceNormalClick && RTConfigTweaksConfig.fastBuyClickMode == 1) ? 1 : 0;
         int actualBefore = countByFamilyKey(mc, batchFamilyKey);
-        mc.playerController.windowClick(gui.inventorySlots.windowId, slot.slotNumber, 0, mode, mc.thePlayer);
-        pendingPurchases.add(new PendingPurchase(batchFamilyKey, batchYieldPerClick, actualBefore, now + PENDING_PURCHASE_TTL_MS));
+        if (!sendShopClickPacket(mc, gui, slot, mode)) {
+            clearBatchState();
+            return;
+        }
+        lastObservedFamilyActual.put(batchFamilyKey, actualBefore);
+        pendingPurchases.add(new PendingPurchase(batchFamilyKey, batchYieldPerClick, now, now + getDynamicPendingTtlMs(mc)));
 
         batchRemainingClicks--;
         batchCompletedClicks++;
-        nextBatchDispatchMs = now + Math.max(20L, RTConfigTweaksConfig.fastBuyDelayMs);
+        nextBatchDispatchMs = now + Math.max(25L, RTConfigTweaksConfig.fastBuyDelayMs);
 
         if (batchTotalClicks > 1) {
             boolean ru = RTConfigI18n.isRussian();
             int boughtItems = batchCompletedClicks * batchYieldPerClick;
             int totalItems = batchTotalClicks * batchYieldPerClick;
-            lastOverlayLabel = (ru ? "Куплено: " : "Buying: ") + boughtItems + " / " + totalItems;
+            lastOverlayLabel = (ru ? "\u041a\u0443\u043f\u043b\u0435\u043d\u043e: " : "Buying: ") + boughtItems + " / " + totalItems;
             lastOverlayCapped = false;
             lastOverlayTimeMs = now;
         }
@@ -816,7 +1020,7 @@ public final class RTConfigInventoryTweaks {
     private static void renderFastBuyOverlay(GuiContainer gui, Slot hoveredSlot, long now) {
         if (lastOverlayLabel == null || lastOverlayLabel.isEmpty()) return;
         boolean activeMode = chargingLmb || batchRemainingClicks > 0
-                || (RTConfigTweaksConfig.fastBuyMode == 1 && isFastBuyBindDown(-1));
+                || (RTConfigTweaksConfig.fastBuyMode == 0 && continuousHoldActive && isFastBuyBindDown(-1));
         if (now - lastOverlayTimeMs > 1500L && !activeMode) return;
         if (!(gui instanceof IRtGuiContainerAccess)) return;
 
@@ -885,7 +1089,10 @@ public final class RTConfigInventoryTweaks {
     }
 
     private static void prunePendingPurchases(Minecraft mc, long now) {
-        if (pendingPurchases.isEmpty()) return;
+        if (pendingPurchases.isEmpty()) {
+            lastObservedFamilyActual.clear();
+            return;
+        }
 
         List<String> familiesToReconcile = new ArrayList<>();
         Set<String> seenFamilies = new HashSet<>();
@@ -909,24 +1116,25 @@ public final class RTConfigInventoryTweaks {
     }
 
     private static void reconcileFamilyPending(String familyKey, int currentActual, long now) {
+        Integer prevObj = lastObservedFamilyActual.get(familyKey);
+        int prevActual = prevObj != null ? prevObj : currentActual;
+        int deltaToConsume = Math.max(0, currentActual - prevActual);
+        lastObservedFamilyActual.put(familyKey, currentActual);
+        if (deltaToConsume <= 0) {
+            return;
+        }
+
         Iterator<PendingPurchase> it = pendingPurchases.iterator();
-        int deltaToConsume = -1;
-        while (it.hasNext()) {
+        while (it.hasNext() && deltaToConsume > 0) {
             PendingPurchase p = it.next();
             if (!p.familyKey.equals(familyKey)) continue;
             if (now >= p.expiresAtMs) {
                 it.remove();
                 continue;
             }
-            if (deltaToConsume < 0) {
-                deltaToConsume = Math.max(0, currentActual - p.lastObservedActual);
-            }
-            p.lastObservedActual = currentActual;
-            if (deltaToConsume > 0) {
-                int used = Math.min(p.remainingPending, deltaToConsume);
-                p.remainingPending -= used;
-                deltaToConsume -= used;
-            }
+            int used = Math.min(p.remainingPending, deltaToConsume);
+            p.remainingPending -= used;
+            deltaToConsume -= used;
             if (p.remainingPending <= 0) {
                 it.remove();
             }
@@ -1433,9 +1641,13 @@ public final class RTConfigInventoryTweaks {
     private static void resetWindowState(int newWindowId) {
         activeWindowId = newWindowId;
         pendingPurchases.clear();
+        lastObservedFamilyActual.clear();
         lastFastBuyAttemptMs = 0L;
         lastFastBuySlot = -1;
         fastBuyCapReachedFeedback = false;
+        continuousHoldActive = false;
+        continuousSingleClickOnly = false;
+        keyboardBindWasDown = false;
         lastOverlayLabel = "";
         lastOverlayCapped = false;
         clearChargeState();

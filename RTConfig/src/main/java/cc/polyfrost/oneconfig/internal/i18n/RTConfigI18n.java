@@ -2202,13 +2202,17 @@ public final class RTConfigI18n {
 
         // Fast Buy mode & charge step
         put("Fast Buy", "Быстрая покупка");
-        put("Purchase fixed item batches by holding LMB or buy continuously with a hold bind inside Bedwars shops.", "Покупка фиксированных партий предметов удержанием ЛКМ или по клавише в магазинах Bedwars.");
+        put("Purchase items quickly inside Bedwars shops using your configured hold bind (never triggers in Ender Chests).", "Быстрая покупка в магазинах Bedwars по настроенному бинду (не работает в Эндер-сундуке).");
         put("Buy Mode", "Режим покупки");
-        put("Hold LMB charges a fixed purchase amount based on hold duration; Hold Bind buys continuously while held.", "Удержание ЛКМ заряжает фиксированное количество; По клавише покупает непрерывно.");
-        put("Hold LMB", "Удержание ЛКМ");
-        put("Hold Bind", "Удержание клавиши");
+        put("Continuous Hold buys items steadily while your bind is held; Charge Batch picks an exact quantity on hold and buys on release.", "Удержание бинда плавно покупает пока зажато; Зарядка партии выбирает точное число и покупает при отпускании.");
+        put("Continuous Hold", "Удержание бинда");
+        put("Charge Batch", "Зарядка партии");
         put("Charge Step", "Шаг заряда");
-        put("Hold duration per quantity step in milliseconds when charging a fixed Fast Buy batch with LMB.", "Время удержания в миллисекундах за шаг количества при зарядке быстрой покупки ЛКМ.");
+        put("Hold duration per quantity step in milliseconds when charging a fixed Fast Buy batch.", "Время удержания в миллисекундах за шаг количества при зарядке партии.");
+        put("Key or mouse combo (e.g. LMB, ALT + LMB, Shift + LMB) to activate Fast Buy inside shops.", "Клавиша или комбинация с мышью (например, ЛКМ, ALT + ЛКМ, Shift + ЛКМ) для активации в магазине.");
+        put("Choose whether Fast Buy triggers only in detected shops or any non-Ender chest container.", "Работать только в распознанных магазинах или в любом сундуке (кроме Эндер-сундука).");
+        put("Shop Only", "Только магазин");
+        put("Any Chest (No Ender)", "Любой сундук (без Эндер)");
 
         // Smart Chat
         put("Smart Chat", "Умный чат");

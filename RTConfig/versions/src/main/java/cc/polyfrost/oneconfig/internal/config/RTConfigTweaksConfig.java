@@ -29,9 +29,7 @@ public class RTConfigTweaksConfig extends Config {
     private static RTConfigTweaksConfig INSTANCE;
 
     public static OneKeyBind createDefaultFastBuyBind() {
-        OneKeyBind bind = new OneKeyBind(UKeyboard.KEY_LSHIFT);
-        bind.addKey(0, true);
-        return bind;
+        return new OneKeyBind(true, 0);
     }
 
     // ==================== ChatMacros ====================
@@ -284,7 +282,7 @@ public class RTConfigTweaksConfig extends Config {
     }
     @Switch(
             name = "Fast Buy",
-            description = "Purchase fixed item batches by holding LMB or buy continuously with a hold bind inside Bedwars shops.",
+            description = "Purchase items quickly inside Bedwars shops using your configured hold bind (never triggers in Ender Chests).",
             category = "Fast Buy",
             subcategory = "Fast Buy"
     )
@@ -292,10 +290,10 @@ public class RTConfigTweaksConfig extends Config {
 
     @Dropdown(
             name = "Buy Mode",
-            description = "Hold LMB charges a fixed purchase amount based on hold duration; Hold Bind buys continuously while held.",
+            description = "Continuous Hold buys items steadily while your bind is held; Charge Batch picks an exact quantity on hold and buys on release.",
             category = "Fast Buy",
             subcategory = "Fast Buy",
-            options = {"Hold LMB", "Hold Bind"}
+            options = {"Continuous Hold", "Charge Batch"}
     )
     public static int fastBuyMode = 0;
 
@@ -304,7 +302,7 @@ public class RTConfigTweaksConfig extends Config {
             min = 70f,
             max = 320f,
             step = 10,
-            description = "Hold duration per quantity step in milliseconds when charging a fixed Fast Buy batch with LMB.",
+            description = "Hold duration per quantity step in milliseconds when charging a fixed Fast Buy batch.",
             category = "Fast Buy",
             subcategory = "Fast Buy"
     )
@@ -312,7 +310,7 @@ public class RTConfigTweaksConfig extends Config {
 
     @KeyBind(
             name = "Hold Bind",
-            description = "Hold this key or mouse combo over a shop item to continuously purchase it.",
+            description = "Key or mouse combo (e.g. LMB, ALT + LMB, Shift + LMB) to activate Fast Buy inside shops.",
             category = "Fast Buy",
             subcategory = "Fast Buy",
             size = 2
@@ -329,10 +327,10 @@ public class RTConfigTweaksConfig extends Config {
 
     @Dropdown(
             name = "Shop Detection",
-            description = "Choose whether Fast Buy triggers only in detected Bedwars shops or in any chest container.",
+            description = "Choose whether Fast Buy triggers only in detected shops or any non-Ender chest container.",
             category = "Fast Buy",
             subcategory = "Fast Buy",
-            options = {"Smart Shop", "Any Chest"}
+            options = {"Shop Only", "Any Chest (No Ender)"}
     )
     public static int fastBuyShopDetection = 0;
 
@@ -681,9 +679,9 @@ public class RTConfigTweaksConfig extends Config {
         addDependency("autoBackupKeepCount", "autoBackupOnExit");
 
         addDependency("fastBuyMode", "fastBuyEnabled");
-        addDependency("fastBuyChargeStepMs", () -> fastBuyEnabled && fastBuyMode == 0);
-        addDependency("fastBuyHoldBind", () -> fastBuyEnabled && fastBuyMode == 1);
-        addDependency("fastBuyRequireShift", () -> fastBuyEnabled && fastBuyMode == 1);
+        addDependency("fastBuyChargeStepMs", () -> fastBuyEnabled && fastBuyMode == 1);
+        addDependency("fastBuyHoldBind", "fastBuyEnabled");
+        addDependency("fastBuyRequireShift", "fastBuyEnabled");
         addDependency("fastBuyShopDetection", "fastBuyEnabled");
         addDependency("fastBuyClickMode", "fastBuyEnabled");
         addDependency("fastBuyDelayMs", "fastBuyEnabled");
