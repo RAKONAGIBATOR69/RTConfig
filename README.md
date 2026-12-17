@@ -1,97 +1,79 @@
 <div align="center">
 
-![RTConfig Banner](.github/assets/banner.png)
+<img src=".github/assets/rtc_logo.png" alt="RTConfig Logo" width="136" />
 
 # RTConfig
-### Config, HUD & Quality-of-Life Suite for Minecraft 1.8.9 (Forge)
+
+**Config, HUD & Visual Suite for Minecraft 1.8.9 (Forge)**
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.8.9-7928CA?style=for-the-badge&logo=minecraft&logoColor=white)](https://minecraft.net)
-[![Forge](https://img.shields.io/badge/Forge-1.8.9--11.15.1-6b21a8?style=for-the-badge)](https://files.minecraftforge.net)
-[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha246-8b5cf6?style=for-the-badge)](../../releases)
+[![Forge](https://img.shields.io/badge/Forge-11.15.1-6b21a8?style=for-the-badge)](https://files.minecraftforge.net)
+[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha247-8b5cf6?style=for-the-badge)](../../releases)
 [![Java](https://img.shields.io/badge/Java-8%20%7C%2021-9333ea?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net)
 
-All-in-one configuration dashboard, HUD modules (Keystrokes, Armor Status, Toggle Sprint/Sneak, FPS, CPS), adaptive wallpaper multi-glow, OpenGL screenshot gallery, custom menu and inventory backgrounds, shop-only FastBuy, and performance optimizations for Minecraft 1.8.9 Forge.
+[Features](#features) · [Themes](#themes) · [Installation](#installation) · [Building](#building-from-source)
 
-[Installation](#installation) • [Features](#features) • [Themes](#themes) • [Building](#building-from-source)
+<br />
 
----
+<img src=".github/assets/banner.png" alt="RTConfig Banner" width="100%" />
 
 </div>
 
+<br />
+
+**RTConfig** brings a unified configuration dashboard, customizable HUD modules, restyled menus, container themes, and gameplay utilities to **Minecraft 1.8.9 Forge** — with isolated per-profile `.json` configs and full **EN / RU** localization.
+
+---
+
 ## Features
 
-- **HUD Modules**: FPS, CPS, Ping, Coordinates (with facing & Nether coords), Speed (`b/s` / `km/h`), Session Timer, Potion Status, BedWars Resources, **Keystrokes (WASD, Mouse Clicks with CPS, Spacebar)**, **Armor Status (Durability % / uses / bar & held item)**, and **Toggle Sprint / Toggle Sneak**.
-- **Custom Menus & Wallpaper Glow**:
-  - Customizable Main Menu with hero font selector (`Serif`, `Sharp`, `Pixel`, `Clean`), draggable/resizable buttons, 360° panorama, built-in presets, custom image/GIF wallpapers with **adaptive wallpaper multi-glow for Hero Crystal and buttons**, and Account Switcher (IAS).
-  - Restyled vanilla menus (Singleplayer, Multiplayer, Options, Pause, Controls, Mods) with proper text wrapping and glass theme rendering fixes.
-- **Screenshot Gallery & Background Pickers**:
-  - In-game OpenGL screenshot gallery with async loading, zoom (`1.0x..5.0x`), pan, and clipboard copy.
-  - Native file picker supporting PNG, JPG, GIF, BMP, and TGA for both main menu wallpapers and custom inventory backgrounds.
-- **Interface & Font**:
-  - Global vector typography engine applying custom fonts across Minecraft and OneConfig menus.
-  - Animated Chat & Tab, Chat Peek, Custom Scoreboard, layout editor (`Edit HUD`), and Smart Chat Autocomplete.
-- **Visuals & Shader Compatibility**:
-  - Pixel-art & animated Crosshair editor, Custom Inventory styling, Custom Hit Color, Smooth FOV Zoom, FreeLook 360°, Time & Weather Changer, Block & Entity Reach Overlays, Kill Effects, Motion Blur, Viewmodel, Chunk Animator, CustomSkinLoader, and OptiFine shader safety checks.
-- **Performance & Gameplay QoL**:
-  - Shop-only BedWars FastBuy with customizable key/mouse binds (e.g. `LMB`, `ALT+LMB`, `Shift+LMB`), Continuous Hold & Charge Batch modes, Hit Delay Fix (1.8.9), MouseTweaks, ChatMacros, Auto-GG keybind, Chat Mention Highlight, Auto-Reconnect with delay slider, Automatic Exit Config Backups, and built-in Mini-Games.
-- **Profiles & Localization**:
-  - Isolated per-profile `.json` configs with instant switching and full English / Russian (`EN / RU`) translation.
+| Category | Included Modules |
+| :--- | :--- |
+| **HUD & Gameplay** | **FPS**, **CPS**, **Ping**, **Coordinates** (facing & Nether), **Speed** (`b/s` · `km/h`), **Session Timer**, **Potion Status**, **Keystrokes** (`WASD` · `LMB/RMB` · `Space`), **Armor Status**, **Toggle Sprint / Sneak**, **BedWars Resources**, shop-only **FastBuy** with custom binds, **Hit Delay Fix**, **MouseTweaks**, **Auto-GG**, **ChatMacros**, **Auto-Reconnect** |
+| **Menus & Interface** | **All Tab** + `1–4` section hotkeys, cross-module live search, **Custom Main Menu** (`Serif`, `Sharp`, `Clean` typography, `360°` panorama, custom image/GIF wallpapers with adaptive multi-glow, Account Switcher), restyled vanilla & multiplayer menus, **Global Vector Font** with Cyrillic support, animated **Chat & Tab**, **Scoreboard**, **Edit HUD** |
+| **Visuals & Media** | **Custom Inventory & Container** presets with custom wallpapers, **Crosshair** grid editor, **OpenGL Screenshot Gallery** (async load, zoom, pan, clipboard copy), **Skin & Cape Manager**, **Smooth Zoom**, **FreeLook 360°**, **Motion Blur**, **Viewmodel**, **Time & Weather**, **Kill Effects**, **Chunk Animator**, OptiFine shader compatibility |
 
 ---
 
 ## Themes
 
-Built-in presets (plus custom color picker & Full RGB / Transparent / Paradise Island modes):
+Built-in presets with custom accent tint, **Full RGB**, and **Transparent** modes:
 
-| Preset | Style |
-| :--- | :--- |
-| **Redstone** | Ruby glow (default) |
-| **Bedrock** | Dark slate |
-| **Lapis** | Blue frost |
-| **Amethyst** | Crystal dusk |
-| **Emerald** | Jade glow |
-| **White** | Quartz light |
-| **RGB** | Chroma wave |
-| **Glass** | Frosted UI |
-| **Light Redstone** | Rose quartz |
-| **Light Lapis** | Frost sapphire |
-| **Light Amethyst** | Pearl violet |
-| **Light Emerald** | Mint crystal |
-| **Paradise Island** | White & Gold |
+| Preset | Style | Preset | Style |
+| :--- | :--- | :--- | :--- |
+| **Redstone** | Ruby glow *(default)* | **Light Redstone** | Rose quartz |
+| **Bedrock** | Dark slate | **Light Lapis** | Frost sapphire |
+| **Lapis** | Blue frost | **Light Amethyst** | Pearl violet |
+| **Amethyst** | Crystal dusk | **Light Emerald** | Mint crystal |
+| **Emerald** | Jade glow | **White** | Quartz light |
+| **RGB** | Chroma wave | **Glass** | Frosted UI |
+| **Paradise Island** | White & Gold | | |
 
 ---
 
 ## Installation
 
-1. Download the latest JAR (`RTConfig-1.8.9-forge-0.2.2-alpha246-full.jar`) from **[Releases](../../releases)**.
-2. Put it into your `.minecraft/mods` folder.
-3. Launch Minecraft **1.8.9** with **Forge 11.15.1**.
-4. Press **Right Shift** or type `/rtconfig` in chat to open the menu.
+1. Download **`RTConfig-1.8.9-forge-0.2.2-alpha247-full.jar`** from **[Releases](../../releases)**.
+2. Drop it into your `.minecraft/mods` folder.
+3. Launch **Minecraft 1.8.9 (Forge 11.15.1)**.
+4. Press **Right Shift** or run `/rtconfig` in chat.
 
 ---
 
 ## Building from Source
 
-### Requirements
-- **JDK 21** (Gradle runtime)
-- **JDK 8** (1.8.9 Forge target)
-- Git
+Requires **JDK 21** (Gradle runtime), **JDK 8** (1.8.9 target), and **Git**.
 
-### Build Command
 ```bash
 git clone https://github.com/RAKONAGIBATOR69/RTConfig.git
 cd RTConfig/RTConfig
-
 ./gradlew build189 --no-daemon
 ```
 
-Output JAR:
-```
-build/libs/RTConfig-1.8.9-forge-0.2.2-alpha246-full.jar
-```
+Output JAR: `build/libs/RTConfig-1.8.9-forge-0.2.2-alpha247-full.jar`
 
 ---
 
 ## License
 
-RTConfig is licensed under the GNU Lesser General Public License v3 (LGPL-3.0). See [LICENSE](RTConfig/LICENSE) for details.
+Licensed under the **GNU Lesser General Public License v3.0 (LGPL-3.0)** — see [LICENSE](RTConfig/LICENSE).

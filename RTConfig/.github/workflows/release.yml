@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v0.2.2-alpha237)'
+        description: 'Release Tag (e.g. v0.2.2-alpha247)'
         required: false
         default: ''
       release_name:
@@ -124,12 +124,11 @@ jobs:
         run: |
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
           sed 's/^          //' <<'EOF' >> release_notes.md
-          ### What's New in v246
-          - **New HUD Modules**: Added Keystrokes (WASD, LMB/RMB with CPS, Spacebar), Armor Status (armor & held item durability), and Toggle Sprint / Toggle Sneak.
-          - **Adaptive Wallpaper Multi-Glow**: Hero Crystal and menu button glow automatically adapt to up to 3 accent colors extracted from your custom wallpaper.
-          - **Screenshot Gallery Fix**: Rebuilt the in-game OpenGL gallery with async image loading, zoom, drag-pan, and clipboard copy.
-          - **Custom Background Fixes**: Fixed image selection and OpenGL rendering for custom main menu wallpapers and custom inventory backgrounds.
-          - **FastBuy Improvements**: Restricted FastBuy strictly to shop GUIs (never Ender Chests or storage chests), enabled customizable binds (e.g. `LMB`, `ALT+LMB`, `Shift+LMB`) in both modes, and fixed hold-to-buy packet accuracy.
+          ### What's New in v247
+          - **Navigation & Search**: Added the `All` default section, `1-4` quick section hotkeys, logical Classic HUD sorting, and live cross-module search results inside module pages.
+          - **Typography & HUD**: Updated the global vector font engine (`Serif`, `Sharp`, `Clean`) with full Cyrillic support and fixed menu/HUD layout stability.
+          - **Visuals & Menus**: Fixed ambient particle ring artifacts, refined custom main menu, multiplayer, and inventory rendering, and streamlined the Skin & Cape Manager (`None` / `Mojang`).
+          - **Build & Compatibility**: Fixed 1.8.9 Forge compilation errors in inventory rendering, vector font OpenGL constants, and Forge button mixins.
           EOF
 
           PRERELEASE_FLAG=""

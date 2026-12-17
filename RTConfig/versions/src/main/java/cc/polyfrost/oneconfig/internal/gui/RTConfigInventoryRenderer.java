@@ -38,7 +38,9 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Custom Inventory & Container Theme Renderer for 1.8.9 Forge:
@@ -680,6 +682,7 @@ public final class RTConfigInventoryRenderer {
             AssetHelper.INSTANCE.prequeueFileMedia(INV_BG_KEY, customBgPath, 1024);
         }
 
+        final int prevTex = captureBoundTexture2D();
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
 

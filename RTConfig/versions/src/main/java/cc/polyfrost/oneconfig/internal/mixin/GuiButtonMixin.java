@@ -1,6 +1,7 @@
 package cc.polyfrost.oneconfig.internal.mixin;
 
 //#if MC<=11202
+import cc.polyfrost.oneconfig.internal.gui.IRtButtonDraggedAccess;
 import cc.polyfrost.oneconfig.internal.gui.IRtSliderAccess;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuSkinRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigStudioWidgets;
@@ -15,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiButton.class)
-public abstract class GuiButtonMixin {
+public abstract class GuiButtonMixin implements IRtButtonDraggedAccess {
     @Shadow
     public int width;
     @Shadow
@@ -31,6 +32,11 @@ public abstract class GuiButtonMixin {
 
     @Shadow
     protected abstract void mouseDragged(Minecraft mc, int mouseX, int mouseY);
+
+    @Override
+    public void rtconfig$mouseDragged(Minecraft mc, int mouseX, int mouseY) {
+        this.mouseDragged(mc, mouseX, mouseY);
+    }
 
     @Inject(method = "drawButton", at = @At("HEAD"), cancellable = true, require = 0)
     private void rtconfig$drawAnimatedButton(Minecraft mc, int mouseX, int mouseY, CallbackInfo ci) {
