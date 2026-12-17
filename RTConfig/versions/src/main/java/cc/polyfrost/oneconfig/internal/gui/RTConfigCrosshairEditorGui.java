@@ -405,7 +405,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
             RTConfigStudioWidgets.drawStudioPanel(vg, left, top, PANEL_W, PANEL_H, 16f,
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
 
-            String title = ru ? "Студия прицела" : "Crosshair Studio";
+            String title = ru ? "Редактор прицела" : "Crosshair Editor";
             RTConfigStudioWidgets.drawStudioHeader(vg, left, top, PANEL_W, SVGs.APERTURE_FILL, title,
                     ru ? "ЛКМ: цвет  •  ПКМ: стереть  •  Палитра: свой цвет на пиксель"
                        : "LMB: Paint  •  RMB: Erase  •  Per-pixel multi-color palette");

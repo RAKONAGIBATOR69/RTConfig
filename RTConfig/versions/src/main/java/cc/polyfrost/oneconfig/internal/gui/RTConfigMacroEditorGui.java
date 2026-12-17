@@ -191,7 +191,7 @@ public class RTConfigMacroEditorGui extends GuiScreen {
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 248), RTConfigTheme.controlBorder());
 
             RTConfigStudioWidgets.drawStudioHeader(vg, left, top, PANEL_W, SVGs.NOTE_PENCIL_BOLD,
-                    ru ? "Студия ChatMacros" : "ChatMacros Studio",
+                    ru ? "Редактор ChatMacros" : "ChatMacros Editor",
                     ru ? "Бинды сообщений и команд с КД (включая стоковые GL и GG)" : "Bind chat messages or commands with cooldowns (includes stock GL & GG)");
 
             boolean doneHov = inBox(mx, my, left + PANEL_W - 102, top + 15, 86, 24);

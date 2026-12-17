@@ -25,6 +25,7 @@
     "GuiDisconnectedMixin",
     "GuiIngameAccessor",
     "GuiIngameForgeMixin",
+    "GuiIngameMenuMixin",
     "GuiIngameMixin",
     "GuiInventoryMixin",
     "GuiKeyBindingListMixin",

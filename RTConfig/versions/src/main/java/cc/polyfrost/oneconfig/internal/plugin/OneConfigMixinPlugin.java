@@ -123,9 +123,16 @@ public class OneConfigMixinPlugin implements IMixinConfigPlugin {
         // Loader-specific mixins
         if (loader == Platform.Loader.FORGE) {
             mixins.add("EventBusMixin");
-            if ((version == 10809 || version == 11202) && isClassAvailable("club.sk1er.patcher.screen.render.caching.HUDCaching")) {
-                // Patcher mixin only when Patcher is actually installed
-                mixins.add("HudCachingMixin");
+            if (version == 10809 || version == 11202) {
+                if (isClassAvailable("club.sk1er.patcher.screen.render.caching.HUDCaching")) {
+                    // Patcher mixin only when Patcher is actually installed
+                    mixins.add("HudCachingMixin");
+                }
+                if (isClassAvailable("net.minecraftforge.fml.client.config.GuiButtonExt")) {
+                    mixins.add("ForgeGuiConfigButtonMixin");
+                    mixins.add("ForgeGuiUnicodeGlyphButtonMixin");
+                    mixins.add("ForgeGuiCheckBoxMixin");
+                }
             }
             if (version >= 11600) {
                 mixins.add("ClientModLoaderMixin");

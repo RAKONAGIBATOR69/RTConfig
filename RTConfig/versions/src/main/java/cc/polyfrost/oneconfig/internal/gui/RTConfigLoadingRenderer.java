@@ -40,14 +40,14 @@ public final class RTConfigLoadingRenderer {
             "Tip: Hold Middle Mouse Button on any module to customize its icon.",
             "Tip: Use Edit HUD in Interface to drag & resize Chat, Tab, and Scoreboard.",
             "Tip: Use ChatMacros in Tweaks for GL / GG & custom chat keybinds.",
-            "Tip: Crosshair Studio supports up to 120x120 grids and 16 animated frames."
+            "Tip: Crosshair Editor supports up to 120x120 grids and 16 animated frames."
     };
     private static final String[] TIPS_RU = {
             "Совет: Нажмите Right Shift для открытия панели RTConfig.",
             "Совет: Нажмите СКМ по модулю, чтобы поставить свою иконку.",
             "Совет: В редакторе HUD можно двигать и масштабировать Чат, Таб и Скорборд.",
             "Совет: В разделе ChatMacros доступны стоковые GL/GG и свои бинды сообщений.",
-            "Совет: Студия прицела поддерживает сетки до 120x120 и до 16 кадров анимации."
+            "Совет: Редактор прицела поддерживает сетки до 120x120 и до 16 кадров анимации."
     };
 
     private RTConfigLoadingRenderer() {

@@ -1,6 +1,7 @@
 package cc.polyfrost.oneconfig.internal.mixin;
 
 //#if MC<=11202
+import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
 import cc.polyfrost.oneconfig.internal.RTConfigFavoritesManager;
 import cc.polyfrost.oneconfig.internal.gui.IRtFavoriteSortableScreen;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuSkinRenderer;
@@ -12,8 +13,10 @@ import net.minecraft.client.gui.ServerListEntryNormal;
 import net.minecraft.client.gui.ServerSelectionList;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
+import org.lwjgl.input.Keyboard;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -38,6 +41,7 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
         if (RTConfigMenuSkinRenderer.shouldSkinScreen(self)) {
             RTConfigMenuSkinRenderer.layoutMultiplayerButtons(((GuiScreenAccessor) self).getButtonList(), self.width, self.height);
         }
+        this.rtconfig$resortFavorites(null);
     }
 
     @Inject(method = "drawScreen", at = @At("HEAD"), require = 0)
@@ -78,6 +82,56 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
         }
     }
 
+    @Inject(method = "keyTyped", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$handleKeyboardServerReorder(char typedChar, int keyCode, CallbackInfo ci) {
+        if (this.serverListSelector == null || this.savedServerList == null) return;
+        int sel = this.serverListSelector.func_148193_k();
+        if (sel < 0 || sel >= this.savedServerList.countServers()) return;
+
+        boolean modHeld = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT)
+                || Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL);
+        if ((modHeld && keyCode == Keyboard.KEY_UP) || keyCode == Keyboard.KEY_W) {
+            this.rtconfig$moveEntry(sel, -1);
+            ci.cancel();
+        } else if ((modHeld && keyCode == Keyboard.KEY_DOWN) || keyCode == Keyboard.KEY_S) {
+            this.rtconfig$moveEntry(sel, 1);
+            ci.cancel();
+        }
+    }
+
+    @Unique
+    private void rtconfig$syncSelectorList() {
+        if (this.serverListSelector == null || this.savedServerList == null) return;
+        try {
+            this.serverListSelector.func_148195_a(this.savedServerList);
+        } catch (Throwable t) {
+            try {
+                java.lang.reflect.Method m = this.serverListSelector.getClass().getMethod("updateOnlineServers", ServerList.class);
+                m.setAccessible(true);
+                m.invoke(this.serverListSelector, this.savedServerList);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    @Override
+    public int rtconfig$getEntryCount() {
+        return this.savedServerList != null ? this.savedServerList.countServers() : 0;
+    }
+
+    @Override
+    public void rtconfig$moveEntry(int index, int delta) {
+        if (this.savedServerList == null || this.serverListSelector == null || delta == 0) return;
+        int count = this.savedServerList.countServers();
+        int target = index + delta;
+        if (index < 0 || index >= count || target < 0 || target >= count) return;
+        this.savedServerList.swapServers(index, target);
+        this.savedServerList.saveServerList();
+        rtconfig$syncSelectorList();
+        this.selectServer(target);
+        RTConfigAssetBridgeImpl.INSTANCE.playUiSound(delta < 0 ? 1.10f : 0.96f);
+    }
+
     @Override
     public String rtconfig$getEntryFavoriteKey(int index) {
         if (this.serverListSelector == null || index < 0) {
@@ -98,31 +152,23 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
     public void rtconfig$resortFavorites(String focusKey) {
         if (this.savedServerList == null || this.serverListSelector == null) return;
         int prevSel = this.serverListSelector.func_148193_k();
-        String prevIp = null;
-        if (prevSel >= 0 && prevSel < this.savedServerList.countServers()) {
+        String focusIp = null;
+        if (focusKey != null && !focusKey.trim().isEmpty()) {
+            focusIp = focusKey;
+        } else if (prevSel >= 0 && prevSel < this.savedServerList.countServers()) {
             ServerData prevSd = this.savedServerList.getServerData(prevSel);
             if (prevSd != null) {
-                prevIp = prevSd.serverIP;
+                focusIp = prevSd.serverIP;
             }
         }
         List<ServerData> servers = ((ServerListAccessor) this.savedServerList).getServers();
         RTConfigFavoritesManager.sortServers(servers);
-        try {
-            java.lang.reflect.Method m = this.serverListSelector.getClass().getMethod("func_148195_a", ServerList.class);
-            m.setAccessible(true);
-            m.invoke(this.serverListSelector, this.savedServerList);
-        } catch (Throwable t1) {
-            try {
-                java.lang.reflect.Method m = this.serverListSelector.getClass().getMethod("updateOnlineServers", ServerList.class);
-                m.setAccessible(true);
-                m.invoke(this.serverListSelector, this.savedServerList);
-            } catch (Throwable ignored) {
-            }
-        }
+        this.savedServerList.saveServerList();
+        rtconfig$syncSelectorList();
 
         int newSel = -1;
-        if (prevIp != null) {
-            String target = RTConfigFavoritesManager.normalizeServerKey(prevIp);
+        if (focusIp != null) {
+            String target = RTConfigFavoritesManager.normalizeServerKey(focusIp);
             for (int i = 0; i < this.savedServerList.countServers(); i++) {
                 ServerData sd = this.savedServerList.getServerData(i);
                 if (sd != null && RTConfigFavoritesManager.normalizeServerKey(sd.serverIP).equals(target)) {
@@ -132,6 +178,9 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
             }
         }
         this.selectServer(newSel);
+        if (focusKey != null && RTConfigFavoritesManager.isFavoriteServer(focusKey)) {
+            this.serverListSelector.scrollBy(-100000);
+        }
     }
 }
 //#endif

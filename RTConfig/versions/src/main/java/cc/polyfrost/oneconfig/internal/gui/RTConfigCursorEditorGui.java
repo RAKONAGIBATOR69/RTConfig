@@ -223,8 +223,8 @@ public class RTConfigCursorEditorGui extends GuiScreen {
 
             // Header with OneConfig SVG badge + Enable Switch + Done
             RTConfigStudioWidgets.drawStudioHeader(vg, left, top, PANEL_W, SVGs.PICKER,
-                    ru ? "Студия курсора" : "Cursor Studio",
-                    ru ? "Нарисуйте свой курсор, укажите точку клика или выберите стиль" : "Draw pixel cursor, pick click hotspot, or choose a vector style");
+                    ru ? "Редактор курсора" : "Cursor Editor",
+                    ru ? "Нарисуйте свой курсор, укажите точку клика или выберите стиль" : "Draw 16x16 cursor, pick click hotspot, or choose a vector style");
 
             // Top-right Enable Switch & Done
             boolean swHov = inBox(mx, my, left + PANEL_W - 156, top + 18, 36, 18);
@@ -322,8 +322,8 @@ public class RTConfigCursorEditorGui extends GuiScreen {
             // Style Preset Pills (Vector / Pixel / Ring / Cross / Neon / Drawn / PNG)
             nvg.drawText(vg, ru ? "Стиль курсора:" : "Cursor Style:", rx, top + 157, RTConfigTheme.text80(), 10.5f, Fonts.MEDIUM);
             String[] styleNames = ru
-                    ? new String[]{"Стрелка", "Пиксель", "Кольцо", "Крестик", "Неон", "Свой 16x16", "PNG"}
-                    : new String[]{"Vector", "Pixel", "Ring", "Cross", "Neon", "Drawn", "PNG"};
+                    ? new String[]{"Стрелка", "Ретро", "Кольцо", "Крестик", "Неон", "Свой 16x16", "PNG"}
+                    : new String[]{"Vector", "Retro", "Ring", "Cross", "Neon", "Drawn", "PNG"};
             int pillGap = 4;
             int pillW = (rw - pillGap * 3) / 4;
             for (int i = 0; i < styleNames.length; i++) {

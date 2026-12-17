@@ -177,28 +177,6 @@ public class GuiIngameForgeMixin {
         }
     }
 
-    @Redirect(
-            method = "renderTooltip",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraftforge/client/GuiIngameForge;drawTexturedModalRect(IIIIII)V"
-            ),
-            remap = true,
-            require = 0
-    )
-    private void rtconfig$replaceHotbarQuads(GuiIngameForge instance, int x, int y, int textureX, int textureY, int width, int height) {
-        if (RTConfigHudThemeRenderer.isCustomHotbarActive()) {
-            if (textureX == 0 && textureY == 0 && width == 182) {
-                RTConfigHudThemeRenderer.renderHotbarBackground(x, y, width, height);
-                return;
-            }
-            if (textureX == 0 && textureY == 22 && width == 24) {
-                RTConfigHudThemeRenderer.renderHotbarSelectedSlot(x, y, width, height);
-                return;
-            }
-        }
-        instance.drawTexturedModalRect(x, y, textureX, textureY, width, height);
-    }
 
     @Inject(
             method = "renderHealth",

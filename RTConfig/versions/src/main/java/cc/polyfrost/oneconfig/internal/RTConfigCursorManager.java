@@ -26,8 +26,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.input.Cursor;
 import org.lwjgl.input.Mouse;
-import org.lwjgl.nanovg.NVGColor;
-import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 
@@ -205,10 +203,9 @@ public class RTConfigCursorManager {
     }
 
     private void ensureEmptyNativeCursor() {
-        if (emptyCursorInitAttempted) return;
+        if (emptyCursorInitAttempted || !Mouse.isCreated()) return;
         emptyCursorInitAttempted = true;
         try {
-            if (!Mouse.isCreated()) return;
             IntBuffer buf = BufferUtils.createIntBuffer(1);
             buf.put(0, 0);
             emptyNativeCursor = new Cursor(1, 1, 0, 0, 1, buf, null);
@@ -315,6 +312,9 @@ public class RTConfigCursorManager {
             final float guiMx = Math.max(0f, Math.min(scaledW, (Mouse.getX() / dispW) * scaledW));
             final float guiMy = Math.max(0f, Math.min(scaledH, scaledH - (Mouse.getY() / dispH) * scaledH));
             final float guiScale = Math.max(0.5f, RTConfigCursorConfig.cursorScale) * 0.85f;
+            final float pxX = Math.max(0f, Math.min(winW, mousePxX));
+            final float pxY = Math.max(0f, Math.min(winH, mousePxY));
+            final float pixelScale = guiScale * Math.max(1.0f, sr.getScaleFactor());
 
             boolean renderedOk = false;
             GL11.glPushAttrib(GL11.GL_SCISSOR_BIT | GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
@@ -327,10 +327,10 @@ public class RTConfigCursorManager {
                 GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
                 GL11.glDisable(GL11.GL_SCISSOR_TEST);
 
-                NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-                    NanoVG.nvgResetScissor(vg);
-                    NanoVG.nvgResetTransform(vg);
-                    renderCursorAt(vg, guiMx, guiMy, guiScale, RTConfigCursorConfig.cursorPreset, clickPulse, rippleAlpha, rippleRadius);
+                NanoVGHelper.INSTANCE.setupAndDraw(false, vg -> {
+                    NanoVGHelper.INSTANCE.resetScissor(vg);
+                    NanoVGHelper.INSTANCE.resetTransform(vg);
+                    renderCursorAt(vg, pxX, pxY, pixelScale, RTConfigCursorConfig.cursorPreset, clickPulse, rippleAlpha, rippleRadius);
                 });
                 renderedOk = true;
             } catch (Throwable nvgErr) {
@@ -365,6 +365,8 @@ public class RTConfigCursorManager {
             GlStateManager.pushMatrix();
             GlStateManager.translate(mx, my, 450f);
             GlStateManager.scale(s, s, 1f);
+            GlStateManager.disableDepth();
+            GlStateManager.bindTexture(0);
             GlStateManager.disableTexture2D();
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
@@ -402,7 +404,7 @@ public class RTConfigCursorManager {
     }
 
     /**
-     * Renders any preset/drawn/PNG cursor at exact coordinates (shared between live overlay and Cursor Studio preview).
+     * Renders any preset/drawn/PNG cursor at exact coordinates (shared between live overlay and Cursor Editor preview).
      */
     public void renderCursorAt(long vg, float mx, float my, float scale, int preset,
                                float pressPulse, float clickRippleAlpha, float clickRippleRadius) {
@@ -448,77 +450,43 @@ public class RTConfigCursorManager {
     }
 
     private void drawVectorArrowCursor(long vg, float mx, float my, float s, int fill, int accent, boolean shadow) {
-        NanoVG.nvgSave(vg);
-        NanoVG.nvgTranslate(vg, mx, my);
-        NanoVG.nvgScale(vg, s, s);
+        NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+        nvg.save(vg);
+        nvg.translate(vg, mx, my);
+        nvg.scale(vg, s, s);
 
         if (shadow) {
-            NanoVG.nvgBeginPath(vg);
-            NanoVG.nvgMoveTo(vg, 1.4f, 2.2f);
-            NanoVG.nvgLineTo(vg, 1.4f, 19.6f);
-            NanoVG.nvgLineTo(vg, 6.2f, 15.2f);
-            NanoVG.nvgLineTo(vg, 9.6f, 22.0f);
-            NanoVG.nvgLineTo(vg, 12.1f, 20.8f);
-            NanoVG.nvgLineTo(vg, 8.8f, 14.0f);
-            NanoVG.nvgLineTo(vg, 14.8f, 13.8f);
-            NanoVG.nvgClosePath(vg);
-            setNvgColor(vg, 0x66000000, true);
-            NanoVG.nvgFill(vg);
+            float[] sxs = {1.4f, 1.4f, 6.2f, 9.6f, 12.1f, 8.8f, 14.8f};
+            float[] sys = {2.2f, 19.6f, 15.2f, 22.0f, 20.8f, 14.0f, 13.8f};
+            nvg.drawPolygon(vg, sxs, sys, 0x66000000, 0, 0f);
         }
 
-        NanoVG.nvgBeginPath(vg);
-        NanoVG.nvgMoveTo(vg, 0f, 0f);
-        NanoVG.nvgLineTo(vg, 0f, 18.2f);
-        NanoVG.nvgLineTo(vg, 4.9f, 13.8f);
-        NanoVG.nvgLineTo(vg, 8.3f, 20.6f);
-        NanoVG.nvgLineTo(vg, 10.8f, 19.4f);
-        NanoVG.nvgLineTo(vg, 7.5f, 12.6f);
-        NanoVG.nvgLineTo(vg, 13.6f, 12.4f);
-        NanoVG.nvgClosePath(vg);
+        float[] xs = {0f, 0f, 4.9f, 8.3f, 10.8f, 7.5f, 13.6f};
+        float[] ys = {0f, 18.2f, 13.8f, 20.6f, 19.4f, 12.6f, 12.4f};
+        nvg.drawPolygon(vg, xs, ys, fill, accent, 1.5f);
 
-        setNvgColor(vg, fill, true);
-        NanoVG.nvgFill(vg);
-
-        NanoVG.nvgStrokeWidth(vg, 1.5f);
-        setNvgColor(vg, accent, false);
-        NanoVG.nvgStroke(vg);
-
-        NanoVG.nvgRestore(vg);
+        nvg.restore(vg);
     }
 
     private void drawNeonBladeCursor(long vg, float mx, float my, float s, int fill, int accent, boolean shadow) {
-        NanoVG.nvgSave(vg);
-        NanoVG.nvgTranslate(vg, mx, my);
-        NanoVG.nvgScale(vg, s, s);
+        NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+        nvg.save(vg);
+        nvg.translate(vg, mx, my);
+        nvg.scale(vg, s, s);
 
         if (shadow) {
-            NanoVG.nvgBeginPath(vg);
-            NanoVG.nvgMoveTo(vg, 0f, 0f);
-            NanoVG.nvgLineTo(vg, 6.8f, 17.5f);
-            NanoVG.nvgLineTo(vg, 9.5f, 11.2f);
-            NanoVG.nvgLineTo(vg, 16.5f, 8.6f);
-            NanoVG.nvgClosePath(vg);
-            NanoVG.nvgStrokeWidth(vg, 4.0f);
-            setNvgColor(vg, RTConfigTheme.withAlpha(accent, 90), false);
-            NanoVG.nvgStroke(vg);
+            float[] sxs = {0f, 6.8f, 9.5f, 16.5f};
+            float[] sys = {0f, 17.5f, 11.2f, 8.6f};
+            nvg.drawPolygon(vg, sxs, sys, 0, RTConfigTheme.withAlpha(accent, 90), 4.0f);
         }
 
-        NanoVG.nvgBeginPath(vg);
-        NanoVG.nvgMoveTo(vg, 0f, 0f);
-        NanoVG.nvgLineTo(vg, 6.2f, 16.8f);
-        NanoVG.nvgLineTo(vg, 9.0f, 10.6f);
-        NanoVG.nvgLineTo(vg, 15.8f, 8.0f);
-        NanoVG.nvgClosePath(vg);
-
-        setNvgColor(vg, RTConfigTheme.withAlpha(0xFF0E0B10, 235), true);
-        NanoVG.nvgFill(vg);
-        NanoVG.nvgStrokeWidth(vg, 1.7f);
-        setNvgColor(vg, accent, false);
-        NanoVG.nvgStroke(vg);
+        float[] xs = {0f, 6.2f, 9.0f, 15.8f};
+        float[] ys = {0f, 16.8f, 10.6f, 8.0f};
+        nvg.drawPolygon(vg, xs, ys, RTConfigTheme.withAlpha(0xFF0E0B10, 235), accent, 1.7f);
 
         // Glowing tip diamond
-        NanoVGHelper.INSTANCE.drawCircle(vg, 2.8f, 3.0f, 1.6f, fill);
-        NanoVG.nvgRestore(vg);
+        nvg.drawCircle(vg, 2.8f, 3.0f, 1.6f, fill);
+        nvg.restore(vg);
     }
 
     private void drawMinimalRingCursor(long vg, float mx, float my, float s, int fill, int accent, boolean shadow, float pulse) {
@@ -602,19 +570,6 @@ public class RTConfigCursorManager {
             NanoVGHelper.INSTANCE.drawCircle(vg, mx + size * 0.2f, my + size * 0.25f, size * 0.35f, 0x24000000);
         }
         return NanoVGHelper.INSTANCE.drawFileImage(vg, DYN_PNG_KEY, png.getAbsolutePath(), ox, oy, size, size, 0f, 1.0f, 128);
-    }
-
-    private static void setNvgColor(long vg, int argb, boolean fill) {
-        NVGColor col = NanoVGHelper.INSTANCE.color(vg, argb);
-        try {
-            if (fill) {
-                NanoVG.nvgFillColor(vg, col);
-            } else {
-                NanoVG.nvgStrokeColor(vg, col);
-            }
-        } finally {
-            col.free();
-        }
     }
 
     private static int clamp(int v, int min, int max) {

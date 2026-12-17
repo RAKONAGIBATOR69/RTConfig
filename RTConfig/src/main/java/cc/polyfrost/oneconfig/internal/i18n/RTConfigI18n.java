@@ -177,13 +177,13 @@ public final class RTConfigI18n {
 
         // RTConfig Interface (Animated Chat, Animated Tab, Backgrounds, Copy, Font Fix, Numeric Ping, Layout)
         put("RTConfig Interface", "Интерфейс и Анимации");
-        put("Quick Studios", "Быстрые редакторы");
+        put("Quick Editors", "Быстрые редакторы");
         put("Move & Resize Chat / Tab (Edit HUD)", "Позиция и размер Чата / Tab (Edit HUD)");
         put("Open interactive Edit-HUD editor: LMB drag to move, mouse wheel to resize, RMB to reset.", "Интерактивный редактор: ЛКМ — двигать, колёсико мыши — масштаб, ПКМ — сброс.");
         put("Open Layout Editor", "Редактор HUD");
-        put("Animation Speed & Curve Studio", "Студия анимаций (Полоса и Кривая)");
+        put("Animation Speed & Curve Editor", "Редактор анимаций (Полоса и Кривая)");
         put("Open visual bar & easing-curve editor for Chat and Tab animations with live preview.", "Наглядный редактор скорости, плавности на полоске и кривой с живым превью.");
-        put("Open Studio", "Открыть студию");
+        put("Open Editor", "Открыть редактор");
         put("Animated Chat", "Анимированный чат");
         put("Enable Animated Chat", "Включить анимацию чата");
         put("Disabled by default. Enable to smoothly animate chat opening and incoming messages.", "Выключено по умолчанию. Включите для плавной анимации открытия чата и сообщений.");
@@ -236,7 +236,7 @@ public final class RTConfigI18n {
         put("Neon Accent", "Неоновый акцент");
 
         put("Animated Tab", "Анимированный Tab");
-        put("Tab Animation Studio (Bar & Curve)", "Студия анимации Tab (Полоса и Кривая)");
+        put("Tab Animation Editor (Bar & Curve)", "Редактор анимации Tab (Полоса и Кривая)");
         put("Tune Tab animation speed and smoothness on an interactive bar with live preview.", "Настройка скорости и плавности Tab на полоске с графиком и живым превью.");
         put("Enable Animated Tab", "Включить анимацию Tab");
         put("Disabled by default. Enable to smoothly animate opening and closing the player list (Tab).", "Выключено по умолчанию. Включите для плавной анимации списка игроков (Tab).");
@@ -515,7 +515,7 @@ public final class RTConfigI18n {
         put("Color of the 4-way outline or glow around Tab text.", "Цвет контурной обводки или свечения текста в Tab.");
 
         // Visuals: Crosshair Grid/Frames + Block Overlay Styles/Pattern + Entity Overlay + Kill Effects
-        put("Open the pixel & frame-animation studio (15x15, 24x24, 32x32 and up to 16 frames).", "Открыть студию рисования и покадровой анимации прицела (15x15, 24x24, 32x32, до 16 кадров).");
+        put("Open the grid & frame-animation editor (15x15, 24x24, 32x32 and up to 16 frames).", "Открыть редактор рисования и покадровой анимации прицела (15x15, 24x24, 32x32, до 16 кадров).");
         put("Crosshair Grid Size", "Размер сетки прицела");
         put("Choose canvas resolution for drawing your crosshair (15x15, 24x24, or 32x32).", "Разрешение холста для рисования прицела (15x15, 24x24 или 32x32).");
         put("15x15 (Vanilla)", "15x15 (Ваниль)");
@@ -613,11 +613,11 @@ public final class RTConfigI18n {
         put("Apply Theme", "Применить тему");
         put("Media & Pet", "Музыка и Питомец");
         put("Radio Player HUD", "HUD Радио и музыки");
-        put("Open Music Studio", "Открыть студию музыки");
+        put("Open Music Editor", "Открыть редактор музыки");
         put("Open Radio", "Открыть Радио");
         put("Pixel Pet HUD", "HUD Пиксельный питомец");
         put("Customize Pixel Pet", "Настроить пиксельного питомца");
-        put("Pet Studio", "Студия питомца");
+        put("Pet Editor", "Редактор питомца");
 
         // Radio Module
         put("RTConfig Radio", "RTConfig Радио и музыка");
@@ -645,8 +645,8 @@ public final class RTConfigI18n {
         put("Enable Custom Main Menu", "Включить своё Главное меню");
         put("Replace Minecraft's stock main menu with a customizable RTConfig menu & draggable buttons.", "Заменяет стандартное меню Minecraft на кастомное меню RTConfig с перетаскиванием кнопок.");
         put("Edit Main Menu Layout", "Редактор кнопок Главного меню");
-        put("Open interactive studio to move, resize, or toggle Singleplayer, Multiplayer, Mods, Options, Quit & RTConfig buttons.", "Открывает студию для перемещения, изменения размера и скрытия кнопок меню.");
-        put("Open Layout Studio", "Студия Главного меню");
+        put("Open interactive editor to move, resize, or toggle Singleplayer, Multiplayer, Mods, Options, Quit & RTConfig buttons.", "Открывает редактор для перемещения, изменения размера и скрытия кнопок меню.");
+        put("Edit Main Menu", "Редактор Главного меню");
         put("Background", "Фон");
         put("Choose Background Image / GIF", "Выбрать картинку / GIF фона");
         put("Choose Media", "Выбрать файл");
@@ -672,13 +672,13 @@ public final class RTConfigI18n {
         put("Description", "Описание");
         put("No description available.", "Описание отсутствует.");
 
-        // Custom Cursor & Studio
+        // Custom Cursor & Editor
         put("Custom Cursor", "Кастомный курсор");
         put("Enable Custom Cursor", "Включить кастомный курсор");
         put("Replace the system cursor inside Minecraft menus with a custom or drawn cursor.", "Заменяет системный курсор мыши в меню Minecraft на свой или нарисованный.");
-        put("Open Cursor Studio", "Студия курсора");
-        put("Draw a 16x16 pixel cursor, set its click point, pick a preset, or upload a PNG.", "Нарисуйте пиксельный курсор 16x16, укажите точку клика, выберите стиль или загрузите PNG.");
-        put("Cursor Studio", "Студия курсора");
+        put("Open Cursor Editor", "Редактор курсора");
+        put("Draw a 16x16 cursor, set its click point, pick a preset, or upload a PNG.", "Нарисуйте курсор 16x16, укажите точку клика, выберите стиль или загрузите PNG.");
+        put("Cursor Editor", "Редактор курсора");
         put("Cursor", "Курсор");
         put("Cursor Style", "Стиль курсора");
         put("Choose a built-in vector cursor, your 16x16 drawn cursor, or a PNG.", "Выберите встроенный векторный курсор, свой рисунок 16x16 или PNG.");
@@ -707,13 +707,13 @@ public final class RTConfigI18n {
         put("Pick a local .png image file to use as your custom GUI mouse cursor.", "Выберите файл .png на компьютере для использования в качестве курсора мыши.");
         put("Upload PNG", "Загрузить PNG");
         put("Reset Drawn Cursor", "Сбросить нарисованный курсор");
-        put("Restore the default 16x16 pixel pointer inside the Cursor Drawing Studio.", "Восстановить стандартный указатель 16x16 внутри студии рисования.");
+        put("Restore the default 16x16 pointer inside the Cursor Drawing Editor.", "Восстановить стандартный указатель 16x16 внутри редактора рисования.");
         put("Reset Art", "Сбросить арт");
         put("Custom Art", "Свои изображения");
         put("Select Cursor Image (PNG)", "Выберите изображение курсора (PNG)");
         put("Custom PNG cursor loaded!", "Загружен кастомный PNG-курсор!");
         put("Drawn cursor art reset to default.", "Рисунок курсора сброшен по умолчанию.");
-        put("Custom Cursor Studio (16x16)", "Студия кастомного курсора (16x16)");
+        put("Custom Cursor Editor (16x16)", "Редактор кастомного курсора (16x16)");
         put("Draw pixel cursor, pick click hotspot, or choose a vector style", "Нарисуйте пиксельный курсор, задайте точку клика или выберите стиль");
         put("Live Preview (Hover here)", "Живое превью (наведите сюда)");
         put("Drawing Palette:", "Палитра для рисования:");
@@ -982,8 +982,8 @@ public final class RTConfigI18n {
         put("Active & auto-saved", "Активен и сохранён");
         put("HUD Theme Preset", "Стиль всех HUD");
 
-        // Crosshair Studio 30/60/120 & Multi-color
-        put("Open the multi-color pixel & frame-animation studio (15x15, 30x30, 60x60, 120x120 and up to 16 frames).", "Открывает студию попиксельной и покадровой рисовки прицела (15x15, 30x30, 60x60, 120x120 и до 16 кадров).");
+        // Crosshair Editor 30/60/120 & Multi-color
+        put("Open the multi-color grid & frame-animation editor (15x15, 30x30, 60x60, 120x120 and up to 16 frames).", "Открывает редактор поклеточной и покадровой рисовки прицела (15x15, 30x30, 60x60, 120x120 и до 16 кадров).");
         put("Choose canvas resolution for drawing your crosshair (15x15, 30x30, 60x60, or 120x120).", "Выбор разрешения сетки прицела (15x15, 30x30, 60x60 или 120x120).");
         put("15x15 (Vanilla)", "15x15 (Ваниль)");
         put("30x30 (HD)", "30x30 (HD)");
@@ -1162,7 +1162,7 @@ public final class RTConfigI18n {
         put("Clear Delay Before Attack", "Снимать задержку перед ударом");
         put("Clear any remaining leftClickCounter before processing clickMouse so rapid clicks never get dropped.", "Очищает остаток leftClickCounter перед clickMouse, чтобы быстрые клики не пропадали.");
 
-        put("MouseTweaks", "MouseTweaks (Инвентарь)");
+        put("MouseTweaks", "MouseTweaks");
         put("Shift+LMB drag, scroll wheel quick-move, and Shift+RMB mass transfer in containers.", "Перетаскивание Shift+ЛКМ, быстрый перенос колёсиком мыши и массовый перенос Shift+ПКМ в меню.");
         put("Enable MouseTweaks", "Включить MouseTweaks");
         put("Client-side inventory container QoL tweaks without altering combat or PvP mouse handling.", "Клиентские улучшения управления инвентарём (только в окнах контейнеров, без влияния на PvP).");
@@ -1188,22 +1188,17 @@ public final class RTConfigI18n {
 
         // CustomSkinLoader & Capes
         put("CustomSkinLoader", "CustomSkinLoader (Скины)");
-        put("Prism-style Skin & Cape Manager: change your skin and cape via username or PNG.", "Менеджер скинов и плащей в стиле Prism: выбор по нику, PNG и плащи.");
-        put("Skin & Cape Manager (Prism UI)", "Менеджер скинов и плащей (Prism)");
-        put("Open the interactive 3D Prism-style Skin & Cape Manager with saved profiles and PNG preview.", "Открывает интерактивный 3D-менеджер скинов и плащей с сохранёнными профилями.");
+        put("Skin & Cape Manager: change your skin and Mojang cape via username or PNG.", "Менеджер скинов и плащей: выбор по нику, PNG и плащ Mojang.");
+        put("Skin & Cape Manager", "Менеджер скинов и плащей");
+        put("Open the interactive 3D Skin & Cape Manager with saved profiles and PNG preview.", "Открывает интерактивный 3D-менеджер скинов и плащей с сохранёнными профилями.");
         put("Open Skin Menu", "Открыть менеджер");
         put("Capes & Model", "Плащи и модель");
-        put("Enable Custom Cape", "Включить свой плащ");
-        put("Apply a custom Mojang, OptiFine, or local .png cape alongside your skin.", "Устанавливает свой плащ из Mojang, OptiFine или локального .png файла.");
+        put("Enable Custom Cape", "Включить плащ Mojang");
+        put("Apply your Mojang cape alongside your skin.", "Устанавливает плащ с вашего аккаунта Mojang вместе со скином.");
         put("Cape Source", "Источник плаща");
-        put("Choose where to load your custom cape from.", "Выберите откуда загружать плащ для персонажа.");
+        put("Choose whether to show your Mojang account cape.", "Показывать ли плащ с лицензионного аккаунта Mojang.");
         put("None", "Нет");
         put("Mojang Cape", "Плащ Mojang");
-        put("OptiFine Cape", "Плащ OptiFine");
-        put("Custom PNG File", "Свой PNG-файл");
-        put("Upload Custom Cape (.png)", "Загрузить свой плащ (.png)");
-        put("Choose a local 64x32 or HD cape .png image from your computer.", "Выбрать локальный .png файл плаща (64x32 или HD) с компьютера.");
-        put("Choose Cape PNG", "Выбрать плащ PNG");
         put("Change your skin visually by licensed username or custom .png file.", "Визуальная смена скина по лицензионному нику или из своего .png файла.");
         put("Skin Changer", "Смена скина");
         put("Model & Scope", "Модель и область");
@@ -1297,16 +1292,9 @@ public final class RTConfigI18n {
         put("Open the RTConfig Mini-Game Arcade immediately.", "Открыть окно мини-игр RTConfig прямо сейчас.");
         put("Play Mini-Game", "Играть");
 
-        // v0.2.2-alpha238 Additions: Mojangles Font, Hide Main Menu Buttons & Cleaned Keys
+        // Vector Typography, Hide Main Menu Buttons & Cleaned Keys
         put("Minecraft Font", "Шрифт игры");
-        put("Mojangles Font (RU + EN)", "Шрифт Mojangles (RU + EN)");
-        put("Switch game text to the modern Mojangles font (RU + EN).", "Заменяет игровой шрифт на современный Mojangles (RU + EN).");
-        put("Modern Mojangles Font (RU + EN)", "Шрифт Mojangles (RU + EN)");
-        put("Use the modern Minecraft (1.13 - 1.21) Mojangles font in-game with Russian and English support.", "Включает современный шрифт Mojangles (1.13 - 1.21) в игре с поддержкой русского и английского языков.");
-        put("Mojangles Style", "Стиль Mojangles");
-        put("Choose sharp pixel edges or linear smoothing for Mojangles.", "Чёткие пиксельные края или линейное сглаживание для Mojangles.");
-        put("Mojangles (Sharp)", "Mojangles (Чёткий)");
-        put("Mojangles (Smooth)", "Mojangles (Сглаженный)");
+        put("Vector Game Font (RU + EN)", "Векторный шрифт игры (RU + EN)");
         put("Hide Account Switcher Button", "Скрыть кнопку аккаунтов (IAS)");
         put("Hide the account switcher (IAS) pill in the top-right corner of the main menu.", "Скрывает кнопку менеджера аккаунтов (IAS) в правом верхнем углу главного меню.");
         put("Hide Customize Menu Button", "Скрыть кнопку «Настроить меню»");
@@ -1357,11 +1345,11 @@ public final class RTConfigI18n {
         put("Automatically disables heavy animated backgrounds, 360° panoramas, and high-cost FBO effects to maintain stable FPS on weak PCs.", "Автоматически отключает тяжёлые анимации, 360° панорамы и FBO-эффекты для стабильного FPS на слабых компьютерах.");
         put("Network & Latency", "Сеть и пинг");
 
-        // v0.2.2-alpha241 Additions: Menu Studio, Precision Sliders & Glassmorphic UI
-        put("Menu Studio v241", "Студия меню v241");
+        // Menu Editor, Precision Sliders & Glassmorphic UI
+        put("Menu Editor v241", "Редактор меню v241");
         put("Precision glassmorphic sliders and proportional adaptive layouts", "Точные стеклянные слайдеры и пропорциональные адаптивные макеты");
 
-        // v0.2.2-alpha240 Additions: Themes, Menu Studio, Skin Studio, Capes, Optimizer & Arcade
+        // Themes, Menu Editor, Skin Manager, Optimizer & Arcade
         put("Crimson Nocturne", "Багровый ноктюрн");
         put("Ruby core on obsidian", "Рубиновый акцент на обсидиане");
         put("Obsidian Mono", "Обсидиановый монохром");
@@ -1373,8 +1361,8 @@ public final class RTConfigI18n {
         put("Jade Emerald", "Нефритовый изумруд");
         put("Forest pine & mint", "Лесная хвоя");
         put("Alabaster Light", "Алебастровая светлая");
-        put("Clean studio daylight", "Дневной свет");
-        put("Prismatic RGB", "Призматический RGB");
+        put("Clean daylight", "Дневной свет");
+        put("Chroma RGB", "Хрома RGB");
         put("Dynamic spectrum wave", "Волна спектра");
         put("Crystal Glass", "Кристальное стекло");
         put("Translucent frosted UI", "Матовый UI");
@@ -1383,14 +1371,14 @@ public final class RTConfigI18n {
         put("Sharp", "Чёткие");
         put("Smooth", "Мягкие");
 
-        // Main Menu & Menu Studio
-        put("Replace the vanilla title screen with the customizable Menu Studio layout and dynamic backdrops.", "Заменяет стандартный экран меню на настраиваемый макет студии меню и живые фоны.");
+        // Main Menu & Menu Editor
+        put("Replace the vanilla title screen with the customizable Menu Editor layout and dynamic backdrops.", "Заменяет стандартный экран меню на настраиваемый макет редактора меню и живые фоны.");
         put("Hide Account Switcher", "Скрыть аккаунты");
         put("Hide the quick account switcher badge in the top-right corner.", "Скрывает кнопку быстрого выбора аккаунтов в правом верхнем углу.");
-        put("Hide Studio Button", "Скрыть студию");
-        put("Hide the Menu Studio shortcut button in the bottom-right corner.", "Скрывает кнопку быстрого перехода в студию в правом нижнем углу.");
-        put("Menu Studio", "Студия меню");
-        put("Drag, resize, align, or hide title screen buttons inside Menu Studio.", "Перемещайте, меняйте размер, выравнивайте и скрывайте кнопки меню в студии меню.");
+        put("Hide Editor Button", "Скрыть кнопку редактора");
+        put("Hide the Menu Editor shortcut button in the bottom-right corner.", "Скрывает кнопку быстрого перехода в редактор в правом нижнем углу.");
+        put("Menu Editor", "Редактор меню");
+        put("Drag, resize, align, or hide title screen buttons inside Menu Editor.", "Перемещайте, меняйте размер, выравнивайте и скрывайте кнопки меню в редакторе меню.");
         put("Account Switcher (IAS)", "Менеджер аккаунтов (IAS)");
         put("Switch between offline and Microsoft accounts instantly without restarting.", "Мгновенно переключайтесь между пиратскими и Microsoft-аккаунтами без перезапуска.");
         put("Manage Accounts", "Аккаунты");
@@ -1398,7 +1386,7 @@ public final class RTConfigI18n {
         put("Darkness tint applied behind Singleplayer, Multiplayer, Options, and Pause menus.", "Степень затемнения фона позади одиночной игры, серверов, настроек и паузы.");
         put("Backdrop Preset", "Пресет фона меню");
         put("Select a built-in shader-style gradient or 360° panorama backdrop.", "Выберите встроенный градиентный фон или 360° панораму.");
-        put("Default (Panorama / Studio)", "Стандарт (Панорама / Студия)");
+        put("Default (Panorama / Editor)", "Стандарт (Панорама / Редактор)");
         put("Emerald Vines", "Изумрудные лозы");
         put("Volcanic Crimson", "Вулканический багрянец");
         put("Crystal Amethyst", "Кристальный аметист");
@@ -1429,16 +1417,16 @@ public final class RTConfigI18n {
         // Custom Cursor Config
         put("Custom Vector Cursor", "Кастомный векторный курсор");
         put("Replace the OS pointer inside Minecraft menus with a crisp vector, pixel-art, or PNG cursor.", "Заменяет системный курсор в меню на чёткий векторный, пиксельный или PNG-курсор.");
-        put("Cursor Drawing Studio", "Студия рисования курсора");
-        put("Open the pixel canvas to paint your own 16x16 cursor, adjust click hotspot, or upload PNGs.", "Открывает пиксельный холст 16x16 для рисования курсора, настройки точки клика и загрузки PNG.");
+        put("Cursor Drawing Editor", "Редактор рисования курсора");
+        put("Open the 16x16 canvas to paint your own cursor, adjust click hotspot, or upload PNGs.", "Открывает холст 16x16 для рисования курсора, настройки точки клика и загрузки PNG.");
         put("Cursor Preset", "Пресет курсора");
-        put("Select a sharp vector pointer, pixel cursor, custom 16x16 canvas, or uploaded PNG.", "Выберите векторную стрелку, пиксельный курсор, холст 16x16 или загруженный PNG.");
+        put("Select a sharp vector pointer, retro cursor, custom 16x16 canvas, or uploaded PNG.", "Выберите векторную стрелку, ретро-курсор, холст 16x16 или загруженный PNG.");
         put("Sleek Arrow", "Изящная стрелка");
-        put("Retro Pixel", "Ретро пиксель");
+        put("Retro 16x", "Ретро 16x");
         put("Minimal Ring", "Минимал кольцо");
         put("Precision Cross", "Точный крестик");
         put("Neon Blade", "Неоновый клинок");
-        put("Studio Canvas (16x16)", "Холст студии (16x16)");
+        put("Editor Canvas (16x16)", "Холст редактора (16x16)");
         put("Adjust the display size of your custom GUI cursor.", "Регулирует размер вашего кастомного курсора в меню.");
         put("Click Pulse Feedback", "Пульсация при клике");
         put("Trigger a responsive scale bounce and subtle ripple when clicking.", "Добавляет отзывчивый отскок и лёгкую волну при каждом клике.");
@@ -1463,7 +1451,7 @@ public final class RTConfigI18n {
 
         // Interface Config
         put("Chat Backdrop Style", "Стиль подложки чата");
-        put("Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.", "Заменяет серый фон чата на Жидкое стекло, Матовое стекло, Обсидиан, Неон или RGB.");
+        put("Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.", "Заменяет серый фон чата на Жидкое стекло, Матовый, Обсидиан, Неон или RGB.");
         put("Clean (None)", "Чистый (Без фона)");
         put("Obsidian Dark", "Тёмный обсидиан");
         put("Chat Backdrop Opacity (%)", "Прозрачность подложки чата (%)");
@@ -1476,18 +1464,16 @@ public final class RTConfigI18n {
         put("Unicode Smooth GL", "Unicode + сглаживание GL");
         put("Vanilla Unfiltered", "Ванильный без фильтра");
         put("Tab Backdrop Style", "Стиль подложки Tab");
-        put("Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.", "Заменяет ванильный фон Tab на Жидкое стекло, Матовое стекло, Обсидиан, Неон или RGB.");
+        put("Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.", "Заменяет ванильный фон Tab на Жидкое стекло, Матовый, Обсидиан, Неон или RGB.");
         put("Tab Backdrop Opacity (%)", "Прозрачность подложки Tab (%)");
         put("Control transparency of custom Tab backdrop styles.", "Настраивает плотность фона кастомной подложки Tab.");
         put("Scoreboard Backdrop Style", "Стиль подложки скорборда");
-        put("Apply Clean Transparent, Liquid Glass, Frosted Glass, Obsidian, Neon, or Prismatic RGB to the sidebar.", "Включает Прозрачный, Жидкое/Матовое стекло, Обсидиан, Неон или RGB фон для скорборда.");
+        put("Apply Clean Transparent, Liquid Glass, Frosted Glass, Obsidian, Neon, or Chroma RGB to the sidebar.", "Включает Прозрачный, Жидкое/Матовое стекло, Обсидиан, Неон или RGB фон для скорборда.");
         put("Remove the red score column along the right edge of the scoreboard.", "Убирает столбец с красными цифрами у правого края скорборда.");
         put("Render crisp drop shadow behind sidebar lines.", "Отрисовывает чёткую тень за строками скорборда.");
         put("Highlight the top edge of the scoreboard with your theme accent bar.", "Подсвечивает верхний край скорборда полосой акцента темы.");
-        put("Enable crisp modern Minecraft 1.21 Mojangles typography in-game with full Russian & English glyphs.", "Включает современный шрифт Minecraft 1.21 Mojangles с полной поддержкой русского и английского.");
-        put("Mojangles Filtering", "Фильтрация Mojangles");
-        put("Select pixel-crisp Nearest filtering or smooth anti-aliased scaling for Mojangles.", "Выбор между пиксельно-чёткой или сглаженной фильтрацией шрифта Mojangles.");
-        put("Pixel Crisp", "Пиксельно-чёткий");
+        put("Vector Text Filtering", "Фильтрация векторного шрифта");
+        put("Select crisp Nearest filtering or smooth anti-aliased scaling for custom UI fonts.", "Выбор между чёткой или сглаженной фильтрацией векторного шрифта.");
         put("Smooth Filtered", "Сглаженный");
 
         // Optimizer Config
@@ -1533,7 +1519,7 @@ public final class RTConfigI18n {
         put("Flush Caches & Trim RAM", "Сбросить кэш и очистить ОЗУ");
         put("Run JVM cleanup and purge temporary UI caches immediately.", "Запускает сборку мусора JVM и сбрасывает временные кэши интерфейса.");
 
-        // Visuals & Prism Skin/Cape Manager
+        // Visuals & Skin/Cape Manager
         put("Canvas size for drawing your crosshair (15x15, 30x30, 60x60, or 120x120).", "Размер сетки холста прицела (15x15, 30x30, 60x60 или 120x120).");
         put("1.0x matches vanilla pixel size (0.5x recommended for 30x30, 0.25x for 60x60/120x120).", "1.0x соответствует размеру ванили (0.5x для 30x30, 0.25x для 60x60/120x120).");
         put("Visual theme for inventory panels (RTConfig Theme follows your active palette).", "Тема оформления инвентаря (Тема RTConfig подстраивается под активную палитру).");
@@ -1548,29 +1534,23 @@ public final class RTConfigI18n {
         put("Licensed Minecraft nickname whose skin you want to display visually.", "Лицензионный ник Minecraft, чей скин будет отображаться на вас.");
         put("Fetch and equip the skin for the entered Minecraft nickname immediately.", "Мгновенно загрузить и надеть скин указанного лицензионного игрока.");
         put("Pick a local 64x64 or 64x32 skin .png texture from your computer.", "Выберите локальный .png файл скина (64x64 или 64x32) на компьютере.");
-        put("Open the interactive Prism-style Skin & Cape Manager with saved profiles and Elytra preview.", "Открывает менеджер скинов и плащей в стиле Prism с профилями и просмотром элитр.");
-        put("Equip a built-in, Mojang, OptiFine, or local .png cape alongside your skin.", "Устанавливает встроенный, Mojang, OptiFine или локальный .png плащ.");
-        put("Select a built-in Minecraft cape, remote account cape, or custom local PNG.", "Выберите встроенный плащ Minecraft, плащ с аккаунта или свой PNG.");
+        put("Open the interactive Skin & Cape Manager with saved profiles.", "Открывает менеджер скинов и плащей с сохранёнными профилями.");
+        put("Equip your Mojang account cape alongside your skin.", "Устанавливает плащ с вашего аккаунта Mojang.");
+        put("Select None or Mojang account cape.", "Выберите «Без плаща» или плащ Mojang.");
         put("Mojang", "Mojang");
-        put("OptiFine", "OptiFine");
-        put("Copper", "Медный (Copper)");
-        put("Migrator", "Мигратор");
-        put("Vanilla", "Ванильный");
-        put("Cherry", "Вишнёвый (Cherry)");
-        put("Pick a local 64x32 or HD cape .png texture from your computer.", "Выберите локальный .png файл плаща (64x32 или HD) с компьютера.");
         put("Select Classic (Steve 4px), Slim (Alex 3px), or Auto-detect from the skin texture.", "Модель рук: Классика (4px), Стройная (3px) или Автоопределение по текстуре.");
         put("Apply your selected skin only to yourself or across all visible players.", "Применять скин только к себе или ко всем видимым игрокам.");
         put("Remove active skin overrides and restore the default account skin.", "Сбросить замену скина и вернуть стандартный скин аккаунта.");
 
-        // Prism Skin Menu UI Labels
+        // Skin Menu UI Labels
+        put("Skins & Capes", "Скины и плащи");
         put("Skin & Cape Manager", "Менеджер скинов и плащей");
-        put("Prism-style skin library: classic/slim model, capes, Elytra & instant profiles", "Библиотека скинов в стиле Prism: модель рук, плащи, элитры и быстрые профили");
+        put("Custom skin library: classic/slim model, capes & instant profiles", "Библиотека скинов: модель рук, плащ Mojang и быстрые профили");
         put("Model", "Модель");
         put("Cape", "Плащ");
         put("Classic", "Классическая");
         put("Slim", "Стройная");
         put("Auto", "Авто");
-        put("Elytra preview", "Предпросмотр Элитр (Elytra)");
         put("No Cape", "Без плаща");
         put("Username...", "Никнейм...");
         put("Front", "Спереди");
@@ -1624,7 +1604,7 @@ public final class RTConfigI18n {
         put("Third-party mod configuration managed via OneConfig.", "Настройка стороннего мода через OneConfig.");
         put("Click card to configure module options and settings.", "Нажмите на карточку, чтобы настроить параметры модуля.");
 
-        // Micro-Freeze Optimizer & Dual-Axis Button Studio
+        // Micro-Freeze Optimizer & Dual-Axis Button Layout
         put("Micro-Freezes", "Микрофризы");
         put("Micro-Freeze Optimizer", "Оптимизация от микрофризов");
         put("Smooths frame spikes during arena teleports, effect bursts, and crowded entity spawns.", "Сглаживает просадки кадров при телепорте в катку, всплесках частиц эффектов и появлении сущностей.");
@@ -1645,14 +1625,14 @@ public final class RTConfigI18n {
         put("MOD CONFIG", "МОДЫ");
         put("Utility", "Утилиты");
         put("Interface", "Интерфейс");
-        put("Studio", "Студия");
-        put("Menu Studio", "Студия меню");
-        put("Pattern Studio", "Студия узора");
-        put("Cursor Studio", "Студия курсора");
-        put("Skin Studio", "Студия скинов");
-        put("Crosshair Studio", "Студия прицела");
-        put("Animation Studio", "Студия анимаций");
-        put("Tab Studio", "Студия Tab");
+        put("Editor", "Редактор");
+        put("Menu Editor", "Редактор меню");
+        put("Pattern Editor", "Редактор узора");
+        put("Cursor Editor", "Редактор курсора");
+        put("Skin Editor", "Редактор скинов");
+        put("Crosshair Editor", "Редактор прицела");
+        put("Animation Editor", "Редактор анимаций");
+        put("Tab Editor", "Редактор Tab");
         put("Accounts", "Аккаунты");
         put("Arcade", "Аркада");
         put("ARCADE", "АРКАДА");
@@ -1829,7 +1809,7 @@ public final class RTConfigI18n {
         put("Header Style", "Стиль шапки");
         put("Hide Accounts", "Скрыть аккаунты");
         put("Hide Numbers", "Скрыть цифры");
-        put("Hide Studio", "Скрыть студию");
+        put("Hide Editor", "Скрыть редактор");
         put("Hide Tab", "Скрыть Tab");
         put("Hide Weather", "Скрыть погоду");
         put("Hide XP", "Скрыть опыт");
@@ -1882,7 +1862,6 @@ public final class RTConfigI18n {
         put("Midnight", "Полночь");
         put("Min FOV", "Мин. FOV");
         put("Minimal", "Минимализм");
-        put("Mojangles Font", "Шрифт Mojangles");
         put("Motion Blur", "Motion Blur");
         put("Move Stack", "Весь стак");
         put("Neon Line", "Неон линия");
@@ -1987,7 +1966,7 @@ public final class RTConfigI18n {
         put("Srv Time", "Время сервера");
         put("Status Dot", "Точка статуса");
         put("Stone", "Камень");
-        put("Studios", "Студии");
+        put("Editors", "Редакторы");
         put("Stutter Guard", "Защита фризов");
         put("Sunrise", "Рассвет");
         put("Surface Pattern", "Узор блока");
@@ -2040,7 +2019,7 @@ public final class RTConfigI18n {
         put("Zoom Curve", "Кривая зума");
         put("b/s", "бл/с");
 
-        // Menu Studio, Multiplayer/Singleplayer Glass UI & Theme Presets
+        // Menu Editor, Multiplayer/Singleplayer Glass UI & Theme Presets
         put("Default", "Стандарт");
         put("Select a built-in theme backdrop or 360° panorama.", "Выберите фон в стиле темы или 360° панораму.");
         put("Play Multiplayer", "Сетевая игра");
@@ -2054,7 +2033,7 @@ public final class RTConfigI18n {
         put("Align: C", "Макет: C");
         put("Align: Dock", "Макет: Док");
 
-        // Themes Page, Presets & Studio Labels (1-2 words)
+        // Themes Page, Presets & Editor Labels (1-2 words)
         put("Redstone", "Редстоун");
         put("Ruby glow", "Рубин");
         put("Bedrock", "Бедрок");
@@ -2082,7 +2061,7 @@ public final class RTConfigI18n {
         put("No resource packs found in resourcepacks/. Open Downloader to fetch packs.", "Ресурспаки не найдены в resourcepacks/. Откройте Загрузчик.");
         put("No shader packs found in shaderpacks/. Open Downloader to fetch shaders.", "Шейдеры не найдены в shaderpacks/. Откройте Загрузчик.");
 
-        // Particles, Sounds, Flappy Themes & Cursor Studio
+        // Particles, Sounds, Flappy Themes & Cursor Editor
         put("Particle Style", "Стиль частиц");
         put("Theme", "Тема");
         put("Sparkles", "Искры");
@@ -2097,9 +2076,9 @@ public final class RTConfigI18n {
         put("Choose floating particle style shown in open inventory screens.", "Стиль парящих частиц на экране инвентаря.");
         put("Flappy Theme", "Тема Flappy");
         put("Visual atmosphere for Flappy Bird.", "Оформление мини-игры Flappy Bird.");
-        put("Restore the default 16x16 pixel pointer inside the Cursor Studio.", "Сбросить пиксельный курсор 16x16 в студии к стандартному.");
+        put("Restore the default 16x16 pointer inside the Cursor Editor.", "Сбросить указатель 16x16 в редакторе к стандартному.");
 
-        // Main Menu Logo & Studio Options
+        // Main Menu Logo & Editor Options
         put("Logo", "Логотип");
         put("Logo Title", "Заголовок");
         put("Main heading text displayed in the custom title screen.", "Основной заголовок на экране главного меню.");
@@ -2113,9 +2092,9 @@ public final class RTConfigI18n {
         put("Grass", "Трава");
         put("Diamond", "Алмаз");
         put("Grid Snap", "Привязка сетки");
-        put("Snap dragged and resized elements to the square grid in Menu Studio.", "Привязывать перетаскивание и размер элементов к сетке в Студии меню.");
+        put("Snap dragged and resized elements to the square grid in Menu Editor.", "Привязывать перетаскивание и размер элементов к сетке в Редакторе меню.");
         put("Hide Hints", "Скрыть подсказки");
-        put("Hide the right-side controls hint card inside Menu Studio.", "Скрыть карточку подсказок управления справа в Студии меню.");
+        put("Hide the right-side controls hint card inside Menu Editor.", "Скрыть карточку подсказок управления справа в Редакторе меню.");
         put("Backdrop", "Фон");
         put("Render a smooth 360-degree panorama skybox behind the title screen.", "Плавная 360° панорама на фоне главного меню.");
 
@@ -2157,7 +2136,7 @@ public final class RTConfigI18n {
         put("OptiFine Sync", "OptiFine Sync");
         put("Automatically coordinate chunk & render optimizations with OptiFine Fast Render and Shaders.", "Согласовывает оптимизацию чанков и рендера с OptiFine Fast Render и шейдерами.");
 
-        // 3-Tier Optimization, Food Theme, Hero Backdrop FX & Collapsible Menu Studio
+        // 3-Tier Optimization, Food Theme, Hero Backdrop FX & Collapsible Menu Editor
         put("Optimization Level", "Уровень оптимизации");
         put("Choose Low (gentle smoothing), Average (balanced culling & anti-stutter), or Performance (maximum FPS).", "Low (мягкое сглаживание), Average (баланс отсечения и плавности) или Performance (максимальный FPS).");
         put("Low", "Низкая");
@@ -2172,11 +2151,11 @@ public final class RTConfigI18n {
         put("Glow Aura", "Аура");
         put("8px", "8px");
         put("16px", "16px");
-        put("Square snap grid spacing inside Menu Studio.", "Шаг квадратной сетки привязки в Студии меню.");
+        put("Square snap grid spacing inside Menu Editor.", "Шаг квадратной сетки привязки в Редакторе меню.");
         put("Hide Dock", "Скрыть док");
-        put("Collapse the bottom settings bar inside Menu Studio.", "Свернуть нижнюю панель настроек в Студии меню.");
+        put("Collapse the bottom settings bar inside Menu Editor.", "Свернуть нижнюю панель настроек в Редакторе меню.");
         put("Hide Toolbar", "Скрыть панель");
-        put("Hide the top header and undo pills inside Menu Studio.", "Скрыть верхнюю панель и кнопки отмены в Студии меню.");
+        put("Hide the top header and undo pills inside Menu Editor.", "Скрыть верхнюю панель и кнопки отмены в Редакторе меню.");
         put("Highlight the player or mob under your crosshair within reach.", "Подсвечивает игрока или моба под прицелом в радиусе досягаемости.");
 
         // New Themes, Configurable Menu Blur, Hero Fonts & Menu Button Styles
@@ -2197,7 +2176,6 @@ public final class RTConfigI18n {
         put("Choose the display typography style used for your main menu title.", "Выбор стиля шрифта для главного заголовка меню.");
         put("Serif", "Сериф");
         put("Sharp", "Чёткий");
-        put("Pixel", "Пиксель");
         put("Clean", "Чистый");
 
         // Fast Buy mode & charge step
@@ -2270,10 +2248,10 @@ public final class RTConfigI18n {
 
         // Global Font Modes & Controls Screen
         put("Global Font", "Глобальный шрифт");
-        put("Switch Minecraft & UI font between Vanilla, Serif, Sharp, Pixel, and Clean.", "Переключает шрифт в Minecraft и меню между Vanilla, Serif, Sharp, Pixel и Clean.");
+        put("Switch Minecraft & UI font between Vanilla, Serif, Sharp, and Clean.", "Переключает шрифт в Minecraft и меню между Vanilla, Serif, Sharp и Clean.");
         put("Global Typography", "Глобальный шрифт");
         put("Global Font Mode", "Режим шрифта игры");
-        put("Apply Vanilla or a Main Menu Hero font (Serif, Sharp, Pixel, Clean) across Minecraft and RTConfig menus.", "Применяет Ванильный или шрифт заголовка меню (Сериф, Чёткий, Пиксель, Чистый) во всём Minecraft и меню RTConfig.");
+        put("Apply Vanilla or a Main Menu Hero font (Serif, Sharp, Clean) across Minecraft and RTConfig menus.", "Применяет Ванильный или шрифт заголовка меню (Сериф, Чёткий, Чистый) во всём Minecraft и меню RTConfig.");
         put("Apply to Menus & HUD", "Шрифт в меню и HUD");
         put("Also apply your selected font style across OneConfig menus and HUD modules.", "Также применяет выбранный шрифт ко всем меню OneConfig и модулям HUD.");
         put("Hotbar & Bars", "Хотбар и шкалы");
@@ -2373,7 +2351,7 @@ public final class RTConfigI18n {
         put("Wallpaper Glow", "Свечение от обоев");
         put("Adapt the Hero Crystal and button shimmer colors (including multi-glow) to your custom wallpaper.", "Подстраивать цвет кристалла и мульти-свечение кнопок под акцентные цвета ваших обоев.");
 
-        // Lunar Client-Inspired Modules: Keystrokes, Armor Status, Toggle Sprint
+        // Built-in Gameplay HUDs: Keystrokes, Armor Status, Toggle Sprint
         put("Keystrokes", "Клавиши (Keystrokes)");
         put("Animated WASD, click CPS & spacebar overlay.", "Анимация WASD, кликов с CPS и пробела на экране.");
         put("Mouse Buttons", "Кнопки мыши");
@@ -2419,6 +2397,14 @@ public final class RTConfigI18n {
         put("Pressing your Minecraft Sneak key toggles sneaking on or off in-world.", "Нажатие клавиши приседания фиксирует присед вкл/выкл в мире.");
         put("Show When Idle", "Показывать в покое");
         put("Keep this HUD visible even when neither sprinting, sneaking, nor flying.", "Оставлять виджет на экране, даже когда персонаж стоит.");
+
+        // Search & Updated Module Card Descriptions
+        put("Other Modules", "Другие модули");
+        put("Visual", "Визуал");
+        put("Grid-art & 16-frame animated crosshair editor.", "Поклеточный и 16-кадровый анимированный редактор прицела.");
+        put("Custom skin & Mojang cape manager via nick or PNG.", "Менеджер скинов и плащей Mojang по нику или через PNG.");
+        put("Minimalist menu layout, wallpapers & themes.", "Минималистичный макет меню, обои и темы.");
+        put("Vector & 16x16 GUI cursor & click animations.", "Векторный и 16x16 GUI-курсор с анимацией клика.");
     }
 
     private RTConfigI18n() {

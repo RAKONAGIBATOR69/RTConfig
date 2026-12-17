@@ -230,9 +230,9 @@ public class ClientModuleCard extends BasicElement {
 
         // Header Band (strictly bounded left of [S] / [Star] / [...] buttons)
         String cleanTitle = RTConfigI18n.tr(entry.name);
-        float titleMaxW = hasStudio ? (width - 170f) : (width - 142f);
+        float titleMaxW = hasStudio ? (width - 166f) : (width - 138f);
         float titleFontSize = 14.0f;
-        while (titleFontSize > 11.4f && nvg.getTextWidth(vg, cleanTitle, titleFontSize, Fonts.SEMIBOLD) > titleMaxW) {
+        while (titleFontSize > 10.2f && nvg.getTextWidth(vg, cleanTitle, titleFontSize, Fonts.SEMIBOLD) > titleMaxW) {
             titleFontSize -= 0.5f;
         }
         String fittedTitle = fitTextWidth(nvg, vg, cleanTitle, titleMaxW, titleFontSize, Fonts.SEMIBOLD);

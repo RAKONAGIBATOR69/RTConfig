@@ -18,7 +18,7 @@ import cc.polyfrost.oneconfig.utils.Notifications;
 import java.io.File;
 
 /**
- * Custom GUI Cursor configuration & Drawing Studio launcher for RTConfig 1.8.9.
+ * Custom GUI Cursor configuration & Drawing Editor launcher for RTConfig 1.8.9.
  */
 public class RTConfigCursorConfig extends Config {
     private static RTConfigCursorConfig INSTANCE;
@@ -33,16 +33,16 @@ public class RTConfigCursorConfig extends Config {
 
     @Switch(
             name = "Custom Cursor",
-            description = "Replace the OS pointer inside Minecraft menus with a crisp vector, pixel-art, or PNG cursor.",
+            description = "Replace the OS pointer inside Minecraft menus with a crisp vector, 16x16, or PNG cursor.",
             category = "Cursor",
             size = 2
     )
     public static boolean customCursorEnabled = false;
 
     @Button(
-            name = "Cursor Studio",
-            description = "Open the pixel canvas to paint your own 16x16 cursor, adjust click hotspot, or upload PNGs.",
-            text = "Open Studio",
+            name = "Cursor Editor",
+            description = "Open the 16x16 canvas to paint your own cursor, adjust click hotspot, or upload PNGs.",
+            text = "Open Editor",
             category = "Cursor",
             size = 2
     )
@@ -52,12 +52,12 @@ public class RTConfigCursorConfig extends Config {
 
     @Dropdown(
             name = "Cursor Preset",
-            description = "Select a sharp vector pointer, pixel cursor, custom 16x16 canvas, or uploaded PNG.",
+            description = "Select a sharp vector pointer, retro 16x16 cursor, custom canvas, or uploaded PNG.",
             category = "Cursor",
             size = 2,
             options = {
                     "Sleek Arrow",
-                    "Retro Pixel",
+                    "Retro 16x",
                     "Minimal Ring",
                     "Precision Cross",
                     "Neon Blade",
@@ -141,7 +141,7 @@ public class RTConfigCursorConfig extends Config {
 
     @Button(
             name = "Reset Art",
-            description = "Restore the default 16x16 pixel pointer inside the Cursor Studio.",
+            description = "Restore the default 16x16 pointer inside the Cursor Editor.",
             text = "Reset Art",
             category = "Custom Art",
             size = 1

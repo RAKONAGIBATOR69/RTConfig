@@ -247,10 +247,14 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
      */
     @Override
     public void drawHollowRoundRect(long vg, float x, float y, float width, float height, int color, float radius, float thickness) {
+        float t = Math.max(0.5f, thickness);
+        float safeW = Math.max(1f, width - t);
+        float safeH = Math.max(1f, height - t);
+        float half = t * 0.5f;
+        float safeR = Math.max(0f, Math.min(radius, Math.min(safeW, safeH) * 0.5f));
         nvgBeginPath(vg);
-        nvgRoundedRect(vg, x + thickness, y + thickness, width - thickness, height - thickness, radius);
-        nvgStrokeWidth(vg, thickness + 0.5f);
-        nvgPathWinding(vg, NVG_HOLE);
+        nvgRoundedRect(vg, x + half, y + half, safeW, safeH, safeR);
+        nvgStrokeWidth(vg, t);
         NVGColor nvgColor = color(vg, color);
         nvgStrokeColor(vg, nvgColor);
         nvgStroke(vg);
@@ -423,8 +427,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
     public void drawHollowEllipse(long vg, float x, float y, float radiusX, float radiusY, int color, float thickness) {
         nvgBeginPath(vg);
         nvgEllipse(vg, x, y, radiusX, radiusY);
-        nvgStrokeWidth(vg, thickness + 0.5f);
-        nvgPathWinding(vg, NVG_HOLE);
+        nvgStrokeWidth(vg, Math.max(0.5f, thickness));
         NVGColor nvgColor = color(vg, color);
         nvgStrokeColor(vg, nvgColor);
         nvgStroke(vg);
@@ -443,14 +446,14 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
         nvgColor.free();
     }
 
-    private static boolean needsPixelFallback(char ch) {
+    private static boolean needsNonLatinFallback(char ch) {
         return ch >= 0x0400;
     }
 
-    private static boolean hasPixelFallbackChars(String s) {
+    private static boolean hasNonLatinFallbackChars(String s) {
         if (s == null || s.isEmpty()) return false;
         for (int i = 0; i < s.length(); i++) {
-            if (needsPixelFallback(s.charAt(i))) return true;
+            if (needsNonLatinFallback(s.charAt(i))) return true;
         }
         return false;
     }
@@ -472,42 +475,43 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
             case 2:
                 return Fonts.HERO_CYBER;
             case 3:
-                return (requested == Fonts.BOLD || requested == Fonts.SEMIBOLD)
-                        ? Fonts.MINECRAFT_BOLD
-                        : Fonts.MINECRAFT_REGULAR;
-            case 4:
             default:
                 return requested;
         }
     }
 
+    private static boolean shouldSplitNonLatinRuns(Font directFont, String text) {
+        return (directFont == Fonts.HERO_DISPLAY || directFont == Fonts.HERO_CYBER)
+                && hasNonLatinFallbackChars(text);
+    }
+
+    private static Font resolveInterFallback(Font requested) {
+        if (requested != null && requested != Fonts.HERO_DISPLAY && requested != Fonts.HERO_CYBER) {
+            return requested;
+        }
+        return Fonts.BOLD;
+    }
+
     private Font resolveFontForText(Font requested, String text) {
         Font direct = resolveDirectFont(requested);
-        if (RTConfigTheme.isSuppressGlobalFontOverride()
-                || !RTConfigTheme.isApplyFontToUi()
-                || RTConfigTheme.getGlobalFontMode() != 3) {
-            return direct;
-        }
-        if (hasPixelFallbackChars(text)) {
-            return requested != null ? requested : Fonts.REGULAR;
+        if (shouldSplitNonLatinRuns(direct, text)) {
+            return resolveInterFallback(requested);
         }
         return direct;
     }
 
-    private float measureTextRunsWidth(long vg, String s, float size, Font requested) {
+    private float measureTextRunsWidth(long vg, String s, float size, Font primary, Font fallback) {
         if (s == null || s.isEmpty()) return 0f;
-        Font fallback = requested != null ? requested : Fonts.REGULAR;
-        Font pixel = resolveDirectFont(requested);
         float[] bounds = new float[4];
         float total = 0f;
         int start = 0;
-        boolean curFb = needsPixelFallback(s.charAt(0));
+        boolean curFb = needsNonLatinFallback(s.charAt(0));
         nvgFontSize(vg, size);
         for (int i = 1; i <= s.length(); i++) {
-            boolean nextFb = (i < s.length()) ? needsPixelFallback(s.charAt(i)) : !curFb;
+            boolean nextFb = (i < s.length()) ? needsNonLatinFallback(s.charAt(i)) : !curFb;
             if (i == s.length() || nextFb != curFb) {
                 String seg = s.substring(start, i);
-                nvgFontFace(vg, (curFb ? fallback : pixel).getName());
+                nvgFontFace(vg, (curFb ? fallback : primary).getName());
                 total += nvgTextBounds(vg, 0, 0, seg, bounds);
                 start = i;
                 curFb = nextFb;
@@ -516,21 +520,19 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
         return total;
     }
 
-    private void drawTextRuns(long vg, String s, float x, float y, float size, Font requested) {
+    private void drawTextRuns(long vg, String s, float x, float y, float size, Font primary, Font fallback) {
         if (s == null || s.isEmpty()) return;
-        Font fallback = requested != null ? requested : Fonts.REGULAR;
-        Font pixel = resolveDirectFont(requested);
         float[] bounds = new float[4];
         float curX = x;
         int start = 0;
-        boolean curFb = needsPixelFallback(s.charAt(0));
+        boolean curFb = needsNonLatinFallback(s.charAt(0));
         nvgFontSize(vg, size);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
         for (int i = 1; i <= s.length(); i++) {
-            boolean nextFb = (i < s.length()) ? needsPixelFallback(s.charAt(i)) : !curFb;
+            boolean nextFb = (i < s.length()) ? needsNonLatinFallback(s.charAt(i)) : !curFb;
             if (i == s.length() || nextFb != curFb) {
                 String seg = s.substring(start, i);
-                nvgFontFace(vg, (curFb ? fallback : pixel).getName());
+                nvgFontFace(vg, (curFb ? fallback : primary).getName());
                 nvgText(vg, curX, y, seg);
                 curX += nvgTextBounds(vg, 0, 0, seg, bounds);
                 start = i;
@@ -558,14 +560,11 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
         nvgBeginPath(vg);
         nvgFontSize(vg, size);
         NVGColor nvgColor = color(vg, color);
-        if (!RTConfigTheme.isSuppressGlobalFontOverride()
-                && RTConfigTheme.isApplyFontToUi()
-                && RTConfigTheme.getGlobalFontMode() == 3
-                && font != Fonts.HERO_DISPLAY && font != Fonts.HERO_CYBER
-                && hasPixelFallbackChars(safe)) {
-            drawTextRuns(vg, safe, x, y, size, font);
+        Font direct = resolveDirectFont(font);
+        if (shouldSplitNonLatinRuns(direct, safe)) {
+            drawTextRuns(vg, safe, x, y, size, direct, resolveInterFallback(font));
         } else {
-            nvgFontFace(vg, resolveDirectFont(font).getName());
+            nvgFontFace(vg, direct.getName());
             nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
             nvgText(vg, x, y, safe);
         }
@@ -591,15 +590,13 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
         nvgBeginPath(vg);
         nvgFontSize(vg, size);
         NVGColor nvgColor = color(vg, color);
-        if (!RTConfigTheme.isSuppressGlobalFontOverride()
-                && RTConfigTheme.isApplyFontToUi()
-                && RTConfigTheme.getGlobalFontMode() == 3
-                && font != Fonts.HERO_DISPLAY && font != Fonts.HERO_CYBER
-                && hasPixelFallbackChars(safe)) {
-            float totalW = measureTextRunsWidth(vg, safe, size, font);
-            drawTextRuns(vg, safe, x - totalW * 0.5f, y, size, font);
+        Font direct = resolveDirectFont(font);
+        if (shouldSplitNonLatinRuns(direct, safe)) {
+            Font fallback = resolveInterFallback(font);
+            float totalW = measureTextRunsWidth(vg, safe, size, direct, fallback);
+            drawTextRuns(vg, safe, x - totalW * 0.5f, y, size, direct, fallback);
         } else {
-            nvgFontFace(vg, resolveDirectFont(font).getName());
+            nvgFontFace(vg, direct.getName());
             nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
             nvgText(vg, x, y, safe);
         }
@@ -928,16 +925,13 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
     public float getTextWidth(long vg, String text, float fontSize, Font font) {
         String translated = cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n.tr(text);
         String safe = translated == null ? "" : translated;
-        if (!RTConfigTheme.isSuppressGlobalFontOverride()
-                && RTConfigTheme.isApplyFontToUi()
-                && RTConfigTheme.getGlobalFontMode() == 3
-                && font != Fonts.HERO_DISPLAY && font != Fonts.HERO_CYBER
-                && hasPixelFallbackChars(safe)) {
-            return measureTextRunsWidth(vg, safe, fontSize, font);
+        Font direct = resolveDirectFont(font);
+        if (shouldSplitNonLatinRuns(direct, safe)) {
+            return measureTextRunsWidth(vg, safe, fontSize, direct, resolveInterFallback(font));
         }
         float[] bounds = new float[4];
         nvgFontSize(vg, fontSize);
-        nvgFontFace(vg, resolveDirectFont(font).getName());
+        nvgFontFace(vg, direct.getName());
         return nvgTextBounds(vg, 0, 0, safe, bounds);
     }
 
@@ -1066,6 +1060,139 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
     @Override
     public void resetTransform(long vg) {
         nvgResetTransform(vg);
+    }
+
+    @Override
+    public void save(long vg) {
+        nvgSave(vg);
+    }
+
+    @Override
+    public void restore(long vg) {
+        nvgRestore(vg);
+    }
+
+    @Override
+    public void intersectScissor(long vg, float x, float y, float width, float height) {
+        nvgIntersectScissor(vg, x, y, width, height);
+    }
+
+    @Override
+    public void resetScissor(long vg) {
+        nvgResetScissor(vg);
+    }
+
+    @Override
+    public void drawPolygon(long vg, float[] xs, float[] ys, int fillColor, int strokeColor, float strokeWidth) {
+        if (vg <= 0L || xs == null || ys == null || xs.length < 3 || xs.length != ys.length) return;
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, xs[0], ys[0]);
+        for (int i = 1; i < xs.length; i++) {
+            nvgLineTo(vg, xs[i], ys[i]);
+        }
+        nvgClosePath(vg);
+        if ((fillColor >>> 24) != 0) {
+            try (NVGColor fc = color(vg, fillColor)) {
+                nvgFillColor(vg, fc);
+                nvgFill(vg);
+            }
+        }
+        if ((strokeColor >>> 24) != 0 && strokeWidth > 0f) {
+            try (NVGColor sc = color(vg, strokeColor)) {
+                nvgStrokeColor(vg, sc);
+                nvgStrokeWidth(vg, strokeWidth);
+                nvgStroke(vg);
+            }
+        }
+    }
+
+    private long enchantGlintVg = 0L;
+    private int enchantGlintImg = 0;
+
+    private int ensureEnchantGlintTexture(long vg) {
+        if (vg <= 0L) return 0;
+        if (enchantGlintImg > 0 && enchantGlintVg == vg) return enchantGlintImg;
+        final int sz = 64;
+        ByteBuffer buf = org.lwjgl.system.MemoryUtil.memAlloc(sz * sz * 4);
+        try {
+            for (int y = 0; y < sz; y++) {
+                float fy = (float) y / sz;
+                for (int x = 0; x < sz; x++) {
+                    float fx = (float) x / sz;
+                    double w1 = Math.pow(0.5 + 0.5 * Math.sin((fx + fy * 0.65) * Math.PI * 2.0), 3.6);
+                    double w2 = Math.pow(0.5 + 0.5 * Math.sin((fx * 2.0 - fy * 1.15) * Math.PI * 2.0 + 1.1), 4.0);
+                    float lum = (float) Math.max(0.0, Math.min(1.0, w1 * 0.85 + w2 * 0.55));
+                    byte a = (byte) (Math.round(lum * 255f) & 0xFF);
+                    buf.put((byte) 0xFF).put((byte) 0xFF).put((byte) 0xFF).put(a);
+                }
+            }
+            buf.flip();
+            enchantGlintImg = nvgCreateImageRGBA(vg, sz, sz, NVG_IMAGE_REPEATX | NVG_IMAGE_REPEATY, buf);
+            enchantGlintVg = vg;
+            return enchantGlintImg;
+        } finally {
+            org.lwjgl.system.MemoryUtil.memFree(buf);
+        }
+    }
+
+    @Override
+    public void drawEnchantGlintOverlay(long vg, float x, float y, float w, float h, float radius,
+                                        int glintA, int glintB, int glintC, int glintCore,
+                                        int colorCount, float phase, float pulse,
+                                        float hoverAnim, float appearAlpha) {
+        if (vg <= 0L || w <= 2f || h <= 2f || appearAlpha <= 0.01f) return;
+        float ix = x + 0.5f;
+        float iy = y + 0.5f;
+        float iw = Math.max(2f, w - 1f);
+        float ih = Math.max(2f, h - 1f);
+        float r = Math.max(0f, Math.min(Math.max(0f, radius - 0.4f), Math.min(iw, ih) * 0.5f));
+        float ha = Math.max(0f, Math.min(1f, hoverAnim));
+
+        int washA = (((Math.round((16f + pulse * 14f + ha * 28f) * appearAlpha) & 0xFF)) << 24) | (glintA & 0x00FFFFFF);
+        int botCol = colorCount >= 3 ? glintC : glintB;
+        int washB = (((Math.round((12f + (1f - pulse) * 12f + ha * 22f) * appearAlpha) & 0xFF)) << 24) | (botCol & 0x00FFFFFF);
+        drawGradientRoundedRect(vg, ix, iy, iw, ih, washA, washB, r, GradientDirection.DIAGONAL_DOWN);
+
+        int imgId = ensureEnchantGlintTexture(vg);
+        if (imgId <= 0) return;
+
+        float tile = 74f;
+        float oxA = ix + (phase * tile * 2.0f) % tile;
+        float oyA = iy + (phase * tile * 0.85f) % tile;
+        float oxB = ix - (phase * tile * 2.0f) % tile;
+        float oyB = iy + (phase * tile * 1.15f) % tile;
+        float alphaA = Math.max(0f, Math.min(0.85f, appearAlpha * (0.28f + ha * 0.34f)));
+        float alphaB = Math.max(0f, Math.min(0.85f, appearAlpha * (0.24f + ha * 0.32f)));
+        int streakBCol = (colorCount >= 3) ? glintC : glintB;
+
+        try (NVGPaint paint = NVGPaint.calloc()) {
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, ix, iy, iw, ih, r);
+            nvgImagePattern(vg, oxA, oyA, tile, tile, -0.62f, imgId, alphaA, paint);
+            nvgRGBA((byte) ((glintA >>> 16) & 0xFF), (byte) ((glintA >>> 8) & 0xFF), (byte) (glintA & 0xFF),
+                    (byte) (Math.round(alphaA * 255f) & 0xFF), paint.innerColor());
+            nvgFillPaint(vg, paint);
+            nvgFill(vg);
+
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, ix, iy, iw, ih, r);
+            nvgImagePattern(vg, oxB, oyB, tile * 0.92f, tile * 0.92f, 0.72f, imgId, alphaB, paint);
+            nvgRGBA((byte) ((streakBCol >>> 16) & 0xFF), (byte) ((streakBCol >>> 8) & 0xFF), (byte) (streakBCol & 0xFF),
+                    (byte) (Math.round(alphaB * 255f) & 0xFF), paint.innerColor());
+            nvgFillPaint(vg, paint);
+            nvgFill(vg);
+
+            if (ha > 0.04f) {
+                float alphaCore = Math.max(0f, Math.min(0.75f, appearAlpha * ha * 0.34f));
+                nvgBeginPath(vg);
+                nvgRoundedRect(vg, ix, iy, iw, ih, r);
+                nvgImagePattern(vg, oxA + 18f, oyB, tile * 1.15f, tile * 1.15f, -0.45f, imgId, alphaCore, paint);
+                nvgRGBA((byte) ((glintCore >>> 16) & 0xFF), (byte) ((glintCore >>> 8) & 0xFF), (byte) (glintCore & 0xFF),
+                        (byte) (Math.round(alphaCore * 255f) & 0xFF), paint.innerColor());
+                nvgFillPaint(vg, paint);
+                nvgFill(vg);
+            }
+        }
     }
 
     /**

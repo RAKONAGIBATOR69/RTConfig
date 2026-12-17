@@ -111,7 +111,8 @@ public abstract class GuiSlotMixin implements IRtControlsSlot {
             float starMx = Mouse.getEventX() * this.width / (float) mc.displayWidth;
             float starMy = this.height - Mouse.getEventY() * this.height / (float) mc.displayHeight - 1f;
             if (starMy >= this.top && starMy <= this.bottom
-                    && RTConfigMenuSkinRenderer.tryHandleFavoriteStarClick(mc.currentScreen, starMx, starMy)) {
+                    && (RTConfigMenuSkinRenderer.tryHandleServerMoveClick(mc.currentScreen, starMx, starMy)
+                    || RTConfigMenuSkinRenderer.tryHandleFavoriteStarClick(mc.currentScreen, starMx, starMy))) {
                 ci.cancel();
                 return;
             }

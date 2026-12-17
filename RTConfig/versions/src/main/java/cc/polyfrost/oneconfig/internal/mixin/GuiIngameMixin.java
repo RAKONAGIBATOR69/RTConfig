@@ -50,6 +50,7 @@ public class GuiIngameMixin {
         }
     }
 
+
     @Inject(method = "renderVignette", at = @At("HEAD"), cancellable = true)
     private void rtconfig$onRenderVignette(float lightLevel, ScaledResolution scaledRes, CallbackInfo ci) {
         if (RTConfigOptimizationConfig.isDisableVignette()) {

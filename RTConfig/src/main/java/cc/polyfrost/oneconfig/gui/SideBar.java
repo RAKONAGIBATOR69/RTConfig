@@ -77,8 +77,9 @@ public class SideBar {
         shadersPage = new ShadersPage();
         resourcePacksPage = new ResourcePacksPage();
 
-        // New HUD sidebar buttons (HUD / Visual / Misc + shared)
-        newButtons.add(new BasicButton(width, SIZE_36, "HUD", SVGs.LAYOUT_ALT, null, ALIGNMENT_LEFT, ColorPalette.PRIMARY));
+        // New HUD sidebar buttons (All / HUD / Visual / Misc + shared)
+        newButtons.add(new BasicButton(width, SIZE_36, "All", SVGs.MENU_MODS, null, ALIGNMENT_LEFT, ColorPalette.PRIMARY));
+        newButtons.add(new BasicButton(width, SIZE_36, "HUD", SVGs.LAYOUT_ALT, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
         newButtons.add(new BasicButton(width, SIZE_36, "Visual", SVGs.EYE, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
         newButtons.add(new BasicButton(width, SIZE_36, "Misc", SVGs.FADERS_HORIZONTAL_BOLD, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
         newButtons.add(new BasicButton(width, SIZE_36, "Shaders", SVGs.APERTURE_FILL, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY));
@@ -113,7 +114,7 @@ public class SideBar {
             if (!button.hasClickAction()) button.disable(true);
         }
         lastNewMenuHud = Preferences.useNewMenuHud;
-        syncSelectionToTitle(Preferences.useNewMenuHud ? "HUD" : "Mods");
+        syncSelectionToTitle(Preferences.useNewMenuHud ? "All" : "Mods");
     }
 
     private void wirePageActions() {
@@ -121,14 +122,15 @@ public class SideBar {
         ThemesPage themesPage = new ThemesPage();
         ModConfigPage preferencesPage = new ModConfigPage(Preferences.getInstance().mod.defaultPage, true);
 
-        newButtons.get(0).setClickAction(new ModsPage(ModsPage.Section.HUD));
-        newButtons.get(1).setClickAction(new ModsPage(ModsPage.Section.VISUAL));
-        newButtons.get(2).setClickAction(new ModsPage(ModsPage.Section.MISC));
-        newButtons.get(3).setClickAction(shadersPage);
-        newButtons.get(4).setClickAction(resourcePacksPage);
-        newButtons.get(5).setClickAction(profilesPage);
-        newButtons.get(6).setClickAction(themesPage);
-        newButtons.get(7).setClickAction(preferencesPage);
+        newButtons.get(0).setClickAction(new ModsPage(ModsPage.Section.ALL));
+        newButtons.get(1).setClickAction(new ModsPage(ModsPage.Section.HUD));
+        newButtons.get(2).setClickAction(new ModsPage(ModsPage.Section.VISUAL));
+        newButtons.get(3).setClickAction(new ModsPage(ModsPage.Section.MISC));
+        newButtons.get(4).setClickAction(shadersPage);
+        newButtons.get(5).setClickAction(resourcePacksPage);
+        newButtons.get(6).setClickAction(profilesPage);
+        newButtons.get(7).setClickAction(themesPage);
+        newButtons.get(8).setClickAction(preferencesPage);
 
         oldButtons.get(0).setClickAction(new ModsPage(ModsPage.Section.CLASSIC));
         oldButtons.get(1).setClickAction(shadersPage);
@@ -140,7 +142,7 @@ public class SideBar {
 
     public void rebuildPagesForProfileSwitch() {
         wirePageActions();
-        String curTitle = Preferences.useNewMenuHud ? "HUD" : "Mods";
+        String curTitle = Preferences.useNewMenuHud ? "All" : "Mods";
         if (OneConfigGui.INSTANCE != null && OneConfigGui.INSTANCE.getCurrentPage() != null) {
             curTitle = OneConfigGui.INSTANCE.getCurrentPage().parents.isEmpty()
                     ? OneConfigGui.INSTANCE.getCurrentPage().getTitle()
@@ -159,10 +161,10 @@ public class SideBar {
         for (BasicButton b : oldButtons) b.setColorPalette(ColorPalette.TERTIARY);
 
         String targetTitle = title;
-        if (!Preferences.useNewMenuHud && ("HUD".equalsIgnoreCase(targetTitle) || "Visual".equalsIgnoreCase(targetTitle) || "Misc".equalsIgnoreCase(targetTitle))) {
+        if (!Preferences.useNewMenuHud && ("All".equalsIgnoreCase(targetTitle) || "HUD".equalsIgnoreCase(targetTitle) || "Visual".equalsIgnoreCase(targetTitle) || "Misc".equalsIgnoreCase(targetTitle))) {
             targetTitle = "Mods";
         } else if (Preferences.useNewMenuHud && "Mods".equalsIgnoreCase(targetTitle)) {
-            targetTitle = "HUD";
+            targetTitle = "All";
         }
 
         int idx = 0;
@@ -186,7 +188,7 @@ public class SideBar {
 
         if (lastNewMenuHud != Preferences.useNewMenuHud) {
             lastNewMenuHud = Preferences.useNewMenuHud;
-            String curTitle = Preferences.useNewMenuHud ? "HUD" : "Mods";
+            String curTitle = Preferences.useNewMenuHud ? "All" : "Mods";
             if (OneConfigGui.INSTANCE != null && OneConfigGui.INSTANCE.getCurrentPage() != null) {
                 curTitle = OneConfigGui.INSTANCE.getCurrentPage().parents.isEmpty()
                         ? OneConfigGui.INSTANCE.getCurrentPage().getTitle()
@@ -224,7 +226,7 @@ public class SideBar {
             }
         }
 
-        int splitIdx = Preferences.useNewMenuHud ? 5 : 3;
+        int splitIdx = Preferences.useNewMenuHud ? 5 : 2;
         sidebarY = y + 70;
         nanoVGHelper.drawText(vg, RTConfigI18n.tr("MOD CONFIG"), x + 16, calcAndIncrementLn(sidebarY + 26), RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
         sidebarY = sidebarY - 26;
@@ -249,10 +251,10 @@ public class SideBar {
 
     public void pageOpened(String page, boolean instant) {
         String target = page;
-        if (!Preferences.useNewMenuHud && ("HUD".equalsIgnoreCase(target) || "Visual".equalsIgnoreCase(target) || "Misc".equalsIgnoreCase(target))) {
+        if (!Preferences.useNewMenuHud && ("All".equalsIgnoreCase(target) || "HUD".equalsIgnoreCase(target) || "Visual".equalsIgnoreCase(target) || "Misc".equalsIgnoreCase(target))) {
             target = "Mods";
         } else if (Preferences.useNewMenuHud && "Mods".equalsIgnoreCase(target)) {
-            target = "HUD";
+            target = "All";
         }
         List<BasicButton> buttons = getActiveButtons();
         for (BasicButton button : buttons) {
@@ -263,7 +265,7 @@ public class SideBar {
     }
 
     private int getButtonRelY(int idx) {
-        int splitIdx = Preferences.useNewMenuHud ? 5 : 3;
+        int splitIdx = Preferences.useNewMenuHud ? 5 : 2;
         return idx <= splitIdx ? (142 + idx * 36) : (142 + (idx + 1) * 36);
     }
 

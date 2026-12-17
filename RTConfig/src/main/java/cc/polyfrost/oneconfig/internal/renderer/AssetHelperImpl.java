@@ -662,7 +662,15 @@ public final class AssetHelperImpl implements AssetHelper {
         java.util.List<Integer> delays = new java.util.ArrayList<>(media.frames.size());
         try {
             for (RTConfigGifDecoder.DecodedFrame frame : media.frames) {
-                buffers.add(frame.toRgbaDirectBuffer());
+                ByteBuffer buf = MemoryUtil.memAlloc(frame.width * frame.height * 4);
+                for (int px : frame.argbPixels) {
+                    buf.put((byte) ((px >>> 16) & 0xFF));
+                    buf.put((byte) ((px >>> 8) & 0xFF));
+                    buf.put((byte) (px & 0xFF));
+                    buf.put((byte) ((px >>> 24) & 0xFF));
+                }
+                buf.flip();
+                buffers.add(buf);
                 delays.add(frame.delayMs);
             }
             ByteBuffer firstBuf = buffers.get(0);

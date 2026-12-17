@@ -148,7 +148,7 @@ public class OneConfigGui extends OneUIScreen {
     }
 
     private ModsPage createDefaultModsPage() {
-        return new ModsPage(Preferences.useNewMenuHud ? ModsPage.Section.HUD : ModsPage.Section.CLASSIC);
+        return new ModsPage(Preferences.useNewMenuHud ? ModsPage.Section.ALL : ModsPage.Section.CLASSIC);
     }
 
     private void handleOpeningPage() {
@@ -358,12 +358,12 @@ public class OneConfigGui extends OneUIScreen {
 
         String hotkeyHint = Preferences.useNewMenuHud
                 ? (RTConfigI18n.isRussian()
-                    ? "/ или Ctrl+F: Поиск  •  1-3: Вкладки  •  Esc: Назад"
-                    : "/ or Ctrl+F: Search  •  1-3: Sections  •  Esc: Back")
+                    ? "/ или Ctrl+F: Поиск  •  1-4: Вкладки  •  Esc: Назад"
+                    : "/ or Ctrl+F: Search  •  1-4: Sections  •  Esc: Back")
                 : (RTConfigI18n.isRussian()
                     ? "/ или Ctrl+F: Поиск  •  Esc: Назад"
                     : "/ or Ctrl+F: Search  •  Esc: Back");
-        nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 640f, RTConfigTheme.text40(), 9.5f, Fonts.MEDIUM);
+        nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 638f, RTConfigTheme.text40(), 9.5f, Fonts.MEDIUM);
 
         float dtSec = Math.min(0.05f, Math.max(0.001f, GuiUtils.getDeltaTime() / 1000f));
         float targetTabH = (Preferences.useNewMenuHud && !openTabs.isEmpty()) ? 34f : 0f;
@@ -504,15 +504,18 @@ public class OneConfigGui extends OneUIScreen {
             // Don't handle inputs any further if a config element or search bar is focused
             if (textInputField.isToggled() || hasFocusedOption || TextInputField.isAnySelected()) return;
 
-            // Quick section jump hotkeys 1 / 2 / 3 (HUD / Visual / Misc) in New HUD
+            // Quick section jump hotkeys 1 / 2 / 3 / 4 (All / HUD / Visual / Misc) in New HUD
             if (Preferences.useNewMenuHud && allowClose && !UKeyboard.isCtrlKeyDown() && !UKeyboard.isAltKeyDown()) {
                 if (keyCode == UKeyboard.KEY_1) {
-                    openSectionTab(ModsPage.Section.HUD);
+                    openSectionTab(ModsPage.Section.ALL);
                     return;
                 } else if (keyCode == UKeyboard.KEY_2) {
-                    openSectionTab(ModsPage.Section.VISUAL);
+                    openSectionTab(ModsPage.Section.HUD);
                     return;
                 } else if (keyCode == UKeyboard.KEY_3) {
+                    openSectionTab(ModsPage.Section.VISUAL);
+                    return;
+                } else if (keyCode == UKeyboard.KEY_4) {
                     openSectionTab(ModsPage.Section.MISC);
                     return;
                 }

@@ -145,7 +145,7 @@ public class RTConfigAnimationEditorGui extends GuiScreen {
             nvg.drawRoundedRect(vg, left + 16, top + 14, 28, 28, RTConfigTheme.withAlpha(accent, 34), 8f);
             nvg.drawHollowRoundRect(vg, left + 16, top + 14, 28, 28, RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 120), 8f, 1.0f);
             nvg.drawSvg(vg, SVGs.FADERS_HORIZONTAL_BOLD, left + 22, top + 20, 16, 16, RTConfigTheme.accentLight());
-            nvg.drawText(vg, ru ? "Студия анимаций" : "Animation Studio", left + 54, top + 28, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
+            nvg.drawText(vg, ru ? "Редактор анимаций" : "Animation Editor", left + 54, top + 28, RTConfigTheme.text100(), 13.5f, Fonts.SEMIBOLD);
 
             // Top Mode Tabs + Reset + Done
             boolean hChat = inBox(mx, my, left + 190, top + 15, 86, 24);

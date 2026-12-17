@@ -95,11 +95,11 @@ public final class RTConfigTheme {
                     "White",
                     "Quartz light",
                     0xFFE11D48,
-                    0xFFD0D6E0,
-                    0xF0C0C8D6,
-                    0xFFDCE2EC,
-                    0xFF9BA8BE,
-                    0xFF0F172A
+                    0xFFB0BAC8,
+                    0xF0A0ACBC,
+                    0xFFBAC4D2,
+                    0xFF7D8BA2,
+                    0xFF0B1220
             ),
             new ThemePreset(
                     "RGB",
@@ -125,51 +125,51 @@ public final class RTConfigTheme {
                     "Light Redstone",
                     "Rose quartz",
                     0xFFE11D48,
-                    0xFFDBC9CF,
-                    0xF0CCB5BD,
-                    0xFFE6D7DC,
-                    0xFFB3919C,
-                    0xFF1F1016
+                    0xFFBA9FA8,
+                    0xF0AA8E97,
+                    0xFFC5ACB5,
+                    0xFF8C6B76,
+                    0xFF1A0C12
             ),
             new ThemePreset(
                     "Light Lapis",
                     "Frost sapphire",
                     0xFF2563EB,
-                    0xFFC6D3E6,
-                    0xF0B5C5DE,
-                    0xFFD4DFF0,
-                    0xFF8CA4CE,
-                    0xFF0F172A
+                    0xFFA4B5CF,
+                    0xF094A7C4,
+                    0xFFB1C1D9,
+                    0xFF6E86AE,
+                    0xFF0B1220
             ),
             new ThemePreset(
                     "Light Amethyst",
                     "Pearl violet",
                     0xFF9333EA,
-                    0xFFD3C7E3,
-                    0xF0C3B4D9,
-                    0xFFE0D4ED,
-                    0xFFA58EC9,
-                    0xFF1A102B
+                    0xFFB3A3CA,
+                    0xF0A391BD,
+                    0xFFBFB0D4,
+                    0xFF826CA6,
+                    0xFF160C24
             ),
             new ThemePreset(
                     "Light Emerald",
                     "Mint crystal",
                     0xFF059669,
-                    0xFFC2DBD0,
-                    0xF0AFCDBD,
-                    0xFFD1E7DD,
-                    0xFF84B09C,
-                    0xFF0B1F16
+                    0xFF9EBDB0,
+                    0xF08EAE9F,
+                    0xFFACC9BC,
+                    0xFF668E7D,
+                    0xFF081A12
             ),
             new ThemePreset(
                     "Paradise Island",
                     "White & Gold",
                     0xFFE5A918,
-                    0xFFDDD3B8,
-                    0xF0D0C3A0,
-                    0xFFE8DFC6,
-                    0xFFBCA46B,
-                    0xFF261C0D
+                    0xFFBDB090,
+                    0xF0AEA07E,
+                    0xFFC9BD9E,
+                    0xFF967F4B,
+                    0xFF1F1608
             )
     };
 
@@ -220,7 +220,7 @@ public final class RTConfigTheme {
     private static int text50;
     private static int onAccentBase;
 
-    private static volatile int globalFontMode = 0; // 0 = Vanilla/Default, 1 = Serif, 2 = Sharp, 3 = Pixel, 4 = Clean
+    private static volatile int globalFontMode = 0; // 0 = Vanilla/Default, 1 = Serif, 2 = Sharp, 3 = Clean
     private static volatile boolean applyFontToUi = true;
     private static volatile boolean suppressGlobalFontOverride = false;
 
@@ -232,7 +232,7 @@ public final class RTConfigTheme {
     }
 
     public static void setGlobalFont(int mode, boolean uiEnabled) {
-        globalFontMode = Math.max(0, Math.min(4, mode));
+        globalFontMode = Math.max(0, Math.min(3, mode));
         applyFontToUi = uiEnabled;
         revision++;
     }

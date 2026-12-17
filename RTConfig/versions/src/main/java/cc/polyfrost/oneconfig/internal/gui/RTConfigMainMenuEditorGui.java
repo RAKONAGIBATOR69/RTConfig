@@ -21,8 +21,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Menu Studio:
- * - Free smooth dragging & resizing (1px precision, optional 16px square grid snap)
+ * Menu Layout Editor:
+ * - Free smooth dragging & resizing (1px precision, optional 8px square grid snap)
  * - Ctrl+LMB multi-selection (drag, hide/show, resize together)
  * - Movable Logo (custom Title, Subtitle, Crystal / rotating 3D Block / Minimal) & utility pills
  * - Non-overlapping responsive bottom dock & toggleable right-side hints card
@@ -100,7 +100,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
     private final float[] accentPlusRect = new float[4];
     private final float[] blackFieldRect = new float[4];
     private final float[][] styleBtnRects = new float[3][4];
-    private final float[][] fontBtnRects = new float[4][4];
+    private final float[][] fontBtnRects = new float[3][4];
     private final float[][] backdropBtnRects = new float[4][4];
     private final float[][] blockBtnRects = new float[6][4];
     private final float[] modalCloseRect = new float[4];
@@ -558,8 +558,8 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             } else {
                 setRect(toolbarRestoreRect, 0f, 0f, 0f, 0f);
                 String dragTxt = ru
-                        ? (selectedIds.size() > 1 ? ("Выбрано: " + selectedIds.size()) : "Студия")
-                        : (selectedIds.size() > 1 ? ("Selected: " + selectedIds.size()) : "Studio");
+                        ? (selectedIds.size() > 1 ? ("Выбрано: " + selectedIds.size()) : "Макет")
+                        : (selectedIds.size() > 1 ? ("Selected: " + selectedIds.size()) : "Layout");
                 float hideBtnSz = pillH - 4f;
                 float dragPillW = Math.min(this.width * 0.34f, nvg.getTextWidth(vg, dragTxt, topFont, Fonts.MEDIUM) + 36f + hideBtnSz);
                 float dragPillX = 10f;
@@ -663,7 +663,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             // Minimalist Collapsible Floating Bottom Dock
             if (RTConfigMainMenuConfig.editorHideDock) {
                 layoutReady = false;
-                String showDockLbl = ru ? "☰ Настройки" : "☰ Studio Dock";
+                String showDockLbl = ru ? "☰ Панель" : "☰ Layout Dock";
                 float dFont = 8.4f;
                 float rW = Math.max(76f, nvg.getTextWidth(vg, showDockLbl, dFont, Fonts.SEMIBOLD) + 20f);
                 float rH = 22f;
@@ -801,13 +801,18 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             RTConfigMainMenuRenderer.renderEnchantGlintAndForeground(enchantTargets);
         }
 
-        // Subtle outer-edge bloom on hovered/selected nav buttons
+        // Subtle outer-edge bloom on hovered/selected nav buttons (adapts to wallpaper multi-glow!)
         if (!bloomTargets.isEmpty() && !logoModalOpen && RTConfigShaderPipeline.isAvailable()) {
+            int[] wpPal = RTConfigMainMenuRenderer.INSTANCE.getActiveWallpaperPalette();
+            int bCount = (wpPal != null && wpPal.length >= 2) ? Math.min(3, wpPal.length) : 1;
+            int bColA = (wpPal != null && wpPal.length >= 1) ? wpPal[0] : prof.primary;
+            int bColB = (wpPal != null && wpPal.length >= 2) ? wpPal[1] : prof.glowCore;
+            int bColC = (wpPal != null && wpPal.length >= 3) ? wpPal[2] : bColB;
             for (int i = 0; i < bloomTargets.size(); i++) {
                 float[] bt = bloomTargets.get(i);
                 RTConfigShaderPipeline.renderAdditiveBloom(
                         bt[0], bt[1], bt[2], bt[3], bt[4],
-                        prof.primary, prof.glowCore,
+                        bColA, bColB, bColC, bCount,
                         bt[5] * 0.56f, 5.5f * uiScale
                 );
             }
@@ -891,10 +896,10 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
 
         nvg.drawText(vg, ru ? "Шрифт" : "Font", 14f, 171f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
         String[] fontNames = ru
-                ? new String[]{"Сериф", "Чёткий", "Пиксель", "Чистый"}
-                : new String[]{"Serif", "Sharp", "Pixel", "Clean"};
-        float fw = (modalW - 28f - 12f) / 4f;
-        for (int i = 0; i < 4; i++) {
+                ? new String[]{"Сериф", "Чёткий", "Чистый"}
+                : new String[]{"Serif", "Sharp", "Clean"};
+        float fw = (modalW - 28f - 8f) / 3f;
+        for (int i = 0; i < 3; i++) {
             float fx = 14f + i * (fw + 4f);
             setRect(fontBtnRects[i], fx, 178f, fw, 20f);
             boolean hov = inBox(mx, my, fontBtnRects[i]);
@@ -1025,7 +1030,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
                 return;
             }
             logoFocusedField = 0;
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 3; i++) {
                 if (inBox(mx, my, fontBtnRects[i])) {
                     RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.1f);
                     RTConfigMainMenuConfig.logoFont = i;

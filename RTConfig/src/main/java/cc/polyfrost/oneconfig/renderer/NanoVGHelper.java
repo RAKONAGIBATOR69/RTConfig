@@ -573,6 +573,21 @@ public interface NanoVGHelper {
 
     void drawStar(long vg, float cx, float cy, float outerRadius, float innerRadius, int color, boolean filled);
 
+    void save(long vg);
+
+    void restore(long vg);
+
+    void intersectScissor(long vg, float x, float y, float width, float height);
+
+    void resetScissor(long vg);
+
+    void drawPolygon(long vg, float[] xs, float[] ys, int fillColor, int strokeColor, float strokeWidth);
+
+    void drawEnchantGlintOverlay(long vg, float x, float y, float w, float h, float radius,
+                                 int glintA, int glintB, int glintC, int glintCore,
+                                 int colorCount, float phase, float pulse,
+                                 float hoverAnim, float appearAlpha);
+
     enum TextType {
         NONE, SHADOW, FULL;
 

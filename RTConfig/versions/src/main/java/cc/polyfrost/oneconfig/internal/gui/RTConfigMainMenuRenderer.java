@@ -39,7 +39,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.client.GuiModList;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
-import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.util.glu.Project;
 
 import java.io.File;
@@ -298,7 +297,7 @@ public class RTConfigMainMenuRenderer {
         extras.add(new MenuButtonSlot(ACTION_THEME, "Theme", "Тема", 0.855f, 0.024f, 122, 23, false, false));
         extras.add(new MenuButtonSlot(ACTION_WELCOME, "Welcome", "Приветствие", 0.015f, 0.922f, 184, 24, false, false));
         extras.add(new MenuButtonSlot(ACTION_LANG, "Language", "Язык", 0.725f, 0.922f, 94, 24, false, false));
-        extras.add(new MenuButtonSlot(ACTION_STUDIO, "Studio", "Студия", 0.840f, 0.922f, 84, 24, false, false));
+        extras.add(new MenuButtonSlot(ACTION_STUDIO, "Layout", "Макет", 0.840f, 0.922f, 84, 24, false, false));
         extras.add(new MenuButtonSlot(ACTION_SETTINGS, "Config", "Настройки", 0.955f, 0.922f, 26, 24, false, false));
         return extras;
     }
@@ -345,7 +344,8 @@ public class RTConfigMainMenuRenderer {
         int[] pal = wallpaperPalette;
         if (pal == null || pal.length == 0 || !RTConfigMainMenuConfig.menuAdaptiveGlow) return null;
         int effPreset = resolveEffectivePresetIndex(RTConfigMainMenuConfig.backgroundPreset);
-        if (effPreset != 0 || getPresetTexture(RTConfigMainMenuConfig.backgroundPreset) != null) return null;
+        boolean proceduralBackdrop = (effPreset == 6 || effPreset == 7 || effPreset == 8 || (effPreset >= 10 && effPreset <= 13));
+        if (proceduralBackdrop || getPresetTexture(RTConfigMainMenuConfig.backgroundPreset) != null) return null;
         if (sanitizeBackgroundPath(RTConfigMainMenuConfig.backgroundPath).isEmpty() || decodedMedia == null) return null;
         return pal;
     }
@@ -905,12 +905,6 @@ public class RTConfigMainMenuRenderer {
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRow);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPx);
-            if (rgbaBuf != null) {
-                try {
-                    MemoryUtil.memFree(rgbaBuf);
-                } catch (Throwable ignored) {
-                }
-            }
         }
     }
 
@@ -1206,8 +1200,6 @@ public class RTConfigMainMenuRenderer {
             case 1:
                 return Fonts.HERO_CYBER;
             case 2:
-                return Fonts.MINECRAFT_BOLD;
-            case 3:
                 return Fonts.BOLD;
             default:
                 return Fonts.HERO_DISPLAY;
@@ -1399,7 +1391,7 @@ public class RTConfigMainMenuRenderer {
 
         drawGlassPill(nvg, vg, x, y, w, h, r, hoverAnim, prog, prof);
         if (id == ACTION_BRAND) {
-            String badgeTxt = fitTextWidth(nvg, vg, "RTConfig v2.43", Math.max(24f, w - 34f), font, Fonts.SEMIBOLD);
+            String badgeTxt = fitTextWidth(nvg, vg, "RTConfig α246", Math.max(24f, w - 34f), font, Fonts.SEMIBOLD);
             float cubeSz = Math.max(9f, Math.min(13f, h * 0.48f));
             nvg.drawSvg(vg, SVGs.MENU_CUBE, x + 8.5f, y + (h - cubeSz) * 0.5f, cubeSz, cubeSz, scaleAlpha(accentLight, prog));
             nvg.drawText(vg, badgeTxt, x + 12f + cubeSz, y + h * 0.52f,
@@ -1439,7 +1431,7 @@ public class RTConfigMainMenuRenderer {
             nvg.drawText(vg, fitTextWidth(nvg, vg, langLabel, Math.max(20f, w - 28f), font, Fonts.SEMIBOLD),
                     x + 22f, y + h * 0.52f, scaleAlpha(hov ? RTConfigTheme.text100() : RTConfigTheme.text90(), prog), font, Fonts.SEMIBOLD);
         } else if (id == ACTION_STUDIO) {
-            String editLabel = ru ? "Студия" : "Studio";
+            String editLabel = ru ? "Макет" : "Layout";
             float penSz = Math.max(8.5f, Math.min(11f, h * 0.42f));
             nvg.drawSvg(vg, SVGs.NOTE_PENCIL_BOLD, x + 8.5f, y + (h - penSz) * 0.5f, penSz, penSz,
                     scaleAlpha(hov ? accentLight : RTConfigTheme.text80(), prog));
@@ -1689,11 +1681,9 @@ public class RTConfigMainMenuRenderer {
             for (int i = 0; i < targets.size(); i++) {
                 EnchantGlintTarget t = targets.get(i);
                 if (!shaderOk) {
-                    float glintShift = 0.5f + 0.5f * (float) Math.sin(t.phase * Math.PI * 2.0);
-                    int washTop = scaleAlpha(RTConfigTheme.withAlpha(t.glintA, Math.round(28f + glintShift * 26f + t.hoverAnim * 34f)), t.appearAlpha);
-                    int washBot = scaleAlpha(RTConfigTheme.withAlpha(t.colorCount >= 3 ? t.glintC : t.glintB, Math.round(18f + (1f - glintShift) * 24f + t.hoverAnim * 24f)), t.appearAlpha);
-                    nvg.drawGradientRoundedRect(vg, t.x + 0.5f, t.y + 0.5f, Math.max(2f, t.w - 1f), Math.max(2f, t.h - 1f),
-                            washTop, washBot, Math.max(0f, t.radius - 0.4f), NanoVGHelper.GradientDirection.DIAGONAL_DOWN);
+                    nvg.drawEnchantGlintOverlay(vg, t.x, t.y, t.w, t.h, t.radius,
+                            t.glintA, t.glintB, t.glintC, t.glintCore, t.colorCount,
+                            t.phase, t.pulse, t.hoverAnim, t.appearAlpha);
                 }
                 if (t.w > t.radius * 2.2f + 2f) {
                     nvg.drawLine(vg, t.x + Math.max(2f, t.radius), t.y + 0.8f, t.x + t.w - Math.max(2f, t.radius), t.y + 0.8f, 0.85f,
@@ -1775,8 +1765,8 @@ public class RTConfigMainMenuRenderer {
                 }
             }
 
-            int baseTop = scaleAlpha(RTConfigTheme.blend(0xEB07080D, 0xF50E1019, hoverAnim), appearAlpha);
-            int baseBot = scaleAlpha(RTConfigTheme.blend(0xF5030407, 0xFA07080D, hoverAnim), appearAlpha);
+            int baseTop = scaleAlpha(RTConfigTheme.blend(0xF005060B, 0xF60B0C14, hoverAnim), appearAlpha);
+            int baseBot = scaleAlpha(RTConfigTheme.blend(0xF7020306, 0xFC05060B, hoverAnim), appearAlpha);
             nvg.drawGradientRoundedRect(vg, x, y, w, h, baseTop, baseBot, r, NanoVGHelper.GradientDirection.DOWN);
 
             boolean fullRgb = RTConfigTheme.isFullRgbTheme() && (wpPal == null);
@@ -1806,11 +1796,9 @@ public class RTConfigMainMenuRenderer {
                         glintA, glintB, glintC, glintCore, colorCount, phase, pulse, textCol, iconCol);
             }
 
-            float glintShift = 0.5f + 0.5f * (float) Math.sin(phase * Math.PI * 2.0);
-            int washTop = scaleAlpha(RTConfigTheme.withAlpha(glintA, Math.round(28f + glintShift * 26f + hoverAnim * 34f)), appearAlpha);
-            int washBot = scaleAlpha(RTConfigTheme.withAlpha(colorCount >= 3 ? glintC : glintB, Math.round(18f + (1f - glintShift) * 24f + hoverAnim * 24f)), appearAlpha);
-            nvg.drawGradientRoundedRect(vg, x + 0.5f, y + 0.5f, Math.max(2f, w - 1f), Math.max(2f, h - 1f),
-                    washTop, washBot, Math.max(0f, r - 0.4f), NanoVGHelper.GradientDirection.DIAGONAL_DOWN);
+            nvg.drawEnchantGlintOverlay(vg, x, y, w, h, r,
+                    glintA, glintB, glintC, glintCore, colorCount,
+                    phase, pulse, hoverAnim, appearAlpha);
 
             if (w > r * 2.2f + 2f) {
                 nvg.drawLine(vg, x + Math.max(2f, r), y + 0.8f, x + w - Math.max(2f, r), y + 0.8f, 0.85f,

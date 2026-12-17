@@ -3,9 +3,9 @@ package cc.polyfrost.oneconfig.internal.gui;
 import cc.polyfrost.oneconfig.internal.config.RTConfigInterfaceConfig;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
-import org.lwjgl.system.MemoryUtil;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -13,13 +13,14 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 
 /**
  * Global HD Vector Font renderer for Minecraft FontRenderer (1.8.9 Forge).
- * Renders the selected Main Menu font globally (1 = Serif, 2 = Sharp, 3 = Pixel, 4 = Clean)
- * into a 4x oversampled GL_LINEAR 1024x1024 GPU atlas with Cyrillic fallback.
+ * Renders the selected Main Menu font globally (1 = Serif, 2 = Sharp, 3 = Clean)
+ * into a 4x oversampled GL_LINEAR 1024x1024 GPU atlas with Russian Cyrillic fallback and pre-baked glyphs.
  */
 public final class RTConfigVectorFont {
 
@@ -57,17 +58,24 @@ public final class RTConfigVectorFont {
 
     private static final VectorGlyph[] GLYPHS = new VectorGlyph[65536];
     private static final boolean[] FAILED = new boolean[65536];
-    private static final float[] ADVANCE_LUT = new float[65536];
     private static int nextSlot = 0;
 
     private static int atlasTexId = 0;
-    private static boolean atlasReady = false;
-    private static int loadedEngineId = -1;
+    private static volatile boolean atlasReady = false;
+    private static volatile int loadedEngineId = -1;
     private static Font primaryFont;
     private static Font fallbackFont;
     private static Font sansFallbackFont;
+    private static FontMetrics primaryMetrics;
+    private static FontMetrics fallbackMetrics;
+    private static FontMetrics sansMetrics;
 
     private static final BufferedImage SCRATCH_IMG = new BufferedImage(CELL_SIZE, CELL_SIZE, BufferedImage.TYPE_INT_ARGB);
+    private static final int[] SCRATCH_PIXELS = ((DataBufferInt) SCRATCH_IMG.getRaster().getDataBuffer()).getData();
+    private static final Graphics2D SCRATCH_G2 = createScratchGraphics();
+    private static final ByteBuffer CELL_UPLOAD_BUF = BufferUtils.createByteBuffer(CELL_SIZE * CELL_SIZE * 4);
+    private static final float CELL_HEIGHT_UNITS = CELL_SIZE / OVERSAMPLE;
+    private static final float PAD_X_UNITS = PAD_X / OVERSAMPLE;
 
     static {
         initFallbacks();
@@ -75,6 +83,14 @@ public final class RTConfigVectorFont {
     }
 
     private RTConfigVectorFont() {
+    }
+
+    private static Graphics2D createScratchGraphics() {
+        Graphics2D g2 = SCRATCH_IMG.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        return g2;
     }
 
     public static boolean isActive() {
@@ -88,6 +104,8 @@ public final class RTConfigVectorFont {
         }
         sansFallbackFont = new Font("SansSerif", Font.PLAIN, 26);
         fallbackFont = medium != null ? medium : sansFallbackFont;
+        fallbackMetrics = SCRATCH_G2.getFontMetrics(fallbackFont);
+        sansMetrics = SCRATCH_G2.getFontMetrics(sansFallbackFont);
     }
 
     private static Font loadFontResource(String path, float ptSize) {
@@ -105,7 +123,7 @@ public final class RTConfigVectorFont {
         if (fallbackFont == null || sansFallbackFont == null) {
             initFallbacks();
         }
-        Font loaded = null;
+        Font loaded;
         switch (engineId) {
             case 1: // Serif (Main Menu HeroDisplay)
                 loaded = loadFontResource("/assets/oneconfig/font/HeroDisplay.ttf", 25.0f);
@@ -113,10 +131,7 @@ public final class RTConfigVectorFont {
             case 2: // Sharp (Main Menu HeroCyber)
                 loaded = loadFontResource("/assets/oneconfig/font/HeroCyber.ttf", 24.0f);
                 break;
-            case 3: // Pixel (Main Menu Minecraft-Regular, Cyrillic falls back cleanly to Medium)
-                loaded = loadFontResource("/assets/oneconfig/font/Minecraft-Regular.otf", 24.0f);
-                break;
-            case 4: // Clean (Main Menu Inter Medium)
+            case 3: // Clean (Main Menu Inter Medium)
             default:
                 loaded = loadFontResource("/assets/oneconfig/font/Medium.otf", 27.0f);
                 if (loaded == null) {
@@ -125,35 +140,46 @@ public final class RTConfigVectorFont {
                 break;
         }
         primaryFont = loaded != null ? loaded : fallbackFont;
+        primaryMetrics = SCRATCH_G2.getFontMetrics(primaryFont);
         java.util.Arrays.fill(GLYPHS, null);
         java.util.Arrays.fill(FAILED, false);
-        java.util.Arrays.fill(ADVANCE_LUT, 0.0f);
         nextSlot = 0;
         atlasReady = false;
     }
 
+    private static VectorGlyph lookupGlyphFast(char ch) {
+        int desiredEngine = RTConfigInterfaceConfig.getActiveFontEngine();
+        if (desiredEngine <= 0) return null;
+        if (desiredEngine == loadedEngineId && atlasReady) {
+            VectorGlyph fast = GLYPHS[ch];
+            if (fast != null) return fast;
+            if (FAILED[ch]) return null;
+        }
+        return getOrBakeGlyph(ch, desiredEngine);
+    }
+
     public static int getCharAdvanceInt(char ch) {
         if (ch == ' ' || ch == '\u00A0') return 4;
-        if (ch < 32) return 0;
-        VectorGlyph g = getOrBakeGlyph(ch);
-        if (g != null) {
-            return Math.max(1, Math.round(g.advance));
-        }
-        return ch == '\u00a7' ? 0 : 5;
+        if (ch < 32 || ch == '\u00a7') return 0;
+        VectorGlyph g = lookupGlyphFast(ch);
+        return g != null ? Math.max(1, Math.round(g.advance)) : 5;
     }
 
     public static float getCharAdvanceFloat(char ch) {
         if (ch == ' ' || ch == '\u00A0') return 3.6f;
-        if (ch < 32) return 0.0f;
-        VectorGlyph g = getOrBakeGlyph(ch);
+        if (ch < 32 || ch == '\u00a7') return 0.0f;
+        VectorGlyph g = lookupGlyphFast(ch);
         return g != null ? g.advance : 0.0f;
     }
 
     public static int getStringWidth(String text) {
         if (text == null || text.isEmpty()) return 0;
+        int desiredEngine = RTConfigInterfaceConfig.getActiveFontEngine();
+        if (desiredEngine <= 0) return 0;
         float width = 0f;
         boolean bold = false;
         int len = text.length();
+        boolean cacheHot = (desiredEngine == loadedEngineId && atlasReady);
         for (int i = 0; i < len; i++) {
             char c = text.charAt(i);
             if (c == '\u00a7' && i + 1 < len) {
@@ -165,7 +191,19 @@ public final class RTConfigVectorFont {
                 }
                 continue;
             }
-            float adv = getCharAdvanceFloat(c);
+            float adv;
+            if (c == ' ' || c == '\u00A0') {
+                adv = 3.6f;
+            } else if (c < 32) {
+                adv = 0.0f;
+            } else {
+                VectorGlyph g = cacheHot ? GLYPHS[c] : null;
+                if (g == null && !(cacheHot && FAILED[c])) {
+                    g = getOrBakeGlyph(c, desiredEngine);
+                    cacheHot = (desiredEngine == loadedEngineId && atlasReady);
+                }
+                adv = g != null ? g.advance : 0.0f;
+            }
             width += adv;
             if (bold && adv > 0f) {
                 width += 1.0f;
@@ -181,20 +219,18 @@ public final class RTConfigVectorFont {
         if (ch < 32) {
             return 0.0f;
         }
-        VectorGlyph g = getOrBakeGlyph(ch);
+        VectorGlyph g = lookupGlyphFast(ch);
         if (g == null || atlasTexId == 0) {
             return -1.0f;
         }
 
-        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        GlStateManager.enableTexture2D();
         GlStateManager.bindTexture(atlasTexId);
 
         float skew = italic ? 1.15f : 0.0f;
         float x0 = posX - g.leftOffset;
         float x1 = x0 + g.quadW;
         float y0 = posY - 1.0f;
-        float y1 = y0 + (CELL_SIZE / OVERSAMPLE);
+        float y1 = y0 + CELL_HEIGHT_UNITS;
 
         GL11.glBegin(GL11.GL_QUADS);
         GL11.glTexCoord2f(g.u0, g.v1);
@@ -210,8 +246,7 @@ public final class RTConfigVectorFont {
         return g.advance;
     }
 
-    private static synchronized VectorGlyph getOrBakeGlyph(char ch) {
-        int desiredEngine = RTConfigInterfaceConfig.getActiveFontEngine();
+    private static synchronized VectorGlyph getOrBakeGlyph(char ch, int desiredEngine) {
         if (desiredEngine <= 0) return null;
         if (desiredEngine != loadedEngineId) {
             reloadEngine(desiredEngine);
@@ -224,30 +259,37 @@ public final class RTConfigVectorFont {
         ensureAtlas();
         if (atlasTexId == 0) return null;
 
+        cached = GLYPHS[ch];
+        if (cached != null) return cached;
+
+        return bakeAndUploadGlyph(ch);
+    }
+
+    private static VectorGlyph bakeAndUploadGlyph(char ch) {
         if (nextSlot >= MAX_SLOTS) {
             return null;
         }
-
         try {
             Font fontToUse;
+            FontMetrics fm;
             if (primaryFont != null && primaryFont.canDisplay(ch)) {
                 fontToUse = primaryFont;
+                fm = primaryMetrics;
             } else if (fallbackFont != null && fallbackFont.canDisplay(ch)) {
                 fontToUse = fallbackFont;
+                fm = fallbackMetrics;
             } else {
                 fontToUse = sansFallbackFont;
+                fm = sansMetrics;
             }
-            Graphics2D g2 = SCRATCH_IMG.createGraphics();
-            g2.setComposite(java.awt.AlphaComposite.Clear);
-            g2.fillRect(0, 0, CELL_SIZE, CELL_SIZE);
-            g2.setComposite(java.awt.AlphaComposite.SrcOver);
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-            g2.setFont(fontToUse);
-            FontMetrics fm = g2.getFontMetrics();
+
+            java.util.Arrays.fill(SCRATCH_PIXELS, 0);
+            SCRATCH_G2.setFont(fontToUse);
+            if (fm == null) {
+                fm = SCRATCH_G2.getFontMetrics();
+            }
             String s = String.valueOf(ch);
-            float rawAdvPx = (float) fm.getStringBounds(s, g2).getWidth();
+            float rawAdvPx = (float) fm.getStringBounds(s, SCRATCH_G2).getWidth();
             if (rawAdvPx <= 0.5f) {
                 rawAdvPx = fm.charWidth(ch);
             }
@@ -255,22 +297,17 @@ public final class RTConfigVectorFont {
                 rawAdvPx = 12.0f;
             }
             int drawW = Math.max(8, Math.min(CELL_SIZE, (int) Math.ceil(rawAdvPx) + PAD_X * 2));
-            g2.setColor(Color.WHITE);
-            g2.drawString(s, PAD_X, BASELINE_Y);
-            g2.dispose();
+            SCRATCH_G2.setColor(Color.WHITE);
+            SCRATCH_G2.drawString(s, PAD_X, BASELINE_Y);
 
             int slot = nextSlot++;
             int col = slot % COLS;
             int row = slot / COLS;
-            int dstX = col * CELL_SIZE;
-            int dstY = row * CELL_SIZE;
-
-            uploadCell(dstX, dstY, drawW);
+            uploadCell(col * CELL_SIZE, row * CELL_SIZE, drawW);
 
             float adv = Math.max(1.5f, rawAdvPx / OVERSAMPLE);
-            VectorGlyph vg = new VectorGlyph(slot, drawW, adv, PAD_X / OVERSAMPLE);
+            VectorGlyph vg = new VectorGlyph(slot, drawW, adv, PAD_X_UNITS);
             GLYPHS[ch] = vg;
-            ADVANCE_LUT[ch] = adv;
             return vg;
         } catch (Throwable ignored) {
             FAILED[ch] = true;
@@ -279,27 +316,23 @@ public final class RTConfigVectorFont {
     }
 
     private static void uploadCell(int dstX, int dstY, int w) {
-        ByteBuffer buf = null;
         int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
         int prevRow = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
         int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
         int prevSkipPx = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
         try {
-            byte[] rgba = new byte[w * CELL_SIZE * 4];
+            CELL_UPLOAD_BUF.clear();
             for (int y = 0; y < CELL_SIZE; y++) {
+                int rowOff = y * CELL_SIZE;
                 for (int x = 0; x < w; x++) {
-                    int argb = SCRATCH_IMG.getRGB(x, y);
-                    int a = (argb >>> 24) & 0xFF;
-                    int off = (y * w + x) * 4;
-                    rgba[off] = (byte) 0xFF;
-                    rgba[off + 1] = (byte) 0xFF;
-                    rgba[off + 2] = (byte) 0xFF;
-                    rgba[off + 3] = (byte) a;
+                    int a = (SCRATCH_PIXELS[rowOff + x] >>> 24) & 0xFF;
+                    CELL_UPLOAD_BUF.put((byte) 0xFF);
+                    CELL_UPLOAD_BUF.put((byte) 0xFF);
+                    CELL_UPLOAD_BUF.put((byte) 0xFF);
+                    CELL_UPLOAD_BUF.put((byte) a);
                 }
             }
-            buf = MemoryUtil.memAlloc(rgba.length);
-            buf.put(rgba);
-            buf.flip();
+            CELL_UPLOAD_BUF.flip();
 
             GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
             GlStateManager.enableTexture2D();
@@ -310,32 +343,36 @@ public final class RTConfigVectorFont {
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
 
             GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, dstX, dstY, w, CELL_SIZE,
-                    GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buf);
+                    GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, CELL_UPLOAD_BUF);
         } catch (Throwable ignored) {
         } finally {
             GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, prevAlign);
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRow);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPx);
-            if (buf != null) {
-                try {
-                    MemoryUtil.memFree(buf);
-                } catch (Throwable ignored) {
-                }
-            }
+        }
+    }
+
+    private static void prebakeCommonGlyphs() {
+        for (char c = 33; c <= 126; c++) {
+            bakeAndUploadGlyph(c);
+        }
+        bakeAndUploadGlyph('\u0401'); // Ё
+        bakeAndUploadGlyph('\u0451'); // ё
+        for (char c = '\u0410'; c <= '\u044F'; c++) { // А..Я, а..я
+            bakeAndUploadGlyph(c);
         }
     }
 
     private static void ensureAtlas() {
         if (atlasReady && atlasTexId != 0) return;
         atlasReady = true;
-        ByteBuffer empty = null;
         int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
         int prevRow = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
         int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
         int prevSkipPx = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
         try {
-            empty = MemoryUtil.memCalloc(ATLAS_SIZE * ATLAS_SIZE * 4);
+            ByteBuffer empty = BufferUtils.createByteBuffer(ATLAS_SIZE * ATLAS_SIZE * 4);
             if (atlasTexId == 0) {
                 atlasTexId = GL11.glGenTextures();
             }
@@ -350,13 +387,15 @@ public final class RTConfigVectorFont {
 
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL, 0);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
 
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, ATLAS_SIZE, ATLAS_SIZE, 0,
                     GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, empty);
+
+            prebakeCommonGlyphs();
             GlStateManager.bindTexture(0);
         } catch (Throwable ignored) {
             atlasTexId = 0;
@@ -365,12 +404,6 @@ public final class RTConfigVectorFont {
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRow);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
             GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPx);
-            if (empty != null) {
-                try {
-                    MemoryUtil.memFree(empty);
-                } catch (Throwable ignored) {
-                }
-            }
         }
     }
 }

@@ -39,6 +39,7 @@ import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
 import cc.polyfrost.oneconfig.internal.gui.BlurHandler;
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
 import cc.polyfrost.oneconfig.platform.Platform;
+import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import cc.polyfrost.oneconfig.utils.TickDelay;
 
 public class Preferences extends InternalConfig {
@@ -149,6 +150,7 @@ public class Preferences extends InternalConfig {
             if (!p.isEmpty() && new java.io.File(p).isFile()) {
                 customConfigBgPath = new java.io.File(p).getAbsolutePath();
                 customConfigBgEnabled = true;
+                AssetHelper.INSTANCE.invalidateDynamicImage("rtconfig_gui_bg");
                 save();
                 bridge.showToast("RTConfig Background", customConfigBgPath);
             }
@@ -164,6 +166,7 @@ public class Preferences extends InternalConfig {
     public void clearCustomBackground() {
         customConfigBgPath = "";
         customConfigBgEnabled = false;
+        AssetHelper.INSTANCE.invalidateDynamicImage("rtconfig_gui_bg");
         save();
     }
 

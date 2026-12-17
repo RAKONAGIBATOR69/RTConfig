@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.shader.Framebuffer;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GLContext;
 
@@ -21,18 +22,20 @@ public final class RTConfigShaderPipeline {
 
     private static final String COMMON_VERT =
             "#version 120\n"
+            + "varying vec2 vLocalPos;\n"
             + "void main() {\n"
-            + "    gl_TexCoord[0] = gl_MultiTexCoord0;\n"
+            + "    vLocalPos = gl_MultiTexCoord0.xy;\n"
             + "    gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex;\n"
             + "}\n";
 
     private static final String BLUR_FRAG =
             "#version 120\n"
+            + "varying vec2 vLocalPos;\n"
             + "uniform sampler2D uTex;\n"
             + "uniform vec2 uTexelDir;\n"
             + "uniform vec2 uUvMax;\n"
             + "void main() {\n"
-            + "    vec2 uv = gl_TexCoord[0].xy;\n"
+            + "    vec2 uv = vLocalPos;\n"
             + "    vec2 step1 = uTexelDir * 1.384615;\n"
             + "    vec2 step2 = uTexelDir * 3.230769;\n"
             + "    vec4 sum = texture2D(uTex, clamp(uv, vec2(0.001), uUvMax - 0.001)) * 0.227027;\n"
@@ -45,6 +48,7 @@ public final class RTConfigShaderPipeline {
 
     private static final String FROST_FRAG =
             "#version 120\n"
+            + "varying vec2 vLocalPos;\n"
             + "uniform sampler2D uBlurTex;\n"
             + "uniform vec2 uScreenSize;\n"
             + "uniform vec2 uUvMax;\n"
@@ -57,8 +61,8 @@ public final class RTConfigShaderPipeline {
             + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
             + "}\n"
             + "void main() {\n"
-            + "    vec2 localPos = gl_TexCoord[0].xy;\n"
-            + "    float d = sdRoundBox(localPos, uHalfSize, uRadius);\n"
+            + "    float r = clamp(uRadius, 0.0, min(uHalfSize.x, uHalfSize.y));\n"
+            + "    float d = sdRoundBox(vLocalPos, uHalfSize, r);\n"
             + "    float mask = clamp(0.8 - d, 0.0, 1.0);\n"
             + "    if (mask <= 0.002) discard;\n"
             + "    vec2 screenUv = (gl_FragCoord.xy / max(uScreenSize, vec2(1.0))) * uUvMax;\n"
@@ -71,6 +75,7 @@ public final class RTConfigShaderPipeline {
 
     private static final String BLOOM_FRAG =
             "#version 120\n"
+            + "varying vec2 vLocalPos;\n"
             + "uniform vec2 uHalfSize;\n"
             + "uniform float uRadius;\n"
             + "uniform vec4 uGlowColor;\n"
@@ -84,24 +89,27 @@ public final class RTConfigShaderPipeline {
             + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
             + "}\n"
             + "void main() {\n"
-            + "    vec2 p = gl_TexCoord[0].xy;\n"
-            + "    float d = sdRoundBox(p, uHalfSize, uRadius);\n"
+            + "    vec2 p = vLocalPos;\n"
+            + "    float r = clamp(uRadius, 0.0, min(uHalfSize.x, uHalfSize.y));\n"
+            + "    float d = sdRoundBox(p, uHalfSize, r);\n"
             + "    float sp = max(1.5, uSpread);\n"
+            + "    if (d >= sp) discard;\n"
             + "    float outDist = max(0.0, d);\n"
-            + "    float tightHalo = exp(-(outDist * outDist) / max(1.0, sp * 0.58)) * 0.52;\n"
-            + "    float edgeBand = exp(-(d * d) / 1.35) * 0.66;\n"
-            + "    float outMask = smoothstep(-0.75, 0.45, d);\n"
-            + "    float total = (tightHalo + edgeBand) * outMask * uIntensity;\n"
+            + "    float edgeFade = 1.0 - smoothstep(sp * 0.45, sp * 0.96, outDist);\n"
+            + "    float tightHalo = exp(-(outDist * outDist) / max(1.0, sp * 0.62)) * 0.56;\n"
+            + "    float edgeBand = exp(-(d * d) / 1.45) * 0.68;\n"
+            + "    float outMask = smoothstep(-0.75, 0.40, d);\n"
+            + "    float total = (tightHalo + edgeBand) * outMask * edgeFade * uIntensity;\n"
             + "    float coreMix = clamp(edgeBand * 1.1 + tightHalo * 0.4, 0.0, 1.0);\n"
             + "    vec3 col;\n"
             + "    if (uColorCount > 2.5) {\n"
             + "        float t = clamp(0.5 + (p.x / max(1.0, uHalfSize.x) * 0.36 + p.y / max(1.0, uHalfSize.y) * 0.18), 0.0, 1.0);\n"
             + "        vec3 multiCol = t < 0.5 ? mix(uGlowColor.rgb, uCoreColor.rgb, t * 2.0) : mix(uCoreColor.rgb, uColorC.rgb, (t - 0.5) * 2.0);\n"
-            + "        col = mix(multiCol, vec3(1.0), coreMix * 0.32);\n"
+            + "        col = mix(multiCol, vec3(1.0), coreMix * 0.30);\n"
             + "    } else if (uColorCount > 1.5) {\n"
             + "        float t = clamp(0.5 + (p.x / max(1.0, uHalfSize.x) * 0.42), 0.0, 1.0);\n"
             + "        vec3 duoCol = mix(uGlowColor.rgb, uCoreColor.rgb, t);\n"
-            + "        col = mix(duoCol, vec3(1.0), coreMix * 0.32);\n"
+            + "        col = mix(duoCol, vec3(1.0), coreMix * 0.30);\n"
             + "    } else {\n"
             + "        col = mix(uGlowColor.rgb, uCoreColor.rgb, coreMix);\n"
             + "    }\n"
@@ -110,6 +118,7 @@ public final class RTConfigShaderPipeline {
 
     private static final String ENCHANT_FRAG =
             "#version 120\n"
+            + "varying vec2 vLocalPos;\n"
             + "uniform vec2 uHalfSize;\n"
             + "uniform float uRadius;\n"
             + "uniform vec4 uColorA;\n"
@@ -125,35 +134,41 @@ public final class RTConfigShaderPipeline {
             + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
             + "}\n"
             + "void main() {\n"
-            + "    vec2 p = gl_TexCoord[0].xy;\n"
-            + "    float d = sdRoundBox(p, uHalfSize, uRadius);\n"
+            + "    vec2 p = vLocalPos;\n"
+            + "    float r = clamp(uRadius, 0.0, min(uHalfSize.x, uHalfSize.y));\n"
+            + "    float d = sdRoundBox(p, uHalfSize, r);\n"
             + "    float mask = clamp(0.65 - d, 0.0, 1.0);\n"
             + "    if (mask <= 0.002) discard;\n"
-            + "    float proj = p.x * 0.898794 - p.y * 0.438371;\n"
-            + "    float span = max(uHalfSize.x * 3.30, 80.0);\n"
+            + "    float tau = 6.2831853;\n"
+            + "    float projA = p.x * 0.84805 + p.y * 0.52992;\n"
+            + "    float projB = p.x * 0.61566 - p.y * 0.78801;\n"
+            + "    float waveA = pow(0.5 + 0.5 * sin(projA * 0.165 - uPhase * tau * 2.0), 5.6);\n"
+            + "    float waveB = pow(0.5 + 0.5 * sin(projB * 0.185 + uPhase * tau * 3.0 + 1.3), 6.2);\n"
+            + "    float fineA = pow(0.5 + 0.5 * sin((projA + projB * 0.35) * 0.31 - uPhase * tau * 4.0), 7.5);\n"
+            + "    float crossSpark = waveA * waveB;\n"
+            + "    float streak = clamp(waveA * 0.88 + waveB * 0.82 + fineA * 0.42 + crossSpark * 1.15, 0.0, 1.35);\n"
+            + "    float span = max(uHalfSize.x * 2.80, 90.0);\n"
             + "    float bandCenter = -span * 0.5 + span * uPhase;\n"
-            + "    float bandHalf = max(20.0, uHalfSize.x * 0.34);\n"
-            + "    float dist = abs(proj - bandCenter);\n"
-            + "    float edgeBand = exp(-(dist * dist) / max(18.0, bandHalf * bandHalf * 0.42));\n"
-            + "    float coreBand = exp(-(dist * dist) / max(6.0, bandHalf * bandHalf * 0.065));\n"
-            + "    float diagT = clamp(0.5 + (p.x / max(1.0, uHalfSize.x) + p.y / max(1.0, uHalfSize.y)) * 0.28, 0.0, 1.0);\n"
-            + "    vec3 washCol;\n"
+            + "    float sweep = exp(-pow((p.x * 0.90 - p.y * 0.43 - bandCenter) / max(12.0, uHalfSize.x * 0.16), 2.0));\n"
+            + "    float diagT = clamp(0.5 + (p.x / max(1.0, uHalfSize.x) + p.y / max(1.0, uHalfSize.y)) * 0.32, 0.0, 1.0);\n"
+            + "    vec3 ribbonCol;\n"
             + "    if (uColorCount > 2.5) {\n"
-            + "        washCol = diagT < 0.5 ? mix(uColorA.rgb, uColorB.rgb, diagT * 2.0) : mix(uColorB.rgb, uColorC.rgb, (diagT - 0.5) * 2.0);\n"
+            + "        ribbonCol = diagT < 0.5 ? mix(uColorA.rgb, uColorB.rgb, diagT * 2.0) : mix(uColorB.rgb, uColorC.rgb, (diagT - 0.5) * 2.0);\n"
             + "    } else {\n"
-            + "        washCol = mix(uColorA.rgb, uColorB.rgb, diagT);\n"
+            + "        ribbonCol = mix(uColorA.rgb, uColorB.rgb, diagT);\n"
             + "    }\n"
-            + "    float washAlpha = 0.095 + 0.055 * uPulse + 0.135 * uIntensity;\n"
-            + "    vec3 beamBase = uColorCount > 1.5 ? mix(washCol, uCoreColor.rgb, 0.36) : uColorA.rgb;\n"
-            + "    vec3 glintCol = mix(beamBase, uCoreColor.rgb, clamp(coreBand * 0.82, 0.0, 1.0));\n"
-            + "    float glintAlpha = edgeBand * (0.22 + 0.24 * uIntensity) + coreBand * (0.20 + 0.26 * uIntensity);\n"
-            + "    float totalA = clamp((washAlpha + glintAlpha) * mask * uColorA.a, 0.0, 0.84);\n"
-            + "    vec3 finalCol = mix(washCol, glintCol, clamp(glintAlpha / max(0.001, washAlpha + glintAlpha), 0.0, 1.0));\n"
-            + "    gl_FragColor = vec4(finalCol, totalA);\n"
+            + "    vec3 crossCol = mix(uColorB.rgb, uCoreColor.rgb, 0.55);\n"
+            + "    vec3 foilCol = mix(ribbonCol, crossCol, clamp(waveB * 0.65 + crossSpark * 0.55, 0.0, 1.0));\n"
+            + "    foilCol = mix(foilCol, vec3(1.0), clamp(crossSpark * 0.48 + sweep * 0.35, 0.0, 0.72));\n"
+            + "    float washAlpha = 0.025 + 0.015 * uPulse + 0.040 * uIntensity;\n"
+            + "    float glintEnergy = streak * (0.36 + 0.38 * uIntensity) + sweep * (0.18 + 0.24 * uIntensity);\n"
+            + "    float totalA = clamp((washAlpha + glintEnergy) * mask * uColorA.a, 0.0, 0.94);\n"
+            + "    gl_FragColor = vec4(foilCol, totalA);\n"
             + "}\n";
 
     private static final String TEXTURE_ROUND_FRAG =
             "#version 120\n"
+            + "varying vec2 vLocalPos;\n"
             + "uniform sampler2D uTex;\n"
             + "uniform vec2 uHalfSize;\n"
             + "uniform float uRadius;\n"
@@ -164,11 +179,11 @@ public final class RTConfigShaderPipeline {
             + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
             + "}\n"
             + "void main() {\n"
-            + "    vec2 p = gl_TexCoord[0].xy;\n"
-            + "    float d = sdRoundBox(p, uHalfSize, uRadius);\n"
+            + "    float r = clamp(uRadius, 0.0, min(uHalfSize.x, uHalfSize.y));\n"
+            + "    float d = sdRoundBox(vLocalPos, uHalfSize, r);\n"
             + "    float mask = clamp(0.75 - d, 0.0, 1.0);\n"
             + "    if (mask <= 0.002) discard;\n"
-            + "    vec2 norm = clamp((p + uHalfSize) / max(uHalfSize * 2.0, vec2(1.0)), 0.0, 1.0);\n"
+            + "    vec2 norm = clamp((vLocalPos + uHalfSize) / max(uHalfSize * 2.0, vec2(1.0)), 0.0, 1.0);\n"
             + "    vec2 uv = mix(uUvRect.xy, uUvRect.zw, norm);\n"
             + "    vec4 texCol = texture2D(uTex, uv);\n"
             + "    gl_FragColor = vec4(texCol.rgb, texCol.a * mask * uAlpha);\n"
@@ -189,6 +204,15 @@ public final class RTConfigShaderPipeline {
     private static long lastFboResizeMs = 0L;
     private static int pendingResizeW = 0;
     private static int pendingResizeH = 0;
+
+    private static void unbindArrayBufferSafe() {
+        try {
+            if (GLContext.getCapabilities().OpenGL15) {
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
 
     private RTConfigShaderPipeline() {
     }
@@ -591,6 +615,7 @@ public final class RTConfigShaderPipeline {
 
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         try {
+            unbindArrayBufferSafe();
             GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
             GlStateManager.disableTexture2D();
             GlStateManager.disableDepth();
@@ -599,13 +624,14 @@ public final class RTConfigShaderPipeline {
             GlStateManager.disableCull();
             GlStateManager.disableLighting();
             GlStateManager.enableBlend();
+            GlStateManager.colorMask(true, true, true, true);
             GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager.color(1f, 1f, 1f, 1f);
 
             float pad = Math.max(4f, spread);
             float hw = w * 0.5f;
             float hh = h * 0.5f;
-            float r = Math.max(1f, Math.min(radius, Math.min(hw, hh)));
+            float r = Math.max(0f, Math.min(radius, Math.min(hw, hh)));
 
             GL20.glUseProgram(bloomProgram);
             GL20.glUniform2f(GL20.glGetUniformLocation(bloomProgram, "uHalfSize"), hw, hh);
@@ -672,6 +698,7 @@ public final class RTConfigShaderPipeline {
 
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         try {
+            unbindArrayBufferSafe();
             GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
             GlStateManager.disableTexture2D();
             GlStateManager.disableDepth();
@@ -680,7 +707,8 @@ public final class RTConfigShaderPipeline {
             GlStateManager.disableCull();
             GlStateManager.disableLighting();
             GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager.colorMask(true, true, true, true);
+            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager.color(1f, 1f, 1f, 1f);
 
             float ix = x + 0.5f;
@@ -689,7 +717,7 @@ public final class RTConfigShaderPipeline {
             float ih = Math.max(2f, h - 1.0f);
             float hw = iw * 0.5f;
             float hh = ih * 0.5f;
-            float r = Math.max(0.5f, Math.min(Math.max(0f, radius - 0.4f), Math.min(hw, hh)));
+            float r = Math.max(0f, Math.min(Math.max(0f, radius - 0.4f), Math.min(hw, hh)));
 
             GL20.glUseProgram(enchantProgram);
             GL20.glUniform2f(GL20.glGetUniformLocation(enchantProgram, "uHalfSize"), hw, hh);
@@ -764,6 +792,7 @@ public final class RTConfigShaderPipeline {
         int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
+            unbindArrayBufferSafe();
             GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
             GlStateManager.disableLighting();
             GlStateManager.disableDepth();
@@ -772,6 +801,7 @@ public final class RTConfigShaderPipeline {
             GlStateManager.disableCull();
             GlStateManager.enableTexture2D();
             GlStateManager.enableBlend();
+            GlStateManager.colorMask(true, true, true, true);
             GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager.bindTexture(texId);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);

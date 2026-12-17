@@ -22,7 +22,7 @@ All-in-one configuration dashboard, HUD modules (Keystrokes, Armor Status, Toggl
 
 - **HUD Modules**: FPS, CPS, Ping, Coordinates (with facing & Nether coords), Speed (`b/s` / `km/h`), Session Timer, Potion Status, BedWars Resources, **Keystrokes (WASD, Mouse Clicks with CPS, Spacebar)**, **Armor Status (Durability % / uses / bar & held item)**, and **Toggle Sprint / Toggle Sneak**.
 - **Custom Menus & Wallpaper Glow**:
-  - Customizable Main Menu with hero font selector (`Serif`, `Sharp`, `Pixel`, `Clean`), draggable/resizable buttons, 360° panorama, built-in presets, custom image/GIF wallpapers with **adaptive wallpaper multi-glow for Hero Crystal and buttons**, and Account Switcher (IAS).
+  - Customizable Main Menu with hero font selector (`Serif`, `Sharp`, `Clean`), draggable/resizable buttons, 360° panorama, built-in presets, custom image/GIF wallpapers with **adaptive wallpaper multi-glow for Hero Crystal and buttons**, and Account Switcher (IAS).
   - Restyled vanilla menus (Singleplayer, Multiplayer, Options, Pause, Controls, Mods) with proper text wrapping and glass theme rendering fixes.
 - **Screenshot Gallery & Background Pickers**:
   - In-game OpenGL screenshot gallery with async loading, zoom (`1.0x..5.0x`), pan, and clipboard copy.

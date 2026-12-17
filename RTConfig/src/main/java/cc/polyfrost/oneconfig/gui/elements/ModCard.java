@@ -372,7 +372,7 @@ public class ModCard extends BasicElement {
                 nanoVGHelper.drawRoundImage(vg, modData.modIcon, x + 122 - (width / 2f), y + 43 - (height / 2f), width, height, 12f);
             }
         } else {
-            nanoVGHelper.drawText(vg, cleanName, x + Math.max(0, (244 - nanoVGHelper.getTextWidth(vg, cleanName, 16, Fonts.MINECRAFT_BOLD))) / 2f, y + 44, RTConfigTheme.withAlpha(RTConfigTheme.text100(), (int) (colorFrame.getAlpha() * 255)), 16, Fonts.MINECRAFT_BOLD);
+            nanoVGHelper.drawText(vg, cleanName, x + Math.max(0, (244 - nanoVGHelper.getTextWidth(vg, cleanName, 16, Fonts.BOLD))) / 2f, y + 44, RTConfigTheme.withAlpha(RTConfigTheme.text100(), (int) (colorFrame.getAlpha() * 255)), 16, Fonts.BOLD);
         }
     }
 

@@ -24,7 +24,7 @@ public class RTConfigMainMenuConfig extends Config {
 
     @Switch(
             name = "Main Menu",
-            description = "Replace the vanilla title screen with the customizable Menu Studio layout and dynamic backdrops.",
+            description = "Replace the vanilla title screen with a customizable layout and dynamic backdrops.",
             category = "Main Menu",
             subcategory = "General",
             size = 2
@@ -40,17 +40,17 @@ public class RTConfigMainMenuConfig extends Config {
     public static boolean hideAccountSwitcher = false;
 
     @Switch(
-            name = "Hide Studio",
-            description = "Hide the Menu Studio shortcut button in the bottom-right corner.",
+            name = "Hide Editor",
+            description = "Hide the Layout Editor shortcut button in the bottom-right corner.",
             category = "Main Menu",
             subcategory = "General"
     )
     public static boolean hideCustomizeButton = false;
 
     @Button(
-            name = "Menu Studio",
-            description = "Drag, resize, align, or hide title screen buttons inside Menu Studio.",
-            text = "Open Studio",
+            name = "Menu Layout",
+            description = "Drag, resize, align, or hide title screen buttons inside the Layout Editor.",
+            text = "Open Editor",
             category = "Main Menu",
             subcategory = "Quick Actions",
             size = 2
@@ -132,7 +132,7 @@ public class RTConfigMainMenuConfig extends Config {
             description = "Choose the display typography style used for your main menu title.",
             category = "Main Menu",
             subcategory = "Logo",
-            options = {"Serif", "Sharp", "Pixel", "Clean"}
+            options = {"Serif", "Sharp", "Clean"}
     )
     public static int logoFont = 0;
 
@@ -165,42 +165,42 @@ public class RTConfigMainMenuConfig extends Config {
 
     @Switch(
             name = "Grid Snap",
-            description = "Snap dragged and resized elements to the square grid in Menu Studio.",
+            description = "Snap dragged and resized elements to the square grid in the Layout Editor.",
             category = "Main Menu",
-            subcategory = "Studio"
+            subcategory = "Layout Editor"
     )
     public static boolean editorGridSnap = false;
 
     @Dropdown(
             name = "Grid Size",
-            description = "Square snap grid spacing inside Menu Studio.",
+            description = "Square snap grid spacing inside the Layout Editor.",
             category = "Main Menu",
-            subcategory = "Studio",
+            subcategory = "Layout Editor",
             options = {"4px", "8px", "16px"}
     )
     public static int editorGridSize = 1;
 
     @Switch(
             name = "Hide Hints",
-            description = "Hide the right-side controls hint card inside Menu Studio.",
+            description = "Hide the right-side controls hint card inside the Layout Editor.",
             category = "Main Menu",
-            subcategory = "Studio"
+            subcategory = "Layout Editor"
     )
     public static boolean editorHideHints = false;
 
     @Switch(
             name = "Hide Dock",
-            description = "Collapse the bottom settings bar inside Menu Studio.",
+            description = "Collapse the bottom settings bar inside the Layout Editor.",
             category = "Main Menu",
-            subcategory = "Studio"
+            subcategory = "Layout Editor"
     )
     public static boolean editorHideDock = false;
 
     @Switch(
             name = "Hide Toolbar",
-            description = "Hide the top header and undo pills inside Menu Studio.",
+            description = "Hide the top header and undo pills inside the Layout Editor.",
             category = "Main Menu",
-            subcategory = "Studio",
+            subcategory = "Layout Editor",
             size = 2
     )
     public static boolean editorHideTopBar = false;
@@ -413,6 +413,11 @@ public class RTConfigMainMenuConfig extends Config {
     public RTConfigMainMenuConfig() {
         super(new Mod("Main Menu", ModType.UTIL_QOL, SVGs.LAYOUT_ALT.filePath), "rtconfig_mainmenu.json");
         initialize();
+        if (logoFont == 3) {
+            logoFont = 2;
+        } else if (logoFont < 0 || logoFont > 2) {
+            logoFont = 0;
+        }
         addDependency("hideAccountSwitcher", "customMenuEnabled");
         addDependency("hideCustomizeButton", "customMenuEnabled");
         addDependency("logoFont", "customMenuEnabled");

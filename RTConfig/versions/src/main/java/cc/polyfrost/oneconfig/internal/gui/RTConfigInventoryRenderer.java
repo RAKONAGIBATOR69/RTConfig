@@ -33,19 +33,12 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ResourceLocation;
-import cc.polyfrost.oneconfig.internal.renderer.RTConfigGifDecoder;
+import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-import org.lwjgl.system.MemoryUtil;
 
-import java.io.File;
-import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
-import java.util.Locale;
 
 /**
  * Custom Inventory & Container Theme Renderer for 1.8.9 Forge:
@@ -99,197 +92,13 @@ public final class RTConfigInventoryRenderer {
     private static long lastPlayerSpinMs = 0L;
     private static final FloatBuffer SOFT_AMBIENT_BUF = BufferUtils.createFloatBuffer(4);
 
-    // Managed OpenGL texture state for Inventory Custom Wallpaper (avoids NanoVG dynamic NPOT issues)
-    private static String invBgPath = null;
-    private static volatile RTConfigGifDecoder.DecodedMedia invBgMedia = null;
-    private static volatile boolean invBgLoading = false;
-    private static long invBgLastRetryMs = 0L;
-    private static int invBgTexId = 0;
-    private static int invBgTexW = 0;
-    private static int invBgTexH = 0;
-    private static int invBgFrameIdx = 0;
-    private static long invBgLastFrameMs = 0L;
-    private static final List<Integer> invBgPendingDeletes = new ArrayList<>();
+    private static final String INV_BG_KEY = "rtconfig_inventory_bg";
 
     private RTConfigInventoryRenderer() {
     }
 
-    public static synchronized void invalidateCustomBackground() {
-        invBgPath = null;
-        invBgMedia = null;
-        invBgLoading = false;
-        invBgLastRetryMs = 0L;
-        invBgFrameIdx = 0;
-        invBgLastFrameMs = 0L;
-        if (invBgTexId != 0) {
-            invBgPendingDeletes.add(invBgTexId);
-            invBgTexId = 0;
-            invBgTexW = 0;
-            invBgTexH = 0;
-        }
-    }
-
-    private static void flushPendingInvBgTextures() {
-        List<Integer> toDel = null;
-        synchronized (RTConfigInventoryRenderer.class) {
-            if (!invBgPendingDeletes.isEmpty()) {
-                toDel = new ArrayList<>(invBgPendingDeletes);
-                invBgPendingDeletes.clear();
-            }
-        }
-        if (toDel != null) {
-            for (Integer id : toDel) {
-                if (id != null && id != 0) {
-                    try {
-                        GL11.glDeleteTextures(id);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-        }
-    }
-
-    private static void uploadInvBgFrame(RTConfigGifDecoder.DecodedFrame frame) {
-        if (frame == null || frame.width <= 0 || frame.height <= 0 || frame.argbPixels == null) return;
-        ByteBuffer rgbaBuf = null;
-        int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
-        int prevRow = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
-        int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
-        int prevSkipPx = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
-        int prevPbo = RTConfigShaderCompat.unbindPixelUnpackBufferSafe();
-        try {
-            rgbaBuf = frame.toRgbaDirectBuffer();
-            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-            GlStateManager.enableTexture2D();
-            GlStateManager.bindTexture(0);
-
-            boolean recreate = (invBgTexId == 0 || !GL11.glIsTexture(invBgTexId)
-                    || invBgTexW != frame.width || invBgTexH != frame.height);
-            if (recreate) {
-                if (invBgTexId != 0) {
-                    try {
-                        GL11.glDeleteTextures(invBgTexId);
-                    } catch (Throwable ignored) {
-                    }
-                }
-                invBgTexId = GL11.glGenTextures();
-                invBgTexW = frame.width;
-                invBgTexH = frame.height;
-            }
-            GlStateManager.bindTexture(invBgTexId);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, invBgTexId);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL, 0);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-
-            if (recreate) {
-                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, frame.width, frame.height, 0,
-                        GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, rgbaBuf);
-            } else {
-                GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, frame.width, frame.height,
-                        GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, rgbaBuf);
-            }
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-            GlStateManager.bindTexture(0);
-        } catch (Throwable ignored) {
-            invBgTexId = 0;
-        } finally {
-            RTConfigShaderCompat.restorePixelUnpackBufferSafe(prevPbo);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, prevAlign);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRow);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPx);
-            if (rgbaBuf != null) {
-                try {
-                    MemoryUtil.memFree(rgbaBuf);
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-    }
-
-    private static boolean drawCustomInventoryImage(String rawPath, float x, float y, float w, float h, float radius, float alpha) {
-        flushPendingInvBgTextures();
-        String path = RTConfigAssetBridgeImpl.sanitizePickedPath(rawPath);
-        if (path.isEmpty()) return false;
-
-        if (!path.equals(invBgPath)) {
-            invalidateCustomBackground();
-            flushPendingInvBgTextures();
-            invBgPath = path;
-        }
-        long nowMs = System.currentTimeMillis();
-        if (invBgMedia == null && !invBgLoading && (invBgLastRetryMs == 0L || nowMs - invBgLastRetryMs > 2500L)) {
-            invBgLoading = true;
-            invBgLastRetryMs = nowMs;
-            final String targetPath = path;
-            Thread loader = new Thread(() -> {
-                try {
-                    File f = new File(targetPath);
-                    if (f.isFile()) {
-                        int maxDim = f.getName().toLowerCase(Locale.ENGLISH).endsWith(".gif") ? 640 : 1024;
-                        RTConfigGifDecoder.DecodedMedia media = RTConfigGifDecoder.decodeFile(f, maxDim);
-                        if (media != null && !media.frames.isEmpty()) {
-                            synchronized (RTConfigInventoryRenderer.class) {
-                                if (targetPath.equals(invBgPath)) {
-                                    invBgMedia = media;
-                                    invBgLastFrameMs = System.currentTimeMillis();
-                                }
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {
-                } finally {
-                    synchronized (RTConfigInventoryRenderer.class) {
-                        if (targetPath.equals(invBgPath)) {
-                            invBgLoading = false;
-                        }
-                    }
-                }
-            }, "RTConfig-InvBg-Loader");
-            loader.setDaemon(true);
-            loader.start();
-        }
-
-        if (invBgMedia != null && !invBgMedia.frames.isEmpty() && (invBgTexId == 0 || !GL11.glIsTexture(invBgTexId))) {
-            int idx = Math.max(0, Math.min(invBgFrameIdx, invBgMedia.frames.size() - 1));
-            uploadInvBgFrame(invBgMedia.frames.get(idx));
-            invBgLastFrameMs = nowMs;
-        }
-        if (invBgMedia == null || invBgTexId == 0) {
-            return false;
-        }
-        if (invBgMedia.animated && invBgMedia.frames.size() > 1) {
-            RTConfigGifDecoder.DecodedFrame cur = invBgMedia.frames.get(invBgFrameIdx);
-            if (nowMs - invBgLastFrameMs >= cur.delayMs) {
-                invBgLastFrameMs = nowMs;
-                invBgFrameIdx = (invBgFrameIdx + 1) % invBgMedia.frames.size();
-                uploadInvBgFrame(invBgMedia.frames.get(invBgFrameIdx));
-            }
-        }
-
-        float imgAspect = (float) invBgMedia.width / Math.max(1f, invBgMedia.height);
-        float boxAspect = w / Math.max(1f, h);
-        float u0 = 0f, v0 = 0f, u1 = 1f, v1 = 1f;
-        if (imgAspect > boxAspect) {
-            float crop = (1f - (boxAspect / imgAspect)) * 0.5f;
-            u0 = crop;
-            u1 = 1f - crop;
-        } else {
-            float crop = (1f - (imgAspect / boxAspect)) * 0.5f;
-            v0 = crop;
-            v1 = 1f - crop;
-        }
-        RTConfigShaderPipeline.renderTexturedRoundedRect(invBgTexId, x, y, w, h, radius, u0, v0, u1, v1, alpha);
-        return true;
+    public static void invalidateCustomBackground() {
+        AssetHelper.INSTANCE.invalidateDynamicImage(INV_BG_KEY);
     }
 
     public static boolean isActiveFor(GuiContainer gui) {
@@ -867,26 +676,25 @@ public final class RTConfigInventoryRenderer {
             creativeSearchTab = false;
         }
 
-        final int prevTex = captureBoundTexture2D();
+        if (hasCustomBg) {
+            AssetHelper.INSTANCE.prequeueFileMedia(INV_BG_KEY, customBgPath, 1024);
+        }
 
-        // 1. Main container fill (drawn before OpenGL wallpaper if a custom image is active)
-        if (preset != PRESET_TRANSPARENT) {
-            NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-                NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+
+            // 1. Main container fill
+            if (preset != PRESET_TRANSPARENT) {
                 if (preset == PRESET_FULL_RGB) {
                     nvg.drawGradientRoundedRect(vg, gx, gy, gw, gh, bgTop, bgBot, radius, NanoVGHelper.GradientDirection.RIGHT);
                 } else {
                     nvg.drawGradientRoundedRect(vg, gx, gy, gw, gh, bgTop, bgBot, radius, NanoVGHelper.GradientDirection.DOWN);
                 }
-            });
-            restoreMinecraftGuiState(prevTex);
-        }
+            }
 
-        // 2. Optional user-chosen PNG/JPG/GIF wallpaper rendered cleanly via OpenGL rounded SDF texture pass
-        final boolean drewCustomBg = hasCustomBg && drawCustomInventoryImage(customBgPath, gx, gy, gw, gh, radius, customBgAlpha);
-
-        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            // 2. Optional user-chosen PNG/JPG/GIF wallpaper rendered cleanly inside NanoVG panel
+            boolean drewCustomBg = hasCustomBg && nvg.drawFileImageCover(
+                    vg, INV_BG_KEY, customBgPath, gx, gy, gw, gh, radius, customBgAlpha, 1024);
 
             // Readability scrim over custom wallpaper so item slots and labels always stay crisp
             if (drewCustomBg) {

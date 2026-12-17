@@ -1,11 +1,13 @@
 package cc.polyfrost.oneconfig.internal.mixin;
 
 //#if MC<=11202
+import cc.polyfrost.oneconfig.internal.gui.RTConfigHudThemeRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigInventoryRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuSkinRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiIngame;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import org.spongepowered.asm.mixin.Mixin;
@@ -38,6 +40,18 @@ public class GuiMixin {
             return;
         }
         Gui self = (Gui) (Object) this;
+        if (self instanceof GuiIngame && RTConfigHudThemeRenderer.isCustomHotbarActive()) {
+            if (textureX == 0 && textureY == 0 && width == 182 && height == 22) {
+                RTConfigHudThemeRenderer.renderHotbarBackground(x, y, width, height);
+                ci.cancel();
+                return;
+            }
+            if (textureX == 0 && textureY == 22 && width == 24 && (height == 22 || height == 24)) {
+                RTConfigHudThemeRenderer.renderHotbarSelectedSlot(x, y, width, height);
+                ci.cancel();
+                return;
+            }
+        }
         if (RTConfigInventoryRenderer.handleDrawTexturedModalRect(self, x, y, textureX, textureY, width, height)) {
             ci.cancel();
         }

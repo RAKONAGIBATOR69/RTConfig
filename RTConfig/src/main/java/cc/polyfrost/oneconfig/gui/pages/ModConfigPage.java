@@ -26,13 +26,18 @@
 
 package cc.polyfrost.oneconfig.gui.pages;
 
+import cc.polyfrost.oneconfig.config.data.Mod;
+import cc.polyfrost.oneconfig.config.data.ModType;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.config.elements.OptionCategory;
 import cc.polyfrost.oneconfig.config.elements.OptionPage;
 import cc.polyfrost.oneconfig.config.elements.OptionSubcategory;
+import cc.polyfrost.oneconfig.config.elements.SubConfig;
 import cc.polyfrost.oneconfig.gui.OneConfigGui;
 import cc.polyfrost.oneconfig.gui.elements.BasicButton;
 import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
+import cc.polyfrost.oneconfig.internal.config.Preferences;
+import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
@@ -43,9 +48,12 @@ import cc.polyfrost.oneconfig.utils.SearchUtils;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import static cc.polyfrost.oneconfig.gui.elements.BasicButton.SIZE_32;
 
@@ -102,6 +110,10 @@ public class ModConfigPage extends Page {
         for (OptionSubcategory subCategory : subcategories) {
             optionY += subCategory.draw(vg, x + 30, optionY, inputHandler);
         }
+        String q = OneConfigGui.INSTANCE == null ? "" : OneConfigGui.INSTANCE.getSearchValue().trim();
+        if (!q.isEmpty()) {
+            optionY += drawCrossModuleSearchResults(vg, x + 30, optionY, 996, q, inputHandler);
+        }
         scissorHelper.save();
         scissorHelper.clearScissors(vg);
         for (OptionSubcategory subCategory : subcategories) {
@@ -109,6 +121,123 @@ public class ModConfigPage extends Page {
         }
         scissorHelper.restore(vg);
         totalSize = optionY - y;
+    }
+
+    private static final Set<String> SEARCH_WRAPPER_NAMES = new HashSet<>(Arrays.asList(
+            "HUDs", "Visuals", "Tweaks", "Interface", "Optimizer", "Main Menu", "Custom Cursor",
+            "RTConfig HUDs", "RTConfig Visuals", "RTConfig Tweaks", "RTConfig Interface",
+            "RTConfig Optimizer", "RTConfig Main Menu", "RTConfig Cursor"
+    ));
+
+    private static final Set<String> SEARCH_SYSTEM_NAMES = new HashSet<>(Arrays.asList(
+            "RTConfig Theme", "OneConfig", "Preferences"
+    ));
+
+    private static final class SearchModuleHit {
+        final String title;
+        final String subLabel;
+        final Runnable onClick;
+
+        SearchModuleHit(String title, String subLabel, Runnable onClick) {
+            this.title = title;
+            this.subLabel = subLabel;
+            this.onClick = onClick;
+        }
+    }
+
+    private int drawCrossModuleSearchResults(long vg, float x, float y, float w, String query, InputHandler inputHandler) {
+        String qLower = query.toLowerCase(Locale.ROOT);
+        List<SearchModuleHit> hits = new ArrayList<>();
+        RTConfigClientBridge bridge = RTConfigClientBridge.get();
+
+        if (bridge != null) {
+            for (RTConfigClientBridge.ClientModuleEntry e : bridge.getClientModules("ALL")) {
+                if (e.id.equals(clientModuleId)) continue;
+                boolean match = SearchUtils.isSimilar(e.name, query)
+                        || SearchUtils.isSimilar(RTConfigI18n.tr(e.name), query)
+                        || SearchUtils.isSimilar(e.description, query)
+                        || SearchUtils.isSimilar(RTConfigI18n.tr(e.description), query)
+                        || bridge.matchesClientModuleSearch(e.id, qLower);
+                if (!match) continue;
+                String sec = "HUD".equalsIgnoreCase(e.section) ? "HUD"
+                        : ("VISUAL".equalsIgnoreCase(e.section) ? "Visual" : "Misc");
+                hits.add(new SearchModuleHit(RTConfigI18n.tr(e.name), RTConfigI18n.tr(sec), () -> {
+                    OptionPage target = bridge.openClientModulePage(e.id);
+                    if (target != null && OneConfigGui.INSTANCE != null) {
+                        bridge.playUiSound(1.04f);
+                        OneConfigGui.INSTANCE.openPage(new ModConfigPage(target, false, e.id));
+                    }
+                }));
+                if (hits.size() >= 12) break;
+            }
+        }
+
+        if (hits.size() < 12) {
+            for (Mod m : ConfigCore.mods) {
+                if (m == null || m.defaultPage == null || m.defaultPage == page || (m.config instanceof SubConfig)) continue;
+                if (SEARCH_SYSTEM_NAMES.contains(m.name) && m.modType != ModType.THIRD_PARTY) continue;
+                if (Preferences.useNewMenuHud && SEARCH_WRAPPER_NAMES.contains(m.name) && m.modType != ModType.THIRD_PARTY) continue;
+                if (!SearchUtils.isSimilar(m.name, query) && !SearchUtils.isSimilar(RTConfigI18n.tr(m.name), query)) continue;
+                String sub = m.modType == ModType.THIRD_PARTY ? RTConfigI18n.tr("3rd Party") : RTConfigI18n.tr("Module");
+                hits.add(new SearchModuleHit(RTConfigI18n.tr(m.name), sub, () -> {
+                    if (OneConfigGui.INSTANCE != null) {
+                        if (bridge != null) bridge.playUiSound(1.04f);
+                        OneConfigGui.INSTANCE.openPage(new ModConfigPage(m.defaultPage, false));
+                    }
+                }));
+                if (hits.size() >= 12) break;
+            }
+        }
+
+        if (hits.isEmpty()) return 0;
+
+        NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+        nvg.drawLine(vg, x, y + 6f, x + w, y + 6f, 1f, RTConfigTheme.divider());
+        nvg.drawText(vg, RTConfigI18n.tr("Other Modules"), x, y + 24f, RTConfigTheme.text85(), 13f, Fonts.SEMIBOLD);
+
+        float gap = 12f;
+        float rowGap = 10f;
+        float cardW = (w - gap * 2f) / 3f;
+        float cardH = 44f;
+        float gridY = y + 36f;
+
+        for (int i = 0; i < hits.size(); i++) {
+            int col = i % 3;
+            int row = i / 3;
+            float cx = x + col * (cardW + gap);
+            float cy = gridY + row * (cardH + rowGap);
+            SearchModuleHit hit = hits.get(i);
+            boolean hov = inputHandler.isAreaHovered((int) cx, (int) cy, (int) cardW, (int) cardH);
+
+            int bg = hov ? RTConfigTheme.controlHover() : RTConfigTheme.bgCard();
+            int br = hov ? RTConfigTheme.accent() : RTConfigTheme.controlBorder();
+            nvg.drawRoundedRect(vg, cx, cy, cardW, cardH, bg, 10f);
+            nvg.drawHollowRoundRect(vg, cx, cy, cardW, cardH, br, 10f, hov ? 1.25f : 1f);
+
+            String fittedTitle = fitText(nvg, vg, hit.title, cardW - 34f, 12f, Fonts.SEMIBOLD);
+            String fittedSub = fitText(nvg, vg, hit.subLabel, cardW - 34f, 9.5f, Fonts.MEDIUM);
+            nvg.drawText(vg, fittedTitle, cx + 12f, cy + 16f, RTConfigTheme.text100(), 12f, Fonts.SEMIBOLD);
+            nvg.drawText(vg, fittedSub, cx + 12f, cy + 31.5f, hov ? RTConfigTheme.accentLight() : RTConfigTheme.text60(), 9.5f, Fonts.MEDIUM);
+            nvg.drawCenteredText(vg, ">", cx + cardW - 14f, cy + cardH * 0.5f + 0.5f, hov ? RTConfigTheme.accent() : RTConfigTheme.text50(), 12f, Fonts.BOLD);
+
+            if (hov && inputHandler.isClicked()) {
+                hit.onClick.run();
+                break;
+            }
+        }
+
+        int rows = (hits.size() + 2) / 3;
+        return Math.round(36f + rows * (cardH + rowGap) + 12f);
+    }
+
+    private static String fitText(NanoVGHelper nvg, long vg, String text, float maxW, float size, cc.polyfrost.oneconfig.renderer.font.Font font) {
+        if (text == null || text.isEmpty()) return "";
+        if (nvg.getTextWidth(vg, text, size, font) <= maxW) return text;
+        String t = text;
+        while (t.length() > 3 && nvg.getTextWidth(vg, t + "...", size, font) > maxW) {
+            t = t.substring(0, t.length() - 1);
+        }
+        return t + "...";
     }
 
     private int drawModuleLivePreview(long vg, float x, float y, float w) {

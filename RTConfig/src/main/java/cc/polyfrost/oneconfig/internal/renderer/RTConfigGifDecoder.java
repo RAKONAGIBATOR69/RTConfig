@@ -1,8 +1,6 @@
 package cc.polyfrost.oneconfig.internal.renderer;
 
 import org.lwjgl.BufferUtils;
-import org.lwjgl.stb.STBImage;
-import org.lwjgl.system.MemoryUtil;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -16,7 +14,6 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -24,8 +21,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Pure-JDK + STBImage image and animated GIF frame decoder producing RGBA ByteBuffers
- * suitable for NanoVG nvgCreateImageRGBA / nvgUpdateImage and LWJGL DynamicTexture.
+ * Pure-JDK + LWJGL2-safe image and animated GIF frame decoder producing RGBA ByteBuffers
+ * suitable for NanoVG nvgCreateImageRGBA / nvgUpdateImage and OpenGL textures.
  */
 public final class RTConfigGifDecoder {
 
@@ -43,7 +40,7 @@ public final class RTConfigGifDecoder {
         }
 
         public ByteBuffer toRgbaDirectBuffer() {
-            ByteBuffer buf = MemoryUtil.memAlloc(width * height * 4);
+            ByteBuffer buf = BufferUtils.createByteBuffer(width * height * 4);
             for (int i = 0; i < argbPixels.length; i++) {
                 int argb = argbPixels[i];
                 buf.put((byte) ((argb >>> 16) & 0xFF));
@@ -89,7 +86,10 @@ public final class RTConfigGifDecoder {
             }
         } catch (Throwable ignored) {
         }
-        return decodeWithStb(file, maxDim);
+        if (lower.endsWith(".tga")) {
+            return decodeTgaFallback(file, maxDim);
+        }
+        return null;
     }
 
     private static DecodedMedia mediaFromBufferedImage(BufferedImage img, int maxDim) {
@@ -103,59 +103,81 @@ public final class RTConfigGifDecoder {
         return new DecodedMedia(w, h, frames);
     }
 
-    private static DecodedMedia decodeWithStb(File file, int maxDim) {
-        ByteBuffer rawBuf = null;
-        ByteBuffer rgba = null;
+    private static DecodedMedia decodeTgaFallback(File file, int maxDim) {
         try {
-            byte[] bytes = Files.readAllBytes(file.toPath());
-            if (bytes == null || bytes.length == 0) return null;
-            rawBuf = MemoryUtil.memAlloc(bytes.length);
-            rawBuf.put(bytes);
-            rawBuf.flip();
+            byte[] data = Files.readAllBytes(file.toPath());
+            if (data == null || data.length < 18) return null;
+            int idLen = data[0] & 0xFF;
+            int colorMapType = data[1] & 0xFF;
+            int imageType = data[2] & 0xFF;
+            if (colorMapType != 0 || (imageType != 2 && imageType != 10)) return null;
+            int w = (data[12] & 0xFF) | ((data[13] & 0xFF) << 8);
+            int h = (data[14] & 0xFF) | ((data[15] & 0xFF) << 8);
+            int bpp = data[16] & 0xFF;
+            int desc = data[17] & 0xFF;
+            if (w <= 0 || h <= 0 || w > 8192 || h > 8192 || (bpp != 24 && bpp != 32)) return null;
 
-            IntBuffer wBuf = BufferUtils.createIntBuffer(1);
-            IntBuffer hBuf = BufferUtils.createIntBuffer(1);
-            IntBuffer compBuf = BufferUtils.createIntBuffer(1);
-            rgba = STBImage.stbi_load_from_memory(rawBuf, wBuf, hBuf, compBuf, 4);
-            if (rgba == null) return null;
-
-            int srcW = wBuf.get(0);
-            int srcH = hBuf.get(0);
-            if (srcW <= 0 || srcH <= 0) return null;
-
-            int total = srcW * srcH;
+            int bytesPerPx = bpp / 8;
+            int pos = 18 + idLen;
+            int total = w * h;
             int[] argb = new int[total];
-            for (int i = 0; i < total; i++) {
-                int r = rgba.get() & 0xFF;
-                int g = rgba.get() & 0xFF;
-                int b = rgba.get() & 0xFF;
-                int a = rgba.get() & 0xFF;
-                argb[i] = (a << 24) | (r << 16) | (g << 8) | b;
+            boolean topDown = (desc & 0x20) != 0;
+
+            int idx = 0;
+            if (imageType == 2) {
+                if (pos + total * bytesPerPx > data.length) return null;
+                for (int y = 0; y < h; y++) {
+                    int row = topDown ? y : (h - 1 - y);
+                    for (int x = 0; x < w; x++) {
+                        int b = data[pos++] & 0xFF;
+                        int g = data[pos++] & 0xFF;
+                        int r = data[pos++] & 0xFF;
+                        int a = (bytesPerPx == 4) ? (data[pos++] & 0xFF) : 0xFF;
+                        argb[row * w + x] = (a << 24) | (r << 16) | (g << 8) | b;
+                    }
+                }
+            } else {
+                while (idx < total && pos < data.length) {
+                    int header = data[pos++] & 0xFF;
+                    int count = (header & 0x7F) + 1;
+                    if ((header & 0x80) != 0) {
+                        if (pos + bytesPerPx > data.length) break;
+                        int b = data[pos++] & 0xFF;
+                        int g = data[pos++] & 0xFF;
+                        int r = data[pos++] & 0xFF;
+                        int a = (bytesPerPx == 4) ? (data[pos++] & 0xFF) : 0xFF;
+                        int px = (a << 24) | (r << 16) | (g << 8) | b;
+                        for (int k = 0; k < count && idx < total; k++, idx++) {
+                            int y = idx / w;
+                            int x = idx % w;
+                            int row = topDown ? y : (h - 1 - y);
+                            argb[row * w + x] = px;
+                        }
+                    } else {
+                        for (int k = 0; k < count && idx < total && pos + bytesPerPx <= data.length; k++, idx++) {
+                            int b = data[pos++] & 0xFF;
+                            int g = data[pos++] & 0xFF;
+                            int r = data[pos++] & 0xFF;
+                            int a = (bytesPerPx == 4) ? (data[pos++] & 0xFF) : 0xFF;
+                            int y = idx / w;
+                            int x = idx % w;
+                            int row = topDown ? y : (h - 1 - y);
+                            argb[row * w + x] = (a << 24) | (r << 16) | (g << 8) | b;
+                        }
+                    }
+                }
             }
 
-            if (maxDim > 0 && (srcW > maxDim || srcH > maxDim)) {
-                BufferedImage tmp = new BufferedImage(srcW, srcH, BufferedImage.TYPE_INT_ARGB);
-                tmp.setRGB(0, 0, srcW, srcH, argb, 0, srcW);
+            if (maxDim > 0 && (w > maxDim || h > maxDim)) {
+                BufferedImage tmp = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                tmp.setRGB(0, 0, w, h, argb, 0, w);
                 return mediaFromBufferedImage(tmp, maxDim);
             }
             List<DecodedFrame> frames = new ArrayList<>(1);
-            frames.add(new DecodedFrame(srcW, srcH, 1000, argb));
-            return new DecodedMedia(srcW, srcH, frames);
+            frames.add(new DecodedFrame(w, h, 1000, argb));
+            return new DecodedMedia(w, h, frames);
         } catch (Throwable ignored) {
             return null;
-        } finally {
-            if (rgba != null) {
-                try {
-                    STBImage.stbi_image_free(rgba);
-                } catch (Throwable ignored) {
-                }
-            }
-            if (rawBuf != null) {
-                try {
-                    MemoryUtil.memFree(rawBuf);
-                } catch (Throwable ignored) {
-                }
-            }
         }
     }
 

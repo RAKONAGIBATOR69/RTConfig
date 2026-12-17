@@ -25,7 +25,7 @@ import net.minecraft.client.Minecraft;
 /**
  * Configuration for Animated Chat, Animated Tab, Liquid Glass / Frosted / Clear Chat & Tab Backdrops,
  * Double-Click Chat Copy, Downscaled Font Readability Fix, Numeric Tab Ping,
- * Interactive Animation Studio, and Movable/Resizable Vanilla UI Elements.
+ * Interactive Animation Editor, and Movable/Resizable Vanilla UI Elements.
  */
 public class RTConfigInterfaceConfig extends Config {
     private static RTConfigInterfaceConfig INSTANCE;
@@ -36,7 +36,7 @@ public class RTConfigInterfaceConfig extends Config {
             description = "Open interactive Edit-HUD editor: LMB drag to move, mouse wheel to resize, RMB to reset.",
             text = "Layout Editor",
             category = "Animated Chat",
-            subcategory = "Studios",
+            subcategory = "Editors",
             size = 2
     )
     public void openChatLayoutShortcut() {
@@ -44,11 +44,11 @@ public class RTConfigInterfaceConfig extends Config {
     }
 
     @Button(
-            name = "Animation Studio",
+            name = "Animation Editor",
             description = "Open visual bar & easing-curve editor for Chat and Tab animations with live preview.",
-            text = "Open Studio",
+            text = "Open Editor",
             category = "Animated Chat",
-            subcategory = "Studios",
+            subcategory = "Editors",
             size = 2
     )
     public void openChatAnimationStudio() {
@@ -141,7 +141,7 @@ public class RTConfigInterfaceConfig extends Config {
     // ==================== Chat Style, Backgrounds, Copy & Font Fix ====================
     @Dropdown(
             name = "Backdrop Style",
-            description = "Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.",
+            description = "Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.",
             category = "Animated Chat",
             subcategory = "Chat Style",
             size = 2,
@@ -262,7 +262,7 @@ public class RTConfigInterfaceConfig extends Config {
             description = "Open interactive Edit-HUD editor to drag or scale the Tab list cleanly.",
             text = "Layout Editor",
             category = "Animated Tab",
-            subcategory = "Studios",
+            subcategory = "Editors",
             size = 2
     )
     public void openTabLayoutShortcut() {
@@ -270,11 +270,11 @@ public class RTConfigInterfaceConfig extends Config {
     }
 
     @Button(
-            name = "Tab Studio",
+            name = "Tab Editor",
             description = "Tune Tab animation speed and smoothness on an interactive bar with live preview.",
-            text = "Open Studio",
+            text = "Open Editor",
             category = "Animated Tab",
-            subcategory = "Studios",
+            subcategory = "Editors",
             size = 2
     )
     public void openTabAnimationStudio() {
@@ -355,7 +355,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Dropdown(
             name = "Tab Backdrop",
-            description = "Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Prismatic RGB.",
+            description = "Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.",
             category = "Animated Tab",
             subcategory = "Tab Style",
             size = 2,
@@ -470,7 +470,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Dropdown(
             name = "Scoreboard Bg",
-            description = "Apply Clean Transparent, Liquid Glass, Frosted Glass, Obsidian, Neon, or Prismatic RGB to the sidebar.",
+            description = "Apply Clean Transparent, Liquid Glass, Frosted Glass, Obsidian, Neon, or Chroma RGB to the sidebar.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style",
             options = {"Vanilla", "Clear", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "RGB"}
@@ -582,15 +582,15 @@ public class RTConfigInterfaceConfig extends Config {
     )
     public static int xpBarTheme = 0;
 
-    // ==================== Global Minecraft Font (Vanilla / Serif / Sharp / Pixel / Clean) ====================
+    // ==================== Global Minecraft Font (Vanilla / Serif / Sharp / Clean) ====================
     public static boolean customGameFontEnabled = false;
 
     @Dropdown(
             name = "Global Font Mode",
-            description = "Apply Vanilla or a Main Menu Hero font (Serif, Sharp, Pixel, Clean) across Minecraft and RTConfig menus.",
+            description = "Apply Vanilla or a modern font (Serif, Sharp, Clean) across Minecraft and RTConfig menus.",
             category = "Minecraft Font",
             subcategory = "Global Typography",
-            options = {"Vanilla", "Serif", "Sharp", "Pixel", "Clean"}
+            options = {"Vanilla", "Serif", "Sharp", "Clean"}
     )
     public static int gameFontEngine = 0;
 
@@ -762,11 +762,13 @@ public class RTConfigInterfaceConfig extends Config {
         addDependency("hotbarSlotGlow", () -> hotbarStyle > 0);
         addDependency("hudSafeZoneMargin", "hudSafeZoneEnabled");
 
-        if (gameFontEngine < 0 || gameFontEngine > 4) {
-            gameFontEngine = 4;
+        if (gameFontEngine == 4) {
+            gameFontEngine = 3;
+        } else if (gameFontEngine < 0 || gameFontEngine > 3) {
+            gameFontEngine = 3;
         }
         if (gameFontEngine == 0 && customGameFontEnabled) {
-            gameFontEngine = 4;
+            gameFontEngine = 3;
         }
         customGameFontEnabled = (gameFontEngine != 0);
         addDependency("applyGlobalFontToUi", () -> gameFontEngine > 0);
@@ -789,9 +791,9 @@ public class RTConfigInterfaceConfig extends Config {
         RTConfigInterfaceConfig cfg = getInstance();
         if (!cfg.enabled) return 0;
         if (gameFontEngine == 0 && customGameFontEnabled) {
-            return 4;
+            return 3;
         }
-        return Math.max(0, Math.min(4, gameFontEngine));
+        return Math.max(0, Math.min(3, gameFontEngine));
     }
 
     private void openAnimationStudio(int initialTab) {

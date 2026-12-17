@@ -31,8 +31,6 @@ public class Fonts {
     public static final Font SEMIBOLD = new Font("inter-semibold", "/assets/oneconfig/font/SemiBold.otf");
     public static final Font MEDIUM = new Font("inter-medium", "/assets/oneconfig/font/Medium.otf");
     public static final Font REGULAR = new Font("inter-regular", "/assets/oneconfig/font/Regular.otf");
-    public static final Font MINECRAFT_REGULAR = new Font("mc-regular", "/assets/oneconfig/font/Minecraft-Regular.otf");
-    public static final Font MINECRAFT_BOLD = new Font("mc-bold", "/assets/oneconfig/font/Minecraft-Bold.otf");
     public static final Font HERO_DISPLAY = new Font("hero-display", "/assets/oneconfig/font/HeroDisplay.ttf");
     public static final Font HERO_CYBER = new Font("hero-cyber", "/assets/oneconfig/font/HeroCyber.ttf");
 }

@@ -32,6 +32,7 @@ import java.util.Set;
  */
 public class ModsPage extends Page {
     public enum Section {
+        ALL("All", "ALL"),
         HUD("HUD", "HUD"),
         VISUAL("Visual", "VISUAL"),
         MISC("Misc", "MISC"),
@@ -108,12 +109,12 @@ public class ModsPage extends Page {
     private int size;
 
     public ModsPage() {
-        this(Preferences.useNewMenuHud ? Section.HUD : Section.CLASSIC);
+        this(Preferences.useNewMenuHud ? Section.ALL : Section.CLASSIC);
     }
 
     public ModsPage(Section section) {
-        super(section != null ? section.pageTitle : (Preferences.useNewMenuHud ? "HUD" : "Mods"));
-        this.section = section != null ? section : (Preferences.useNewMenuHud ? Section.HUD : Section.CLASSIC);
+        super(section != null ? section.pageTitle : (Preferences.useNewMenuHud ? "All" : "Mods"));
+        this.section = section != null ? section : (Preferences.useNewMenuHud ? Section.ALL : Section.CLASSIC);
         reloadMods();
     }
 
@@ -183,7 +184,7 @@ public class ModsPage extends Page {
                 if (!directMatch && !deepMatch) {
                     continue;
                 }
-            } else if (!section.bridgeKey.equalsIgnoreCase(e.section)) {
+            } else if (section != Section.ALL && !section.bridgeKey.equalsIgnoreCase(e.section)) {
                 continue;
             }
 
@@ -243,8 +244,8 @@ public class ModsPage extends Page {
             }
         }
 
-        // External Forge / 3rd-party mods rendered in unified 320x148 new style inside Misc or search
-        if ((section == Section.MISC || searching) && (filterMode == FilterMode.ALL || filterMode == FilterMode.ENABLED || filterMode == FilterMode.FAVORITES)) {
+        // External Forge / 3rd-party mods rendered in unified 320x148 new style inside All, Misc or search
+        if ((section == Section.ALL || section == Section.MISC || searching) && (filterMode == FilterMode.ALL || filterMode == FilterMode.ENABLED || filterMode == FilterMode.FAVORITES)) {
             for (ModCard modCard : modCards) {
                 String mName = modCard.getModData().name;
                 if (searching && !SearchUtils.isSimilar(mName, filter) && !SearchUtils.isSimilar(RTConfigI18n.tr(mName), filter)) {
@@ -456,6 +457,52 @@ public class ModsPage extends Page {
             }
             modCards.add(new ModCard(modData, modData.config == null || modData.config.enabled, false, OneConfigConfig.favoriteMods.contains(modData.name), this));
         }
+
+        if (section == Section.CLASSIC) {
+            modCards.sort((a, b) -> {
+                if (a.isFavorite() != b.isFavorite()) {
+                    return a.isFavorite() ? -1 : 1;
+                }
+                Mod ma = a.getModData();
+                Mod mb = b.getModData();
+                int pa = getClassicGroupPriority(ma.modType);
+                int pb = getClassicGroupPriority(mb.modType);
+                if (pa != pb) {
+                    return Integer.compare(pa, pb);
+                }
+                int ca = getCanonicalModuleRank(ma.name);
+                int cb = getCanonicalModuleRank(mb.name);
+                if (ca != cb) {
+                    return Integer.compare(ca, cb);
+                }
+                return RTConfigI18n.tr(ma.name).compareToIgnoreCase(RTConfigI18n.tr(mb.name));
+            });
+        }
+    }
+
+    private static int getClassicGroupPriority(ModType type) {
+        if (type == null) return 6;
+        switch (type) {
+            case HUD: return 0;
+            case PVP: return 1;
+            case UTIL_QOL: return 2;
+            case HYPIXEL: return 3;
+            case SKYBLOCK: return 4;
+            case THIRD_PARTY: return 5;
+            default: return 6;
+        }
+    }
+
+    private static int getCanonicalModuleRank(String name) {
+        if (name == null) return 100;
+        if ("HUDs".equals(name) || "RTConfig HUDs".equals(name)) return 0;
+        if ("Interface".equals(name) || "RTConfig Interface".equals(name)) return 1;
+        if ("Visuals".equals(name) || "RTConfig Visuals".equals(name)) return 2;
+        if ("Tweaks".equals(name) || "RTConfig Tweaks".equals(name)) return 3;
+        if ("Optimizer".equals(name) || "RTConfig Optimizer".equals(name)) return 4;
+        if ("Main Menu".equals(name) || "RTConfig Main Menu".equals(name)) return 5;
+        if ("Custom Cursor".equals(name) || "RTConfig Cursor".equals(name)) return 6;
+        return 100;
     }
 
     @Override

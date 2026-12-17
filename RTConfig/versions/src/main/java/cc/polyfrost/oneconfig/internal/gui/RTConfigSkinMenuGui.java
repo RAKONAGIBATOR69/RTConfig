@@ -23,10 +23,10 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Prism Launcher-inspired Skin & Cape Manager GUI:
+ * Skin & Cape Manager GUI:
  * - Left pane: Square checkerboard preview stage, bordered "Model" (Classic/Slim/Auto) radio group,
- *   and bordered "Cape" group with Elytra preview toggle, cape selector dropdown, and 2D flat cape/Elytra preview.
- * - Right pane: Quick Add Username / Upload Skin PNG / Upload Cape PNG bar above a horizontal wrapping grid
+ *   and bordered "Cape" group with None / Mojang cape selector dropdown and 2D flat cape preview.
+ * - Right pane: Quick Add Username / Upload Skin PNG bar above a horizontal wrapping grid
  *   of profile cards displaying crisp 2D Front + Back mini-sprites side-by-side and an active accent nameplate.
  */
 public class RTConfigSkinMenuGui extends GuiScreen {
@@ -39,7 +39,6 @@ public class RTConfigSkinMenuGui extends GuiScreen {
     private String usernameInput = "";
     private boolean inputFocused = false;
     private int scrollRow = 0;
-    private boolean elytraPreview = false;
     private boolean capeDropdownOpen = false;
 
     private float modelYaw = 20f;
@@ -170,22 +169,10 @@ public class RTConfigSkinMenuGui extends GuiScreen {
     private static String[] getCapeNames(boolean ru) {
         return ru ? new String[]{
                 "Без плаща",
-                "Mojang",
-                "OptiFine",
-                "Свой PNG",
-                "Copper",
-                "Migrator",
-                "Vanilla",
-                "Cherry"
+                "Mojang"
         } : new String[]{
                 "None",
-                "Mojang",
-                "OptiFine",
-                "Custom PNG",
-                "Copper",
-                "Migrator",
-                "Vanilla",
-                "Cherry"
+                "Mojang"
         };
     }
 
@@ -233,9 +220,7 @@ public class RTConfigSkinMenuGui extends GuiScreen {
         final float finalPopScale = popScale;
         final boolean inWorld = this.mc != null && this.mc.theWorld != null && this.mc.thePlayer != null;
 
-        final int activeCapeMode = RTConfigVisualsConfig.customSkinCapeEnabled
-                ? Math.max(0, Math.min(7, RTConfigVisualsConfig.customSkinCapeMode))
-                : 0;
+        final int activeCapeMode = (RTConfigVisualsConfig.customSkinCapeEnabled && RTConfigVisualsConfig.customSkinCapeMode > 0) ? 1 : 0;
         final String[] capeNames = getCapeNames(ru);
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
@@ -249,9 +234,9 @@ public class RTConfigSkinMenuGui extends GuiScreen {
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 250), RTConfigTheme.controlBorder());
 
             RTConfigStudioWidgets.drawStudioHeader(vg, 0, 0, PANEL_W, SVGs.USERS_02,
-                    ru ? "Студия скинов" : "Skin Studio",
-                    ru ? "Профили в стиле Prism Launcher: модель, плащ, Элитры и быстрые пресеты"
-                            : "Prism-style skin library: classic/slim model, capes, Elytra & instant profiles");
+                    ru ? "Скины и плащи" : "Skins & Capes",
+                    ru ? "Профили скинов: модель рук, плащ Mojang и быстрые пресеты"
+                            : "Skin profiles: arm model, Mojang cape & quick presets");
 
             // Top-right header buttons: Scope Pill, Reset, Done
             boolean selfOnly = RTConfigVisualsConfig.customSkinScope == 0;
@@ -271,7 +256,7 @@ public class RTConfigSkinMenuGui extends GuiScreen {
                     ru ? "Готово" : "Done", 10.2f, Fonts.SEMIBOLD, true, doneHov,
                     RTConfigStudioWidgets.smoothHover("sk_done", doneHov), true, false);
 
-            // ==================== LEFT COLUMN (PRISM STYLE) ====================
+            // ==================== LEFT COLUMN ====================
             // 1. Checkerboard Skin Stage
             drawCheckerboardStage(nvg, vg, stageX, stageY, stageW, stageH);
 
@@ -305,9 +290,9 @@ public class RTConfigSkinMenuGui extends GuiScreen {
             nvg.drawText(vg, ru ? "Модель" : "Model", stageX + 10f, modY + 11f, RTConfigTheme.text70(), 9.2f, Fonts.SEMIBOLD);
 
             int armModel = RTConfigVisualsConfig.customSkinArmModel;
-            drawPrismRadio(nvg, vg, stageX + 10f, modY + 29f, armModel == 1,
+            drawRadioOption(nvg, vg, stageX + 10f, modY + 29f, armModel == 1,
                     ru ? "Классическая" : "Classic", inBox(mx, my, stageX + 6f, modY + 18f, 88f, 22f));
-            drawPrismRadio(nvg, vg, stageX + 102f, modY + 29f, armModel == 2,
+            drawRadioOption(nvg, vg, stageX + 102f, modY + 29f, armModel == 2,
                     ru ? "Стройная" : "Slim", inBox(mx, my, stageX + 96f, modY + 18f, 70f, 22f));
             // Compact Auto badge on right side
             boolean autoArm = (armModel == 0);
@@ -323,24 +308,9 @@ public class RTConfigSkinMenuGui extends GuiScreen {
                     RTConfigTheme.bgCard(), RTConfigTheme.controlBorder());
             nvg.drawText(vg, ru ? "Плащ" : "Cape", stageX + 10f, capeBoxY + 11f, RTConfigTheme.text70(), 9.2f, Fonts.SEMIBOLD);
 
-            // Elytra preview checkbox
-            float cbX = stageX + 10f;
-            float cbY = capeBoxY + 21f;
-            boolean cbHov = inBox(mx, my, cbX, cbY - 2f, stageW - 20f, 16f);
-            nvg.drawRoundedRect(vg, cbX, cbY, 12f, 12f,
-                    elytraPreview ? accent : RTConfigTheme.bgInput(), 3f);
-            nvg.drawHollowRoundRect(vg, cbX, cbY, 12f, 12f,
-                    elytraPreview ? RTConfigTheme.accentLight() : (cbHov ? RTConfigTheme.text70() : RTConfigTheme.controlBorder()), 3f, 1f);
-            if (elytraPreview) {
-                nvg.drawLine(vg, cbX + 2.8f, cbY + 6.2f, cbX + 5.2f, cbY + 8.8f, 1.5f, RTConfigTheme.onAccent(255));
-                nvg.drawLine(vg, cbX + 5.2f, cbY + 8.8f, cbX + 9.4f, cbY + 3.5f, 1.5f, RTConfigTheme.onAccent(255));
-            }
-            nvg.drawText(vg, ru ? "Просмотр Элитр (Elytra)" : "Elytra preview",
-                    cbX + 18f, cbY + 6.5f, RTConfigTheme.text85(), 9.2f, Fonts.MEDIUM);
-
-            // Cape Dropdown Selector
+            // Cape Dropdown Selector (None / Mojang)
             float ddX = stageX + 10f;
-            float ddY = capeBoxY + 39f;
+            float ddY = capeBoxY + 23f;
             float ddW = stageW - 20f;
             float ddH = 22f;
             boolean ddHov = inBox(mx, my, ddX, ddY, ddW, ddH);
@@ -358,25 +328,15 @@ public class RTConfigSkinMenuGui extends GuiScreen {
             nvg.drawText(vg, capeNames[activeCapeMode], ddX + 22f, ddY + 11.5f, RTConfigTheme.text100(), 9.6f, Fonts.MEDIUM);
             nvg.drawText(vg, capeDropdownOpen ? "▲" : "▼", ddX + ddW - 15f, ddY + 11.5f, RTConfigTheme.text70(), 8.0f, Fonts.SEMIBOLD);
 
-            // Flat 2D Cape or Elytra Preview centered below dropdown
+            // Flat 2D Cape Preview centered below dropdown
             float cpAreaY = ddY + ddH + 8f;
             float cpAreaH = capeBoxY + capeBoxH - cpAreaY - 8f;
             float cpCenterX = stageX + stageW * 0.5f;
             if (activeCapeMode > 0 && previewCapeImg != null) {
-                if (!elytraPreview) {
-                    float px = Math.min(5.0f, (cpAreaH - 2f) / 16f);
-                    float cw = 10f * px;
-                    float ch = 16f * px;
-                    drawImageRegion(vg, previewCapeImg, 1, 1, 10, 16, cpCenterX - cw * 0.5f, cpAreaY + (cpAreaH - ch) * 0.5f, px, false);
-                } else {
-                    // Draw dual Elytra wings side-by-side cleanly from cape UV (24..35, 0..21)
-                    float px = Math.min(3.5f, (cpAreaH - 2f) / 22f);
-                    float wingW = 12f * px;
-                    float wingH = 22f * px;
-                    float wy = cpAreaY + (cpAreaH - wingH) * 0.5f;
-                    drawImageRegion(vg, previewCapeImg, 24, 0, 12, 22, cpCenterX - wingW - 3f, wy, px, false);
-                    drawImageRegion(vg, previewCapeImg, 24, 0, 12, 22, cpCenterX + 3f, wy, px, true);
-                }
+                float px = Math.min(5.4f, (cpAreaH - 2f) / 16f);
+                float cw = 10f * px;
+                float ch = 16f * px;
+                drawImageRegion(vg, previewCapeImg, 1, 1, 10, 16, cpCenterX - cw * 0.5f, cpAreaY + (cpAreaH - ch) * 0.5f, px, false);
             } else {
                 nvg.drawRoundedRect(vg, cpCenterX - 24f, cpAreaY + 4f, 48f, cpAreaH - 8f, 0x28FFFFFF, 4f);
                 nvg.drawCenteredText(vg, ru ? "Нет плаща" : "No Cape", cpCenterX, cpAreaY + cpAreaH * 0.5f,
@@ -388,23 +348,18 @@ public class RTConfigSkinMenuGui extends GuiScreen {
             float rw = PANEL_W - rx - 16f;
 
             // Top Compact Action Strip
-            RTConfigStudioWidgets.drawStudioTextField(vg, rx, stageY, 152f, 24f,
+            RTConfigStudioWidgets.drawStudioTextField(vg, rx, stageY, 206f, 24f,
                     usernameInput, ru ? "Ник игрока..." : "Username...", inputFocused, caretOn);
 
-            boolean addUserHov = inBox(mx, my, rx + 157f, stageY, 68f, 24f);
-            RTConfigStudioWidgets.drawStudioButton(vg, rx + 157f, stageY, 68f, 24f, 6.5f,
+            boolean addUserHov = inBox(mx, my, rx + 212f, stageY, 78f, 24f);
+            RTConfigStudioWidgets.drawStudioButton(vg, rx + 212f, stageY, 78f, 24f, 6.5f,
                     ru ? "+ Ник" : "+ Add", 9.6f, Fonts.SEMIBOLD, true, addUserHov,
                     RTConfigStudioWidgets.smoothHover("sk_add_user", addUserHov), true, false);
 
-            boolean upSkinHov = inBox(mx, my, rx + 231f, stageY, 92f, 24f);
-            RTConfigStudioWidgets.drawStudioButton(vg, rx + 231f, stageY, 92f, 24f, 6.5f,
+            boolean upSkinHov = inBox(mx, my, rx + 296f, stageY, rw - 296f, 24f);
+            RTConfigStudioWidgets.drawStudioButton(vg, rx + 296f, stageY, rw - 296f, 24f, 6.5f,
                     ru ? "+ Скин .png" : "+ Skin PNG", 9.3f, Fonts.SEMIBOLD, true, upSkinHov,
                     RTConfigStudioWidgets.smoothHover("sk_up_skin", upSkinHov), false, false);
-
-            boolean upCapeHov = inBox(mx, my, rx + 329f, stageY, 93f, 24f);
-            RTConfigStudioWidgets.drawStudioButton(vg, rx + 329f, stageY, 93f, 24f, 6.5f,
-                    ru ? "+ Плащ .png" : "+ Cape PNG", 9.3f, Fonts.SEMIBOLD, true, upCapeHov,
-                    RTConfigStudioWidgets.smoothHover("sk_up_cape", upCapeHov), false, false);
 
             // Horizontal Wrapping Profile Card Grid Container
             float gridX = rx;
@@ -452,7 +407,7 @@ public class RTConfigSkinMenuGui extends GuiScreen {
                     BufferedImage pSkin = RTConfigSkinManager.INSTANCE.getProfileSkinImage(prof);
                     BufferedImage pCape = (isAct && activeCapeMode > 0)
                             ? RTConfigSkinManager.INSTANCE.getCapeImageForMode(activeCapeMode)
-                            : (prof.capeMode >= 4 && prof.capeMode <= 7 ? RTConfigSkinManager.INSTANCE.getCapeImageForMode(prof.capeMode) : null);
+                            : null;
                     boolean pSlim = prof.armModel == 2;
 
                     float spriteStageCenterY = cy + 37f;
@@ -474,7 +429,7 @@ public class RTConfigSkinMenuGui extends GuiScreen {
                         nvg.drawCenteredText(vg, "✕", cx + cardW - 11f, cy + 11.5f, 0xFFFFFFFF, 8.0f, Fonts.BOLD);
                     }
 
-                    // Bottom Nameplate Bar (Prism Blue/Accent Highlight on active profile)
+                    // Bottom Nameplate Bar (Accent highlight on active profile)
                     float barH = 19f;
                     float barY = cy + cardH - barH - 3f;
                     float barX = cx + 3f;
@@ -560,7 +515,7 @@ public class RTConfigSkinMenuGui extends GuiScreen {
         nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, RTConfigTheme.controlBorder(), 8f, 1.0f);
     }
 
-    private static void drawPrismRadio(NanoVGHelper nvg, long vg, float cx, float cy, boolean selected, String label, boolean hovered) {
+    private static void drawRadioOption(NanoVGHelper nvg, long vg, float cx, float cy, boolean selected, String label, boolean hovered) {
         int accent = RTConfigTheme.accent();
         float rx = cx + 6f;
         nvg.drawCircle(vg, rx, cy, 5.5f, selected ? RTConfigTheme.withAlpha(accent, 45) : 0xFF15161B);
@@ -716,30 +671,23 @@ public class RTConfigSkinMenuGui extends GuiScreen {
         float stageH = 156f;
         float capeBoxY = 280f;
         float ddX = stageX + 10f;
-        float ddY = capeBoxY + 39f;
+        float ddY = capeBoxY + 23f;
         float ddW = stageW - 20f;
         float ddH = 22f;
 
         // 1. Handle Floating Cape Dropdown Menu first if open
         if (capeDropdownOpen) {
+            int capeCount = 2;
             float itemH = 20f;
-            float menuH = 8 * itemH + 8f;
+            float menuH = capeCount * itemH + 8f;
             float menuY = ddY - menuH - 4f;
             if (inBox(mx, my, ddX, menuY, ddW, menuH)) {
-                for (int i = 0; i < 8; i++) {
+                for (int i = 0; i < capeCount; i++) {
                     float iy = menuY + 4f + i * itemH;
                     if (inBox(mx, my, ddX + 4f, iy, ddW - 8f, itemH)) {
                         capeDropdownOpen = false;
-                        if (i == 3) {
-                            RTConfigSkinManager.INSTANCE.updateActiveProfileArmAndCape(
-                                    RTConfigVisualsConfig.customSkinArmModel, 3);
-                            if (RTConfigVisualsConfig.customSkinCapePath == null || RTConfigVisualsConfig.customSkinCapePath.trim().isEmpty()) {
-                                RTConfigSkinManager.INSTANCE.pickLocalCapeFile();
-                            }
-                        } else {
-                            RTConfigSkinManager.INSTANCE.updateActiveProfileArmAndCape(
-                                    RTConfigVisualsConfig.customSkinArmModel, i);
-                        }
+                        RTConfigSkinManager.INSTANCE.updateActiveProfileArmAndCape(
+                                RTConfigVisualsConfig.customSkinArmModel, i);
                         return;
                     }
                 }
@@ -798,11 +746,7 @@ public class RTConfigSkinMenuGui extends GuiScreen {
             return;
         }
 
-        // Cape Elytra Preview Checkbox & Dropdown
-        if (inBox(mx, my, stageX + 10f, capeBoxY + 18f, stageW - 20f, 18f)) {
-            elytraPreview = !elytraPreview;
-            return;
-        }
+        // Cape Dropdown
         if (inBox(mx, my, ddX, ddY, ddW, ddH)) {
             capeDropdownOpen = true;
             return;
@@ -811,22 +755,18 @@ public class RTConfigSkinMenuGui extends GuiScreen {
         // Right Pane Top Bar
         float rx = 246f;
         float rw = PANEL_W - rx - 16f;
-        if (inBox(mx, my, rx, stageY, 152f, 24f)) {
+        if (inBox(mx, my, rx, stageY, 206f, 24f)) {
             inputFocused = true;
             return;
         }
         inputFocused = false;
 
-        if (inBox(mx, my, rx + 157f, stageY, 68f, 24f)) {
+        if (inBox(mx, my, rx + 212f, stageY, 78f, 24f)) {
             applyEnteredUsername();
             return;
         }
-        if (inBox(mx, my, rx + 231f, stageY, 92f, 24f)) {
+        if (inBox(mx, my, rx + 296f, stageY, rw - 296f, 24f)) {
             RTConfigSkinManager.INSTANCE.pickLocalSkinFile();
-            return;
-        }
-        if (inBox(mx, my, rx + 329f, stageY, 93f, 24f)) {
-            RTConfigSkinManager.INSTANCE.pickLocalCapeFile();
             return;
         }
 

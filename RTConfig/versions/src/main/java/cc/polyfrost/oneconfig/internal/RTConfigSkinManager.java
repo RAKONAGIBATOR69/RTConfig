@@ -47,10 +47,10 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Client-side CustomSkinLoader & Cape Manager for 1.8.9:
- * - Resolves skins and capes from Mojang SessionServer / Ashcon / OptiFine / direct mirrors
- * - Loads local custom .png skins and capes via off-GL-thread file dialogs
+ * - Resolves skins and Mojang capes from Mojang SessionServer / Ashcon / direct mirrors
+ * - Loads local custom .png skins via off-GL-thread file dialogs
  * - Converts legacy 64x32 skins to 64x64, detects Slim (Alex) vs Classic (Steve), and saves crisp head thumbnails
- * - Manages saved Prism-style skin+cape profiles in OneConfig/rtconfig/skin_profiles.json
+ * - Manages saved skin & cape profiles in OneConfig/rtconfig/skin_profiles.json
  */
 public final class RTConfigSkinManager {
     public static final RTConfigSkinManager INSTANCE = new RTConfigSkinManager();
@@ -66,7 +66,7 @@ public final class RTConfigSkinManager {
         public String username = "";
         public String skinPath = "";
         public int armModel = 0; // 0 = auto, 1 = classic, 2 = slim
-        public int capeMode = 1; // 0 = none, 1 = Mojang, 2 = OptiFine, 3 = custom PNG
+        public int capeMode = 1; // 0 = none, 1 = Mojang
         public String capePath = "";
         public String headThumbPath = "";
         public long updatedAt = 0L;
@@ -211,42 +211,25 @@ public final class RTConfigSkinManager {
     }
 
     public BufferedImage getCapeImageForMode(int mode) {
-        if (mode >= 4 && mode <= 7) {
-            return getOrCreateBuiltInCape(mode);
-        }
-        if (mode == RTConfigVisualsConfig.customSkinCapeMode && activeCapeImage != null) {
+        if (mode == 1) {
             return activeCapeImage;
         }
-        return activeCapeImage;
+        return null;
     }
 
     public void reloadCapeFromConfig(boolean showToast) {
-        if (!RTConfigVisualsConfig.customSkinCapeEnabled || RTConfigVisualsConfig.customSkinCapeMode == 0) {
+        if (!RTConfigVisualsConfig.customSkinCapeEnabled || RTConfigVisualsConfig.customSkinCapeMode <= 0) {
             clearCapeTextureOnly();
             return;
         }
-        int mode = RTConfigVisualsConfig.customSkinCapeMode;
-        if (mode >= 4 && mode <= 7) {
-            long token = capeSeq.incrementAndGet();
-            BufferedImage built = getOrCreateBuiltInCape(mode);
-            if (built != null) {
-                uploadCapeOnMainThread(token, built, showToast);
-            }
-            return;
+        String user = RTConfigVisualsConfig.customSkinUsername;
+        if ((user == null || user.trim().isEmpty()) && Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {
+            user = Minecraft.getMinecraft().getSession().getUsername();
         }
-        if (mode == 3) {
-            String path = RTConfigVisualsConfig.customSkinCapePath;
-            if (path != null && !path.trim().isEmpty()) {
-                loadLocalCapeAsync(path.trim(), showToast);
-            }
+        if (user != null && !user.trim().isEmpty()) {
+            applyCapeForUsernameAsync(user.trim(), 1, showToast);
         } else {
-            String user = RTConfigVisualsConfig.customSkinUsername;
-            if ((user == null || user.trim().isEmpty()) && Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null) {
-                user = Minecraft.getMinecraft().getSession().getUsername();
-            }
-            if (user != null && !user.trim().isEmpty()) {
-                applyCapeForUsernameAsync(user.trim(), mode, showToast);
-            }
+            clearCapeTextureOnly();
         }
     }
 
@@ -287,8 +270,8 @@ public final class RTConfigSkinManager {
                         File thumbFile = saveHeadThumbnail("user_" + sanitizeKey(username), normalized);
                         upsertUsernameProfile(username, cachedModel, thumbFile, true);
                         uploadSkinOnMainThread(token, normalized, cachedModel, username, showToast, onComplete);
-                        if (RTConfigVisualsConfig.customSkinCapeEnabled && (RTConfigVisualsConfig.customSkinCapeMode == 1 || RTConfigVisualsConfig.customSkinCapeMode == 2)) {
-                            applyCapeForUsernameAsync(username, RTConfigVisualsConfig.customSkinCapeMode, false);
+                        if (RTConfigVisualsConfig.customSkinCapeEnabled && RTConfigVisualsConfig.customSkinCapeMode > 0) {
+                            applyCapeForUsernameAsync(username, 1, false);
                         }
                         return;
                     }
@@ -338,12 +321,10 @@ public final class RTConfigSkinManager {
                     BufferedImage mojangCape = downloadSkinImage(resolved.capeUrl);
                     if (isValidCapeImage(mojangCape)) {
                         saveCapeCache("mojang_" + username, mojangCape);
-                        if (RTConfigVisualsConfig.customSkinCapeEnabled && RTConfigVisualsConfig.customSkinCapeMode == 1) {
+                        if (RTConfigVisualsConfig.customSkinCapeEnabled && RTConfigVisualsConfig.customSkinCapeMode > 0) {
                             uploadCapeOnMainThread(capeSeq.incrementAndGet(), mojangCape, false);
                         }
                     }
-                } else if (RTConfigVisualsConfig.customSkinCapeEnabled && RTConfigVisualsConfig.customSkinCapeMode == 2) {
-                    applyCapeForUsernameAsync(username, 2, false);
                 }
             } catch (Throwable t) {
                 if (showToast && token == requestSeq.get()) {
@@ -412,13 +393,30 @@ public final class RTConfigSkinManager {
                 }
                 BufferedImage normalized = normalizeSkinImage(img);
                 String model = detectSlimFromImage(normalized) ? "slim" : "default";
-                String cleanName = stripExtension(file.getName());
-                File storedFile = new File(getCacheDir(), "local_" + sanitizeKey(cleanName) + "_" + Math.abs(file.getAbsolutePath().hashCode()) + ".png");
-                ImageIO.write(normalized, "png", storedFile);
-                File thumbFile = saveHeadThumbnail("local_" + sanitizeKey(cleanName) + "_" + Math.abs(file.getAbsolutePath().hashCode()), normalized);
+                String rawBase = stripExtension(file.getName());
+                boolean alreadyCached = false;
+                try {
+                    File parent = file.getParentFile();
+                    alreadyCached = parent != null
+                            && parent.getCanonicalFile().equals(getCacheDir().getCanonicalFile())
+                            && file.getName().toLowerCase(Locale.ENGLISH).startsWith("local_");
+                } catch (Throwable ignored) {
+                }
+                String cleanName = stripLocalPrefixes(rawBase);
+                String cacheKey;
+                File storedFile;
+                if (alreadyCached) {
+                    cacheKey = rawBase;
+                    storedFile = file;
+                } else {
+                    cacheKey = "local_" + sanitizeKey(cleanName) + "_" + Math.abs(file.getAbsolutePath().hashCode());
+                    storedFile = new File(getCacheDir(), cacheKey + ".png");
+                    ImageIO.write(normalized, "png", storedFile);
+                }
+                File thumbFile = saveHeadThumbnail(cacheKey, normalized);
                 upsertLocalProfile(cleanName, storedFile.getAbsolutePath(), model, thumbFile, true);
                 if (token != requestSeq.get()) return;
-                uploadSkinOnMainThread(token, normalized, model, file.getName(), showToast, onUpdated);
+                uploadSkinOnMainThread(token, normalized, model, cleanName, showToast, onUpdated);
             } catch (Throwable t) {
                 if (showToast && token == requestSeq.get()) {
                     notifyOnMainThread(
@@ -430,92 +428,10 @@ public final class RTConfigSkinManager {
         });
     }
 
-    public void pickLocalCapeFile() {
-        pickLocalCapeFile(null);
-    }
-
-    public void pickLocalCapeFile(Runnable onUpdated) {
-        String title = RTConfigI18n.isRussian()
-                ? "Выберите PNG-файл плаща (64x32 или HD)"
-                : "Choose Cape PNG File (64x32 or HD)";
-        RTConfigAssetBridgeImpl.INSTANCE.pickFileAsync(title, new String[]{"png"}, selectedPath -> {
-            if (selectedPath == null || selectedPath.trim().isEmpty()) {
-                return;
-            }
-            RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
-            cfg.enabled = true;
-            RTConfigVisualsConfig.customSkinCapeEnabled = true;
-            RTConfigVisualsConfig.customSkinCapeMode = 3;
-            RTConfigVisualsConfig.customSkinCapePath = selectedPath;
-            cfg.save();
-
-            SkinProfile active = findProfileById(activeProfileId);
-            if (active != null) {
-                active.capeMode = 3;
-                active.capePath = selectedPath;
-                active.updatedAt = System.currentTimeMillis();
-                saveProfiles();
-            }
-            loadLocalCapeAsync(selectedPath, true, onUpdated);
-        });
-    }
-
-    public void loadLocalCapeAsync(String path, boolean showToast) {
-        loadLocalCapeAsync(path, showToast, null);
-    }
-
-    public void loadLocalCapeAsync(String path, boolean showToast, Runnable onUpdated) {
-        if (path == null || path.trim().isEmpty()) return;
-        final File file = new File(path.trim());
-        final long token = capeSeq.incrementAndGet();
-        executor.submit(() -> {
-            try {
-                if (!file.isFile()) {
-                    if (showToast && token == capeSeq.get()) {
-                        notifyOnMainThread("CustomSkinLoader",
-                                RTConfigI18n.isRussian() ? "Файл плаща не найден." : "Cape file not found.");
-                    }
-                    return;
-                }
-                BufferedImage img = ImageIO.read(file);
-                if (!isValidCapeImage(img)) {
-                    if (showToast && token == capeSeq.get()) {
-                        notifyOnMainThread("CustomSkinLoader",
-                                RTConfigI18n.isRussian()
-                                        ? "Неверный размер плаща. Нужен 64x32 (2:1), 22x17 или HD."
-                                        : "Invalid cape dimensions. Use 64x32 (2:1), 22x17, or HD.");
-                    }
-                    return;
-                }
-                BufferedImage normalized = normalizeCapeImage(img);
-                File stored = new File(getCapeDir(), "custom_" + Math.abs(file.getAbsolutePath().hashCode()) + ".png");
-                ImageIO.write(normalized, "png", stored);
-                SkinProfile active = findProfileById(activeProfileId);
-                if (active != null) {
-                    active.capeMode = 3;
-                    active.capePath = stored.getAbsolutePath();
-                    active.updatedAt = System.currentTimeMillis();
-                    saveProfiles();
-                }
-                if (token != capeSeq.get()) return;
-                uploadCapeOnMainThread(token, normalized, showToast);
-                if (onUpdated != null) {
-                    Minecraft mc = Minecraft.getMinecraft();
-                    if (mc != null) mc.addScheduledTask(onUpdated);
-                }
-            } catch (Throwable t) {
-                if (showToast && token == capeSeq.get()) {
-                    notifyOnMainThread("CustomSkinLoader",
-                            (RTConfigI18n.isRussian() ? "Ошибка чтения плаща: " : "Failed to read cape: ") + t.getMessage());
-                }
-            }
-        });
-    }
-
     public void applyCapeForUsernameAsync(String rawName, int mode, boolean showToast) {
         final String username = rawName == null ? "" : rawName.trim();
-        if (username.isEmpty() || (mode != 1 && mode != 2)) {
-            if (mode == 0) {
+        if (username.isEmpty() || mode <= 0) {
+            if (mode <= 0) {
                 clearCapeTextureOnly();
             }
             return;
@@ -523,7 +439,7 @@ public final class RTConfigSkinManager {
         final long token = capeSeq.incrementAndGet();
         executor.submit(() -> {
             try {
-                String cacheKey = (mode == 2 ? "optifine_" : "mojang_") + username;
+                String cacheKey = "mojang_" + username;
                 File cached = getCapeCacheFile(cacheKey);
                 if (cached.isFile() && (System.currentTimeMillis() - cached.lastModified() < CACHE_TTL_MS)) {
                     BufferedImage img = ImageIO.read(cached);
@@ -535,17 +451,9 @@ public final class RTConfigSkinManager {
                 }
 
                 BufferedImage downloaded = null;
-                if (mode == 2) {
-                    String encoded = URLEncoder.encode(username, "UTF-8").replace("+", "%20");
-                    downloaded = downloadSkinImage("http://s.optifine.net/capes/" + encoded + ".png");
-                    if (!isValidCapeImage(downloaded)) {
-                        downloaded = downloadSkinImage("https://optifine.net/capes/" + encoded + ".png");
-                    }
-                } else {
-                    ResolvedSkin resolved = resolveOnlineSkin(username);
-                    if (resolved != null && resolved.capeUrl != null && !resolved.capeUrl.isEmpty()) {
-                        downloaded = downloadSkinImage(resolved.capeUrl);
-                    }
+                ResolvedSkin resolved = resolveOnlineSkin(username);
+                if (resolved != null && resolved.capeUrl != null && !resolved.capeUrl.isEmpty()) {
+                    downloaded = downloadSkinImage(resolved.capeUrl);
                 }
 
                 if (isValidCapeImage(downloaded)) {
@@ -553,12 +461,14 @@ public final class RTConfigSkinManager {
                     saveCapeCache(cacheKey, normalized);
                     if (token != capeSeq.get()) return;
                     uploadCapeOnMainThread(token, normalized, showToast);
-                } else if (showToast && token == capeSeq.get()) {
+                } else if (token == capeSeq.get()) {
                     clearCapeTextureOnly();
-                    notifyOnMainThread("CustomSkinLoader",
-                            RTConfigI18n.isRussian()
-                                    ? ("Плащ не найден для " + username)
-                                    : ("No cape found for " + username));
+                    if (showToast) {
+                        notifyOnMainThread("CustomSkinLoader",
+                                RTConfigI18n.isRussian()
+                                        ? ("Плащ Mojang не найден для " + username)
+                                        : ("No Mojang cape found for " + username));
+                    }
                 }
             } catch (Throwable ignored) {
             }
@@ -571,16 +481,16 @@ public final class RTConfigSkinManager {
         activeProfileId = profile.id;
         lastSwitchMs = System.currentTimeMillis();
 
+        int normalizedCape = (profile.capeMode <= 0) ? 0 : 1;
+        profile.capeMode = normalizedCape;
+
         RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
         cfg.enabled = true;
         RTConfigVisualsConfig.customSkinEnabled = true;
         RTConfigVisualsConfig.customSkinSource = profile.sourceType;
         RTConfigVisualsConfig.customSkinArmModel = profile.armModel;
-        RTConfigVisualsConfig.customSkinCapeMode = profile.capeMode;
-        RTConfigVisualsConfig.customSkinCapeEnabled = profile.capeMode > 0;
-        if (profile.capePath != null) {
-            RTConfigVisualsConfig.customSkinCapePath = profile.capePath;
-        }
+        RTConfigVisualsConfig.customSkinCapeMode = normalizedCape;
+        RTConfigVisualsConfig.customSkinCapeEnabled = normalizedCape > 0;
         if (profile.sourceType == 1) {
             RTConfigVisualsConfig.customSkinFilePath = profile.skinPath;
             if (profile.username != null && !profile.username.isEmpty()) {
@@ -597,35 +507,32 @@ public final class RTConfigSkinManager {
             applyUsernameSkinAsync(profile.username, showToast);
         }
 
-        if (profile.capeMode == 0) {
+        if (normalizedCape == 0) {
             clearCapeTextureOnly();
-        } else if (profile.capeMode >= 4 && profile.capeMode <= 7) {
-            long token = capeSeq.incrementAndGet();
-            BufferedImage built = getOrCreateBuiltInCape(profile.capeMode);
-            if (built != null) uploadCapeOnMainThread(token, built, false);
-        } else if (profile.capeMode == 3 && profile.capePath != null && !profile.capePath.trim().isEmpty()) {
-            loadLocalCapeAsync(profile.capePath, false);
         } else {
             String user = profile.username != null && !profile.username.trim().isEmpty()
                     ? profile.username.trim()
                     : (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().getSession() != null
                     ? Minecraft.getMinecraft().getSession().getUsername() : "");
             if (!user.isEmpty()) {
-                applyCapeForUsernameAsync(user, profile.capeMode, false);
+                applyCapeForUsernameAsync(user, 1, false);
+            } else {
+                clearCapeTextureOnly();
             }
         }
     }
 
     public void updateActiveProfileArmAndCape(int armModel, int capeMode) {
+        int clampedCape = (capeMode <= 0) ? 0 : 1;
         SkinProfile active = findProfileById(activeProfileId);
         if (active != null) {
-            updateProfileSettings(active, armModel, capeMode);
+            updateProfileSettings(active, armModel, clampedCape);
         } else {
             lastSwitchMs = System.currentTimeMillis();
             RTConfigVisualsConfig cfg = RTConfigVisualsConfig.getInstance();
             RTConfigVisualsConfig.customSkinArmModel = Math.max(0, Math.min(2, armModel));
-            RTConfigVisualsConfig.customSkinCapeMode = Math.max(0, Math.min(7, capeMode));
-            RTConfigVisualsConfig.customSkinCapeEnabled = capeMode > 0;
+            RTConfigVisualsConfig.customSkinCapeMode = clampedCape;
+            RTConfigVisualsConfig.customSkinCapeEnabled = clampedCape > 0;
             cfg.save();
             reloadCapeFromConfig(false);
         }
@@ -634,7 +541,7 @@ public final class RTConfigSkinManager {
     public void updateProfileSettings(SkinProfile profile, int armModel, int capeMode) {
         if (profile == null) return;
         profile.armModel = Math.max(0, Math.min(2, armModel));
-        profile.capeMode = Math.max(0, Math.min(7, capeMode));
+        profile.capeMode = (capeMode <= 0) ? 0 : 1;
         profile.updatedAt = System.currentTimeMillis();
         saveProfiles();
         if (profile.id != null && profile.id.equals(activeProfileId)) {
@@ -850,6 +757,7 @@ public final class RTConfigSkinManager {
     private synchronized void ensureProfilesLoaded() {
         if (profilesLoaded) return;
         profilesLoaded = true;
+        boolean dirty = false;
         File file = getProfilesFile();
         if (file.isFile()) {
             try (InputStreamReader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
@@ -859,6 +767,22 @@ public final class RTConfigSkinManager {
                     profiles.clear();
                     for (SkinProfile p : loaded) {
                         if (p != null && p.id != null && !p.id.isEmpty()) {
+                            if (p.sourceType == 1) {
+                                String cleaned = stripLocalPrefixes(stripExtension(p.name));
+                                if (!cleaned.equals(p.name)) {
+                                    p.name = cleaned;
+                                    dirty = true;
+                                }
+                            }
+                            int normCape = (p.capeMode <= 0) ? 0 : 1;
+                            if (p.capeMode != normCape) {
+                                p.capeMode = normCape;
+                                dirty = true;
+                            }
+                            if (p.capePath != null && !p.capePath.isEmpty()) {
+                                p.capePath = "";
+                                dirty = true;
+                            }
                             profiles.add(p);
                         }
                     }
@@ -871,13 +795,16 @@ public final class RTConfigSkinManager {
                 && !RTConfigVisualsConfig.customSkinFilePath.trim().isEmpty()) {
             File f = new File(RTConfigVisualsConfig.customSkinFilePath.trim());
             if (f.isFile()) {
-                upsertLocalProfile(stripExtension(f.getName()), f.getAbsolutePath(), null, null, false);
+                upsertLocalProfile(stripLocalPrefixes(stripExtension(f.getName())), f.getAbsolutePath(), null, null, false);
             }
         } else if (RTConfigVisualsConfig.customSkinUsername != null && !RTConfigVisualsConfig.customSkinUsername.trim().isEmpty()) {
             upsertUsernameProfile(RTConfigVisualsConfig.customSkinUsername.trim(), null, null, false);
         }
         if (activeProfileId.isEmpty() && !profiles.isEmpty()) {
             activeProfileId = profiles.get(0).id;
+        }
+        if (dirty) {
+            saveProfiles();
         }
     }
 
@@ -1097,7 +1024,7 @@ public final class RTConfigSkinManager {
     }
 
     /**
-     * Normalizes OptiFine 46x22 / 22x17 / 64x32 capes onto a crisp 64x32 (scaled) ARGB texture canvas.
+     * Normalizes 46x22 / 22x17 / 64x32 capes onto a crisp 64x32 (scaled) ARGB texture canvas.
      */
     private static BufferedImage normalizeCapeImage(BufferedImage src) {
         int w = src.getWidth();
@@ -1228,142 +1155,25 @@ public final class RTConfigSkinManager {
         return dir;
     }
 
-    private final BufferedImage[] builtInCapes = new BufferedImage[8];
-
-    public synchronized BufferedImage getOrCreateBuiltInCape(int mode) {
-        if (mode < 4 || mode > 7) return null;
-        if (builtInCapes[mode] != null) return builtInCapes[mode];
-        BufferedImage img = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);
-        if (mode == 4) {
-            // Copper Cape (Oxidized terracotta top -> patina teal bottom arch, matching Minecraft Copper Cape)
-            int[] front = new int[10 * 16];
-            for (int y = 0; y < 16; y++) {
-                for (int x = 0; x < 10; x++) {
-                    // Diagonal patina split + copper arch motif
-                    float diag = (x * 0.72f + (15 - y) * 1.05f);
-                    boolean isRim = (x == 0 || x == 9 || y == 0 || y == 15);
-                    boolean topArch = (x >= 2 && x <= 7 && y >= 1 && y <= 5) && !((x == 2 || x == 7) && y == 1);
-                    boolean botArch = (x >= 2 && x <= 7 && y >= 10 && y <= 15) && !((x == 2 || x == 7) && y == 10);
-                    int n = ((x * 7 + y * 13) % 5) - 2;
-                    int col;
-                    if (diag > 12.2f) {
-                        // Copper terracotta side
-                        col = topArch ? adjustColor(0xFF9C513D, n * 6) : (isRim ? adjustColor(0xFFB3684E, n * 5) : adjustColor(0xFFC4795E, n * 8));
-                    } else if (diag > 10.2f) {
-                        // Transitional weathered turquoise-tan edge
-                        col = adjustColor(0xFF839B84, n * 10);
-                    } else {
-                        // Oxidized Copper Teal side
-                        col = botArch ? adjustColor(0xFF3E6F64, n * 6) : (isRim ? adjustColor(0xFF4F9283, n * 6) : adjustColor(0xFF5CA895, n * 8));
-                    }
-                    front[y * 10 + x] = col;
-                }
-            }
-            paintCapeFacesAndElytra(img, front, 0xFF8A4938, 0xFF3A675D);
-        } else if (mode == 5) {
-            // Migrator Cape (Deep crimson banner with bold golden crown/chevron border)
-            int[] front = new int[10 * 16];
-            for (int y = 0; y < 16; y++) {
-                for (int x = 0; x < 10; x++) {
-                    boolean goldBorder = (x == 0 || x == 9 || y == 0 || y == 15);
-                    boolean goldStripe = (x == 4 || x == 5) && (y >= 3 && y <= 12)
-                            || (y == 5 || y == 6) && (x >= 2 && x <= 7);
-                    int n = ((x * 11 + y * 5) % 4) - 2;
-                    int col = goldBorder ? adjustColor(0xFFE5AD2A, n * 6)
-                            : (goldStripe ? adjustColor(0xFFF3C447, n * 6) : adjustColor(0xFF8C1D24, n * 7));
-                    front[y * 10 + x] = col;
-                }
-            }
-            paintCapeFacesAndElytra(img, front, 0xFF6B141A, 0xFFD0971E);
-        } else if (mode == 6) {
-            // Vanilla Cape (Pixel grass meadow -> rich soil -> deepslate base)
-            int[] front = new int[10 * 16];
-            for (int y = 0; y < 16; y++) {
-                for (int x = 0; x < 10; x++) {
-                    int n = ((x * 9 + y * 17) % 5) - 2;
-                    int overhang = 3 + ((x * 3 + 1) % 2);
-                    int col;
-                    if (y < overhang) {
-                        col = adjustColor(0xFF5EAA3E, n * 8);
-                    } else if (y < 10) {
-                        col = adjustColor(0xFF7B5438, n * 9);
-                    } else {
-                        col = adjustColor(0xFF5A5E66, n * 8);
-                    }
-                    front[y * 10 + x] = col;
-                }
-            }
-            paintCapeFacesAndElytra(img, front, 0xFF4D8A33, 0xFF4B4E54);
-        } else {
-            // Cherry Blossom Cape (Soft sky gradient + dark cherry branch & pink blossoms)
-            int[] front = new int[10 * 16];
-            for (int y = 0; y < 16; y++) {
-                for (int x = 0; x < 10; x++) {
-                    int n = ((x * 7 + y * 11) % 4) - 2;
-                    boolean branch = (x == 2 && y >= 6 && y <= 14) || (y == 8 && x >= 2 && x <= 6);
-                    boolean petal = ((x >= 3 && x <= 8 && y >= 2 && y <= 6) && ((x + y) % 3 != 0))
-                            || (x == 1 && y >= 4 && y <= 6) || (x == 7 && y == 11);
-                    int col;
-                    if (petal) {
-                        col = adjustColor(0xFFF69CC0, n * 8);
-                    } else if (branch) {
-                        col = adjustColor(0xFF472C2B, n * 5);
-                    } else {
-                        col = y < 8 ? adjustColor(0xFFFED8E7, n * 4) : adjustColor(0xFFF3B7D0, n * 5);
-                    }
-                    front[y * 10 + x] = col;
-                }
-            }
-            paintCapeFacesAndElytra(img, front, 0xFFEA9CBF, 0xFF472C2B);
-        }
-        builtInCapes[mode] = img;
-        return img;
-    }
-
-    private static void paintCapeFacesAndElytra(BufferedImage img, int[] front10x16, int edgeTop, int edgeBottom) {
-        // Fill base 64x32 transparent then paint standard Mojang Cape UVs
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 10; x++) {
-                int c = front10x16[y * 10 + x];
-                img.setRGB(1 + x, 1 + y, c);         // Front face (1..10, 1..16)
-                img.setRGB(12 + (9 - x), 1 + y, adjustColor(c, -14)); // Back face (12..21, 1..16)
-            }
-            // Side edges (0 and 11)
-            img.setRGB(0, 1 + y, front10x16[y * 10]);
-            img.setRGB(11, 1 + y, front10x16[y * 10 + 9]);
-        }
-        for (int x = 1; x <= 10; x++) {
-            img.setRGB(x, 0, edgeTop);
-            img.setRGB(x + 10, 0, edgeBottom);
-        }
-        // Elytra wing UV region at x=22..45, y=0..21 (clean folded/sculpted wing mapping derived from front cape pixels)
-        for (int ey = 0; ey < 22; ey++) {
-            for (int ex = 0; ex < 12; ex++) {
-                boolean wingShape = true;
-                if (ex < 2 && ey < 3) wingShape = false;
-                if (ex > 9 && ey > 18) wingShape = false;
-                if (ey == 0 && (ex < 3 || ex > 8)) wingShape = false;
-                if (!wingShape) continue;
-                int sx = Math.min(9, (ex * 10) / 12);
-                int sy = Math.min(15, (ey * 16) / 22);
-                int baseCol = front10x16[sy * 10 + sx];
-                int shaded = (ex == 0 || ex == 11 || ey == 21) ? adjustColor(baseCol, -24) : baseCol;
-                img.setRGB(24 + ex, ey, shaded);
-            }
-        }
-    }
-
-    private static int adjustColor(int argb, int delta) {
-        int a = (argb >>> 24) & 0xFF;
-        int r = Math.max(0, Math.min(255, ((argb >>> 16) & 0xFF) + delta));
-        int g = Math.max(0, Math.min(255, ((argb >>> 8) & 0xFF) + delta));
-        int b = Math.max(0, Math.min(255, (argb & 0xFF) + delta));
-        return (a << 24) | (r << 16) | (g << 8) | b;
-    }
-
     private static String sanitizeKey(String raw) {
         if (raw == null) return "skin";
         return raw.toLowerCase(Locale.ENGLISH).replaceAll("[^a-z0-9._-]", "_");
+    }
+
+    private static String stripLocalPrefixes(String name) {
+        if (name == null) return "Custom Skin";
+        String s = name.trim();
+        while (s.toLowerCase(Locale.ENGLISH).startsWith("local_")) {
+            s = s.substring(6);
+        }
+        if (s.matches(".*_\\d{4,}$")) {
+            int idx = s.lastIndexOf('_');
+            if (idx > 0) {
+                s = s.substring(0, idx);
+            }
+        }
+        s = s.replace('_', ' ').trim();
+        return s.isEmpty() ? "Custom Skin" : s;
     }
 
     private static String stripExtension(String name) {

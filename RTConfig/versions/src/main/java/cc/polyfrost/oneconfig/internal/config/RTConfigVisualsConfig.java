@@ -57,9 +57,9 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean customCrosshairEnabled = false;
 
     @Button(
-            name = "Crosshair Studio",
-            description = "Open the multi-color pixel & frame-animation studio (15x15, 30x30, 60x60, 120x120 and up to 16 frames).",
-            text = "Open Studio",
+            name = "Crosshair Editor",
+            description = "Open the multi-color canvas & frame-animation editor (15x15, 30x30, 60x60, 120x120 and up to 16 frames).",
+            text = "Open Editor",
             category = "Crosshair",
             subcategory = "Crosshair",
             size = 2
@@ -458,9 +458,9 @@ public class RTConfigVisualsConfig extends Config {
     public static boolean blockOverlayPatternEnabled = false;
 
     @Button(
-            name = "Pattern Studio",
+            name = "Pattern Editor",
             description = "Open the 16x16 painter to draw your custom faint blinking block emblem.",
-            text = "Open Studio",
+            text = "Open Editor",
             category = "Block Overlay",
             subcategory = "Surface Pattern",
             size = 2
@@ -1085,9 +1085,9 @@ public class RTConfigVisualsConfig extends Config {
     }
 
     @Button(
-            name = "Skin Studio",
-            description = "Open the interactive Prism-style Skin & Cape Manager with saved profiles and Elytra preview.",
-            text = "Open Studio",
+            name = "Skins & Capes",
+            description = "Open the interactive Skin & Cape Manager with saved profiles and 3D preview.",
+            text = "Open Editor",
             category = "Skins",
             subcategory = "Skins",
             size = 2
@@ -1098,7 +1098,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Switch(
             name = "Custom Cape",
-            description = "Equip a built-in, Mojang, OptiFine, or local .png cape alongside your skin.",
+            description = "Equip a Mojang account cape alongside your skin.",
             category = "Skins",
             subcategory = "Cape Model"
     )
@@ -1106,24 +1106,12 @@ public class RTConfigVisualsConfig extends Config {
 
     @Dropdown(
             name = "Cape Source",
-            description = "Select a built-in Minecraft cape, remote account cape, or custom local PNG.",
+            description = "Select whether to display no cape or the Mojang account cape.",
             category = "Skins",
             subcategory = "Cape Model",
-            options = {"None", "Mojang", "OptiFine", "Custom PNG", "Copper", "Migrator", "Vanilla", "Cherry"}
+            options = {"None", "Mojang"}
     )
     public static int customSkinCapeMode = 1;
-
-    @Button(
-            name = "Upload Cape",
-            description = "Pick a local 64x32 or HD cape .png texture from your computer.",
-            text = "Choose PNG",
-            category = "Skins",
-            subcategory = "Cape Model",
-            size = 2
-    )
-    public void pickCustomCapeFileBtn() {
-        RTConfigSkinManager.INSTANCE.pickLocalCapeFile();
-    }
 
     @Dropdown(
             name = "Arm Model",
@@ -1260,7 +1248,10 @@ public class RTConfigVisualsConfig extends Config {
         addDependency("customSkinArmModel", "customSkinEnabled");
         addDependency("customSkinScope", "customSkinEnabled");
         addDependency("customSkinCapeMode", "customSkinCapeEnabled");
-        addDependency("pickCustomCapeFileBtn", () -> customSkinCapeEnabled && customSkinCapeMode == 3);
+
+        if (customSkinCapeMode != 0 && customSkinCapeMode != 1) {
+            customSkinCapeMode = 1;
+        }
 
         INSTANCE = this;
     }

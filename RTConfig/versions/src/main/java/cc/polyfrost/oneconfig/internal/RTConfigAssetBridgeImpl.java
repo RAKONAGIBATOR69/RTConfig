@@ -1222,14 +1222,16 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             String psTitle = safeTitle.replace("'", "''");
             String psDir = resolveDefaultPickerDir().replace("'", "''");
             String psFilter = filter.toString().replace("'", "''");
-            String script = "Add-Type -AssemblyName System.Windows.Forms; "
+            String script = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
+                    + "Add-Type -AssemblyName System.Windows.Forms; "
                     + "$d = New-Object System.Windows.Forms.OpenFileDialog; "
                     + "$d.Title = '" + psTitle + "'; "
                     + "$d.InitialDirectory = '" + psDir + "'; "
                     + "$d.Filter = '" + psFilter + "'; "
                     + "$f = New-Object System.Windows.Forms.Form -Property @{TopMost=$true}; "
                     + "if ($d.ShowDialog($f) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::WriteLine($d.FileName) }";
-            Process proc = new ProcessBuilder("powershell.exe", "-NoProfile", "-STA", "-Command", script)
+            Process proc = new ProcessBuilder(
+                    "powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-STA", "-Command", script)
                     .redirectErrorStream(true)
                     .start();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -1240,7 +1242,10 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                     out.write(buf, 0, n);
                 }
             }
-            proc.waitFor();
+            if (!proc.waitFor(180L, java.util.concurrent.TimeUnit.SECONDS)) {
+                proc.destroyForcibly();
+                return null;
+            }
             String res = sanitizePickedPath(new String(out.toByteArray(), StandardCharsets.UTF_8));
             if (!res.isEmpty() && new File(res).isFile()) {
                 return res;
@@ -1269,23 +1274,35 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 }
                 filterDesc = desc.toString();
             }
+            long t0 = System.currentTimeMillis();
             File chosen = TinyFD.INSTANCE.openFileSelector(safeTitle, resolveDefaultPickerDir(), tinyPatterns, filterDesc);
-            tinyFdCompleted = true;
+            long elapsed = System.currentTimeMillis() - t0;
             if (chosen != null) {
                 String p = sanitizePickedPath(chosen.getAbsolutePath());
-                if (!p.isEmpty()) return p;
+                if (!p.isEmpty() && new File(p).isFile()) {
+                    return p;
+                }
             }
+            // If TinyFD returned null cleanly after >= 220ms, user explicitly canceled.
+            // If chosen != null failed file verification (e.g. non-ASCII path encoding mismatch), fall through.
+            tinyFdCompleted = (chosen == null) && (elapsed >= 220L);
         } catch (Throwable ignored) {
             tinyFdCompleted = false;
         }
         if (tinyFdCompleted) {
-            // User explicitly canceled TinyFD dialog — do not spawn a duplicate dialog
             return null;
         }
 
-        // 2. Headless OS fallback (Windows PowerShell WinForms dialog)
-        if (java.awt.GraphicsEnvironment.isHeadless()) {
-            return openPowerShellWindowsDialog(safeTitle, cleanExts);
+        // 2. Windows UTF-16 PowerShell OpenFileDialog fallback (handles Cyrillic paths & fullscreen cleanly)
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ENGLISH);
+        if (os.contains("win") || java.awt.GraphicsEnvironment.isHeadless()) {
+            String psPicked = openPowerShellWindowsDialog(safeTitle, cleanExts);
+            if (psPicked != null && !psPicked.isEmpty()) {
+                return psPicked;
+            }
+            if (java.awt.GraphicsEnvironment.isHeadless()) {
+                return null;
+            }
         }
 
         // 3. AWT / Swing foreground fallback with alwaysOnTop parent frame
@@ -1803,7 +1820,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
         }
 
         if (all || "VISUAL".equalsIgnoreCase(section)) {
-            out.add(modEntry("vis_crosshair", "VISUAL", "Crosshair", "Pixel-art & 16-frame animated crosshair studio.", SVGs.APERTURE_FILL.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.customCrosshairEnabled, true, false, "crosshair"));
+            out.add(modEntry("vis_crosshair", "VISUAL", "Crosshair", "Grid-art & 16-frame animated crosshair editor.", SVGs.APERTURE_FILL.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.customCrosshairEnabled, true, false, "crosshair"));
             out.add(modEntry("vis_hitcolor", "VISUAL", "Hit Color", "Custom tint & opacity when entities take damage.", SVGs.PAINT_BRUSH_BROAD_FILL.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.customHitColorEnabled, true, false, ""));
             out.add(modEntry("vis_timeweather", "VISUAL", "Atmosphere", "Lock client world time and weather cleanly.", SVGs.APERTURE_FILL.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.timeChangerEnabled, true, false, ""));
             out.add(modEntry("vis_zoom", "VISUAL", "Smooth Zoom", "Optical FOV zoom with scroll magnification.", SVGs.MAGNIFYING_GLASS_BOLD.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.zoomEnabled, true, true, ""));
@@ -1816,8 +1833,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("vis_inventory", "VISUAL", "Inventory", "Themed containers, hover glow & top header.", SVGs.BOX.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled, true, false, ""));
             out.add(modEntry("vis_viewmodel", "VISUAL", "Viewmodel", "First-person hand offset, scale, swing speed & low fire.", SVGs.BOX.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled, true, false, ""));
             out.add(modEntry("vis_chunkanim", "VISUAL", "Chunk Animator", "Smooth slide-in animation for loaded chunks.", SVGs.APERTURE_FILL.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled, true, false, ""));
-            out.add(modEntry("vis_mcfont", "VISUAL", "Global Font", "Switch Minecraft & UI font between Vanilla, Serif, Sharp, Pixel, and Clean.", SVGs.TEXT_INPUT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.getActiveFontEngine() != 0, true, false, ""));
-            out.add(modEntry("vis_customskin", "VISUAL", "Skins", "Prism-style skin & cape manager via nick or PNG.", SVGs.USERS_02.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.customSkinEnabled, true, false, "skinmenu"));
+            out.add(modEntry("vis_mcfont", "VISUAL", "Global Font", "Switch Minecraft & UI font between Vanilla, Serif, Sharp, and Clean.", SVGs.TEXT_INPUT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.getActiveFontEngine() != 0, true, false, ""));
+            out.add(modEntry("vis_customskin", "VISUAL", "Skins", "Custom skin & Mojang cape manager via nick or PNG.", SVGs.USERS_02.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.customSkinEnabled, true, false, "skinmenu"));
         }
 
         if (all || "MISC".equalsIgnoreCase(section)) {
@@ -1832,9 +1849,9 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("misc_reconnect", "MISC", "Auto Reconnect", "Auto-reconnect countdown & quick Reconnect button.", SVGs.ARROWS_CLOCKWISE_BOLD.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoReconnectEnabled, true, false, ""));
             out.add(modEntry("misc_backup", "MISC", "Config Backup", "Auto-backup configs and profiles on game exit.", SVGs.BOX.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoBackupOnExit, true, false, ""));
             out.add(modEntry("misc_optimizer", "MISC", "Optimizer", "Entity culling, particle cap, RAM clean & ping opt.", SVGs.GAUGE_FILL.filePath, "Optimizer", opt.enabled, true, false, ""));
-            out.add(modEntry("misc_mainmenu", "MISC", "Main Menu", "Minimalist studio layout, wallpapers & themes.", SVGs.LAYOUT_ALT.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.customMenuEnabled, true, false, "mainmenu"));
+            out.add(modEntry("misc_mainmenu", "MISC", "Main Menu", "Minimalist menu layout, wallpapers & themes.", SVGs.LAYOUT_ALT.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.customMenuEnabled, true, false, "mainmenu"));
             out.add(modEntry("misc_loading", "MISC", "Loading", "Themed splash & world-load bar with tips.", SVGs.APERTURE_FILL.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled, true, false, ""));
-            out.add(modEntry("vis_cursor", "MISC", "Custom Cursor", "Vector/pixel GUI cursor & click animations.", SVGs.PICKER.filePath, "Custom Cursor", cursor.enabled && RTConfigCursorConfig.customCursorEnabled, true, false, "cursor"));
+            out.add(modEntry("vis_cursor", "MISC", "Custom Cursor", "Vector & 16x16 GUI cursor & click animations.", SVGs.PICKER.filePath, "Custom Cursor", cursor.enabled && RTConfigCursorConfig.customCursorEnabled, true, false, "cursor"));
         }
 
         return out;
@@ -2057,7 +2074,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 return RTConfigVisualsConfig.chunkAnimatorEnabled;
             case "vis_mcfont":
                 if (!iface.enabled) iface.enabled = true;
-                RTConfigInterfaceConfig.gameFontEngine = (RTConfigInterfaceConfig.gameFontEngine == 0) ? 4 : 0;
+                RTConfigInterfaceConfig.gameFontEngine = (RTConfigInterfaceConfig.gameFontEngine == 0) ? 3 : 0;
                 RTConfigInterfaceConfig.customGameFontEnabled = (RTConfigInterfaceConfig.gameFontEngine != 0);
                 RTConfigInterfaceConfig.syncThemeFontState();
                 iface.save();

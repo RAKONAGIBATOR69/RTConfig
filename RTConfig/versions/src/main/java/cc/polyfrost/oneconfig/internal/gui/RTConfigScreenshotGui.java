@@ -3,21 +3,15 @@ package cc.polyfrost.oneconfig.internal.gui;
 import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
-import cc.polyfrost.oneconfig.internal.renderer.RTConfigGifDecoder;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
+import cc.polyfrost.oneconfig.renderer.asset.AssetHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-import org.lwjgl.system.MemoryUtil;
 
 import javax.imageio.ImageIO;
 import java.awt.Toolkit;
@@ -28,85 +22,26 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
- * High-reliability in-game Screenshot Viewer & Manager for 1.8.9 (ScreenshotViewer-style):
- * - Asynchronous worker decoding into RGBA buffers + bounded LRU OpenGL texture cache
- * - Direct OpenGL SDF rounded quad rendering (bypasses NanoVG dynamic image driver issues)
+ * In-game Screenshot Viewer & Manager for 1.8.9 (ScreenshotViewer-style):
+ * - Uses AssetHelper async decoding + NanoVG texture pipeline inside LwjglManagerImpl (no LaunchClassLoader LWJGL3 errors)
  * - 3x2 gallery grid with mouse-wheel scrolling + lightbox view with zoom, drag-pan & keyboard nav
  * - Clipboard copy, file deletion with instant cache eviction, and Open Folder action
  */
 public class RTConfigScreenshotGui extends GuiScreen {
     private static final int PANEL_W = 584;
     private static final int PANEL_H = 408;
-    private static final int MAX_GL_TEXTURES = 24;
-
-    private static final class DecodedEntry {
-        final RTConfigGifDecoder.DecodedFrame frame;
-        final int origWidth;
-        final int origHeight;
-        final long lastModified;
-        final boolean failed;
-
-        DecodedEntry(RTConfigGifDecoder.DecodedFrame frame, int origWidth, int origHeight, long lastModified, boolean failed) {
-            this.frame = frame;
-            this.origWidth = origWidth;
-            this.origHeight = origHeight;
-            this.lastModified = lastModified;
-            this.failed = failed;
-        }
-    }
-
-    private static final class GlTexEntry {
-        int texId;
-        final int width;
-        final int height;
-        final int origWidth;
-        final int origHeight;
-        final long lastModified;
-
-        GlTexEntry(int texId, int width, int height, int origWidth, int origHeight, long lastModified) {
-            this.texId = texId;
-            this.width = width;
-            this.height = height;
-            this.origWidth = origWidth;
-            this.origHeight = origHeight;
-            this.lastModified = lastModified;
-        }
-    }
 
     private final GuiScreen parentScreen;
     private final List<File> screenshots = new ArrayList<>();
-    private final Map<String, DecodedEntry> pendingDecoded = new ConcurrentHashMap<>();
-    private final Set<String> loadingKeys = Collections.newSetFromMap(new ConcurrentHashMap<>());
-    private final LinkedHashMap<String, GlTexEntry> glTextures = new LinkedHashMap<String, GlTexEntry>(32, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, GlTexEntry> eldest) {
-            if (size() > MAX_GL_TEXTURES) {
-                if (eldest.getValue() != null && eldest.getValue().texId != 0) {
-                    deleteTextureSafe(eldest.getValue().texId);
-                }
-                return true;
-            }
-            return false;
-        }
-    };
 
-    private ExecutorService decodeExecutor;
     private int scrollRow = 0;
     private int selectedIndex = -1; // -1 = grid view, >= 0 = lightbox view
     private float zoom = 1.0f;
@@ -124,69 +59,35 @@ public class RTConfigScreenshotGui extends GuiScreen {
 
     @Override
     public void initGui() {
-        ensureExecutor();
         refreshScreenshots();
     }
 
     @Override
     public void onGuiClosed() {
-        clearAllTextures();
-        shutdownExecutor();
+        invalidateAllCaches();
         super.onGuiClosed();
     }
 
-    private void ensureExecutor() {
-        if (decodeExecutor == null || decodeExecutor.isShutdown()) {
-            decodeExecutor = Executors.newFixedThreadPool(2, r -> {
-                Thread t = new Thread(r, "RTConfig-ScreenshotLoader");
-                t.setDaemon(true);
-                return t;
-            });
-        }
+    private static String thumbKey(File f) {
+        return "ss_thumb:" + f.getAbsolutePath();
     }
 
-    private void shutdownExecutor() {
-        if (decodeExecutor != null) {
-            try {
-                decodeExecutor.shutdownNow();
-            } catch (Throwable ignored) {
-            }
-            decodeExecutor = null;
-        }
+    private static String fullKey(File f) {
+        return "ss_full:" + f.getAbsolutePath();
     }
 
-    private void clearAllTextures() {
-        for (GlTexEntry e : glTextures.values()) {
-            if (e != null && e.texId != 0) {
-                deleteTextureSafe(e.texId);
+    private void invalidateAllCaches() {
+        for (File f : screenshots) {
+            if (f != null) {
+                evictFileCaches(f);
             }
         }
-        glTextures.clear();
-        pendingDecoded.clear();
-        loadingKeys.clear();
     }
 
     private void evictFileCaches(File f) {
         if (f == null) return;
-        String basePath = f.getAbsolutePath();
-        String[] prefixes = {"thumb:", "full:"};
-        for (String p : prefixes) {
-            String key = p + basePath;
-            pendingDecoded.remove(key);
-            loadingKeys.remove(key);
-            GlTexEntry removed = glTextures.remove(key);
-            if (removed != null && removed.texId != 0) {
-                deleteTextureSafe(removed.texId);
-            }
-        }
-    }
-
-    private static void deleteTextureSafe(int texId) {
-        if (texId == 0) return;
-        try {
-            GL11.glDeleteTextures(texId);
-        } catch (Throwable ignored) {
-        }
+        AssetHelper.INSTANCE.invalidateDynamicImage(thumbKey(f));
+        AssetHelper.INSTANCE.invalidateDynamicImage(fullKey(f));
     }
 
     private File getScreenshotsDir() {
@@ -241,122 +142,6 @@ public class RTConfigScreenshotGui extends GuiScreen {
             return png || jpg || bmp;
         } catch (Throwable ignored) {
             return false;
-        }
-    }
-
-    private void requestOrGetTexture(File file, boolean fullRes, int maxDim) {
-        if (file == null || !file.isFile()) return;
-        String key = (fullRes ? "full:" : "thumb:") + file.getAbsolutePath();
-        long mod = file.lastModified();
-
-        GlTexEntry existing = glTextures.get(key);
-        if (existing != null) {
-            if (existing.lastModified == mod && existing.texId != 0 && GL11.glIsTexture(existing.texId)) {
-                return;
-            }
-            glTextures.remove(key);
-            if (existing.texId != 0) deleteTextureSafe(existing.texId);
-        }
-
-        DecodedEntry pending = pendingDecoded.get(key);
-        if (pending != null) {
-            if (pending.lastModified == mod) {
-                return;
-            }
-            pendingDecoded.remove(key);
-        }
-
-        if (loadingKeys.contains(key)) return;
-        ensureExecutor();
-        loadingKeys.add(key);
-        final File target = file;
-        decodeExecutor.submit(() -> {
-            try {
-                RTConfigGifDecoder.DecodedMedia media = RTConfigGifDecoder.decodeFile(target, maxDim);
-                if (media != null && !media.frames.isEmpty()) {
-                    RTConfigGifDecoder.DecodedFrame frame = media.frames.get(0);
-                    pendingDecoded.put(key, new DecodedEntry(frame, media.width, media.height, mod, false));
-                } else {
-                    pendingDecoded.put(key, new DecodedEntry(null, 0, 0, mod, true));
-                }
-            } catch (Throwable ignored) {
-                pendingDecoded.put(key, new DecodedEntry(null, 0, 0, mod, true));
-            } finally {
-                loadingKeys.remove(key);
-            }
-        });
-    }
-
-    private void flushPendingUploads(int maxPerFrame) {
-        if (pendingDecoded.isEmpty()) return;
-        int uploaded = 0;
-        Iterator<Map.Entry<String, DecodedEntry>> it = pendingDecoded.entrySet().iterator();
-        while (it.hasNext() && uploaded < maxPerFrame) {
-            Map.Entry<String, DecodedEntry> entry = it.next();
-            DecodedEntry dec = entry.getValue();
-            if (dec == null || dec.failed || dec.frame == null) {
-                continue;
-            }
-            it.remove();
-            int texId = uploadFrameToGl(dec.frame);
-            if (texId != 0) {
-                GlTexEntry old = glTextures.put(entry.getKey(),
-                        new GlTexEntry(texId, dec.frame.width, dec.frame.height, dec.origWidth, dec.origHeight, dec.lastModified));
-                if (old != null && old.texId != 0 && old.texId != texId) {
-                    deleteTextureSafe(old.texId);
-                }
-                uploaded++;
-            }
-        }
-    }
-
-    private static int uploadFrameToGl(RTConfigGifDecoder.DecodedFrame frame) {
-        if (frame == null || frame.width <= 0 || frame.height <= 0 || frame.argbPixels == null) return 0;
-        ByteBuffer rgbaBuf = null;
-        int prevAlign = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
-        int prevRow = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
-        int prevSkipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
-        int prevSkipPx = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
-        int prevTex = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int prevPbo = RTConfigShaderCompat.unbindPixelUnpackBufferSafe();
-        try {
-            rgbaBuf = frame.toRgbaDirectBuffer();
-            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-            GlStateManager.enableTexture2D();
-            int texId = GL11.glGenTextures();
-            GlStateManager.bindTexture(texId);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL, 0);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, frame.width, frame.height, 0,
-                    GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, rgbaBuf);
-            return texId;
-        } catch (Throwable ignored) {
-            return 0;
-        } finally {
-            RTConfigShaderCompat.restorePixelUnpackBufferSafe(prevPbo);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, prevAlign);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, prevRow);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, prevSkipRows);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, prevSkipPx);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
-            GlStateManager.bindTexture(prevTex);
-            if (rgbaBuf != null) {
-                try {
-                    MemoryUtil.memFree(rgbaBuf);
-                } catch (Throwable ignored) {
-                }
-            }
         }
     }
 
@@ -512,7 +297,7 @@ public class RTConfigScreenshotGui extends GuiScreen {
             return;
         }
         if (inBox(mx, my, 148, btnY, 92, 22)) {
-            clearAllTextures();
+            invalidateAllCaches();
             refreshScreenshots();
             setStatus(ru ? "Обновлено" : "Refreshed");
             return;
@@ -645,25 +430,24 @@ public class RTConfigScreenshotGui extends GuiScreen {
         final int my = RTConfigStudioWidgets.toStudioMouse(mouseY, tyOrigin, scale);
         final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ENGLISH);
 
-        // Request async decode for currently visible grid cards or selected lightbox image,
-        // and upload decoded frames directly into OpenGL textures cleanly outside NanoVG begin/end!
+        // Pre-queue background decoding BEFORE NanoVG setupAndDraw flushes & begins frame
         if (selectedIndex >= 0 && selectedIndex < screenshots.size()) {
             File sel = screenshots.get(selectedIndex);
-            requestOrGetTexture(sel, true, 1600);
+            AssetHelper.INSTANCE.prequeueFileMedia(fullKey(sel), sel.getAbsolutePath(), 1600);
             if (selectedIndex + 1 < screenshots.size()) {
-                requestOrGetTexture(screenshots.get(selectedIndex + 1), true, 1600);
+                File next = screenshots.get(selectedIndex + 1);
+                AssetHelper.INSTANCE.prequeueFileMedia(fullKey(next), next.getAbsolutePath(), 1600);
             }
         } else if (!screenshots.isEmpty()) {
             int startIdx = scrollRow * 3;
             for (int slot = 0; slot < 6; slot++) {
                 int idx = startIdx + slot;
                 if (idx >= screenshots.size()) break;
-                requestOrGetTexture(screenshots.get(idx), false, 420);
+                File f = screenshots.get(idx);
+                AssetHelper.INSTANCE.prequeueFileMedia(thumbKey(f), f.getAbsolutePath(), 420);
             }
         }
-        flushPendingUploads(2);
 
-        // PASS 1: Panel chrome & empty image placeholders in NanoVG
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             nvg.drawRect(vg, 0, 0, this.width, this.height, 0x96060508);
@@ -688,124 +472,6 @@ public class RTConfigScreenshotGui extends GuiScreen {
                     RTConfigStudioWidgets.smoothHover("ss_top", topBtnHov), true, false);
             nvg.drawLine(vg, 18f, 48f, PANEL_W - 18f, 48f, 1f, RTConfigTheme.withAlpha(RTConfigTheme.divider(), 130));
 
-            if (selectedIndex >= 0 && selectedIndex < screenshots.size()) {
-                float boxX = 18f;
-                float boxY = 60f;
-                float boxW = PANEL_W - 36f;
-                float boxH = PANEL_H - 122f;
-                RTConfigStudioWidgets.drawStudioCard(vg, boxX, boxY, boxW, boxH, 9f,
-                        RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 180), RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 130));
-            } else if (screenshots.isEmpty()) {
-                nvg.drawRoundedRect(vg, 18, 62, PANEL_W - 36, PANEL_H - 116, RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 150), 9f);
-                nvg.drawCenteredText(vg, ru ? "Скриншоты не найдены" : "No screenshots yet",
-                        PANEL_W * 0.5f, 198f, RTConfigTheme.text85(), 12.5f, Fonts.SEMIBOLD);
-                nvg.drawCenteredText(vg, ru ? "Нажмите F2 в игре, чтобы сделать снимок" : "Press F2 in-game to capture a screenshot",
-                        PANEL_W * 0.5f, 216f, RTConfigTheme.text50(), 10f, Fonts.REGULAR);
-            } else {
-                int cardW = 174;
-                int cardH = 128;
-                int gapX = 13;
-                int gapY = 13;
-                int startX = 18;
-                int startY = 62;
-                int startIdx = scrollRow * 3;
-                for (int slot = 0; slot < 6; slot++) {
-                    int idx = startIdx + slot;
-                    if (idx >= screenshots.size()) break;
-                    int col = slot % 3;
-                    int row = slot / 3;
-                    int cx = startX + col * (cardW + gapX);
-                    int cy = startY + row * (cardH + gapY);
-                    nvg.drawRoundedRect(vg, cx, cy, cardW, cardH, RTConfigTheme.bgCard(), 8f);
-                }
-            }
-            nvg.resetTransform(vg);
-        });
-
-        // PASS 2: OpenGL SDF-rounded texture rendering (grid thumbnails or zoomed/fit lightbox image)
-        if (selectedIndex >= 0 && selectedIndex < screenshots.size()) {
-            File sel = screenshots.get(selectedIndex);
-            GlTexEntry tex = glTextures.get("full:" + sel.getAbsolutePath());
-            if (tex != null && tex.texId != 0) {
-                float boxX = 18f + 8f;
-                float boxY = 60f + 8f;
-                float boxW = PANEL_W - 36f - 16f;
-                float boxH = PANEL_H - 122f - 16f;
-                float fit = Math.min(boxW / Math.max(1f, tex.width), boxH / Math.max(1f, tex.height));
-                float fw = tex.width * fit * zoom;
-                float fh = tex.height * fit * zoom;
-                float dx = boxX + (boxW - fw) * 0.5f + panX;
-                float dy = boxY + (boxH - fh) * 0.5f + panY;
-
-                float scrClipX = txOrigin + boxX * scale;
-                float scrClipY = tyOrigin + boxY * scale;
-                float scrClipW = boxW * scale;
-                float scrClipH = boxH * scale;
-                enableGuiScissor(scrClipX, scrClipY, scrClipW, scrClipH);
-                try {
-                    RTConfigShaderPipeline.renderTexturedRoundedRect(
-                            tex.texId,
-                            txOrigin + dx * scale,
-                            tyOrigin + dy * scale,
-                            fw * scale,
-                            fh * scale,
-                            zoom > 1.01f ? 0f : 6f * scale,
-                            0f, 0f, 1f, 1f, 1.0f
-                    );
-                } finally {
-                    disableGuiScissor();
-                }
-            }
-        } else if (!screenshots.isEmpty()) {
-            int cardW = 174;
-            int cardH = 128;
-            int gapX = 13;
-            int gapY = 13;
-            int startX = 18;
-            int startY = 62;
-            int startIdx = scrollRow * 3;
-            for (int slot = 0; slot < 6; slot++) {
-                int idx = startIdx + slot;
-                if (idx >= screenshots.size()) break;
-                File f = screenshots.get(idx);
-                GlTexEntry tex = glTextures.get("thumb:" + f.getAbsolutePath());
-                if (tex != null && tex.texId != 0) {
-                    int col = slot % 3;
-                    int row = slot / 3;
-                    float cx = startX + col * (cardW + gapX);
-                    float cy = startY + row * (cardH + gapY);
-
-                    float imgAspect = (float) tex.width / Math.max(1f, tex.height);
-                    float boxAspect = (float) cardW / (float) cardH;
-                    float u0 = 0f, v0 = 0f, u1 = 1f, v1 = 1f;
-                    if (imgAspect > boxAspect) {
-                        float crop = (1f - (boxAspect / imgAspect)) * 0.5f;
-                        u0 = crop;
-                        u1 = 1f - crop;
-                    } else {
-                        float crop = (1f - (imgAspect / boxAspect)) * 0.5f;
-                        v0 = crop;
-                        v1 = 1f - crop;
-                    }
-                    RTConfigShaderPipeline.renderTexturedRoundedRect(
-                            tex.texId,
-                            txOrigin + cx * scale,
-                            tyOrigin + cy * scale,
-                            cardW * scale,
-                            cardH * scale,
-                            8f * scale,
-                            u0, v0, u1, v1, 1.0f
-                    );
-                }
-            }
-        }
-
-        // PASS 3: Foreground overlays, loading/error labels, filename scrims, zoom badge & bottom toolbar
-        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
-            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            nvg.translate(vg, txOrigin, tyOrigin);
-            nvg.scale(vg, scale, scale);
-
             int btnY = PANEL_H - 38;
             if (selectedIndex >= 0 && selectedIndex < screenshots.size()) {
                 File f = screenshots.get(selectedIndex);
@@ -813,12 +479,39 @@ public class RTConfigScreenshotGui extends GuiScreen {
                 float boxY = 60f;
                 float boxW = PANEL_W - 36f;
                 float boxH = PANEL_H - 122f;
-                String fullKey = "full:" + f.getAbsolutePath();
-                GlTexEntry tex = glTextures.get(fullKey);
-                DecodedEntry dec = pendingDecoded.get(fullKey);
+                RTConfigStudioWidgets.drawStudioCard(vg, boxX, boxY, boxW, boxH, 9f,
+                        RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 180), RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 130));
 
-                if (tex == null) {
-                    String msg = (dec != null && dec.failed)
+                String fKey = fullKey(f);
+                boolean loaded = false;
+                int[] dims = AssetHelper.INSTANCE.getDynamicImageSize(fKey);
+                if (dims != null && dims[0] > 0 && dims[1] > 0) {
+                    float padX = boxX + 8f;
+                    float padY = boxY + 8f;
+                    float padW = boxW - 16f;
+                    float padH = boxH - 16f;
+                    float fit = Math.min(padW / dims[0], padH / dims[1]);
+                    float fw = dims[0] * fit * zoom;
+                    float fh = dims[1] * fit * zoom;
+                    float dx = padX + (padW - fw) * 0.5f + panX;
+                    float dy = padY + (padH - fh) * 0.5f + panY;
+
+                    nvg.save(vg);
+                    nvg.intersectScissor(vg, padX, padY, padW, padH);
+                    loaded = nvg.drawFileImage(vg, fKey, f.getAbsolutePath(), dx, dy, fw, fh,
+                            zoom > 1.01f ? 0f : 6f, 1.0f, 1600);
+                    nvg.restore(vg);
+                } else {
+                    float padX = boxX + 8f;
+                    float padY = boxY + 8f;
+                    float padW = boxW - 16f;
+                    float padH = boxH - 16f;
+                    loaded = nvg.drawFileImage(vg, fKey, f.getAbsolutePath(), padX, padY, padW, padH, 6f, 1.0f, 1600);
+                    dims = AssetHelper.INSTANCE.getDynamicImageSize(fKey);
+                }
+
+                if (!loaded) {
+                    String msg = !f.isFile()
                             ? (ru ? "Ошибка загрузки изображения" : "Failed to load image")
                             : (ru ? "Загрузка..." : "Loading...");
                     nvg.drawCenteredText(vg, msg, PANEL_W * 0.5f, boxY + boxH * 0.5f, RTConfigTheme.text60(), 11.5f, Fonts.MEDIUM);
@@ -832,8 +525,8 @@ public class RTConfigScreenshotGui extends GuiScreen {
                     }
                 }
 
-                String resStr = (tex != null && tex.origWidth > 0 && tex.origHeight > 0)
-                        ? ("   •   " + tex.origWidth + "x" + tex.origHeight) : "";
+                String resStr = (dims != null && dims[0] > 0 && dims[1] > 0)
+                        ? ("   •   " + dims[0] + "x" + dims[1]) : "";
                 String meta = f.getName() + resStr + "   •   " + sdf.format(new Date(f.lastModified()))
                         + "   •   " + (f.length() / 1024L) + " KB";
                 nvg.drawCenteredText(vg, meta, PANEL_W * 0.5f, PANEL_H - 50f, RTConfigTheme.text60(), 9.2f, Fonts.REGULAR);
@@ -855,7 +548,13 @@ public class RTConfigScreenshotGui extends GuiScreen {
                 RTConfigStudioWidgets.drawStudioButton(vg, PANEL_W - 102, btnY, 84, 22, 6f, ru ? "К сетке" : "Grid", 10f, Fonts.SEMIBOLD,
                         true, bHov, RTConfigStudioWidgets.smoothHover("ss_grid", bHov), false, false);
             } else {
-                if (!screenshots.isEmpty()) {
+                if (screenshots.isEmpty()) {
+                    nvg.drawRoundedRect(vg, 18, 62, PANEL_W - 36, PANEL_H - 116, RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 150), 9f);
+                    nvg.drawCenteredText(vg, ru ? "Скриншоты не найдены" : "No screenshots yet",
+                            PANEL_W * 0.5f, 198f, RTConfigTheme.text85(), 12.5f, Fonts.SEMIBOLD);
+                    nvg.drawCenteredText(vg, ru ? "Нажмите F2 в игре, чтобы сделать снимок" : "Press F2 in-game to capture a screenshot",
+                            PANEL_W * 0.5f, 216f, RTConfigTheme.text50(), 10f, Fonts.REGULAR);
+                } else {
                     int cardW = 174;
                     int cardH = 128;
                     int gapX = 13;
@@ -873,11 +572,10 @@ public class RTConfigScreenshotGui extends GuiScreen {
                         int cy = startY + row * (cardH + gapY);
                         boolean hov = inBox(mx, my, cx, cy, cardW, cardH);
 
-                        String tKey = "thumb:" + f.getAbsolutePath();
-                        GlTexEntry tex = glTextures.get(tKey);
-                        DecodedEntry dec = pendingDecoded.get(tKey);
-                        if (tex == null) {
-                            String msg = (dec != null && dec.failed)
+                        nvg.drawRoundedRect(vg, cx, cy, cardW, cardH, RTConfigTheme.bgCard(), 8f);
+                        boolean drew = nvg.drawFileImageCover(vg, thumbKey(f), f.getAbsolutePath(), cx, cy, cardW, cardH, 8f, 1.0f, 420);
+                        if (!drew) {
+                            String msg = !f.isFile()
                                     ? (ru ? "Ошибка файла" : "Read Error")
                                     : (ru ? "Загрузка..." : "Loading...");
                             nvg.drawCenteredText(vg, msg, cx + cardW * 0.5f, cy + cardH * 0.5f - 4f, RTConfigTheme.text50(), 9.5f, Fonts.MEDIUM);
@@ -912,23 +610,6 @@ public class RTConfigScreenshotGui extends GuiScreen {
             }
             nvg.resetTransform(vg);
         });
-    }
-
-    private void enableGuiScissor(float guiX, float guiY, float guiW, float guiH) {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null) return;
-        ScaledResolution sr = new ScaledResolution(mc);
-        int sf = Math.max(1, sr.getScaleFactor());
-        int px = Math.round(guiX * sf);
-        int py = mc.displayHeight - Math.round((guiY + guiH) * sf);
-        int pw = Math.max(1, Math.round(guiW * sf));
-        int ph = Math.max(1, Math.round(guiH * sf));
-        GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(px, py, pw, ph);
-    }
-
-    private static void disableGuiScissor() {
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
     }
 
     private static boolean inBox(int mx, int my, float x, float y, float w, float h) {
