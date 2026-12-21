@@ -21,7 +21,6 @@
 </p>
 
 <p>
-  <a href="#showcase">Showcase</a> ·
   <a href="#menu-versions">Menu Versions</a> ·
   <a href="#features">Features</a> ·
   <a href="#themes">Themes</a> ·
@@ -36,26 +35,6 @@
 <br /><br />
 
 <img src=".github/assets/glass_specs.svg" alt="RTConfig Key Specs" width="100%" />
-
-</div>
-
-<br />
-
-<img src=".github/assets/glass_divider.svg" alt="" width="100%" />
-
-<h2 id="showcase" align="center">Animated Showcase</h2>
-
-<div align="center">
-
-<p>A quick look at the menu versions, HUD overlays, color themes, and built-in visual editors.</p>
-
-<a href=".github/assets/showcase.mp4">
-  <img src=".github/assets/showcase.gif" alt="RTConfig Animated Showcase Reel" width="100%" />
-</a>
-
-<br />
-
-<sub><a href=".github/assets/showcase.mp4">▶ Open full 1280×720 HD video (showcase.mp4)</a></sub>
 
 </div>
 
@@ -90,7 +69,6 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src=".github/assets/hud_gameplay.jpg" alt="HUD & Gameplay" width="100%" />
       <h3 align="center">HUD &amp; Gameplay</h3>
       <ul>
         <li><strong>Counters:</strong> FPS, CPS, Ping, Coordinates (Nether), Speed, Session Timer</li>
@@ -101,7 +79,6 @@
       </ul>
     </td>
     <td width="50%" valign="top">
-      <img src=".github/assets/editors_showcase.jpg" alt="Visual Editors & Customization" width="100%" />
       <h3 align="center">Menus, Editors &amp; Media</h3>
       <ul>
         <li><strong>Global Font:</strong> Vanilla, Serif, Sharp &amp; Simple with full Cyrillic support</li>

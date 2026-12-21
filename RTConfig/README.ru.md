@@ -21,7 +21,6 @@
 </p>
 
 <p>
-  <a href="#showcase">Обзор</a> ·
   <a href="#menu-versions">Версии меню</a> ·
   <a href="#features">Функции</a> ·
   <a href="#themes">Темы</a> ·
@@ -36,26 +35,6 @@
 <br /><br />
 
 <img src=".github/assets/glass_specs_ru.svg" alt="Характеристики RTConfig" width="100%" />
-
-</div>
-
-<br />
-
-<img src=".github/assets/glass_divider.svg" alt="" width="100%" />
-
-<h2 id="showcase" align="center">Анимированный обзор</h2>
-
-<div align="center">
-
-<p>Три версии меню, HUD-виджеты, цветовые темы и встроенные редакторы.</p>
-
-<a href=".github/assets/showcase.mp4">
-  <img src=".github/assets/showcase.gif" alt="Анимированный обзор RTConfig" width="100%" />
-</a>
-
-<br />
-
-<sub><a href=".github/assets/showcase.mp4">▶ Открыть полное HD-видео 1280×720 (showcase.mp4)</a></sub>
 
 </div>
 
@@ -90,7 +69,6 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src=".github/assets/hud_gameplay.jpg" alt="HUD и геймплей" width="100%" />
       <h3 align="center">HUD и геймплей</h3>
       <ul>
         <li><strong>Счётчики:</strong> FPS, CPS, Ping, координаты (и Ад), скорость, таймер сессии</li>
@@ -101,7 +79,6 @@
       </ul>
     </td>
     <td width="50%" valign="top">
-      <img src=".github/assets/editors_showcase.jpg" alt="Редакторы и визуал" width="100%" />
       <h3 align="center">Меню, редакторы и медиа</h3>
       <ul>
         <li><strong>Общий шрифт:</strong> Vanilla, Serif, Sharp и Простой с полной поддержкой кириллицы</li>
