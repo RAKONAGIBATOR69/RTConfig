@@ -1791,28 +1791,43 @@ public class RTConfigMainMenuRenderer {
             textCol = scaleAlpha(hovered ? 0xFFFFFFFF : 0xFFF1F5F9, appearAlpha);
             iconCol = scaleAlpha(RTConfigTheme.blend(glintCore, 0xFFFFFFFF, hovered ? 0.38f : 0.18f), appearAlpha);
 
-            if (splitEnchantPass) {
-                return new EnchantGlintTarget(x, y, w, h, r, slot, hoverAnim, appearAlpha,
-                        glintA, glintB, glintC, glintCore, colorCount, phase, pulse, textCol, iconCol);
-            }
+            int glowStyle = RTConfigTheme.getButtonGlowStyle();
+            if (glowStyle == 0) {
+                if (splitEnchantPass) {
+                    return new EnchantGlintTarget(x, y, w, h, r, slot, hoverAnim, appearAlpha,
+                            glintA, glintB, glintC, glintCore, colorCount, phase, pulse, textCol, iconCol);
+                }
 
-            nvg.drawEnchantGlintOverlay(vg, x, y, w, h, r,
-                    glintA, glintB, glintC, glintCore, colorCount,
-                    phase, pulse, hoverAnim, appearAlpha);
+                nvg.drawEnchantGlintOverlay(vg, x, y, w, h, r,
+                        glintA, glintB, glintC, glintCore, colorCount,
+                        phase, pulse, hoverAnim, appearAlpha);
+            }
 
             if (w > r * 2.2f + 2f) {
                 nvg.drawLine(vg, x + Math.max(2f, r), y + 0.8f, x + w - Math.max(2f, r), y + 0.8f, 0.85f,
-                        RTConfigTheme.withAlpha(glintCore, Math.round(appearAlpha * (42f + hoverAnim * 95f))));
+                        RTConfigTheme.withAlpha(glintCore, Math.round(appearAlpha * (glowStyle == 2 ? 24f : (42f + hoverAnim * 95f)))));
             }
             int borderCol = scaleAlpha(RTConfigTheme.withAlpha(
                     RTConfigTheme.blend(glintA, 0xFFFFFFFF, 0.18f + hoverAnim * 0.32f),
-                    Math.round(125f + hoverAnim * 100f)), appearAlpha);
+                    Math.round((glowStyle == 2 ? 95f : 125f) + hoverAnim * 100f)), appearAlpha);
             nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderCol, r, 1.0f + hoverAnim * 0.4f);
             drawButtonIconAndLabel(nvg, vg, x, y, w, h, slot, hoverAnim, textCol, iconCol);
             return null;
         } else {
             int[] wpPal = INSTANCE.getActiveWallpaperPalette();
             RTConfigMenuThemeFX.drawGlowingGlassButton(nvg, vg, x, y, w, h, r, hoverAnim, appearAlpha, true, useAccent, false, wpPal);
+            if (RTConfigTheme.getButtonGlowStyle() == 0 && w >= 24f && h >= 14f) {
+                long nowMs = System.currentTimeMillis();
+                int palA = (wpPal != null && wpPal.length >= 1) ? wpPal[0] : (paradise ? 0xFFFACC15 : prof.primary);
+                int palB = (wpPal != null && wpPal.length >= 2) ? wpPal[1] : (paradise ? 0xFFFDE68A : prof.secondary);
+                int palC = (wpPal != null && wpPal.length >= 3) ? wpPal[2] : RTConfigTheme.blend(palA, 0xFFA855F7, 0.32f);
+                int gCore = RTConfigTheme.blend(palA, 0xFFFFFFFF, 0.45f);
+                float phase = (float) (((nowMs + slot.id * 430L) % 3100L) / 3100.0);
+                float pulse = 0.5f + 0.5f * (float) Math.sin((nowMs / 1000.0) * 2.1 + slot.id * 0.9);
+                nvg.drawEnchantGlintOverlay(vg, x, y, w, h, r,
+                        palA, palB, palC, gCore, 3,
+                        phase, pulse, hoverAnim, appearAlpha * (useAccent ? (0.62f + hoverAnim * 0.32f) : (0.36f + hoverAnim * 0.44f)));
+            }
             int baseText = prof.lightSurface && !useAccent ? 0xFF0F172A : (hovered || useAccent ? 0xFFFFFFFF : RTConfigTheme.text95());
             textCol = scaleAlpha(baseText, appearAlpha);
             int tintCore = (wpPal != null && wpPal.length >= 1) ? wpPal[0] : prof.glowCore;

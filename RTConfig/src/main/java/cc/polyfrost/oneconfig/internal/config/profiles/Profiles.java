@@ -216,6 +216,36 @@ public class Profiles {
         }
     }
 
+    public static synchronized String duplicateProfile(String sourceName) {
+        String safeSrc = sanitizeName(sourceName);
+        if (safeSrc.isEmpty()) return null;
+        if (profiles == null) getCurrentProfile();
+        File srcDir = getProfileDir(safeSrc);
+        if (!srcDir.isDirectory()) return null;
+
+        String candidate = safeSrc + " Copy";
+        int idx = 2;
+        while (doesProfileExist(candidate)) {
+            candidate = safeSrc + " Copy " + idx;
+            idx++;
+        }
+        File dstDir = new File(profileDir, candidate);
+        try {
+            if (safeSrc.equals(getCurrentProfile())) {
+                ConfigCore.saveAll();
+            }
+            FileUtils.copyDirectory(srcDir, dstDir);
+            if (!profiles.contains(candidate)) {
+                profiles.add(candidate);
+                Collections.sort(profiles, String.CASE_INSENSITIVE_ORDER);
+            }
+            return candidate;
+        } catch (IOException e) {
+            LOGGER.error("Failed to duplicate profile {} -> {}", safeSrc, candidate, e);
+            return null;
+        }
+    }
+
     private static String sanitizeName(String name) {
         if (name == null) return "";
         return name.replaceAll("[\\\\/:*?\"<>|]", "").trim();

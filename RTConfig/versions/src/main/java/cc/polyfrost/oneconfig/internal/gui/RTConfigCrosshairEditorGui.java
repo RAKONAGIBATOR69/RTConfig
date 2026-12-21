@@ -50,6 +50,7 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
     private int selectedFrame = 0;
     private int symmetryMode = SYM_4WAY;
     private boolean previewPlaying = true;
+    private int previewBackdropMode = 0; // 0 = Split Dark/Stone, 1 = Sky, 2 = Grass, 3 = Checker
     private boolean useDynamicBrush = true;
     private boolean eraserTool = false;
     private int brushColor = 0xFFFFFFFF;
@@ -355,6 +356,18 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
             undoLast();
             return;
         }
+        if (keyCode == Keyboard.KEY_B) {
+            eraserTool = false;
+            return;
+        }
+        if (keyCode == Keyboard.KEY_E) {
+            eraserTool = !eraserTool;
+            return;
+        }
+        if (keyCode == Keyboard.KEY_SPACE && frameCount > 1) {
+            previewPlaying = !previewPlaying;
+            return;
+        }
         if (frameCount > 1) {
             if (keyCode == Keyboard.KEY_LEFT) {
                 selectedFrame = (selectedFrame - 1 + frameCount) % frameCount;
@@ -531,19 +544,37 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
             if (!statusText.isEmpty() && System.currentTimeMillis() < statusExpiresMs) {
                 nvg.drawText(vg, statusText, left + 12, ucpY + 28, RTConfigTheme.accentLight(), 9.2f, Fonts.MEDIUM);
             } else {
-                nvg.drawText(vg, ru ? "D: инверсия/цвет  •  +: свой цвет  •  Ctrl+Z: отм." : "D: Dynamic  •  +: Custom Color  •  Ctrl+Z: Undo",
-                        left + 12, ucpY + 28, RTConfigTheme.text50(), 8.8f, Fonts.REGULAR);
+                nvg.drawText(vg, ru ? "B: кисть  •  E: ластик  •  Space: стоп/пуск  •  Ctrl+Z: отм." : "B: Brush  •  E: Eraser  •  Space: Play  •  Ctrl+Z: Undo",
+                        left + 12, ucpY + 28, RTConfigTheme.text50(), 8.6f, Fonts.REGULAR);
             }
 
             // Right Column
             int rx = left + 264;
             int rw = 284;
 
-            // 1:1 Live Preview Card
+            // 1:1 Live Preview Card (click to cycle backdrop: Dark / Sky / Grass / Checker)
             int prevY = top + 62;
             int prevH = 74;
-            RTConfigStudioWidgets.drawStudioCard(vg, rx, prevY, rw, prevH, 9f, 0xFF1D283A, RTConfigTheme.controlBorder());
-            nvg.drawRoundedRect(vg, rx + rw * 0.5f, prevY + 1f, rw * 0.5f - 1f, prevH - 2f, 0xFF292429, 8f);
+            if (previewBackdropMode == 1) {
+                nvg.drawGradientRoundedRect(vg, rx, prevY, rw, prevH, 0xFF3B82F6, 0xFF93C5FD, 9f, NanoVGHelper.GradientDirection.DOWN);
+                nvg.drawHollowRoundRect(vg, rx + 0.5f, prevY + 0.5f, rw - 1f, prevH - 1f, RTConfigTheme.controlBorder(), 9f, 1.0f);
+            } else if (previewBackdropMode == 2) {
+                nvg.drawGradientRoundedRect(vg, rx, prevY, rw, prevH, 0xFF2D6A3B, 0xFF1F4B2A, 9f, NanoVGHelper.GradientDirection.DOWN);
+                nvg.drawHollowRoundRect(vg, rx + 0.5f, prevY + 0.5f, rw - 1f, prevH - 1f, RTConfigTheme.controlBorder(), 9f, 1.0f);
+            } else if (previewBackdropMode == 3) {
+                RTConfigStudioWidgets.drawStudioCard(vg, rx, prevY, rw, prevH, 9f, 0xFF1E1E24, RTConfigTheme.controlBorder());
+                int cell = 12;
+                for (int gy = prevY + 2; gy < prevY + prevH - 2; gy += cell) {
+                    for (int gx = rx + 2; gx < rx + rw - 2; gx += cell) {
+                        if ((((gx - rx) / cell) + ((gy - prevY) / cell)) % 2 == 0) {
+                            nvg.drawRect(vg, gx, gy, Math.min(cell, rx + rw - 2 - gx), Math.min(cell, prevY + prevH - 2 - gy), 0xFF2E2E38);
+                        }
+                    }
+                }
+            } else {
+                RTConfigStudioWidgets.drawStudioCard(vg, rx, prevY, rw, prevH, 9f, 0xFF1D283A, RTConfigTheme.controlBorder());
+                nvg.drawRoundedRect(vg, rx + rw * 0.5f, prevY + 1f, rw * 0.5f - 1f, prevH - 2f, 0xFF292429, 8f);
+            }
 
             int previewFrameIdx = selectedFrame;
             if (frameCount > 1 && previewPlaying) {
@@ -551,8 +582,15 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
                 long stepMs = Math.max(20L, 1000L / fps);
                 previewFrameIdx = (int) ((System.currentTimeMillis() / stepMs) % frameCount);
             }
+            String bdName = previewBackdropMode == 1 ? (ru ? "Небо" : "Sky")
+                    : (previewBackdropMode == 2 ? (ru ? "Трава" : "Grass")
+                    : (previewBackdropMode == 3 ? (ru ? "Сетка" : "Grid") : (ru ? "Тьма" : "Dark")));
+            int prevLblCol = previewBackdropMode == 1 ? 0xFF0F172A : 0xFFEAEAEA;
             nvg.drawText(vg, (ru ? "Превью 1:1" : "1:1 Preview") + (frameCount > 1 ? (" #" + (previewFrameIdx + 1)) : ""),
-                    rx + 9, prevY + 12, 0xFFEAEAEA, 10f, Fonts.SEMIBOLD);
+                    rx + 9, prevY + 12, prevLblCol, 10f, Fonts.SEMIBOLD);
+            float bdW = nvg.getTextWidth(vg, bdName, 8.6f, Fonts.SEMIBOLD) + 12f;
+            nvg.drawRoundedRect(vg, rx + rw - bdW - 6f, prevY + 5f, bdW, 14f, 0x88000000, 4.5f);
+            nvg.drawCenteredText(vg, bdName, rx + rw - bdW * 0.5f - 6f, prevY + 12.2f, 0xFFF8FAFC, 8.6f, Fonts.SEMIBOLD);
 
             int[][] prevGrid = frames[previewFrameIdx];
             float userScale = Math.max(0.25f, Math.min(2.0f, RTConfigVisualsConfig.crosshairPixelScale));
@@ -782,6 +820,10 @@ public class RTConfigCrosshairEditorGui extends GuiScreen {
 
             int rx = left + 264;
             int rw = 284;
+            if (inBox(mx, my, rx, top + 62, rw, 74)) {
+                previewBackdropMode = (previewBackdropMode + 1) % 4;
+                return;
+            }
             int bw = (rw - 6) / 2;
             int by = top + 62 + 74 + 8;
 

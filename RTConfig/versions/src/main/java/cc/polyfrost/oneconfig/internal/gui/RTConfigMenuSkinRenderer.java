@@ -1404,6 +1404,20 @@ public final class RTConfigMenuSkinRenderer {
                 } else {
                     RTConfigMenuThemeFX.drawGlowingGlassButton(nvg, vg, bx, by, bw, bh, r,
                             hoverAnim, alphaScale, button.enabled, false, false);
+                    if (button.enabled && RTConfigTheme.getButtonGlowStyle() == 0 && bw >= 22f && bh >= 14f) {
+                        long nowMs = System.currentTimeMillis();
+                        float phase = (float) (((nowMs + (Math.abs(button.id) % 19) * 320L) % 3100L) / 3100.0);
+                        float pulse = 0.5f + 0.5f * (float) Math.sin((nowMs / 1000.0) * 2.1 + button.id * 0.7);
+                        int gA = prof.primary;
+                        int gB = prof.secondary;
+                        int gC = RTConfigTheme.blend(gA, 0xFFA855F7, 0.32f);
+                        int gCore = RTConfigTheme.blend(prof.glowCore, 0xFFFFFFFF, 0.42f);
+                        nvg.drawEnchantGlintOverlay(vg, bx, by, bw, bh, r, gA, gB, gC, gCore, 3,
+                                phase, pulse, hoverAnim, alphaScale * (0.42f + hoverAnim * 0.46f));
+                        int rimCol = scaleAlpha(RTConfigTheme.withAlpha(RTConfigTheme.blend(gCore, 0xFFFFFFFF, 0.25f + hoverAnim * 0.3f),
+                                Math.round(92f + hoverAnim * 120f)), alphaScale);
+                        nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, rimCol, r, 1.0f + hoverAnim * 0.3f);
+                    }
                 }
             }
 
@@ -1467,7 +1481,7 @@ public final class RTConfigMenuSkinRenderer {
 
         restoreMinecraftGuiState(wasScissor, glX, glY, glW, glH);
 
-        if (!wasScissor && button.enabled && hoverAnim > 0.04f && !singleBtn && RTConfigShaderPipeline.isAvailable()) {
+        if (!wasScissor && button.enabled && hoverAnim > 0.04f && !singleBtn && RTConfigTheme.getButtonGlowStyle() != 2 && RTConfigShaderPipeline.isAvailable()) {
             RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
             RTConfigShaderPipeline.renderAdditiveBloom(
                     bx, by, bw, bh, r,

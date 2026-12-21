@@ -33,7 +33,7 @@ public class RTConfigCursorConfig extends Config {
 
     @Switch(
             name = "Custom Cursor",
-            description = "Replace the OS pointer inside Minecraft menus with a crisp vector, 16x16, or PNG cursor.",
+            description = "Replace the system cursor inside Minecraft menus with a vector, 16x16, or PNG cursor.",
             category = "Cursor",
             size = 2
     )
@@ -56,9 +56,9 @@ public class RTConfigCursorConfig extends Config {
             category = "Cursor",
             size = 2,
             options = {
-                    "Sleek Arrow",
+                    "Arrow",
                     "Retro 16x",
-                    "Minimal Ring",
+                    "Ring",
                     "Precision Cross",
                     "Neon Blade",
                     "Custom Art",
@@ -78,14 +78,14 @@ public class RTConfigCursorConfig extends Config {
 
     @Switch(
             name = "Click Pulse",
-            description = "Trigger a responsive scale bounce and subtle ripple when clicking.",
+            description = "Bounce and show a light ring when clicking.",
             category = "Cursor"
     )
     public static boolean clickAnimation = true;
 
     @Switch(
             name = "Cursor Shadow",
-            description = "Render a crisp drop shadow behind the custom cursor for higher contrast.",
+            description = "Draw a drop shadow behind the custom cursor.",
             category = "Cursor"
     )
     public static boolean cursorShadow = true;

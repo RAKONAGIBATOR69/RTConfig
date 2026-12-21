@@ -29,13 +29,15 @@ public class RTConfigLayoutGui extends GuiScreen {
     private static final int GRID_STEP = 6;
 
     private static final int TB_SNAP = 0;
-    private static final int TB_RESET_SEL = 1;
-    private static final int TB_RESET_ALL = 2;
-    private static final int TB_DONE = 3;
+    private static final int TB_SAFE = 1;
+    private static final int TB_RESET_SEL = 2;
+    private static final int TB_RESET_ALL = 3;
+    private static final int TB_DONE = 4;
 
     private final GuiScreen parentScreen;
     private int selectedElement = ID_CHAT;
     private boolean snapEnabled = true;
+    private long confirmResetAllUntilMs = 0L;
     private boolean draggingMove = false;
     private boolean draggingResize = false;
     private int dragStartMouseX = 0;
@@ -48,7 +50,7 @@ public class RTConfigLayoutGui extends GuiScreen {
     private float tbY = 8f;
     private float tbW = 0f;
     private float tbH = 30f;
-    private final float[][] tbBtns = new float[4][4];
+    private final float[][] tbBtns = new float[5][4];
     private boolean tbReady = false;
 
     public RTConfigLayoutGui(GuiScreen parentScreen) {
@@ -80,6 +82,23 @@ public class RTConfigLayoutGui extends GuiScreen {
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == Keyboard.KEY_ESCAPE) {
             closeEditor();
+            return;
+        }
+        if (keyCode == Keyboard.KEY_G) {
+            snapEnabled = !snapEnabled;
+            RTConfigAssetBridgeImpl.INSTANCE.playUiSound(snapEnabled ? 1.12f : 0.90f);
+            return;
+        }
+        if (keyCode == Keyboard.KEY_S) {
+            RTConfigInterfaceConfig.hudSafeZoneEnabled = !RTConfigInterfaceConfig.hudSafeZoneEnabled;
+            RTConfigInterfaceConfig.getInstance().save();
+            RTConfigAssetBridgeImpl.INSTANCE.playUiSound(RTConfigInterfaceConfig.hudSafeZoneEnabled ? 1.12f : 0.90f);
+            return;
+        }
+        if (keyCode == Keyboard.KEY_R && selectedElement >= 0 && selectedElement < ELEMENT_COUNT) {
+            setOffset(selectedElement, 0f, 0f);
+            setScale(selectedElement, 1.0f);
+            RTConfigAssetBridgeImpl.INSTANCE.playUiSound(0.90f);
             return;
         }
         if (selectedElement >= 0 && selectedElement < ELEMENT_COUNT) {
@@ -114,8 +133,19 @@ public class RTConfigLayoutGui extends GuiScreen {
                     nvg.drawLine(vg, 0, gy, this.width, gy, 1.0f, RTConfigTheme.withAlpha(0xFFFFFFFF, 12));
                 }
             }
-            nvg.drawLine(vg, this.width * 0.5f, 0f, this.width * 0.5f, this.height, 1.1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 44));
-            nvg.drawLine(vg, 0f, this.height * 0.5f, this.width, this.height * 0.5f, 1.1f, RTConfigTheme.withAlpha(0xFFFFFFFF, 44));
+            boolean centerXAligned = false;
+            boolean centerYAligned = false;
+            if (selectedElement >= 0 && selectedElement < ELEMENT_COUNT) {
+                float[] sb = getElementBounds(selectedElement);
+                centerXAligned = Math.abs((sb[0] + sb[2] * 0.5f) - (this.width * 0.5f)) <= 4f;
+                centerYAligned = Math.abs((sb[1] + sb[3] * 0.5f) - (this.height * 0.5f)) <= 4f;
+            }
+            nvg.drawLine(vg, this.width * 0.5f, 0f, this.width * 0.5f, this.height,
+                    centerXAligned ? 1.8f : 1.1f,
+                    centerXAligned ? RTConfigTheme.withAlpha(accentLight, 210) : RTConfigTheme.withAlpha(0xFFFFFFFF, 44));
+            nvg.drawLine(vg, 0f, this.height * 0.5f, this.width, this.height * 0.5f,
+                    centerYAligned ? 1.8f : 1.1f,
+                    centerYAligned ? RTConfigTheme.withAlpha(accentLight, 210) : RTConfigTheme.withAlpha(0xFFFFFFFF, 44));
 
             int safeMargin = RTConfigInterfaceConfig.hudSafeZoneEnabled ? Math.max(0, RTConfigInterfaceConfig.hudSafeZoneMargin) : 0;
             if (safeMargin > 0) {
@@ -173,19 +203,21 @@ public class RTConfigLayoutGui extends GuiScreen {
                         isSelected ? accentLight : RTConfigTheme.text90(), 9.5f, Fonts.SEMIBOLD);
             }
 
-            // Top Pill Toolbar
+            // Top Pill Toolbar (5 buttons: Snap, Safe Zone, Reset Item, Reset All w/ 3s confirm, Done)
+            boolean confirmingAll = System.currentTimeMillis() < confirmResetAllUntilMs;
             String[] labels = {
                     (ru ? "Сетка: " : "Snap: ") + (snapEnabled ? "ON" : "OFF"),
+                    (ru ? "Рамка: " : "Safe: ") + (RTConfigInterfaceConfig.hudSafeZoneEnabled ? "ON" : "OFF"),
                     ru ? "Сброс эл-та" : "Reset Item",
-                    ru ? "Сбросить всё" : "Reset All",
+                    confirmingAll ? (ru ? "Точно?" : "Confirm?") : (ru ? "Сбросить всё" : "Reset All"),
                     ru ? "Готово" : "Done"
             };
-            float[] widths = new float[4];
+            float[] widths = new float[5];
             float gap = 5f;
             float totalW = 12f;
-            for (int i = 0; i < 4; i++) {
-                widths[i] = Math.max(66f, nvg.getTextWidth(vg, labels[i], 10f, Fonts.SEMIBOLD) + 18f);
-                totalW += widths[i] + (i < 3 ? gap : 0f);
+            for (int i = 0; i < 5; i++) {
+                widths[i] = Math.max(64f, nvg.getTextWidth(vg, labels[i], 10f, Fonts.SEMIBOLD) + 18f);
+                totalW += widths[i] + (i < 4 ? gap : 0f);
             }
             float maxW = this.width - 16f;
             float sDown = totalW > maxW ? (maxW / totalW) : 1f;
@@ -198,7 +230,7 @@ public class RTConfigLayoutGui extends GuiScreen {
                     RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 244), RTConfigTheme.controlBorder());
 
             float cx = tbX + 6f * sDown;
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 5; i++) {
                 float bw = widths[i] * sDown;
                 float by = tbY + 4f;
                 float bh = 22f;
@@ -207,7 +239,7 @@ public class RTConfigLayoutGui extends GuiScreen {
                 tbBtns[i][2] = bw;
                 tbBtns[i][3] = bh;
                 boolean hov = inBox(mouseX, mouseY, cx, by, bw, bh);
-                boolean hi = (i == TB_DONE) || (i == TB_SNAP && snapEnabled);
+                boolean hi = (i == TB_DONE) || (i == TB_SNAP && snapEnabled) || (i == TB_SAFE && RTConfigInterfaceConfig.hudSafeZoneEnabled);
                 boolean dest = (i == TB_RESET_ALL);
                 RTConfigStudioWidgets.drawStudioButton(vg, cx, by, bw, bh, 6f, labels[i],
                         10f * Math.max(0.85f, sDown), Fonts.SEMIBOLD, i != TB_RESET_SEL || selectedElement != -1,
@@ -232,9 +264,9 @@ public class RTConfigLayoutGui extends GuiScreen {
 
             // Hint Capsule docked cleanly below top toolbar / inspector (leaves Hotbar unobstructed)
             String help = ru
-                    ? "ЛКМ: двигать  •  Колёсико / Угол: масштаб  •  ПКМ: сброс элемента  •  Стрелки: сдвиг"
-                    : "LMB: Drag  •  Wheel / Corner: Resize  •  RMB: Reset Element  •  Arrows: Nudge";
-            float helpFont = Math.min(9.2f, Math.max(7.2f, this.width / 56f));
+                    ? "ЛКМ: двигать  •  Колёсико / Угол: масштаб  •  G: сетка  •  S: рамка  •  R / ПКМ: сброс"
+                    : "LMB: Drag  •  Wheel / Corner: Resize  •  G: Snap  •  S: Safe  •  R / RMB: Reset";
+            float helpFont = Math.min(9.2f, Math.max(7.2f, this.width / 58f));
             float hw = Math.min(this.width - 16f, nvg.getTextWidth(vg, help, helpFont, Fonts.MEDIUM) + 18f);
             float helpY = (selectedElement >= 0 && selectedElement < ELEMENT_COUNT) ? 63f : 42f;
             RTConfigStudioWidgets.drawStudioCard(vg, (this.width - hw) * 0.5f, helpY, hw, 16f, 6f,
@@ -299,20 +331,31 @@ public class RTConfigLayoutGui extends GuiScreen {
         super.mouseClicked(mouseX, mouseY, mouseButton);
 
         if (mouseButton == 0 && tbReady && mouseY <= tbY + tbH + 4f && mouseX >= tbX - 4f && mouseX <= tbX + tbW + 4f) {
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 5; i++) {
                 float[] r = tbBtns[i];
                 if (inBox(mouseX, mouseY, r[0], r[1], r[2], r[3])) {
                     if (i == TB_SNAP) {
                         snapEnabled = !snapEnabled;
                         RTConfigAssetBridgeImpl.INSTANCE.playUiSound(snapEnabled ? 1.12f : 0.90f);
+                    } else if (i == TB_SAFE) {
+                        RTConfigInterfaceConfig.hudSafeZoneEnabled = !RTConfigInterfaceConfig.hudSafeZoneEnabled;
+                        RTConfigInterfaceConfig.getInstance().save();
+                        RTConfigAssetBridgeImpl.INSTANCE.playUiSound(RTConfigInterfaceConfig.hudSafeZoneEnabled ? 1.12f : 0.90f);
                     } else if (i == TB_RESET_SEL && selectedElement != -1) {
                         setOffset(selectedElement, 0f, 0f);
                         setScale(selectedElement, 1.0f);
                         RTConfigAssetBridgeImpl.INSTANCE.playUiSound(0.90f);
                     } else if (i == TB_RESET_ALL) {
-                        RTConfigInterfaceConfig.resetAllLayouts();
-                        RTConfigInterfaceConfig.getInstance().save();
-                        RTConfigAssetBridgeImpl.INSTANCE.playUiSound(0.86f);
+                        long now = System.currentTimeMillis();
+                        if (now < confirmResetAllUntilMs) {
+                            confirmResetAllUntilMs = 0L;
+                            RTConfigInterfaceConfig.resetAllLayouts();
+                            RTConfigInterfaceConfig.getInstance().save();
+                            RTConfigAssetBridgeImpl.INSTANCE.playUiSound(0.84f);
+                        } else {
+                            confirmResetAllUntilMs = now + 3000L;
+                            RTConfigAssetBridgeImpl.INSTANCE.playUiSound(1.04f);
+                        }
                     } else if (i == TB_DONE) {
                         RTConfigAssetBridgeImpl.INSTANCE.playUiSound(0.95f);
                         closeEditor();

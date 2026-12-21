@@ -62,11 +62,21 @@ public class Preferences extends InternalConfig {
     )
     public static OneKeyBind oneConfigKeyBind = new OneKeyBind(UKeyboard.KEY_RSHIFT);
 
+    @Dropdown(
+            name = "Menu Design",
+            category = "Behavior",
+            subcategory = "GUI Settings",
+            description = "Choose menu version (Old, Normal, New)",
+            options = {"Old", "Normal", "New"},
+            size = 2
+    )
+    public static int menuDesignVersion = 2;
+
     @Switch(
             name = "New Menu",
             category = "Behavior",
             subcategory = "GUI Settings",
-            description = "Switch between the modern menu (HUD / Visual / Misc) and the classic OneConfig Mods layout"
+            description = "Switch between the new menu (HUD / Visual / Misc) and the old Mods list"
     )
     public static boolean useNewMenuHud = true;
 
@@ -173,7 +183,7 @@ public class Preferences extends InternalConfig {
     @Switch(
             name = "Particles",
             subcategory = "Custom Background",
-            description = "Show subtle floating theme particles inside RTConfig menus."
+            description = "Show floating particles inside RTConfig menus."
     )
     public static boolean configParticlesEnabled = true;
 
@@ -261,7 +271,7 @@ public class Preferences extends InternalConfig {
             description = "The type of opening/closing animation to use",
             category = "Animations",
             subcategory = "Global",
-            options = {"Subtle", "Full"}
+            options = {"Light", "Full"}
     )
     public static int animationType = 0;
 
@@ -346,6 +356,22 @@ public class Preferences extends InternalConfig {
         syncUpdateSettings();
         addListener("enableBlur", () -> BlurHandler.INSTANCE.reloadBlur(Platform.getGuiPlatform().getCurrentScreen()));
         addListener("language", this::save);
+        addListener("menuDesignVersion", () -> {
+            menuDesignVersion = Math.max(0, Math.min(2, menuDesignVersion));
+            boolean nextNew = menuDesignVersion != 0;
+            if (useNewMenuHud != nextNew) {
+                useNewMenuHud = nextNew;
+            }
+            save();
+        });
+        addListener("useNewMenuHud", () -> {
+            if (!useNewMenuHud && menuDesignVersion != 0) {
+                menuDesignVersion = 0;
+            } else if (useNewMenuHud && menuDesignVersion == 0) {
+                menuDesignVersion = 2;
+            }
+            save();
+        });
         registerKeyBind(oneConfigKeyBind, () -> new TickDelay(() -> Platform.getGuiPlatform().setCurrentScreen(OneConfigGui.create()), 1));
         addListener("autoUpdate", Preferences::syncUpdateSettings);
         addListener("updateChannel", Preferences::syncUpdateSettings);
@@ -361,7 +387,30 @@ public class Preferences extends InternalConfig {
         addDependency("customConfigBgOpacity", "customConfigBgEnabled");
         addDependency("configParticleStyle", "configParticlesEnabled");
         addDependency("uiSoundVolume", "uiSoundFeedback");
+        if (menuDesignVersion < 0 || menuDesignVersion > 2) {
+            menuDesignVersion = useNewMenuHud ? 2 : 0;
+        }
+        useNewMenuHud = menuDesignVersion != 0;
         INSTANCE = this;
+    }
+
+    public static void setMenuDesignVersion(int version) {
+        int clamped = Math.max(0, Math.min(2, version));
+        boolean changed = (menuDesignVersion != clamped) || (useNewMenuHud != (clamped != 0));
+        menuDesignVersion = clamped;
+        useNewMenuHud = clamped != 0;
+        getInstance().save();
+        if (changed && OneConfigGui.INSTANCE != null) {
+            OneConfigGui.INSTANCE.onHudStyleToggled();
+        }
+    }
+
+    public static boolean isGlassMenu() {
+        return menuDesignVersion == 2;
+    }
+
+    public static boolean isClassicMenu() {
+        return menuDesignVersion == 0;
     }
 
     private static void syncUpdateSettings() {

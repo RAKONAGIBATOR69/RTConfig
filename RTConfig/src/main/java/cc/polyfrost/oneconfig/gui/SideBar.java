@@ -38,6 +38,7 @@ import cc.polyfrost.oneconfig.gui.elements.BasicButton;
 import cc.polyfrost.oneconfig.gui.pages.ModsPage;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
+import cc.polyfrost.oneconfig.internal.config.profiles.Profiles;
 import cc.polyfrost.oneconfig.internal.gui.HudGui;
 import cc.polyfrost.oneconfig.internal.gui.pages.ProfilesPage;
 import cc.polyfrost.oneconfig.internal.gui.pages.ResourcePacksPage;
@@ -65,6 +66,7 @@ public class SideBar {
     private final BasicButton closeButton = new BasicButton(192, SIZE_36, "Close", SVGs.X_CLOSE, null, ALIGNMENT_LEFT, ColorPalette.TERTIARY_DESTRUCTIVE);
     private final ShadersPage shadersPage;
     private final ResourcePacksPage resourcePacksPage;
+    private ProfilesPage profilesPage;
     private int selected = 0;
     private Animation moveAnimation = null;
     private Animation sizeAnimation = null;
@@ -118,7 +120,7 @@ public class SideBar {
     }
 
     private void wirePageActions() {
-        ProfilesPage profilesPage = new ProfilesPage();
+        profilesPage = new ProfilesPage();
         ThemesPage themesPage = new ThemesPage();
         ModConfigPage preferencesPage = new ModConfigPage(Preferences.getInstance().mod.defaultPage, true);
 
@@ -149,6 +151,16 @@ public class SideBar {
                     : OneConfigGui.INSTANCE.getCurrentPage().parents.get(0).getTitle();
         }
         syncSelectionToTitle(curTitle);
+    }
+
+    public void openProfilesPage() {
+        if (profilesPage == null) {
+            profilesPage = new ProfilesPage();
+        }
+        if (OneConfigGui.INSTANCE != null) {
+            OneConfigGui.INSTANCE.openPage(profilesPage);
+        }
+        pageOpened("Profiles");
     }
 
     private List<BasicButton> getActiveButtons() {
@@ -226,6 +238,45 @@ public class SideBar {
             }
         }
 
+        // Clickable Active Profile Chip in sidebar header slot (y+66..94)
+        float chipX = x + 16f;
+        float chipY = y + 66f;
+        float chipW = 192f;
+        float chipH = 28f;
+        boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
+        boolean chipHov = inputHandler.isAreaHovered(chipX, chipY, chipW, chipH);
+        int chipBg = glass
+                ? RTConfigTheme.blend(RTConfigTheme.bgCard(), RTConfigTheme.accent(), chipHov ? 0.20f : 0.10f)
+                : (chipHov ? RTConfigTheme.controlHover() : RTConfigTheme.bgInput());
+        int chipBorder = chipHov
+                ? RTConfigTheme.accent()
+                : (glass ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 90) : RTConfigTheme.controlBorder());
+        nanoVGHelper.drawRoundedRect(vg, chipX, chipY, chipW, chipH, chipBg, 8f);
+        if (glass) {
+            nanoVGHelper.drawLine(vg, chipX + 8f, chipY + 0.9f, chipX + chipW - 8f, chipY + 0.9f, 0.85f,
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, chipHov ? 70 : 38));
+        }
+        nanoVGHelper.drawHollowRoundRect(vg, chipX + 0.5f, chipY + 0.5f, chipW - 1f, chipH - 1f, chipBorder, 8f, 1.0f);
+        nanoVGHelper.drawCircle(vg, chipX + 12f, chipY + 14f, 4.8f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 55));
+        nanoVGHelper.drawCircle(vg, chipX + 12f, chipY + 14f, 2.8f, RTConfigTheme.accentLight());
+        String rawProf = Profiles.getCurrentProfile();
+        String profName = (rawProf == null || rawProf.trim().isEmpty()) ? "Default" : rawProf.trim();
+        float maxProfW = chipW - 44f;
+        while (profName.length() > 3 && nanoVGHelper.getTextWidth(vg, profName, 11f, Fonts.SEMIBOLD) > maxProfW) {
+            profName = profName.substring(0, profName.length() - 1);
+        }
+        if (rawProf != null && rawProf.trim().length() > profName.length()) {
+            profName = profName + "...";
+        }
+        nanoVGHelper.drawText(vg, profName, chipX + 22f, chipY + 14.5f, RTConfigTheme.text95(), 11f, Fonts.SEMIBOLD);
+        nanoVGHelper.drawText(vg, RTConfigI18n.isRussian() ? "Проф." : "Edit", chipX + chipW - 34f, chipY + 14.5f,
+                chipHov ? RTConfigTheme.accentLight() : RTConfigTheme.text50(), 9.2f, Fonts.MEDIUM);
+        if (chipHov && inputHandler.isClicked()) {
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
+            if (bridge != null) bridge.playUiSound(1.06f);
+            openProfilesPage();
+        }
+
         int splitIdx = Preferences.useNewMenuHud ? 5 : 2;
         sidebarY = y + 70;
         nanoVGHelper.drawText(vg, RTConfigI18n.tr("MOD CONFIG"), x + 16, calcAndIncrementLn(sidebarY + 26), RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
@@ -239,6 +290,13 @@ public class SideBar {
             buttons.get(i).draw(vg, x + 16, calcAndIncrementLn(sidebarY), inputHandler);
         }
         sidebarY = 0;
+
+        // V3 Glass glowing vertical indicator rail beside the active sidebar button
+        if (glass && selected >= 0 && selected < buttons.size()) {
+            float railY = moveAnimation != null ? (y + moveAnimation.get(0)) : (y + getButtonRelY(selected));
+            nanoVGHelper.drawRoundedRect(vg, x + 8f, railY + 7f, 4.5f, 22f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 80), 2.25f);
+            nanoVGHelper.drawRoundedRect(vg, x + 9f, railY + 8f, 2.5f, 20f, RTConfigTheme.accentLight(), 1.25f);
+        }
 
         chatTabButton.draw(vg, x + 16, y + 660, inputHandler);
         hudButton.draw(vg, x + 16, y + 704, inputHandler);

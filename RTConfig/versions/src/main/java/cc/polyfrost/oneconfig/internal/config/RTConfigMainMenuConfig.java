@@ -102,7 +102,7 @@ public class RTConfigMainMenuConfig extends Config {
 
     @Text(
             name = "Black Letters",
-            description = "Custom letters, words, or ranges (e.g. Config or 3-8) rendered in black with a theme shimmer. Leave blank to color all remaining letters.",
+            description = "Custom letters, words, or ranges (e.g. Config or 3-8) colored in black with theme shine. Leave blank for all remaining letters.",
             placeholder = "e.g. Config or 3-8",
             category = "Main Menu",
             subcategory = "Logo"
@@ -132,7 +132,7 @@ public class RTConfigMainMenuConfig extends Config {
             description = "Choose the display typography style used for your main menu title.",
             category = "Main Menu",
             subcategory = "Logo",
-            options = {"Serif", "Sharp", "Clean"}
+            options = {"Serif", "Sharp", "Simple"}
     )
     public static int logoFont = 0;
 
@@ -147,19 +147,19 @@ public class RTConfigMainMenuConfig extends Config {
 
     @Dropdown(
             name = "Nav Buttons",
-            description = "Style main menu buttons in sleek black with a theme enchantment shimmer or theme glass.",
+            description = "Style main menu buttons in black with theme shine or transparent theme fill.",
             category = "Main Menu",
             subcategory = "Buttons",
-            options = {"Enchant Black", "Theme Glass"}
+            options = {"Enchant Black", "Theme Clear"}
     )
     public static int menuNavButtonStyle = 0;
 
     @Dropdown(
             name = "Backdrop FX",
-            description = "Choose a luminous ring, halo, or aura behind the Crystal or 3D Block logo.",
+            description = "Choose a ring, circle, or glow behind the Crystal or 3D Block logo.",
             category = "Main Menu",
             subcategory = "Logo",
-            options = {"Orbit Ring", "White Halo", "Glow Aura", "None"}
+            options = {"Orbit Ring", "White Circle", "Glow Aura", "None"}
     )
     public static int heroBackdropStyle = 0;
 
@@ -253,7 +253,7 @@ public class RTConfigMainMenuConfig extends Config {
                 "Bedrock",
                 "White",
                 "RGB",
-                "Glass",
+                "Transparent",
                 "Light Redstone",
                 "Light Lapis",
                 "Light Amethyst",
@@ -336,7 +336,7 @@ public class RTConfigMainMenuConfig extends Config {
 
     @Slider(
             name = "Wallpaper Dim",
-            description = "Subtle dark vignette layered over your title screen wallpaper for crisp legibility.",
+            description = "Dark overlay over the title screen wallpaper for better readability.",
             category = "Background",
             min = 0f,
             max = 95f,
@@ -374,7 +374,7 @@ public class RTConfigMainMenuConfig extends Config {
 
     @Switch(
             name = "Wallpaper Glow",
-            description = "Adapt the Hero Crystal and button shimmer colors (including multi-glow) to your custom wallpaper.",
+            description = "Match the logo and button colors to your custom wallpaper.",
             category = "Background",
             size = 1
     )

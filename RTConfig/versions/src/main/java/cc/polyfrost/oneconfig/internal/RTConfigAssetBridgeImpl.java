@@ -1812,10 +1812,10 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("hud_keystrokes", "HUD", "Keystrokes", "Animated WASD, click CPS & spacebar overlay.", SVGs.KEYSTROKE.filePath, "HUDs", huds.keystrokesHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_armor", "HUD", "Armor Status", "Equipped armor & held item durability tracker.", SVGs.BOX.filePath, "HUDs", huds.armorHud.isEnabled(), true, false, ""));
             out.add(modEntry("hud_togglesprint", "HUD", "Toggle Sprint", "Auto-sprint & optional toggle-sneak status HUD.", SVGs.ARROWS_CLOCKWISE_BOLD.filePath, "HUDs", huds.toggleSprintHud.isEnabled(), true, false, ""));
-            out.add(modEntry("hud_chat", "HUD", "Animated Chat", "Smooth chat motion, glass backdrop, copy & peek.", SVGs.TEXT_INPUT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.animatedChat, true, true, "anim_chat"));
+            out.add(modEntry("hud_chat", "HUD", "Animated Chat", "Chat animation, transparent backdrop, copy & peek.", SVGs.TEXT_INPUT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.animatedChat, true, true, "anim_chat"));
             out.add(modEntry("hud_tab", "HUD", "Animated Tab", "Tab transition FX, numeric latency & outlines.", SVGs.USERS_02.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.animatedTab, true, false, "anim_tab"));
             out.add(modEntry("hud_scoreboard", "HUD", "Scoreboard", "Styled sidebar card, opacity & hide red numbers.", SVGs.LAYOUT_ALT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.scoreboardCustomEnabled, true, false, "layout"));
-            out.add(modEntry("hud_hotbar", "HUD", "Hotbar & Bars", "Custom hotbar style plus Terrarian, Amethyst & Glass hearts, food & XP bars.", SVGs.LAYOUT_ALT.filePath, "Interface", iface.enabled && (RTConfigInterfaceConfig.hotbarStyle > 0 || RTConfigInterfaceConfig.heartsTheme > 0 || RTConfigInterfaceConfig.foodTheme > 0 || RTConfigInterfaceConfig.xpBarTheme > 0), true, false, "layout"));
+            out.add(modEntry("hud_hotbar", "HUD", "Hotbar & Bars", "Custom hotbar style plus Terrarian, Amethyst & Clear hearts, food & XP bars.", SVGs.LAYOUT_ALT.filePath, "Interface", iface.enabled && (RTConfigInterfaceConfig.hotbarStyle > 0 || RTConfigInterfaceConfig.heartsTheme > 0 || RTConfigInterfaceConfig.foodTheme > 0 || RTConfigInterfaceConfig.xpBarTheme > 0), true, false, "layout"));
             out.add(modEntry("hud_layout", "HUD", "HUD Layout", "Drag and scale Chat, Tab, Scoreboard & Hotbar.", SVGs.LAYOUT_ALT.filePath, "Interface", iface.enabled, true, false, "layout"));
         }
 
@@ -1833,7 +1833,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("vis_inventory", "VISUAL", "Inventory", "Themed containers, hover glow & top header.", SVGs.BOX.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.inventoryStyleEnabled, true, false, ""));
             out.add(modEntry("vis_viewmodel", "VISUAL", "Viewmodel", "First-person hand offset, scale, swing speed & low fire.", SVGs.BOX.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.viewmodelEnabled, true, false, ""));
             out.add(modEntry("vis_chunkanim", "VISUAL", "Chunk Animator", "Smooth slide-in animation for loaded chunks.", SVGs.APERTURE_FILL.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.chunkAnimatorEnabled, true, false, ""));
-            out.add(modEntry("vis_mcfont", "VISUAL", "Global Font", "Switch Minecraft & UI font between Vanilla, Serif, Sharp, and Clean.", SVGs.TEXT_INPUT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.getActiveFontEngine() != 0, true, false, ""));
+            out.add(modEntry("vis_mcfont", "VISUAL", "Global Font", "Switch Minecraft & UI font between Vanilla, Serif, Sharp, and Simple.", SVGs.TEXT_INPUT.filePath, "Interface", iface.enabled && RTConfigInterfaceConfig.getActiveFontEngine() != 0, true, false, ""));
             out.add(modEntry("vis_customskin", "VISUAL", "Skins", "Custom skin & Mojang cape manager via nick or PNG.", SVGs.USERS_02.filePath, "Visuals", visuals.enabled && RTConfigVisualsConfig.customSkinEnabled, true, false, "skinmenu"));
         }
 
@@ -1848,8 +1848,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("misc_screenshots", "MISC", "Screenshots", "In-game screenshot gallery, zoom & clipboard.", SVGs.APERTURE_FILL.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.screenshotHelperEnabled, true, true, "screenshots"));
             out.add(modEntry("misc_reconnect", "MISC", "Auto Reconnect", "Auto-reconnect countdown & quick Reconnect button.", SVGs.ARROWS_CLOCKWISE_BOLD.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoReconnectEnabled, true, false, ""));
             out.add(modEntry("misc_backup", "MISC", "Config Backup", "Auto-backup configs and profiles on game exit.", SVGs.BOX.filePath, "Tweaks", tweaks.enabled && RTConfigTweaksConfig.autoBackupOnExit, true, false, ""));
-            out.add(modEntry("misc_optimizer", "MISC", "Optimizer", "Entity culling, particle cap, RAM clean & ping opt.", SVGs.GAUGE_FILL.filePath, "Optimizer", opt.enabled, true, false, ""));
-            out.add(modEntry("misc_mainmenu", "MISC", "Main Menu", "Minimalist menu layout, wallpapers & themes.", SVGs.LAYOUT_ALT.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.customMenuEnabled, true, false, "mainmenu"));
+            out.add(modEntry("misc_optimizer", "MISC", "Optimizer", "Entity culling, particle cap, RAM free & ping opt.", SVGs.GAUGE_FILL.filePath, "Optimizer", opt.enabled, true, false, ""));
+            out.add(modEntry("misc_mainmenu", "MISC", "Main Menu", "Custom menu layout, wallpapers & themes.", SVGs.LAYOUT_ALT.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.customMenuEnabled, true, false, "mainmenu"));
             out.add(modEntry("misc_loading", "MISC", "Loading", "Themed splash & world-load bar with tips.", SVGs.APERTURE_FILL.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled, true, false, ""));
             out.add(modEntry("vis_cursor", "MISC", "Custom Cursor", "Vector & 16x16 GUI cursor & click animations.", SVGs.PICKER.filePath, "Custom Cursor", cursor.enabled && RTConfigCursorConfig.customCursorEnabled, true, false, "cursor"));
         }

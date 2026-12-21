@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v0.2.2-alpha247)'
+        description: 'Release Tag (e.g. v0.2.2-alpha248)'
         required: false
         default: ''
       release_name:
@@ -124,11 +124,13 @@ jobs:
         run: |
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
           sed 's/^          //' <<'EOF' >> release_notes.md
-          ### What's New in v247
-          - **Navigation & Search**: Added the `All` default section, `1-4` quick section hotkeys, logical Classic HUD sorting, and live cross-module search results inside module pages.
-          - **Typography & HUD**: Updated the global vector font engine (`Serif`, `Sharp`, `Clean`) with full Cyrillic support and fixed menu/HUD layout stability.
-          - **Visuals & Menus**: Fixed ambient particle ring artifacts, refined custom main menu, multiplayer, and inventory rendering, and streamlined the Skin & Cape Manager (`None` / `Mojang`).
-          - **Build & Compatibility**: Fixed 1.8.9 Forge compilation errors in inventory rendering, vector font OpenGL constants, and Forge button mixins.
+          ### What's New in v248
+          - **Button Shimmer & Glow Modes**: Reworked button shimmer into a dual-layer diagonal enchantment-style glint with a traveling specular band across menus, submenus, and config buttons. Added a per-profile **Glow** selector (`Enchant` / `Soft` / `None`) inside the Themes page.
+          - **Search & Navigation**: Added an inline `×` clear button inside text fields, `Ctrl+Tab` / `Ctrl+Shift+Tab` section cycling (`All` → `HUD` → `Visual` → `Misc`), and a public `clearSearchValue()` action.
+          - **Module Grid UX**: Added live `Active` and `shown / total` counters to filter bars and replaced bare empty text with interactive empty-state cards (**Clear Search** / **Show All**).
+          - **Profiles Safety**: Added profile duplication (`Duplicate`), a quick **Open Folder** button, profile count summary, and a 3-second two-click confirmation guard on **Delete**.
+          - **Module Header Controls**: Added **Back**, a live **ON / OFF** toggle button, and a 3-second two-click confirmation guard on **Reset to Default** inside single-module config headers.
+          - **Localization**: Added full **EN / RU** translations for all new glow presets, filters, profile actions, and header controls.
           EOF
 
           PRERELEASE_FLAG=""

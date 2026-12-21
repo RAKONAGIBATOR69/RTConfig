@@ -56,7 +56,7 @@ public final class RTConfigI18n {
         put("Emerald Matrix", "Изумрудная матрица");
         put("Tactical dark jade", "Тактический тёмный нефрит");
         put("Light Crimson", "Светлая багровая");
-        put("Clean daylight contrast", "Чистая дневная контрастная тема");
+        put("Clean daylight contrast", "Дневная контрастная тема");
         put("Accent Color", "Акцентный цвет");
         put("Active buttons, toggles, sliders, and highlights", "Активные кнопки, переключатели, ползунки и подсветка");
         put("Window Background", "Фон окна");
@@ -107,7 +107,7 @@ public final class RTConfigI18n {
         put("The duration of the opening and closing animations, in seconds", "Длительность открытия и закрытия меню в секундах");
         put("Opening Type", "Тип анимации");
         put("The type of opening/closing animation to use", "Стиль анимации открытия/закрытия окна");
-        put("Subtle", "Мягкая");
+        put("Subtle", "Лёгкая");
         put("Full", "Полная");
         put("Show Page Animations", "Анимация страниц");
         put("Enables or disables the page switch animation", "Включает или отключает анимацию смены страниц");
@@ -154,7 +154,7 @@ public final class RTConfigI18n {
         put("Auto-GG Cooldown (ms)", "Задержка от спама (мс)");
         put("Minimum cooldown between Auto-GG sends to prevent accidental spam.", "Минимальная задержка между срабатываниями Auto-GG от спама.");
         put("Auto-GG Toast", "Уведомление Auto-GG");
-        put("Show a subtle notification when GG is sent via keybind.", "Показывать уведомление при отправке GG по бинду.");
+        put("Show a notice when GG is sent via keybind.", "Показывать уведомление при отправке GG по бинду.");
 
         put("Chat & Alerts", "Чат и уведомления");
         put("Chat Mention Alert", "Уведомление об упоминании");
@@ -198,17 +198,17 @@ public final class RTConfigI18n {
         put("Fade Chat Alpha", "Плавная прозрачность чата");
         put("Smoothly fade chat opacity while opening.", "Плавное появление прозрачности чата.");
         put("Chat Scale Pop", "Зум-эффект чата (Scale Pop)");
-        put("Add subtle zoom scale effect when opening chat.", "Добавляет лёгкое увеличение масштаба при открытии чата.");
+        put("Add subtle zoom scale effect when opening chat.", "Лёгкое увеличение при открытии чата.");
         put("Incoming Message Slide (ms)", "Выезд новых сообщений (мс)");
         put("Duration in milliseconds for new chat messages sliding in (0 = off).", "Время плавного появления новых строк чата (0 = выкл).");
 
         put("Chat Style & Font", "Стиль чата и шрифт");
         put("Chat Background Style", "Фон чата (Стиль / Убрать фон)");
-        put("Remove vanilla gray chat box or apply Liquid Glass, Frosted Glass, Dark, Neon, or Full RGB backdrop.", "Позволяет убрать серый ванильный фон или включить Жидкое стекло, Матовый, Тёмный, Неон или RGB.");
+        put("Choose chat background style: Clear, Transparent, Blurred, Obsidian, Accent, or RGB.", "Стиль фона чата: чистый, прозрачный, размытый, обсидиан, акцент или RGB.");
         put("Chat Background Opacity (%)", "Прозрачность фона чата (%)");
         put("Adjust backdrop intensity for custom Chat styles.", "Настраивает плотность фона для выбранного стиля чата.");
         put("Double-Click to Copy Message", "Копировать по двойному клику");
-        put("Double-click any chat message to copy its clean text to clipboard.", "Двойной клик по любому сообщению в чате копирует его чистый текст в буфер обмена.");
+        put("Double-click any chat message to copy its clean text to clipboard.", "Двойной клик по сообщению в чате копирует его текст.");
         put("Readable Scaled Font (Chat & Tab)", "Чёткий шрифт при уменьшении (Chat & Tab)");
         put("Fixes broken/unreadable Cyrillic and Latin letters when scaling Chat or Tab below 1.0x.", "Фиксит баг битых/нечитаемых символов кириллицы и латиницы при уменьшении чата и Tab.");
         put("Auto Smooth Fix (Recommended)", "Авто-сглаживание (Рекомендуется)");
@@ -219,19 +219,19 @@ public final class RTConfigI18n {
         put("Compact Duplicate Chat [xN]", "Склеивать повторы чата [xN]");
         put("Collapse repeated consecutive messages (spam/server notices) into a single line with [xN].", "Объединяет повторяющиеся подряд сообщения в одну строку со счётчиком [xN].");
         put("Extended Chat History (1000 Lines)", "История чата (1000 строк)");
-        put("Increase chat scrollback history from 100 to 1000 lines like modern 1.21 chat mods.", "Увеличивает историю чата со 100 до 1000 строк (как в новых модах 1.21).");
+        put("Increase chat history from 100 to 1000 lines.", "Увеличивает историю чата со 100 до 1000 строк.");
         put("Chat Timestamps [HH:mm]", "Время в чате [ЧЧ:мм]");
-        put("Prefix incoming chat messages with subtle gray [HH:mm] timestamps.", "Добавляет аккуратную серую отметку времени [ЧЧ:мм] к сообщениям.");
+        put("Add gray [HH:mm] time before chat messages.", "Добавляет серое время [ЧЧ:мм] перед сообщениями в чате.");
 
         put("Tab Style", "Стиль фона Tab");
         put("Tab Background Style", "Фон Tab (Стиль / Убрать фон)");
-        put("Remove vanilla gray Tab box or apply Liquid Glass, Frosted Glass, Dark, Neon, or Full RGB backdrop.", "Позволяет убрать серый фон Tab или включить Жидкое стекло, Матовый, Тёмный, Неон или RGB.");
+        put("Choose Tab background style: Clear, Transparent, Blurred, Obsidian, Accent, or RGB.", "Стиль фона Tab: чистый, прозрачный, размытый, обсидиан, акцент или RGB.");
         put("Tab Background Opacity (%)", "Прозрачность фона Tab (%)");
         put("Adjust backdrop intensity for custom Tab styles.", "Настраивает плотность фона для выбранного стиля Tab.");
         put("Vanilla", "Ванильный (Стандарт)");
         put("None (Clear)", "Убрать фон (Прозрачный)");
-        put("Liquid Glass", "Жидкое стекло (Liquid Glass)");
-        put("Frosted Glass", "Матовое стекло (Frosted)");
+        put("Liquid Glass", "Прозрачный");
+        put("Frosted Glass", "Размытый");
         put("RTConfig Dark", "Тёмный RTConfig");
         put("Neon Accent", "Неоновый акцент");
 
@@ -251,7 +251,7 @@ public final class RTConfigI18n {
         put("Fade Tab Alpha", "Плавная прозрачность Tab");
         put("Smoothly fade Tab list opacity during open/close animations.", "Плавное изменение прозрачности при открытии и закрытии Tab.");
         put("Tab Scale Pop", "Зум-эффект Tab (Scale Pop)");
-        put("Add subtle scale zoom when opening and closing Tab.", "Лёгкое масштабирование при открытии и закрытии Tab.");
+        put("Add light scale zoom when opening and closing Tab.", "Лёгкое масштабирование при открытии и закрытии Tab.");
 
         put("Ease Out Expo", "Ease Out Expo (Быстрая 1.21)");
         put("Ease Out Quad", "Ease Out Quad (Мягкая)");
@@ -427,7 +427,7 @@ public final class RTConfigI18n {
         put("Disable Block Break Particles", "Убрать частицы ломания блоков");
         put("Hide block digging and break particles for higher FPS in BedWars.", "Скрывает частицы разрушения блоков для стабильного FPS в BedWars.");
         put("Disable Enchantment Glint", "Отключить блеск зачарований");
-        put("Disable animated glint shimmer on enchanted armor and weapons.", "Отключает переливание зачарований на броне и оружии.");
+        put("Disable animated glint shimmer on enchanted armor and weapons.", "Отключает блеск зачарований на броне и оружии.");
         put("Disable Vignette", "Отключить виньетку (Vignette)");
         put("Remove the dark screen-edge vignette overlay.", "Убирает затемнение по краям экрана.");
         put("Disable Portal Overlay", "Убрать эффект портала");
@@ -520,7 +520,7 @@ public final class RTConfigI18n {
         put("Choose canvas resolution for drawing your crosshair (15x15, 24x24, or 32x32).", "Разрешение холста для рисования прицела (15x15, 24x24 или 32x32).");
         put("15x15 (Vanilla)", "15x15 (Ваниль)");
         put("24x24 (HD)", "24x24 (HD)");
-        put("32x32 (Ultra)", "32x32 (Ультра)");
+        put("32x32 (Ultra)", "32x32 (Высокое)");
         put("Animation Frames", "Кадры анимации");
         put("Use a single static crosshair or cycle through 8 or 16 drawn frames.", "Один статичный кадр или покадровая анимация (8 либо 16 кадров).");
         put("Static (1 Frame)", "Статичный (1 кадр)");
@@ -539,7 +539,7 @@ public final class RTConfigI18n {
         put("Secondary Gradient Color", "Второй цвет градиента");
         put("Second palette color used for 2-Color Gradient & Pulsing styles.", "Второй цвет палитры для градиента и пульсирующей обводки.");
         put("Animation Speed", "Скорость анимации");
-        put("Speed multiplier for animated Rainbow, Gradient, and Pulsing styles.", "Скорость перелива радуги, градиента и пульсации обводки.");
+        put("Speed multiplier for animated Rainbow, Gradient, and Pulsing styles.", "Скорость смены радуги, градиента и пульсации обводки.");
         put("Surface Pattern", "Рисунок на грани");
         put("Blinking Surface Drawing", "Еле видимый моргающий рисунок");
         put("Project a faint, gently blinking custom pixel pattern onto the aimed block face.", "Проецирует полупрозрачный моргающий рисунок на грань блока, на который вы смотрите.");
@@ -549,7 +549,7 @@ public final class RTConfigI18n {
         put("Pattern Color", "Цвет рисунка");
         put("Base color of the drawn pattern projected on the block face.", "Основной цвет рисунка на грани блока.");
         put("Pattern Max Opacity", "Макс. яркость рисунка");
-        put("Keeps the pattern subtle and barely visible (default 15%).", "Сохраняет рисунок еле видимым на блоке (по умолчанию 15%).");
+        put("Keeps the pattern light and barely visible (default 15%).", "Делает рисунок лёгким и еле заметным (по умолчанию 15%).");
         put("Pattern Blink Speed", "Скорость моргания рисунка");
         put("Entity Overlay", "Подсветка сущностей");
         put("Enable Entity Overlay", "Включить подсветку сущностей");
@@ -605,7 +605,7 @@ public final class RTConfigI18n {
         put("HUD Theme Preset", "Пресет стиля HUD");
         put("Choose a style preset to apply to all built-in HUDs.", "Выберите стиль оформления для всех встроенных HUD.");
         put("Crimson", "Багровый");
-        put("Frosted", "Матовый");
+        put("Frosted", "Размытый");
         put("Neon Accent", "Неоновый акцент");
         put("No Background", "Без фона");
         put("Apply Theme to All HUDs", "Применить тему ко всем HUD");
@@ -652,7 +652,7 @@ public final class RTConfigI18n {
         put("Choose Media", "Выбрать файл");
         put("Main menu background updated!", "Фон главного меню обновлён!");
         put("Clear Background", "Сбросить фон меню");
-        put("Reset main menu wallpaper back to the sleek RTConfig dark gradient.", "Возвращает стандартный тёмный градиент RTConfig для главного меню.");
+        put("Reset main menu wallpaper back to the sleek RTConfig dark gradient.", "Возвращает стандартный тёмный градиент главного меню.");
         put("Background Darkening (%)", "Затемнение фона (%)");
         put("Overlay scrim opacity above your main menu background wallpaper.", "Плотность тёмного наложения поверх картинки или GIF в главном меню.");
 
@@ -821,7 +821,7 @@ public final class RTConfigI18n {
 
         // Menu HUD Mode Toggle, Potion Status HUD & Forge Mod Card
         put("Use New Menu HUD", "Новый стиль меню (HUD)");
-        put("Switch between the modern menu (HUD / Visual / Misc) and the classic OneConfig Mods layout", "Переключение между новым меню (HUD / Визуал / Разное) и классическим списком модов OneConfig");
+        put("Switch between the new menu (HUD / Visual / Misc) and the old Mods list", "Переключение между новым меню (HUD / Визуал / Разное) и старым списком модов");
         put("Potion Status", "Статус зелий");
         put("Active potion effects with timers and expiration alert.", "Активные эффекты зелий с таймерами и миганием перед концом.");
         put("Show Duration", "Показывать время");
@@ -869,7 +869,7 @@ public final class RTConfigI18n {
         put("Screen Dim Opacity (%)", "Сила затемнения фона (%)");
         put("Controls how dark the world looks behind the open inventory.", "Управляет степенью затемнения игры позади инвентаря.");
         put("Adaptive Container Labels", "Адаптивный цвет надписей");
-        put("Automatically adapt dark gray labels (Crafting, Chest, Inventory) to stay crisp on dark or light themes.", "Автоматически меняет тёмно-серые надписи (Создание, Сундук, Инвентарь), чтобы они чётко читались.");
+        put("Automatically adapt dark gray labels (Crafting, Chest, Inventory) to stay crisp on dark or light themes.", "Автоматически подстраивает цвет подписей (Верстак, Сундук, Инвентарь) под тёмную или светлую тему.");
         put("RTConfig Top Brand Header", "Верхняя шапка RTConfig");
         put("Show the RTConfig logo bar above the inventory with a quick settings button.", "Показывает верхнюю панель с логотипом RTConfig над инвентарём и кнопкой настроек.");
         put("Top Header Style", "Стиль верхней шапки");
@@ -919,7 +919,6 @@ public final class RTConfigI18n {
         // Upgraded HUD Card Styles, Title Formatting & Per-HUD Features
         put("HUD Card Style", "Стиль карточки HUD");
         put("Classic Solid", "Классический сплошной");
-        put("Frosted Glass", "Матовое стекло");
         put("Dark Gradient", "Тёмный градиент");
         put("Neon Glow", "Неоновое свечение");
         put("Left Accent Bar", "Левая акцентная полоса");
@@ -970,11 +969,10 @@ public final class RTConfigI18n {
         put("Dark purple", "Тёмно-фиолетовая");
         put("Emerald", "Изумруд");
         put("Dark green", "Тёмно-зелёная");
-        put("Light", "Светлая");
+        put("Light", "Лёгкая");
         put("Light theme", "Светлая тема");
         put("Full RGB", "Полный RGB");
-        put("Animated RGB", "Переливающийся RGB");
-        put("Transparent", "Прозрачная");
+        put("Animated RGB", "Цветной RGB");
         put("Clear panels", "Прозрачные панели");
         put("Save Now", "Сохранить");
         put("Clone Current", "Копия текущего");
@@ -1045,7 +1043,7 @@ public final class RTConfigI18n {
         put("Enable Custom Scoreboard", "Включить кастомный скорборд");
         put("Restyle the sidebar scoreboard with a custom background and cleaner formatting.", "Оформляет боковой скорборд со своим фоном и аккуратным текстом.");
         put("Scoreboard Background Style", "Стиль фона скорборда");
-        put("Choose Vanilla, transparent Clear, Liquid Glass, Frosted Glass, RTConfig Dark, Neon, or Full RGB.", "Выбор фона: ванильный, прозрачный, жидкое/матовое стекло, тёмный, неон или RGB.");
+        put("Choose Vanilla, transparent Clear, Liquid Glass, Frosted Glass, RTConfig Dark, Neon, or Full RGB.", "Фон: ванильный, чистый, прозрачный, размытый, тёмный, неон или RGB.");
         put("Scoreboard Opacity (%)", "Прозрачность скорборда (%)");
         put("Adjust backdrop intensity for custom scoreboard styles.", "Настраивает плотность подложки кастомного скорборда.");
         put("Hide Red Numbers", "Скрыть красные цифры");
@@ -1060,7 +1058,7 @@ public final class RTConfigI18n {
         put("In-game screenshot gallery, zoom, delete & clipboard copy.", "Просмотр скриншотов в игре, зум, удаление и копирование в буфер обмена.");
         put("Screenshots", "Скриншоты");
         put("Screenshot Toast & Clipboard", "Уведомление и буфер скриншотов");
-        put("Show modern toast notifications when capturing screenshots (F2).", "Показывать уведомление при сохранении скриншота (F2).");
+        put("Show popup notices when taking screenshots (F2).", "Показывать уведомление при создании скриншота (F2).");
         put("Auto-Copy Screenshot to Clipboard", "Авто-копировать в буфер обмена");
         put("Automatically copy every new F2 screenshot image to your OS clipboard.", "Автоматически копирует каждый новый скриншот (F2) в буфер обмена ОС.");
         put("Screenshot Gallery Keybind", "Клавиша галереи скриншотов");
@@ -1329,7 +1327,7 @@ public final class RTConfigI18n {
         put("Name + Level (Speed 2)", "Название + Цифра (Speed 2)");
         put("Short Tag (SPD II)", "Короткий тег (SPD II)");
         put("Name Only", "Только название");
-        put("Frosted Rounded", "Матовый скруглённый");
+        put("Frosted Rounded", "Размытый скруглённый");
         put("Highlight style drawn on the inventory slot under your cursor.", "Стиль подсветки слота инвентаря под курсором.");
         put("Use the active RTConfig theme accent for slot hover highlights.", "Использовать акцент активной темы RTConfig для подсветки слота.");
         put("Active potion effects with timers and warnings.", "Активные эффекты зелий с таймерами и предупреждениями.");
@@ -1345,15 +1343,15 @@ public final class RTConfigI18n {
         put("Automatically disables heavy animated backgrounds, 360° panoramas, and high-cost FBO effects to maintain stable FPS on weak PCs.", "Автоматически отключает тяжёлые анимации, 360° панорамы и FBO-эффекты для стабильного FPS на слабых компьютерах.");
         put("Network & Latency", "Сеть и пинг");
 
-        // Menu Editor, Precision Sliders & Glassmorphic UI
+        // Menu Editor, Precision Sliders & UI
         put("Menu Editor v241", "Редактор меню v241");
-        put("Precision glassmorphic sliders and proportional adaptive layouts", "Точные стеклянные слайдеры и пропорциональные адаптивные макеты");
+        put("Precision sliders and adaptive layouts", "Точные ползунки и адаптивные макеты");
 
         // Themes, Menu Editor, Skin Manager, Optimizer & Arcade
         put("Crimson Nocturne", "Багровый ноктюрн");
         put("Ruby core on obsidian", "Рубиновый акцент на обсидиане");
         put("Obsidian Mono", "Обсидиановый монохром");
-        put("Clean slate & frost", "Чистый сланец");
+        put("Clean slate & frost", "Тёмный сланец");
         put("Azure Cobalt", "Лазурный кобальт");
         put("Midnight sapphire & ice", "Полуночный сапфир");
         put("Velvet Amethyst", "Бархатный аметист");
@@ -1364,8 +1362,8 @@ public final class RTConfigI18n {
         put("Clean daylight", "Дневной свет");
         put("Chroma RGB", "Хрома RGB");
         put("Dynamic spectrum wave", "Волна спектра");
-        put("Crystal Glass", "Кристальное стекло");
-        put("Translucent frosted UI", "Матовый UI");
+        put("Crystal Glass", "Прозрачная");
+        put("Translucent frosted UI", "Полупрозрачный UI");
         put("Balanced", "Сбалансированный");
         put("Airy", "Просторный");
         put("Sharp", "Чёткие");
@@ -1389,7 +1387,7 @@ public final class RTConfigI18n {
         put("Default (Panorama / Editor)", "Стандарт (Панорама / Редактор)");
         put("Emerald Vines", "Изумрудные лозы");
         put("Volcanic Crimson", "Вулканический багрянец");
-        put("Crystal Amethyst", "Кристальный аметист");
+        put("Crystal Amethyst", "Аметист");
         put("Abyssal Warped", "Бездна Незера");
         put("Sync Active Theme", "В цвет активной темы");
         put("360° Rotating Panorama", "Вращающаяся 360° панорама");
@@ -1405,7 +1403,7 @@ public final class RTConfigI18n {
         put("Reset Wallpaper", "Сбросить обои");
         put("Clear your custom image/GIF wallpaper and return to the 360° panorama.", "Убирает пользовательские обои и возвращает 360° панораму.");
         put("Wallpaper Darkening (%)", "Затемнение обоев (%)");
-        put("Subtle dark vignette layered over your title screen wallpaper for crisp legibility.", "Мягкое затемнение поверх ваших обоев для чёткой читаемости кнопок.");
+        put("Dark overlay over the title screen wallpaper for better readability.", "Тёмное наложение поверх обоев меню для лучшей читаемости.");
         put("Wallpaper", "Обои");
         put("Uniform", "Выровнять");
         put("Align: L", "Край: Лево");
@@ -1416,22 +1414,22 @@ public final class RTConfigI18n {
 
         // Custom Cursor Config
         put("Custom Vector Cursor", "Кастомный векторный курсор");
-        put("Replace the OS pointer inside Minecraft menus with a crisp vector, pixel-art, or PNG cursor.", "Заменяет системный курсор в меню на чёткий векторный, пиксельный или PNG-курсор.");
+        put("Replace the system cursor inside Minecraft menus with a vector, 16x16, or PNG cursor.", "Заменяет системный курсор в меню Minecraft на векторный, 16x16 или PNG.");
         put("Cursor Drawing Editor", "Редактор рисования курсора");
         put("Open the 16x16 canvas to paint your own cursor, adjust click hotspot, or upload PNGs.", "Открывает холст 16x16 для рисования курсора, настройки точки клика и загрузки PNG.");
         put("Cursor Preset", "Пресет курсора");
         put("Select a sharp vector pointer, retro cursor, custom 16x16 canvas, or uploaded PNG.", "Выберите векторную стрелку, ретро-курсор, холст 16x16 или загруженный PNG.");
-        put("Sleek Arrow", "Изящная стрелка");
+        put("Arrow", "Стрелка");
         put("Retro 16x", "Ретро 16x");
-        put("Minimal Ring", "Минимал кольцо");
+        put("Minimal Ring", "Кольцо");
         put("Precision Cross", "Точный крестик");
         put("Neon Blade", "Неоновый клинок");
         put("Editor Canvas (16x16)", "Холст редактора (16x16)");
         put("Adjust the display size of your custom GUI cursor.", "Регулирует размер вашего кастомного курсора в меню.");
         put("Click Pulse Feedback", "Пульсация при клике");
-        put("Trigger a responsive scale bounce and subtle ripple when clicking.", "Добавляет отзывчивый отскок и лёгкую волну при каждом клике.");
+        put("Bounce and show a light ring when clicking.", "Лёгкий отскок и кольцо при клике.");
         put("Cursor Soft Shadow", "Мягкая тень курсора");
-        put("Render a crisp drop shadow behind the custom cursor for higher contrast.", "Рисует чёткую тень позади кастомного курсора для лучшего контраста.");
+        put("Draw a drop shadow behind the custom cursor.", "Рисует тень позади кастомного курсора.");
         put("Sync With Theme Accent", "Синхронизация с темой");
         put("Automatically tint the cursor outline to match the active RTConfig theme accent.", "Автоматически окрашивает контур курсора в цвет акцента активной темы.");
 
@@ -1440,10 +1438,10 @@ public final class RTConfigI18n {
         put("Copy the colors, border, radius, scale, and brackets from your FPS counter to every other built-in HUD.", "Копирует цвета, обводку, скругление, масштаб и скобки из счётчика FPS на все остальные HUD.");
         put("Sync All HUDs", "Синхр. все HUD");
         put("Global HUD Preset", "Глобальный пресет HUD");
-        put("Apply a cohesive visual style to all built-in HUD counters at once.", "Применяет единый визуальный стиль ко всем встроенным HUD сразу.");
-        put("Clean Minimal", "Чистый минимализм");
+        put("Apply one style to all HUD counters at once.", "Применить один стиль ко всем счётчикам HUD сразу.");
+        put("Clean Minimal", "Простой");
         put("Classic Stone", "Классический камень");
-        put("Clear Glass", "Прозрачное стекло");
+        put("Clear Glass", "Прозрачный");
         put("Apply Preset to All HUDs", "Применить пресет ко всем HUD");
         put("Instantly apply the selected visual preset across all built-in HUD elements.", "Мгновенно применяет выбранный стиль оформления ко всем HUD-элементам.");
         put("Apply Preset", "Применить пресет");
@@ -1451,8 +1449,8 @@ public final class RTConfigI18n {
 
         // Interface Config
         put("Chat Backdrop Style", "Стиль подложки чата");
-        put("Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.", "Заменяет серый фон чата на Жидкое стекло, Матовый, Обсидиан, Неон или RGB.");
-        put("Clean (None)", "Чистый (Без фона)");
+        put("Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.", "Заменяет серый фон чата на прозрачный, размытый, обсидиан, неон или RGB.");
+        put("Clean (None)", "Без фона");
         put("Obsidian Dark", "Тёмный обсидиан");
         put("Chat Backdrop Opacity (%)", "Прозрачность подложки чата (%)");
         put("Control transparency of custom Chat backdrop styles.", "Настраивает плотность фона кастомной подложки чата.");
@@ -1464,16 +1462,16 @@ public final class RTConfigI18n {
         put("Unicode Smooth GL", "Unicode + сглаживание GL");
         put("Vanilla Unfiltered", "Ванильный без фильтра");
         put("Tab Backdrop Style", "Стиль подложки Tab");
-        put("Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.", "Заменяет ванильный фон Tab на Жидкое стекло, Матовый, Обсидиан, Неон или RGB.");
+        put("Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.", "Заменяет фон Tab на прозрачный, размытый, обсидиан, неон или RGB.");
         put("Tab Backdrop Opacity (%)", "Прозрачность подложки Tab (%)");
         put("Control transparency of custom Tab backdrop styles.", "Настраивает плотность фона кастомной подложки Tab.");
         put("Scoreboard Backdrop Style", "Стиль подложки скорборда");
-        put("Apply Clean Transparent, Liquid Glass, Frosted Glass, Obsidian, Neon, or Chroma RGB to the sidebar.", "Включает Прозрачный, Жидкое/Матовое стекло, Обсидиан, Неон или RGB фон для скорборда.");
+        put("Choose scoreboard background style: Clear, Transparent, Blurred, Obsidian, Neon, or RGB.", "Стиль фона скорборда: чистый, прозрачный, размытый, обсидиан, неон или RGB.");
         put("Remove the red score column along the right edge of the scoreboard.", "Убирает столбец с красными цифрами у правого края скорборда.");
-        put("Render crisp drop shadow behind sidebar lines.", "Отрисовывает чёткую тень за строками скорборда.");
+        put("Draw a drop shadow behind sidebar lines.", "Рисует тень за строками скорборда.");
         put("Highlight the top edge of the scoreboard with your theme accent bar.", "Подсвечивает верхний край скорборда полосой акцента темы.");
         put("Vector Text Filtering", "Фильтрация векторного шрифта");
-        put("Select crisp Nearest filtering or smooth anti-aliased scaling for custom UI fonts.", "Выбор между чёткой или сглаженной фильтрацией векторного шрифта.");
+        put("Select crisp Nearest filtering or smooth anti-aliased scaling for custom UI fonts.", "Выбор между чёткой или сглаженной фильтрацией шрифта.");
         put("Smooth Filtered", "Сглаженный");
 
         // Optimizer Config
@@ -1500,7 +1498,7 @@ public final class RTConfigI18n {
         put("Max Active Particles", "Лимит активных частиц");
         put("Maximum particle count allowed before excess particles are dropped.", "Максимальное количество частиц перед отбрасыванием лишних.");
         put("Hide block breaking & hitting debris for cleaner vision and higher FPS.", "Убирает осколки при ломании блоков для чистого обзора и высокого FPS.");
-        put("Disable shimmering glint passes over enchanted gear and tools.", "Отключает тяжёлые проходы перелива зачарований на броне и мечах.");
+        put("Disable shimmering glint passes over enchanted gear and tools.", "Отключает проходы блеска зачарований на броне и предметах.");
         put("Disable Screen Vignette", "Убрать виньетку экрана");
         put("Remove the dark corner vignette shading around the screen edges.", "Отключает тёмную виньетку по углам экрана.");
         put("Disable Portal Distortion", "Убрать искажение портала");
@@ -1563,7 +1561,7 @@ public final class RTConfigI18n {
         // Arcade Mini-Game Tweaks & UI
         put("Default Arcade Game", "Игра по умолчанию");
         put("Choose which mini-game focuses first inside the horizontal console carousel.", "Какая мини-игра выбрана первой в горизонтальной консольной карусели.");
-        put("Play tactile Minecraft audio cues on line clears, bounces, jumps, and scores.", "Звуки Minecraft при очистке линий, отскоках, прыжках и очках.");
+        put("Play Minecraft sounds on line clears, bounces, jumps, and scores.", "Звуки Minecraft при очистке линий, отскоках, прыжках и очках.");
         put("Ping-Pong AI Difficulty", "Сложность ИИ (Пинг-Понг)");
         put("Adjust bot reaction speed and prediction accuracy in solo Ping-Pong.", "Настройка скорости реакции и точности бота в одиночном Пинг-Понге.");
         put("Casual", "Лёгкий");
@@ -1582,7 +1580,7 @@ public final class RTConfigI18n {
         put("Select a Mini-Game  •  A / D or Scroll  •  Enter to Launch", "Выберите игру  •  A / D или колёсико  •  Enter — Играть");
         put("Classic 10×20 • Hold & Speed", "Классика 10×20 • Карман и скорость");
         put("vs Bot • 2P Local • Online MP", "vs Бот • 2 Игрока • Онлайн MP");
-        put("Crisp vector pipes & flight", "Векторные трубы и полёт");
+        put("Pipes & flight", "Трубы и полёт");
         put("Wrap borders & golden apples", "Телепорт-стены и золотые яблоки");
         put("Classic Mine Sweep • 3 Modes", "Классический поиск мин • 3 уровня");
         put("PLAY", "ИГРАТЬ");
@@ -1617,7 +1615,7 @@ public final class RTConfigI18n {
 
         // Custom Menu Dimming, Vignette & Theme Particles
         put("Themed Menu Particles", "Частицы активной темы");
-        put("Render animated ambient particles, sparks, crystals, or fireflies matching your active UI theme.", "Анимированные частицы на фоне меню (искры, кристаллы, снежинки, светлячки) под активную тему.");
+        put("Render animated ambient particles, sparks, crystals, or fireflies matching your active UI theme.", "Анимированные частицы на фоне меню (искры, снежинки, светлячки) под выбранную тему.");
         put("Backdrop Vignette (%)", "Виньетка (%)");
         put("Adjust dark edge vignette and atmospheric theme mist behind custom menus.", "Настраиваемая тёмная виньетка по краям и атмосферное свечение темы за меню.");
 
@@ -1646,15 +1644,14 @@ public final class RTConfigI18n {
         put("Borders", "Границы");
         put("Ruby dark", "Тёмный рубин");
         put("Obsidian", "Обсидиан");
-        put("Clean slate", "Чистый сланец");
+        put("Clean slate", "Тёмный сланец");
         put("Blue frost", "Синий лёд");
         put("Violet dusk", "Фиолетовый закат");
         put("Mint pine", "Мятная хвоя");
-        put("Clean daylight", "Дневной свет");
         put("RGB", "RGB");
         put("Spectrum wave", "Волна спектра");
-        put("Glass", "Стекло");
-        put("Frosted UI", "Матовый UI");
+        put("See-through", "Прозрачная");
+        put("Blurred UI", "Размытый UI");
 
         put("120x120", "120x120");
         put("15x15", "15x15");
@@ -1841,7 +1838,6 @@ public final class RTConfigI18n {
         put("Kill Effects", "Эффекты киллов");
         put("Left", "Слева");
         put("Lightning", "Молния");
-        put("Liquid Glass", "Жидкое стекло");
         put("Loading", "Загрузка");
         put("Loading Tips", "Советы загрузки");
         put("Lobby Prompt", "Подсказка лобби");
@@ -1861,7 +1857,7 @@ public final class RTConfigI18n {
         put("Message Slide", "Сдвиг строк");
         put("Midnight", "Полночь");
         put("Min FOV", "Мин. FOV");
-        put("Minimal", "Минимализм");
+        put("Simple", "Простой");
         put("Motion Blur", "Motion Blur");
         put("Move Stack", "Весь стак");
         put("Neon Line", "Неон линия");
@@ -2019,7 +2015,7 @@ public final class RTConfigI18n {
         put("Zoom Curve", "Кривая зума");
         put("b/s", "бл/с");
 
-        // Menu Editor, Multiplayer/Singleplayer Glass UI & Theme Presets
+        // Menu Editor, Multiplayer/Singleplayer UI & Theme Presets
         put("Default", "Стандарт");
         put("Select a built-in theme backdrop or 360° panorama.", "Выберите фон в стиле темы или 360° панораму.");
         put("Play Multiplayer", "Сетевая игра");
@@ -2035,16 +2031,14 @@ public final class RTConfigI18n {
 
         // Themes Page, Presets & Editor Labels (1-2 words)
         put("Redstone", "Редстоун");
-        put("Ruby glow", "Рубин");
+        put("Dark red", "Тёмно-красная");
         put("Bedrock", "Бедрок");
         put("Dark slate", "Тёмный сланец");
         put("Lapis", "Лазурит");
-        put("Crystal dusk", "Кристалл");
-        put("Jade glow", "Нефрит");
         put("White", "Белая");
         put("Quartz light", "Кварц");
         put("Chroma wave", "Волна");
-        put("Normal", "Обычные");
+        put("Normal", "Обычное");
         put("Presets", "Пресеты");
         put("Buttons", "Кнопки");
         put("One Color", "Один цвет");
@@ -2070,7 +2064,7 @@ public final class RTConfigI18n {
         put("Fireflies", "Светлячки");
         put("Volume for RTConfig UI sounds.", "Громкость звуков интерфейса RTConfig.");
         put("Minimum distance in pixels from screen edges when moving HUDs.", "Минимальный отступ в пикселях от краёв экрана при движении HUD.");
-        put("Show subtle floating theme particles inside RTConfig menus.", "Лёгкие парящие частицы темы внутри меню RTConfig.");
+        put("Show floating particles inside RTConfig menus.", "Показывать парящие частицы внутри меню RTConfig.");
         put("Choose floating particle style inside RTConfig menus.", "Стиль парящих частиц внутри меню RTConfig.");
         put("Show floating ambient particles behind open inventory containers.", "Парящие частицы позади открытого инвентаря и сундуков.");
         put("Choose floating particle style shown in open inventory screens.", "Стиль парящих частиц на экране инвентаря.");
@@ -2085,7 +2079,7 @@ public final class RTConfigI18n {
         put("Logo Subtitle", "Подзаголовок");
         put("Subtitle text shown below the title (leave blank to hide).", "Подпись под заголовком (пусто — скрыть).");
         put("Logo Object", "Объект");
-        put("Choose Crystal spire, rotating 3D Block, or None behind the title.", "Кристалл, вращающийся 3D-блок или пусто позади заголовка.");
+        put("Choose Crystal spire, rotating 3D Block, or None behind the title.", "Кристалл, вращающийся 3D-блок или пусто за заголовком.");
         put("Crystal", "Кристалл");
         put("3D Block", "3D-блок");
         put("Select which rotating 3D Minecraft block renders behind the title.", "Выбор вращающегося 3D-блока Minecraft за заголовком.");
@@ -2136,7 +2130,7 @@ public final class RTConfigI18n {
         put("OptiFine Sync", "OptiFine Sync");
         put("Automatically coordinate chunk & render optimizations with OptiFine Fast Render and Shaders.", "Согласовывает оптимизацию чанков и рендера с OptiFine Fast Render и шейдерами.");
 
-        // 3-Tier Optimization, Food Theme, Hero Backdrop FX & Collapsible Menu Editor
+        // 3-Tier Optimization, Food Theme, Backdrop FX & Collapsible Menu Editor
         put("Optimization Level", "Уровень оптимизации");
         put("Choose Low (gentle smoothing), Average (balanced culling & anti-stutter), or Performance (maximum FPS).", "Low (мягкое сглаживание), Average (баланс отсечения и плавности) или Performance (максимальный FPS).");
         put("Low", "Низкая");
@@ -2145,9 +2139,9 @@ public final class RTConfigI18n {
         put("Food Theme", "Шкала еды");
         put("Visual style for the hunger / food bar.", "Визуальная тема шкалы голода и насыщения.");
         put("Backdrop FX", "Фон объекта");
-        put("Choose a luminous ring, halo, or aura behind the Crystal or 3D Block logo.", "Выбор светящегося кольца, ореола или ауры за кристаллом и 3D-блоком.");
+        put("Choose a ring, circle, or glow behind the Crystal or 3D Block logo.", "Выбор кольца, круга или свечения за кристаллом и 3D-блоком.");
         put("Orbit Ring", "Кольцо");
-        put("White Halo", "Белый круг");
+        put("White Circle", "Белый круг");
         put("Glow Aura", "Аура");
         put("8px", "8px");
         put("16px", "16px");
@@ -2158,9 +2152,8 @@ public final class RTConfigI18n {
         put("Hide the top header and undo pills inside Menu Editor.", "Скрыть верхнюю панель и кнопки отмены в Редакторе меню.");
         put("Highlight the player or mob under your crosshair within reach.", "Подсвечивает игрока или моба под прицелом в радиусе досягаемости.");
 
-        // New Themes, Configurable Menu Blur, Hero Fonts & Menu Button Styles
+        // New Themes, Configurable Menu Blur, Fonts & Menu Button Styles
         put("Blue frost", "Синий иней");
-        put("Frosted UI", "Матовое стекло");
         put("Light Redstone", "Светлый редстоун");
         put("Rose quartz", "Розовый кварц");
         put("Light Lapis", "Светлый лазурит");
@@ -2168,7 +2161,7 @@ public final class RTConfigI18n {
         put("Light Amethyst", "Светлый аметист");
         put("Pearl violet", "Жемчужный аметист");
         put("Light Emerald", "Светлый изумруд");
-        put("Mint crystal", "Мятный кристалл");
+        put("Light mint", "Мятная");
         put("Paradise Island", "Райский остров");
         put("White & Gold", "Бело-золотая");
 
@@ -2176,7 +2169,7 @@ public final class RTConfigI18n {
         put("Choose the display typography style used for your main menu title.", "Выбор стиля шрифта для главного заголовка меню.");
         put("Serif", "Сериф");
         put("Sharp", "Чёткий");
-        put("Clean", "Чистый");
+        put("Clean", "Простой");
 
         // Fast Buy mode & charge step
         put("Fast Buy", "Быстрая покупка");
@@ -2237,9 +2230,9 @@ public final class RTConfigI18n {
         put("RT Button", "Кнопка RTConfig");
         put("Style the featured RTConfig button in white or your active UI theme.", "Стиль главной кнопки RTConfig: белая или в цвет активной темы.");
         put("Nav Buttons", "Кнопки меню");
-        put("Style main menu buttons in sleek black with a theme enchantment shimmer or theme glass.", "Чёрные кнопки с переливом чар в цвет темы или стеклянный стиль темы.");
+        put("Style main menu buttons in black with theme shine or transparent theme fill.", "Чёрные кнопки с блеском темы или прозрачной заливкой в цвет темы.");
         put("Enchant Black", "Чёрный + чары");
-        put("Theme Glass", "Стекло темы");
+        put("Theme Clear", "Цвет темы");
 
         put("Menu Blur", "Размытие подменю");
         put("Gaussian blur intensity behind Multiplayer, Singleplayer, Options, and Pause menus.", "Сила размытия фона в сетевой и одиночной игре, настройках и меню паузы.");
@@ -2248,24 +2241,24 @@ public final class RTConfigI18n {
 
         // Global Font Modes & Controls Screen
         put("Global Font", "Глобальный шрифт");
-        put("Switch Minecraft & UI font between Vanilla, Serif, Sharp, and Clean.", "Переключает шрифт в Minecraft и меню между Vanilla, Serif, Sharp и Clean.");
+        put("Switch Minecraft & UI font between Vanilla, Serif, Sharp, and Simple.", "Переключает шрифт в Minecraft и меню между Vanilla, Serif, Sharp и Простым.");
         put("Global Typography", "Глобальный шрифт");
         put("Global Font Mode", "Режим шрифта игры");
-        put("Apply Vanilla or a Main Menu Hero font (Serif, Sharp, Clean) across Minecraft and RTConfig menus.", "Применяет Ванильный или шрифт заголовка меню (Сериф, Чёткий, Чистый) во всём Minecraft и меню RTConfig.");
+        put("Apply Vanilla or a custom font (Serif, Sharp, Simple) across Minecraft and RTConfig menus.", "Применяет ванильный или выбранный шрифт (Serif, Sharp, Простой) в Minecraft и меню RTConfig.");
         put("Apply to Menus & HUD", "Шрифт в меню и HUD");
         put("Also apply your selected font style across OneConfig menus and HUD modules.", "Также применяет выбранный шрифт ко всем меню OneConfig и модулям HUD.");
         put("Hotbar & Bars", "Хотбар и шкалы");
-        put("Custom hotbar style plus Terrarian, Amethyst & Glass hearts, food & XP bars.", "Свой стиль хотбара, а также темы сердечек, голода и опыта (Terrarian, Аметист, Стекло).");
+        put("Custom hotbar style plus Terrarian, Amethyst & Clear hearts, food & XP bars.", "Свой стиль хотбара, а также темы сердечек, еды и опыта (Terrarian, Аметист, Прозрачная).");
         put("First-person hand offset, scale, swing speed & low fire.", "Положение руки, размер, скорость взмаха и низкий огонь.");
-        put("Entity culling, particle cap, RAM clean & ping opt.", "Отсечение сущностей, лимит частиц, чистка RAM и оптимизация пинга.");
+        put("Entity culling, particle cap, RAM free & ping opt.", "Отсечение сущностей, лимит частиц, чистка RAM и оптимизация пинга.");
         put("Visibility", "Видимость");
         put("Fire Overlay", "Наложение огня");
         put("Safe Margin", "Отступ края");
         put("Margin in pixels kept away from screen borders when dragging HUDs.", "Отступ в пикселях от краёв экрана при перетаскивании HUD.");
         put("Theme Letters", "Букв цвета темы");
-        put("Number of leading title letters colored with your active theme before dark theme-shimmer letters begin.", "Сколько начальных букв заголовка красить в цвет темы (остальные будут чёрными с переливом).");
+        put("Number of leading title letters colored in the active theme color (default: 2 for RT).", "Сколько первых букв заголовка красить в цвет темы (по умолчанию 2 для RT).");
         put("Black Letters", "Чёрные символы");
-        put("Custom letters, words, or ranges (e.g. Config or 3-8) rendered in black with theme shimmer (leave empty to use Theme Letters count).", "Какие символы или диапазоны делать чёрными с переливом темы (например, Config или 3-8). Пусто = после первых букв темы.");
+        put("Custom letters, words, or ranges (e.g. Config or 3-8) colored in black with theme shine. Leave blank for all remaining letters.", "Какие буквы, слова или диапазоны (например, Config или 3-8) красить в чёрный с блеском темы. Пусто = все оставшиеся.");
         put("Controls", "Управление");
         put("Options", "Настройки");
         put("Video Settings", "Настройки графики");
@@ -2309,7 +2302,7 @@ public final class RTConfigI18n {
         put("Keep this HUD visible when inventories or menus are open.", "Показывать элемент поверх открытого инвентаря и меню.");
         put("Main color of the HUD value text.", "Основной цвет отображаемого значения HUD.");
         put("Shadow or outline edge behind the HUD text.", "Тип тени или обводки вокруг текста HUD.");
-        put("Use crisp anti-aliased vector typography instead of bitmap font.", "Использовать гладкий векторный шрифт вместо растрового.");
+        put("Use smooth vector text instead of bitmap font.", "Использовать гладкий векторный шрифт вместо обычного.");
         put("Label shown before or after the value (leave blank to hide).", "Подпись рядом со значением (оставьте пустым, чтобы скрыть).");
         put("Place the title to the left or right of the value.", "Расположение подписи слева или справа от значения.");
         put("Use separate colors for the HUD title and value.", "Задать разные цвета для заголовка и значения.");
@@ -2349,7 +2342,7 @@ public final class RTConfigI18n {
 
         // Adaptive Wallpaper Glow
         put("Wallpaper Glow", "Свечение от обоев");
-        put("Adapt the Hero Crystal and button shimmer colors (including multi-glow) to your custom wallpaper.", "Подстраивать цвет кристалла и мульти-свечение кнопок под акцентные цвета ваших обоев.");
+        put("Match the logo and button colors to your custom wallpaper.", "Подстраивать цвета логотипа и кнопок под ваши обои.");
 
         // Built-in Gameplay HUDs: Keystrokes, Armor Status, Toggle Sprint
         put("Keystrokes", "Клавиши (Keystrokes)");
@@ -2363,7 +2356,7 @@ public final class RTConfigI18n {
         put("Arrow Labels", "Стрелки");
         put("Render directional chevrons instead of key letters on movement keys.", "Рисовать стрелки направления вместо букв WASD.");
         put("Chroma Press", "RGB-нажатие");
-        put("Highlight pressed key tiles with a rotating rainbow gradient instead of theme accent.", "Подсвечивать нажатые клавиши переливающимся RGB вместо акцента темы.");
+        put("Highlight pressed key tiles with a rotating rainbow gradient instead of theme accent.", "Подсвечивать нажатые клавиши радужным RGB вместо цвета темы.");
         put("Key Spacing", "Отступ клавиш");
         put("Gap in pixels between individual key tiles.", "Расстояние в пикселях между плитками клавиш.");
         put("Key Text", "Цвет клавиш");
@@ -2403,8 +2396,53 @@ public final class RTConfigI18n {
         put("Visual", "Визуал");
         put("Grid-art & 16-frame animated crosshair editor.", "Поклеточный и 16-кадровый анимированный редактор прицела.");
         put("Custom skin & Mojang cape manager via nick or PNG.", "Менеджер скинов и плащей Mojang по нику или через PNG.");
-        put("Minimalist menu layout, wallpapers & themes.", "Минималистичный макет меню, обои и темы.");
+        put("Custom menu layout, wallpapers & themes.", "Своя компоновка меню, обои и темы.");
         put("Vector & 16x16 GUI cursor & click animations.", "Векторный и 16x16 GUI-курсор с анимацией клика.");
+
+        // Button Glow Presets, Filter Empty States, Profiles & Header Controls
+        put("Glow", "Свечение");
+        put("Enchant", "Чары");
+        put("Soft", "Мягкое");
+        put("Two-layer shine", "Двойной блеск");
+        put("Soft edges", "Мягкие края");
+        put("No glow", "Без бликов");
+        put("No modules match your search", "По вашему запросу ничего не найдено");
+        put("Clear Search", "Очистить поиск");
+        put("Show All", "Показать все");
+        put("Duplicate", "Дубликат");
+        put("Confirm?", "Точно?");
+        put("Confirm Reset?", "Сбросить?");
+        put("profiles", "профил.");
+
+        // Menu Design Versions & ThemesPage Quick Shell Strip
+        put("Menu Design", "Дизайн меню");
+        put("Choose menu version (Old, Normal, New)", "Выберите версию меню (Старое, Обычное, Новое)");
+        put("Old", "Старое");
+        put("New", "Новое");
+        put("Blurred", "Размытый");
+        put("Classic layout", "Обычный вид");
+        put("Example", "Пример");
+        put("Blur", "Размытие");
+
+        // Simplified UI & Module Strings
+        put("Chat animation, transparent backdrop, copy & peek.", "Анимация чата, прозрачный фон, копирование и предпросмотр.");
+        put("Drag and scale Chat, Tab, Scoreboard & Hotbar.", "Перетаскивание и масштаб чата, Tab, скорборда и хотбара.");
+        put("Visual style of the HUD panel (Solid, Blurred, Gradient, Glow, Stone, RGB, Transparent).", "Стиль панели HUD (сплошной, размытый, градиент, свечение, камень, RGB, прозрачный).");
+        put("Replace the vanilla title screen with a customizable layout and dynamic backdrops.", "Заменяет стандартное главное меню на настраиваемое с выбором фона.");
+        put("Hide the Layout Editor shortcut button in the bottom-right corner.", "Скрыть кнопку редактора макета в правом нижнем углу.");
+        put("Menu Layout", "Макет меню");
+        put("Drag, resize, align, or hide title screen buttons inside the Layout Editor.", "Перетаскивайте, меняйте размер, выравнивайте или скрывайте кнопки меню в редакторе.");
+        put("Snap dragged and resized elements to the square grid in the Layout Editor.", "Привязывать элементы к сетке в редакторе макета.");
+        put("Square snap grid spacing inside the Layout Editor.", "Шаг сетки в редакторе макета.");
+        put("Hide the right-side controls hint card inside the Layout Editor.", "Скрыть карточку с подсказками справа в редакторе макета.");
+        put("Collapse the bottom settings bar inside the Layout Editor.", "Свернуть нижнюю панель настроек в редакторе макета.");
+        put("Hide the top header and undo pills inside the Layout Editor.", "Скрыть верхнюю шапку и кнопки отмены в редакторе макета.");
+        put("Select a sharp vector pointer, retro 16x16 cursor, custom canvas, or uploaded PNG.", "Выбор векторного указателя, 16x16 курсора, своего рисунка или PNG.");
+        put("Open the multi-color canvas & frame-animation editor (15x15, 30x30, 60x60, 120x120 and up to 16 frames).", "Открыть редактор рисунка и анимации (15x15, 30x30, 60x60, 120x120, до 16 кадров).");
+        put("Open the interactive Skin & Cape Manager with saved profiles and 3D preview.", "Открыть менеджер скинов и плащей с профилями и 3D-просмотром.");
+        put("Equip a Mojang account cape alongside your skin.", "Надеть плащ аккаунта Mojang вместе со скином.");
+        put("Select whether to display no cape or the Mojang account cape.", "Выбор: без плаща или плащ аккаунта Mojang.");
+        put("Fixed delay or smart backoff which increases wait time per failed attempt.", "Фиксированная задержка или увеличение паузы при каждой неудачной попытке.");
     }
 
     private RTConfigI18n() {

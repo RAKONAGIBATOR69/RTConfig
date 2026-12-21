@@ -124,11 +124,11 @@ public class HUDUtils {
                 options.add(bracketsColor);
 
                 options.add(new ConfigDropdown(fields.get("textType"), hud, "Text Shadow", "Shadow or outline edge behind the HUD text.", category, SUB_TEXT, 1, new String[]{"No Shadow", "Shadow", "Full Shadow"}));
-                options.add(new ConfigSwitch(fields.get("modernFont"), hud, "Vector Font", "Use crisp anti-aliased vector typography instead of bitmap font.", category, SUB_TEXT, 1));
+                options.add(new ConfigSwitch(fields.get("modernFont"), hud, "Vector Font", "Use smooth vector text instead of bitmap font.", category, SUB_TEXT, 1));
             } else if (hud instanceof TextHud) {
                 options.add(new ConfigColorElement(fields.get("color"), hud, "Text Color", "Primary text color for this HUD.", category, SUB_TEXT, 1, true));
                 options.add(new ConfigDropdown(fields.get("textType"), hud, "Text Shadow", "Shadow or outline edge behind the HUD text.", category, SUB_TEXT, 1, new String[]{"No Shadow", "Shadow", "Full Shadow"}));
-                options.add(new ConfigSwitch(fields.get("modernFont"), hud, "Vector Font", "Use crisp anti-aliased vector typography instead of bitmap font.", category, SUB_TEXT, 2));
+                options.add(new ConfigSwitch(fields.get("modernFont"), hud, "Vector Font", "Use smooth vector text instead of bitmap font.", category, SUB_TEXT, 2));
             }
 
             // 4. Card Appearance (BasicHud)
@@ -137,9 +137,9 @@ public class HUDUtils {
                 options.add(new ConfigSwitch(fields.get("background"), hud, "Background", "Draw a background panel behind this HUD.", category, SUB_CARD, 1));
                 BasicOption cardStyleOpt = new ConfigDropdown(
                         fields.get("cardStyle"), hud, "Card Style",
-                        "Visual style of the HUD panel (Solid, Glass, Gradient, Glow, Stone, RGB, Transparent).",
+                        "Visual style of the HUD panel (Solid, Blurred, Gradient, Glow, Stone, RGB, Transparent).",
                         category, SUB_CARD, 1,
-                        new String[]{"Classic Solid", "Frosted Glass", "Dark Gradient", "Neon Glow", "Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
+                        new String[]{"Classic Solid", "Blurred", "Dark Gradient", "Neon Glow", "Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
                 );
                 cardStyleOpt.addDependency("Background", () -> basicHud.background);
                 options.add(cardStyleOpt);

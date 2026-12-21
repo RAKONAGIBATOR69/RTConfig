@@ -8,7 +8,7 @@
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.8.9-7928CA?style=for-the-badge&logo=minecraft&logoColor=white)](https://minecraft.net)
 [![Forge](https://img.shields.io/badge/Forge-11.15.1-6b21a8?style=for-the-badge)](https://files.minecraftforge.net)
-[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha247-8b5cf6?style=for-the-badge)](../../releases)
+[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha248-8b5cf6?style=for-the-badge)](../../releases)
 [![Java](https://img.shields.io/badge/Java-8%20%7C%2021-9333ea?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net)
 
 [Features](#features) · [Themes](#themes) · [Installation](#installation) · [Building](#building-from-source)
@@ -30,14 +30,14 @@
 | Category | Included Modules |
 | :--- | :--- |
 | **HUD & Gameplay** | **FPS**, **CPS**, **Ping**, **Coordinates** (facing & Nether), **Speed** (`b/s` · `km/h`), **Session Timer**, **Potion Status**, **Keystrokes** (`WASD` · `LMB/RMB` · `Space`), **Armor Status**, **Toggle Sprint / Sneak**, **BedWars Resources**, shop-only **FastBuy** with custom binds, **Hit Delay Fix**, **MouseTweaks**, **Auto-GG**, **ChatMacros**, **Auto-Reconnect** |
-| **Menus & Interface** | **All Tab** + `1–4` section hotkeys, cross-module live search, **Custom Main Menu** (`Serif`, `Sharp`, `Clean` typography, `360°` panorama, custom image/GIF wallpapers with adaptive multi-glow, Account Switcher), restyled vanilla & multiplayer menus, **Global Vector Font** with Cyrillic support, animated **Chat & Tab**, **Scoreboard**, **Edit HUD** |
+| **Menus & Interface** | **All Tab**, `1–4` & `Ctrl+Tab` navigation, inline-clear search (`×`), live module counters & empty-state recovery, **Back / ON-OFF / confirm-reset** module headers, profile **Duplicate / Open Folder / 2-click Delete**, **Custom Main Menu** (`Serif`, `Sharp`, `Clean` typography, `360°` panorama, custom image/GIF wallpapers with adaptive multi-glow, Account Switcher), restyled vanilla & multiplayer menus, **Global Vector Font** with Cyrillic support, animated **Chat & Tab**, **Scoreboard**, **Edit HUD** |
 | **Visuals & Media** | **Custom Inventory & Container** presets with custom wallpapers, **Crosshair** grid editor, **OpenGL Screenshot Gallery** (async load, zoom, pan, clipboard copy), **Skin & Cape Manager**, **Smooth Zoom**, **FreeLook 360°**, **Motion Blur**, **Viewmodel**, **Time & Weather**, **Kill Effects**, **Chunk Animator**, OptiFine shader compatibility |
 
 ---
 
 ## Themes
 
-Built-in presets with custom accent tint, **Full RGB**, and **Transparent** modes:
+Built-in presets with custom accent tint, **Full RGB**, **Transparent**, and per-profile button **Glow** modes (`Enchant` · `Soft` · `None`):
 
 | Preset | Style | Preset | Style |
 | :--- | :--- | :--- | :--- |
@@ -53,7 +53,7 @@ Built-in presets with custom accent tint, **Full RGB**, and **Transparent** mode
 
 ## Installation
 
-1. Download **`RTConfig-1.8.9-forge-0.2.2-alpha247-full.jar`** from **[Releases](../../releases)**.
+1. Download **`RTConfig-1.8.9-forge-0.2.2-alpha248-full.jar`** from **[Releases](../../releases)**.
 2. Drop it into your `.minecraft/mods` folder.
 3. Launch **Minecraft 1.8.9 (Forge 11.15.1)**.
 4. Press **Right Shift** or run `/rtconfig` in chat.
@@ -70,7 +70,7 @@ cd RTConfig/RTConfig
 ./gradlew build189 --no-daemon
 ```
 
-Output JAR: `build/libs/RTConfig-1.8.9-forge-0.2.2-alpha247-full.jar`
+Output JAR: `build/libs/RTConfig-1.8.9-forge-0.2.2-alpha248-full.jar`
 
 ---
 

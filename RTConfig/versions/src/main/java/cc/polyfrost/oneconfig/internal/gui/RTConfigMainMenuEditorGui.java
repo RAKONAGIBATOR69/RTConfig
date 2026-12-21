@@ -896,8 +896,8 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
 
         nvg.drawText(vg, ru ? "Шрифт" : "Font", 14f, 171f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
         String[] fontNames = ru
-                ? new String[]{"Сериф", "Чёткий", "Чистый"}
-                : new String[]{"Serif", "Sharp", "Clean"};
+                ? new String[]{"Сериф", "Чёткий", "Простой"}
+                : new String[]{"Serif", "Sharp", "Simple"};
         float fw = (modalW - 28f - 8f) / 3f;
         for (int i = 0; i < 3; i++) {
             float fx = 14f + i * (fw + 4f);
@@ -924,7 +924,7 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             nvg.drawText(vg, ru ? "Фон объекта" : "Backdrop FX", 14f, 253f, RTConfigTheme.text75(), 9.2f, Fonts.MEDIUM);
             String[] fxs = ru
                     ? new String[]{"Кольцо", "Белый круг", "Аура", "Нет"}
-                    : new String[]{"Orbit Ring", "White Halo", "Glow Aura", "None"};
+                    : new String[]{"Orbit Ring", "White Circle", "Glow Aura", "None"};
             float fxW = (modalW - 28f - 12f) / 4f;
             for (int i = 0; i < 4; i++) {
                 float fxX = 14f + i * (fxW + 4f);

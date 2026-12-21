@@ -148,7 +148,29 @@ public class BasicButton extends BasicElement {
             boolean active = (colorPalette == ColorPalette.PRIMARY) || (toggleable && toggled);
             boolean useUnified = RTConfigTheme.isButtonSingleColor() || RTConfigTheme.isFullRgbTheme() || RTConfigTheme.isTransparentTheme();
             int fill = useUnified ? RTConfigTheme.buttonFill(active, hovered, pressed, disabled, destructive, currentColor) : currentColor;
+            int glowStyle = RTConfigTheme.getButtonGlowStyle();
+            if (!disabled && glowStyle != 2 && (active || hovered) && drawW >= 18f && drawH >= 14f) {
+                int bloomBase = destructive ? 0xFFEF4444 : RTConfigTheme.accent();
+                float gAlpha = active ? (hovered ? 0.9f : 0.55f) : 0.65f;
+                nanoVGHelper.drawHollowRoundRect(vg, drawX - 1.6f, drawY - 1.6f, drawW + 3.2f, drawH + 3.2f,
+                        RTConfigTheme.withAlpha(bloomBase, Math.round(gAlpha * 42f)), drawRadius + 1.6f, 1.8f);
+                nanoVGHelper.drawHollowRoundRect(vg, drawX - 0.6f, drawY - 0.6f, drawW + 1.2f, drawH + 1.2f,
+                        RTConfigTheme.withAlpha(destructive ? 0xFFFCA5A5 : RTConfigTheme.accentLight(), Math.round(gAlpha * 68f)), drawRadius + 0.6f, 1.1f);
+            }
             nanoVGHelper.drawRoundedRect(vg, drawX, drawY, drawW, drawH, fill, drawRadius);
+            if (!disabled && glowStyle == 0 && (active || hovered) && drawW >= 20f && drawH >= 14f) {
+                long nowMs = System.currentTimeMillis();
+                float phase = (float) (((nowMs + (Math.abs(this.hashCode()) % 17) * 260L) % 3100L) / 3100.0);
+                float pulse = 0.5f + 0.5f * (float) Math.sin((nowMs / 1000.0) * 2.1 + (this.hashCode() & 7));
+                int glintA = destructive ? 0xFFEF4444 : RTConfigTheme.accent();
+                int glintB = destructive ? 0xFFF97316 : RTConfigTheme.accentLight();
+                int glintC = RTConfigTheme.blend(glintA, 0xFFA855F7, 0.35f);
+                int glintCore = RTConfigTheme.blend(glintB, 0xFFFFFFFF, 0.45f);
+                float gHover = hovered ? 1.0f : 0.42f;
+                float gAlpha = active ? 0.85f : 0.62f;
+                nanoVGHelper.drawEnchantGlintOverlay(vg, drawX, drawY, drawW, drawH, drawRadius,
+                        glintA, glintB, glintC, glintCore, 3, phase, pulse, gHover, gAlpha);
+            }
             if (!disabled && !RTConfigTheme.isButtonSingleColor() && drawH >= 16f && drawW > drawRadius * 2.2f) {
                 nanoVGHelper.drawGradientRoundedRect(vg, drawX + 1f, drawY + 1f, Math.max(2f, drawW - 2f), Math.min(10f, drawH * 0.42f),
                         RTConfigTheme.withAlpha(0xFFFFFFFF, active ? 30 : (hovered ? 26 : 12)),

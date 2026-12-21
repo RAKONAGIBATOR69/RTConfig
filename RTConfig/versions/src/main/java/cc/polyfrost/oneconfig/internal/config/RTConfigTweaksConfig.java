@@ -74,7 +74,7 @@ public class RTConfigTweaksConfig extends Config {
 
     @Switch(
             name = "Auto-GG Toast",
-            description = "Show a subtle notification when GG is sent via keybind.",
+            description = "Show a notice when GG is sent via keybind.",
             category = "Auto-GG",
             subcategory = "Quick Auto-GG"
     )
@@ -141,7 +141,7 @@ public class RTConfigTweaksConfig extends Config {
     // ==================== Screenshot Viewer & Snapper ====================
     @Switch(
             name = "Screenshot Toast",
-            description = "Show modern toast notifications when capturing screenshots (F2).",
+            description = "Show popup notices when taking screenshots (F2).",
             category = "Screenshots",
             subcategory = "Screenshots"
     )
@@ -548,7 +548,7 @@ public class RTConfigTweaksConfig extends Config {
 
     @Switch(
             name = "Arcade SFX",
-            description = "Play tactile Minecraft audio cues on line clears, bounces, jumps, and scores.",
+            description = "Play Minecraft sounds on line clears, bounces, jumps, and scores.",
             category = "Mini-Game",
             subcategory = "Mini-Game"
     )

@@ -10,6 +10,7 @@ import cc.polyfrost.oneconfig.gui.animations.EaseOutExpo;
 import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
 import cc.polyfrost.oneconfig.gui.pages.ModsPage;
 import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
+import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
 import cc.polyfrost.oneconfig.libs.eventbus.Subscribe;
@@ -168,16 +169,28 @@ public class ClientModuleCard extends BasicElement {
         boolean cardBodyHovered = inputHandler.isAreaHovered(x, y, width, height)
                 && !favHovered && !studioHovered && !iconEditHovered && !toggleHovered && !isBindHovered;
 
-        // Card container with subtle Liquid Glass top rim
-        int cardBg = cardBodyHovered ? RTConfigTheme.controlHover() : RTConfigTheme.bgCard();
+        final boolean isGlass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
+        // Card container with subtle Liquid Glass top rim & V3 Glass accent wash
+        int cardBg = isGlass && active
+                ? RTConfigTheme.blend(cardBodyHovered ? RTConfigTheme.controlHover() : RTConfigTheme.bgCard(), RTConfigTheme.accent(), cardBodyHovered ? 0.14f : 0.08f)
+                : (cardBodyHovered ? RTConfigTheme.controlHover() : RTConfigTheme.bgCard());
         int borderCol = active
-                ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), cardBodyHovered ? 235 : 165)
+                ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), cardBodyHovered ? 235 : (isGlass ? 190 : 165))
                 : (cardBodyHovered ? RTConfigTheme.controlBorder() : RTConfigTheme.divider());
 
         Scissor cardScissor = scissor.scissor(vg, x, y, width, height);
         nvg.drawRoundedRect(vg, x, y, width, height, cardBg, 14f);
+        if (isGlass) {
+            nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, width - 2f, 44f,
+                    RTConfigTheme.withAlpha(active ? RTConfigTheme.accentLight() : 0xFFFFFFFF, active ? (cardBodyHovered ? 38 : 24) : (cardBodyHovered ? 22 : 12)),
+                    0x00FFFFFF, 13f, NanoVGHelper.GradientDirection.DOWN);
+            if (active) {
+                nvg.drawRoundedRect(vg, x + 1.5f, y + 18f, 3.0f, height - 68f,
+                        RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 210), 1.5f);
+            }
+        }
         nvg.drawLine(vg, x + 14f, y + 1.0f, x + width - 14f, y + 1.0f, 1.0f,
-                RTConfigTheme.withAlpha(active ? RTConfigTheme.accentLight() : RTConfigTheme.text100(), cardBodyHovered ? 54 : 26));
+                RTConfigTheme.withAlpha(active ? RTConfigTheme.accentLight() : RTConfigTheme.text100(), cardBodyHovered ? 64 : (isGlass ? 38 : 26)));
         nvg.drawHollowRoundRect(vg, x, y, width, height, borderCol, 14f, active ? 1.45f : 1f);
 
         // Top-left icon tile (42x42 at y+14..56)
@@ -249,9 +262,14 @@ public class ClientModuleCard extends BasicElement {
             String sectionLbl = entry.section != null && !entry.section.isEmpty()
                     ? RTConfigI18n.tr(formatSectionLabel(entry.section))
                     : RTConfigI18n.tr("Module");
-            nvg.drawText(vg, fitTextWidth(nvg, vg, sectionLbl, titleMaxW, 10.2f, Fonts.MEDIUM),
-                    x + 66f, y + 43.5f,
-                    active ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 210) : RTConfigTheme.text55(),
+            float lblX = x + 66f;
+            if (isGlass && active) {
+                nvg.drawCircle(vg, lblX + 3f, y + 43.5f, 2.5f, RTConfigTheme.accentLight());
+                lblX += 9f;
+            }
+            nvg.drawText(vg, fitTextWidth(nvg, vg, sectionLbl, isGlass && active ? (titleMaxW - 9f) : titleMaxW, 10.2f, Fonts.MEDIUM),
+                    lblX, y + 43.5f,
+                    active ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 220) : RTConfigTheme.text55(),
                     10.2f, Fonts.MEDIUM);
         }
         scissor.resetScissor(vg, titleScissor);
@@ -287,6 +305,9 @@ public class ClientModuleCard extends BasicElement {
         int trackCol = active
                 ? RTConfigTheme.accent()
                 : (toggleHovered ? RTConfigTheme.controlHover() : RTConfigTheme.controlNormal());
+        if (isGlass && active) {
+            nvg.drawRoundedRect(vg, trackX - 2f, trackY - 2f, 44f, 24f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), toggleHovered ? 72 : 44), 12f);
+        }
         nvg.drawRoundedRect(vg, trackX, trackY, 40, 20, trackCol, 10f);
         if (!active) {
             nvg.drawHollowRoundRect(vg, trackX, trackY, 40, 20, RTConfigTheme.controlBorder(), 10f, 1f);

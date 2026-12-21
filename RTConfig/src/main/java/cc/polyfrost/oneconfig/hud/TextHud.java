@@ -68,7 +68,7 @@ public abstract class TextHud extends BasicHud {
 
     @Switch(
             name = "Vector Font",
-            description = "Use crisp anti-aliased vector typography instead of bitmap font.",
+            description = "Use smooth vector text instead of bitmap font.",
             subcategory = "Text & Title"
     )
     protected boolean modernFont = true;

@@ -1112,16 +1112,19 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
     private int ensureEnchantGlintTexture(long vg) {
         if (vg <= 0L) return 0;
         if (enchantGlintImg > 0 && enchantGlintVg == vg) return enchantGlintImg;
-        final int sz = 64;
+        final int sz = 128;
         ByteBuffer buf = org.lwjgl.system.MemoryUtil.memAlloc(sz * sz * 4);
         try {
+            final double tau = Math.PI * 2.0;
             for (int y = 0; y < sz; y++) {
-                float fy = (float) y / sz;
+                double fy = (double) y / sz;
                 for (int x = 0; x < sz; x++) {
-                    float fx = (float) x / sz;
-                    double w1 = Math.pow(0.5 + 0.5 * Math.sin((fx + fy * 0.65) * Math.PI * 2.0), 3.6);
-                    double w2 = Math.pow(0.5 + 0.5 * Math.sin((fx * 2.0 - fy * 1.15) * Math.PI * 2.0 + 1.1), 4.0);
-                    float lum = (float) Math.max(0.0, Math.min(1.0, w1 * 0.85 + w2 * 0.55));
+                    double fx = (double) x / sz;
+                    double warp = Math.sin(fy * tau * 2.0) * 0.09 + Math.cos(fx * tau + fy * tau) * 0.06;
+                    double r1 = Math.pow(0.5 + 0.5 * Math.sin((fx + fy + warp) * tau * 2.0), 2.5);
+                    double r2 = Math.pow(0.5 + 0.5 * Math.sin((fx * 2.0 - fy + warp * 1.4) * tau + 1.25), 3.4);
+                    double crest = Math.pow(Math.min(1.0, r1 * r2 * 2.1), 1.6);
+                    float lum = (float) Math.max(0.0, Math.min(1.0, r1 * 0.58 + r2 * 0.46 + crest * 0.62));
                     byte a = (byte) (Math.round(lum * 255f) & 0xFF);
                     buf.put((byte) 0xFF).put((byte) 0xFF).put((byte) 0xFF).put(a);
                 }
@@ -1148,47 +1151,64 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
         float r = Math.max(0f, Math.min(Math.max(0f, radius - 0.4f), Math.min(iw, ih) * 0.5f));
         float ha = Math.max(0f, Math.min(1f, hoverAnim));
 
-        int washA = (((Math.round((16f + pulse * 14f + ha * 28f) * appearAlpha) & 0xFF)) << 24) | (glintA & 0x00FFFFFF);
+        // Base iridescent wash (like enchanted item foil depth)
+        int washA = (((Math.round((24f + pulse * 14f + ha * 32f) * appearAlpha) & 0xFF)) << 24) | (glintA & 0x00FFFFFF);
         int botCol = colorCount >= 3 ? glintC : glintB;
-        int washB = (((Math.round((12f + (1f - pulse) * 12f + ha * 22f) * appearAlpha) & 0xFF)) << 24) | (botCol & 0x00FFFFFF);
+        int washB = (((Math.round((18f + (1f - pulse) * 14f + ha * 26f) * appearAlpha) & 0xFF)) << 24) | (botCol & 0x00FFFFFF);
         drawGradientRoundedRect(vg, ix, iy, iw, ih, washA, washB, r, GradientDirection.DIAGONAL_DOWN);
 
         int imgId = ensureEnchantGlintTexture(vg);
         if (imgId <= 0) return;
 
-        float tile = 74f;
-        float oxA = ix + (phase * tile * 2.0f) % tile;
-        float oyA = iy + (phase * tile * 0.85f) % tile;
-        float oxB = ix - (phase * tile * 2.0f) % tile;
-        float oyB = iy + (phase * tile * 1.15f) % tile;
-        float alphaA = Math.max(0f, Math.min(0.85f, appearAlpha * (0.28f + ha * 0.34f)));
-        float alphaB = Math.max(0f, Math.min(0.85f, appearAlpha * (0.24f + ha * 0.32f)));
+        float tile = 92f;
+        float oxA = ix + (phase * tile * 1.45f) % tile;
+        float oyA = iy + (phase * tile * 0.72f) % tile;
+        float oxB = ix - (phase * tile * 1.25f) % tile;
+        float oyB = iy + (phase * tile * 1.05f) % tile;
+        float alphaA = Math.max(0f, Math.min(0.88f, appearAlpha * (0.34f + ha * 0.34f)));
+        float alphaB = Math.max(0f, Math.min(0.85f, appearAlpha * (0.28f + ha * 0.32f)));
         int streakBCol = (colorCount >= 3) ? glintC : glintB;
 
         try (NVGPaint paint = NVGPaint.calloc()) {
+            // Opposing diagonal silky foil layer 1
             nvgBeginPath(vg);
             nvgRoundedRect(vg, ix, iy, iw, ih, r);
-            nvgImagePattern(vg, oxA, oyA, tile, tile, -0.62f, imgId, alphaA, paint);
+            nvgImagePattern(vg, oxA, oyA, tile, tile, -0.46f, imgId, alphaA, paint);
             nvgRGBA((byte) ((glintA >>> 16) & 0xFF), (byte) ((glintA >>> 8) & 0xFF), (byte) (glintA & 0xFF),
                     (byte) (Math.round(alphaA * 255f) & 0xFF), paint.innerColor());
             nvgFillPaint(vg, paint);
             nvgFill(vg);
 
+            // Opposing diagonal silky foil layer 2
             nvgBeginPath(vg);
             nvgRoundedRect(vg, ix, iy, iw, ih, r);
-            nvgImagePattern(vg, oxB, oyB, tile * 0.92f, tile * 0.92f, 0.72f, imgId, alphaB, paint);
+            nvgImagePattern(vg, oxB, oyB, tile * 0.88f, tile * 0.88f, 0.86f, imgId, alphaB, paint);
             nvgRGBA((byte) ((streakBCol >>> 16) & 0xFF), (byte) ((streakBCol >>> 8) & 0xFF), (byte) (streakBCol & 0xFF),
                     (byte) (Math.round(alphaB * 255f) & 0xFF), paint.innerColor());
             nvgFillPaint(vg, paint);
             nvgFill(vg);
 
-            if (ha > 0.04f) {
-                float alphaCore = Math.max(0f, Math.min(0.75f, appearAlpha * ha * 0.34f));
+            // Specular highlight crest pass (always gently present, intensifies on hover)
+            float alphaCore = Math.max(0f, Math.min(0.78f, appearAlpha * (0.14f + ha * 0.36f)));
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, ix, iy, iw, ih, r);
+            nvgImagePattern(vg, oxA + 26f, oyB - 10f, tile * 1.18f, tile * 1.18f, -0.35f, imgId, alphaCore, paint);
+            nvgRGBA((byte) ((glintCore >>> 16) & 0xFF), (byte) ((glintCore >>> 8) & 0xFF), (byte) (glintCore & 0xFF),
+                    (byte) (Math.round(alphaCore * 255f) & 0xFF), paint.innerColor());
+            nvgFillPaint(vg, paint);
+            nvgFill(vg);
+
+            // Traveling bright diagonal sheen band
+            float bandW = Math.max(24f, Math.min(72f, iw * 0.36f));
+            float sx0 = ix - bandW + (iw + bandW * 2f) * phase;
+            int sheenAlpha = Math.round(appearAlpha * (28f + ha * 48f)) & 0xFF;
+            if (sheenAlpha > 2) {
                 nvgBeginPath(vg);
                 nvgRoundedRect(vg, ix, iy, iw, ih, r);
-                nvgImagePattern(vg, oxA + 18f, oyB, tile * 1.15f, tile * 1.15f, -0.45f, imgId, alphaCore, paint);
-                nvgRGBA((byte) ((glintCore >>> 16) & 0xFF), (byte) ((glintCore >>> 8) & 0xFF), (byte) (glintCore & 0xFF),
-                        (byte) (Math.round(alphaCore * 255f) & 0xFF), paint.innerColor());
+                nvgLinearGradient(vg, sx0 - bandW * 0.5f, iy, sx0 + bandW * 0.5f, iy + ih * 0.45f,
+                        nvgRGBA((byte) 0, (byte) 0, (byte) 0, (byte) 0, paint.innerColor()),
+                        nvgRGBA((byte) ((glintCore >>> 16) & 0xFF), (byte) ((glintCore >>> 8) & 0xFF), (byte) (glintCore & 0xFF), (byte) sheenAlpha, paint.outerColor()),
+                        paint);
                 nvgFillPaint(vg, paint);
                 nvgFill(vg);
             }

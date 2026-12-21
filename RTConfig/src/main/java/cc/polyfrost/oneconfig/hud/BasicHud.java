@@ -52,7 +52,7 @@ public abstract class BasicHud extends Hud {
             name = "Card Style",
             description = "Visual style of the HUD panel.",
             subcategory = "Card Appearance",
-            options = {"Classic Solid", "Frosted Glass", "Dark Gradient", "Neon Glow", "Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
+            options = {"Classic Solid", "Blurred", "Dark Gradient", "Neon Glow", "Accent Bar", "Minecraft Cobblestone", "Full RGB", "Transparent"}
     )
     public int cardStyle = 1;
 

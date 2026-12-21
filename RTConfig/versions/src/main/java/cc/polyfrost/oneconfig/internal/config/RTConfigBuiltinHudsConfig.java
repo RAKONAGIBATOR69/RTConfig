@@ -68,10 +68,10 @@ public class RTConfigBuiltinHudsConfig extends Config {
 
     @Dropdown(
             name = "HUD Preset",
-            description = "Apply a cohesive visual style to all built-in HUD counters at once.",
+            description = "Apply one style to all HUD counters at once.",
             category = "HUD Style",
             subcategory = "Theme Presets",
-            options = {"Crimson", "Frosted", "Neon", "Minimal", "Accent Bar", "Stone", "RGB", "Glass"}
+            options = {"Crimson", "Blurred", "Neon", "Simple", "Accent Bar", "Stone", "RGB", "Transparent"}
     )
     public static int hudThemePreset = 0;
 

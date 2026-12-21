@@ -1,5 +1,6 @@
 package cc.polyfrost.oneconfig.internal.gui;
 
+import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigPalette;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
@@ -85,31 +86,47 @@ public final class RTConfigStudioWidgets {
     }
 
     /**
-     * Renders an OneConfig-styled window/panel with rounded container fill, Liquid Glass top rim, and crisp border.
+     * Renders an OneConfig-styled window/panel adapting to V1 Classic / V2 Modern / V3 Glass.
      */
     public static void drawStudioPanel(long vg, float x, float y, float w, float h, float radius, int fillArgb, int borderArgb) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-        float r = Math.max(0f, Math.min(radius, Math.min(w, h) * 0.5f));
+        boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
+        boolean classic = Preferences.isClassicMenu() && !RTConfigTheme.isMinecraftTheme();
+        float r = classic ? Math.min(4f, radius) : Math.max(0f, Math.min(radius, Math.min(w, h) * 0.5f));
         nvg.drawRoundedRect(vg, x, y, w, h, fillArgb, r);
-        if (w > r * 2.4f && h > 16f && (((fillArgb >>> 24) & 0xFF) > 20)) {
+        if (glass && w > 24f && h > 28f && (((fillArgb >>> 24) & 0xFF) > 20)) {
+            nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, w - 2f, Math.min(64f, h * 0.35f),
+                    RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 24), 0x00FFFFFF, Math.max(1f, r - 1f),
+                    NanoVGHelper.GradientDirection.DOWN);
+        }
+        if (!classic && w > r * 2.4f && h > 16f && (((fillArgb >>> 24) & 0xFF) > 20)) {
             nvg.drawLine(vg, x + r, y + 0.9f, x + w - r, y + 0.9f, 0.9f,
-                    RTConfigTheme.withAlpha(0xFFFFFFFF, RTConfigTheme.isTransparentTheme() ? 64 : 34));
+                    RTConfigTheme.withAlpha(glass ? RTConfigTheme.accentLight() : 0xFFFFFFFF,
+                            glass ? 76 : (RTConfigTheme.isTransparentTheme() ? 64 : 34)));
         }
         if (((borderArgb >>> 24) & 0xFF) > 0) {
-            nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderArgb, r, 1.15f);
+            int usedBorder = glass ? RTConfigTheme.blend(borderArgb, RTConfigTheme.accentLight(), 0.25f) : borderArgb;
+            nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, usedBorder, r, glass ? 1.2f : 1.15f);
         }
     }
 
     /**
-     * Renders an OneConfig sub-card inside a panel with delicate Fresnel highlight.
+     * Renders an OneConfig sub-card adapting to V1 Classic / V2 Modern / V3 Glass.
      */
     public static void drawStudioCard(long vg, float x, float y, float w, float h, float radius, int fillArgb, int borderArgb) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-        float r = Math.max(0f, Math.min(radius, Math.min(w, h) * 0.5f));
+        boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
+        boolean classic = Preferences.isClassicMenu() && !RTConfigTheme.isMinecraftTheme();
+        float r = classic ? Math.min(4f, radius) : Math.max(0f, Math.min(radius, Math.min(w, h) * 0.5f));
         nvg.drawRoundedRect(vg, x, y, w, h, fillArgb, r);
-        if (w > r * 2.4f && h > 14f && (((fillArgb >>> 24) & 0xFF) > 16)) {
+        if (glass && w > 24f && h > 22f && (((fillArgb >>> 24) & 0xFF) > 16)) {
+            nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, w - 2f, Math.min(26f, h * 0.45f),
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, 16), 0x00FFFFFF, Math.max(1f, r - 1f),
+                    NanoVGHelper.GradientDirection.DOWN);
+        }
+        if (!classic && w > r * 2.4f && h > 14f && (((fillArgb >>> 24) & 0xFF) > 16)) {
             nvg.drawLine(vg, x + r, y + 0.85f, x + w - r, y + 0.85f, 0.85f,
-                    RTConfigTheme.withAlpha(0xFFFFFFFF, RTConfigTheme.isTransparentTheme() ? 48 : 24));
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, glass ? 54 : (RTConfigTheme.isTransparentTheme() ? 48 : 24)));
         }
         if (((borderArgb >>> 24) & 0xFF) > 0) {
             nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderArgb, r, 1.0f);
@@ -131,8 +148,9 @@ public final class RTConfigStudioWidgets {
         int fill = enabled ? RTConfigTheme.blend(baseBg, hoverBg, ha) : baseBg;
         int border = RTConfigTheme.buttonBorder(activeHighlight, hovered && enabled, !enabled, destructive);
 
+        int glowStyle = RTConfigTheme.getButtonGlowStyle();
         float glowPow = enabled ? (activeHighlight ? Math.max(0.45f, ha) : ha) : 0f;
-        if (glowPow > 0.04f && !RTConfigTheme.isButtonSingleColor()) {
+        if (glowStyle != 2 && glowPow > 0.04f && !RTConfigTheme.isButtonSingleColor()) {
             int bloomCol = destructive ? 0xFFEF4444 : RTConfigTheme.accent();
             nvg.drawRoundedRect(vg, x - 2.5f, y - 2.5f, w + 5f, h + 5f,
                     RTConfigTheme.withAlpha(bloomCol, Math.round(glowPow * 34f)), r + 2.5f);
@@ -141,6 +159,18 @@ public final class RTConfigStudioWidgets {
         }
 
         nvg.drawRoundedRect(vg, x, y, w, h, fill, r);
+        if (enabled && glowStyle == 0 && glowPow > 0.04f && w >= 20f && h >= 14f) {
+            long nowMs = System.currentTimeMillis();
+            int seed = (text == null ? 0 : Math.abs(text.hashCode()) % 17);
+            float phase = (float) (((nowMs + seed * 290L) % 3100L) / 3100.0);
+            float pulse = 0.5f + 0.5f * (float) Math.sin((nowMs / 1000.0) * 2.1 + seed);
+            int glintA = destructive ? 0xFFEF4444 : RTConfigTheme.accent();
+            int glintB = destructive ? 0xFFF97316 : RTConfigTheme.accentLight();
+            int glintC = RTConfigTheme.blend(glintA, 0xFFA855F7, 0.35f);
+            int glintCore = RTConfigTheme.blend(glintB, 0xFFFFFFFF, 0.45f);
+            nvg.drawEnchantGlintOverlay(vg, x, y, w, h, r, glintA, glintB, glintC, glintCore, 3,
+                    phase, pulse, ha, activeHighlight ? 0.85f : 0.72f * glowPow);
+        }
         if (enabled && !RTConfigTheme.isButtonSingleColor() && h >= 14f) {
             nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, Math.max(2f, w - 2f), Math.min(10f, h * 0.42f),
                     RTConfigTheme.withAlpha(0xFFFFFFFF, activeHighlight ? 32 : Math.round(12f + ha * 16f)),
@@ -195,12 +225,17 @@ public final class RTConfigStudioWidgets {
     }
 
     /**
-     * Renders an OneConfig toggle switch pill with tactile ring contrast.
+     * Renders an OneConfig toggle switch pill with V3 Glass halo and tactile ring contrast.
      */
     public static void drawStudioSwitch(long vg, float x, float y, boolean checked, boolean hovered) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+        boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
         float w = 36f;
         float h = 18f;
+        if (glass && checked) {
+            nvg.drawRoundedRect(vg, x - 2f, y - 2f, w + 4f, h + 4f,
+                    RTConfigTheme.withAlpha(RTConfigTheme.accent(), hovered ? 70 : 42), (h + 4f) * 0.5f);
+        }
         int bg = checked
                 ? (hovered ? RTConfigTheme.accentHover() : RTConfigTheme.accent())
                 : (hovered ? RTConfigTheme.controlHover() : RTConfigTheme.controlNormal());
@@ -300,14 +335,19 @@ public final class RTConfigStudioWidgets {
 
     public static void drawStudioPill(long vg, float x, float y, float w, float h, float radius, boolean selected, String text, float fontSize) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-        float r = Math.max(2f, Math.min(radius, Math.min(w, h) * 0.5f));
+        boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
+        boolean classic = Preferences.isClassicMenu() && !RTConfigTheme.isMinecraftTheme();
+        float r = classic ? Math.min(4f, radius) : Math.max(2f, Math.min(radius, Math.min(w, h) * 0.5f));
         int accent = RTConfigTheme.accent();
+        if (glass && selected) {
+            nvg.drawRoundedRect(vg, x - 1.5f, y - 1.5f, w + 3f, h + 3f, RTConfigTheme.withAlpha(accent, 42), r + 1.5f);
+        }
         int fill = selected ? accent : RTConfigTheme.controlNormal();
         int border = selected ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 210) : RTConfigTheme.controlBorder();
         nvg.drawRoundedRect(vg, x, y, w, h, fill, r);
-        if (w > r * 2.2f) {
+        if (!classic && w > r * 2.2f) {
             nvg.drawLine(vg, x + r, y + 0.85f, x + w - r, y + 0.85f, 0.8f,
-                    RTConfigTheme.withAlpha(0xFFFFFFFF, selected ? 60 : 22));
+                    RTConfigTheme.withAlpha(0xFFFFFFFF, selected ? (glass ? 82 : 60) : 22));
         }
         nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, border, r, 1.0f);
         if (text != null && !text.isEmpty()) {
@@ -315,6 +355,18 @@ public final class RTConfigStudioWidgets {
             nvg.drawCenteredText(vg, drawn, x + w * 0.5f, y + h * 0.5f + 0.45f,
                     selected ? RTConfigTheme.onAccent(255) : RTConfigTheme.text85(), fontSize, Fonts.SEMIBOLD);
         }
+    }
+
+    public static float drawStudioBadge(long vg, float x, float y, String text, int color) {
+        if (text == null || text.isEmpty()) return 0f;
+        NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+        float tw = nvg.getTextWidth(vg, text, 8.8f, Fonts.SEMIBOLD);
+        float bw = tw + 12f;
+        float bh = 16f;
+        nvg.drawRoundedRect(vg, x, y, bw, bh, RTConfigTheme.withAlpha(color, 36), 5f);
+        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, bw - 1f, bh - 1f, RTConfigTheme.withAlpha(color, 155), 5f, 0.9f);
+        nvg.drawCenteredText(vg, text, x + bw * 0.5f, y + bh * 0.5f + 0.4f, color, 8.8f, Fonts.SEMIBOLD);
+        return bw;
     }
 
     private static String fitStudioText(NanoVGHelper nvg, long vg, String text, float maxW, float size, Font font) {
@@ -357,9 +409,14 @@ public final class RTConfigStudioWidgets {
 
     public static void drawStudioHeader(long vg, float x, float y, float w, cc.polyfrost.oneconfig.renderer.asset.SVG icon, String title, String subtitle) {
         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+        boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
         int accent = RTConfigTheme.accent();
-        nvg.drawRoundedRect(vg, x + 16, y + 13, 30, 30, RTConfigTheme.withAlpha(accent, 34), 8.5f);
-        nvg.drawHollowRoundRect(vg, x + 16, y + 13, 30, 30, RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 120), 8.5f, 1.0f);
+        if (glass) {
+            nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, w - 2f, 52f,
+                    RTConfigTheme.withAlpha(accent, 22), 0x00000000, 12f, NanoVGHelper.GradientDirection.RIGHT);
+        }
+        nvg.drawRoundedRect(vg, x + 16, y + 13, 30, 30, RTConfigTheme.withAlpha(accent, glass ? 46 : 34), 8.5f);
+        nvg.drawHollowRoundRect(vg, x + 16, y + 13, 30, 30, RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), glass ? 165 : 120), 8.5f, 1.0f);
         if (icon != null) {
             nvg.drawSvg(vg, icon, x + 23, y + 20, 16, 16, RTConfigTheme.accentLight());
         }
@@ -367,7 +424,7 @@ public final class RTConfigStudioWidgets {
         if (subtitle != null && !subtitle.isEmpty()) {
             nvg.drawText(vg, subtitle, x + 56, y + 36.5f, RTConfigTheme.text60(), 10.5f, Fonts.REGULAR);
         }
-        nvg.drawLine(vg, x, y + 54, x + w, y + 54, 1f, RTConfigTheme.divider());
+        nvg.drawLine(vg, x, y + 54, x + w, y + 54, 1f, glass ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 64) : RTConfigTheme.divider());
     }
 
     public static float computeStudioScale(int screenW, int screenH, float panelW, float panelH, float margin) {

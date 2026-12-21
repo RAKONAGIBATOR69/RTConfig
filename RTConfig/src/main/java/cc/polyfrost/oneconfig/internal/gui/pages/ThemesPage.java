@@ -8,9 +8,12 @@ import cc.polyfrost.oneconfig.gui.elements.ColorSelector;
 import cc.polyfrost.oneconfig.gui.pages.Page;
 import cc.polyfrost.oneconfig.internal.assets.Images;
 import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
+import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.config.RTConfigThemeConfig;
+import cc.polyfrost.oneconfig.internal.gui.BlurHandler;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
+import cc.polyfrost.oneconfig.platform.Platform;
 import cc.polyfrost.oneconfig.renderer.NanoVGHelper;
 import cc.polyfrost.oneconfig.renderer.font.Fonts;
 import cc.polyfrost.oneconfig.utils.InputHandler;
@@ -53,12 +56,18 @@ public class ThemesPage extends Page {
     };
 
     private static final String[] RES_LABELS = {"Compact", "Normal", "Wide"};
+    private static final String[] GLOW_LABELS = {"Enchant", "Soft", "None"};
+    private static final String[] MENU_DESIGN_LABELS = {"Old", "Normal", "New"};
 
     private final BasicElement[] presetButtons = new BasicElement[RTConfigTheme.PRESETS.length];
     private final BasicElement[] colorSwatches = new BasicElement[6];
     private final BasicElement singleColorToggle = new BasicElement(38, 20, false);
     private final BasicElement buttonColorSwatch = new BasicElement(52, 24, false);
     private final BasicElement[] resolutionButtons = new BasicElement[3];
+    private final BasicElement[] glowButtons = new BasicElement[3];
+    private final BasicElement[] designButtons = new BasicElement[3];
+    private final BasicElement blurToggleBtn = new BasicElement(116, 26, false);
+    private final BasicElement particlesToggleBtn = new BasicElement(124, 26, false);
     private boolean draggingRadius = false;
     private final BasicButton previewButton = new BasicButton(160, BasicButton.SIZE_36, "Preview", BasicButton.ALIGNMENT_CENTER, ColorPalette.PRIMARY);
     private final BasicButton resetButton = new BasicButton(132, BasicButton.SIZE_32, "Reset", BasicButton.ALIGNMENT_CENTER, ColorPalette.SECONDARY_DESTRUCTIVE);
@@ -77,6 +86,8 @@ public class ThemesPage extends Page {
         }
         for (int i = 0; i < 3; i++) {
             resolutionButtons[i] = new BasicElement(78, 24, false);
+            glowButtons[i] = new BasicElement(90, 24, false);
+            designButtons[i] = new BasicElement(112, 26, false);
         }
         resetButton.setClickAction(() -> {
             closePicker();
@@ -113,7 +124,45 @@ public class ThemesPage extends Page {
         nvg.drawText(vg, RTConfigI18n.tr("Themes"), padX + 28, curY + 20, RTConfigTheme.text100(), 16f, Fonts.SEMIBOLD);
         nvg.drawText(vg, activeName + "  •  " + RTConfigTheme.toHex(RTConfigTheme.accent()), padX + 28, curY + 38, RTConfigTheme.text60(), 11.5f, Fonts.REGULAR);
         resetButton.draw(vg, padX + fullW - 144, curY + 11, inputHandler);
-        curY += 68;
+        curY += 66;
+
+        // 1b. Quick Interface Shell & Effects Strip (V1 Classic / V2 Modern / V3 Glass + Blur + Particles)
+        int shellH = 48;
+        nvg.drawRoundedRect(vg, padX, curY, fullW, shellH, RTConfigTheme.bgCard(), 11f);
+        nvg.drawHollowRoundRect(vg, padX + 0.5f, curY + 0.5f, fullW - 1f, shellH - 1f, RTConfigTheme.controlBorder(), 11f, 1f);
+        nvg.drawText(vg, RTConfigI18n.tr("Menu Design"), padX + 16, curY + 24.5f, RTConfigTheme.text90(), 12.5f, Fonts.SEMIBOLD);
+        for (int i = 0; i < 3; i++) {
+            int dx = padX + 148 + i * 118;
+            drawSegmentOption(nvg, vg, designButtons[i], dx, curY + 11, 112, 26, RTConfigI18n.tr(MENU_DESIGN_LABELS[i]),
+                    Preferences.menuDesignVersion == i, inputHandler);
+            if (designButtons[i].isClicked()) {
+                playClick(i == 2 ? 1.16f : (i == 1 ? 1.05f : 0.94f));
+                Preferences.setMenuDesignVersion(i);
+            }
+        }
+        nvg.drawLine(vg, padX + 516, curY + 10, padX + 516, curY + shellH - 10, 1f, RTConfigTheme.divider());
+        drawSegmentOption(nvg, vg, blurToggleBtn, padX + 536, curY + 11, 116, 26,
+                RTConfigI18n.tr("Blur") + ": " + RTConfigI18n.tr(Preferences.enableBlur ? "ON" : "OFF"),
+                Preferences.enableBlur, inputHandler);
+        if (blurToggleBtn.isClicked()) {
+            Preferences.enableBlur = !Preferences.enableBlur;
+            BlurHandler.INSTANCE.reloadBlur(Platform.getGuiPlatform().getCurrentScreen());
+            Preferences.getInstance().save();
+            playClick(Preferences.enableBlur ? 1.12f : 0.90f);
+        }
+        drawSegmentOption(nvg, vg, particlesToggleBtn, padX + 662, curY + 11, 124, 26,
+                RTConfigI18n.tr("Particles") + ": " + RTConfigI18n.tr(Preferences.configParticlesEnabled ? "ON" : "OFF"),
+                Preferences.configParticlesEnabled, inputHandler);
+        if (particlesToggleBtn.isClicked()) {
+            Preferences.configParticlesEnabled = !Preferences.configParticlesEnabled;
+            Preferences.getInstance().save();
+            playClick(Preferences.configParticlesEnabled ? 1.12f : 0.90f);
+        }
+        String modeHint = Preferences.menuDesignVersion == 2
+                ? RTConfigI18n.tr("Transparent")
+                : (Preferences.menuDesignVersion == 1 ? RTConfigI18n.tr("Normal") : RTConfigI18n.tr("Old"));
+        nvg.drawText(vg, modeHint, padX + 802, curY + 24.5f, RTConfigTheme.text55(), 10.5f, Fonts.REGULAR);
+        curY += shellH + 14;
 
         // 2. Compact 4x2 Style Presets Grid
         nvg.drawText(vg, RTConfigI18n.tr("Presets"), padX, curY + 8, RTConfigTheme.text85(), 14f, Fonts.SEMIBOLD);
@@ -132,7 +181,7 @@ public class ThemesPage extends Page {
         nvg.drawText(vg, RTConfigI18n.tr("Buttons"), padX, curY + 8, RTConfigTheme.text85(), 14f, Fonts.SEMIBOLD);
         curY += 22;
 
-        int btnCardH = 128;
+        int btnCardH = 168;
         nvg.drawRoundedRect(vg, padX, curY, fullW, btnCardH, RTConfigTheme.bgCard(), 12f);
         nvg.drawGradientRoundedRect(vg, padX + 1, curY + 1, fullW - 2, 18, RTConfigTheme.withAlpha(0xFFFFFFFF, 10), 0x00FFFFFF, 11f, NanoVGHelper.GradientDirection.DOWN);
         nvg.drawHollowRoundRect(vg, padX + 0.5f, curY + 0.5f, fullW - 1f, btnCardH - 1f, RTConfigTheme.controlBorder(), 12f, 1f);
@@ -175,10 +224,43 @@ public class ThemesPage extends Page {
             openPicker(SLOT_BUTTON, btnCol, inputHandler);
         }
 
-        // Live Button Preview on the right side of the card
+        // Live Button + Mini Module Card Preview on the right side of the card
         nvg.drawLine(vg, padX + 694, curY + 14, padX + 694, curY + btnCardH - 14, 1f, RTConfigTheme.divider());
-        nvg.drawCenteredText(vg, RTConfigI18n.tr("Preview"), padX + 847, curY + 26, RTConfigTheme.text60(), 11f, Fonts.SEMIBOLD);
-        previewButton.draw(vg, padX + 767, curY + 46, inputHandler);
+        nvg.drawCenteredText(vg, RTConfigI18n.tr("Preview"), padX + 847, curY + 20, RTConfigTheme.text60(), 10.5f, Fonts.SEMIBOLD);
+        previewButton.draw(vg, padX + 767, curY + 32, inputHandler);
+
+        // Live Mini Module Card reflecting V1/V2/V3 shell, accent, radius, and toggle state
+        float mcX = padX + 715f;
+        float mcY = curY + 78f;
+        float mcW = 264f;
+        float mcH = 74f;
+        boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
+        int mcBg = glass
+                ? RTConfigTheme.blend(RTConfigTheme.bgMain(), RTConfigTheme.accent(), 0.12f)
+                : RTConfigTheme.bgInput();
+        nvg.drawRoundedRect(vg, mcX, mcY, mcW, mcH, mcBg, 11f);
+        if (glass) {
+            nvg.drawGradientRoundedRect(vg, mcX + 1f, mcY + 1f, mcW - 2f, 28f,
+                    RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 30), 0x00FFFFFF, 10f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawRoundedRect(vg, mcX + 1.5f, mcY + 13f, 2.5f, mcH - 26f, RTConfigTheme.accentLight(), 1.25f);
+        }
+        nvg.drawHollowRoundRect(vg, mcX + 0.5f, mcY + 0.5f, mcW - 1f, mcH - 1f,
+                RTConfigTheme.withAlpha(RTConfigTheme.accent(), glass ? 195 : 145), 11f, 1.2f);
+        nvg.drawRoundedRect(vg, mcX + 11f, mcY + 12f, 28f, 28f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 42), 7f);
+        nvg.drawHollowRoundRect(vg, mcX + 11f, mcY + 12f, 28f, 28f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 140), 7f, 0.9f);
+        nvg.drawCircle(vg, mcX + 25f, mcY + 26f, 5.5f, RTConfigTheme.accentLight());
+        nvg.drawText(vg, RTConfigI18n.tr("Example"), mcX + 47f, mcY + 21f, RTConfigTheme.text100(), 11.5f, Fonts.SEMIBOLD);
+        nvg.drawText(vg, RTConfigI18n.tr(Preferences.menuDesignVersion == 2 ? "New" : (Preferences.menuDesignVersion == 1 ? "Normal" : "Old")),
+                mcX + 47f, mcY + 35f, RTConfigTheme.accentLight(), 9.2f, Fonts.MEDIUM);
+        if (glass) {
+            nvg.drawRoundedRect(vg, mcX + 10f, mcY + 47f, 34f, 18f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 52), 9f);
+        }
+        nvg.drawRoundedRect(vg, mcX + 12f, mcY + 49f, 30f, 14f, RTConfigTheme.accent(), 7f);
+        nvg.drawRoundedRect(vg, mcX + 29f, mcY + 51.5f, 9f, 9f, RTConfigTheme.onAccent(255), 4.5f);
+        nvg.drawText(vg, RTConfigI18n.tr("ON"), mcX + 48f, mcY + 56.5f, RTConfigTheme.text95(), 9.5f, Fonts.SEMIBOLD);
+        nvg.drawRoundedRect(vg, mcX + mcW - 64f, mcY + 48f, 52f, 16f, RTConfigTheme.bgCard(), 5f);
+        nvg.drawHollowRoundRect(vg, mcX + mcW - 64f, mcY + 48f, 52f, 16f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 140), 5f, 0.9f);
+        nvg.drawCenteredText(vg, "RSHIFT", mcX + mcW - 38f, mcY + 56.5f, RTConfigTheme.text85(), 8.5f, Fonts.SEMIBOLD);
 
         // Divider inside button card
         nvg.drawLine(vg, padX + 16, curY + 64, padX + 678, curY + 64, 1f, RTConfigTheme.divider());
@@ -236,6 +318,27 @@ public class ThemesPage extends Page {
         nvg.drawCircle(vg, knobX, sliderY + sliderH * 0.5f, (sliderHov || draggingRadius) ? 7.2f : 6.2f, 0xFFFFFFFF);
         nvg.drawRoundedRect(vg, padX + 634, r2Y + 2, 42, 20, RTConfigTheme.bgInput(), 5f);
         nvg.drawCenteredText(vg, RTConfigThemeConfig.buttonRadiusPx + "px", padX + 655, r2Y + 13, RTConfigTheme.text85(), 10.5f, Fonts.SEMIBOLD);
+
+        // Divider + Row 3 inside Button Card: Button Glow Style
+        nvg.drawLine(vg, padX + 16, curY + 116, padX + 678, curY + 116, 1f, RTConfigTheme.divider());
+        int r3Y = curY + 129;
+        nvg.drawText(vg, RTConfigI18n.tr("Glow"), padX + 16, r3Y + 13, RTConfigTheme.text90(), 12.5f, Fonts.MEDIUM);
+        for (int i = 0; i < 3; i++) {
+            int gx = padX + 94 + i * 96;
+            drawSegmentOption(nvg, vg, glowButtons[i], gx, r3Y, 90, 24, RTConfigI18n.tr(GLOW_LABELS[i]),
+                    RTConfigThemeConfig.buttonGlowStyle == i, inputHandler);
+            if (glowButtons[i].isClicked()) {
+                RTConfigThemeConfig.buttonGlowStyle = i;
+                RTConfigThemeConfig.syncToTheme();
+                RTConfigThemeConfig.getInstance().save();
+                playClick(1.1f);
+            }
+        }
+        String glowHint = RTConfigThemeConfig.buttonGlowStyle == 0
+                ? RTConfigI18n.tr("Two-layer shine")
+                : (RTConfigThemeConfig.buttonGlowStyle == 1 ? RTConfigI18n.tr("Soft edges") : RTConfigI18n.tr("No glow"));
+        nvg.drawText(vg, glowHint, padX + 394, r3Y + 13, RTConfigTheme.text60(), 11f, Fonts.REGULAR);
+
         curY += btnCardH + 14;
 
         // 4. Compact 2-Column Custom UI Palette
@@ -431,7 +534,7 @@ public class ThemesPage extends Page {
     @Override
     public int getMaxScrollHeight() {
         int rows = (RTConfigTheme.PRESETS.length + 3) / 4;
-        return 468 + rows * 66;
+        return 570 + rows * 66;
     }
 
     @Override

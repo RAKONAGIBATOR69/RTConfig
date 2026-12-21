@@ -153,7 +153,25 @@ public class TextInputField extends BasicElement {
         this.x = x;
         this.y = y;
         this.vg = vg;
+        final float rawX = x;
+        final float rawY = y;
+        final float rawW = this.width;
+        final float rawH = this.height;
+        final boolean showClear = !multiLine && !password && !disabled && input != null && !input.isEmpty() && rawW >= 56f;
+        final float clearBtnSz = 16f;
+        final float clearX = rawX + rawW - clearBtnSz - 8f;
+        final float clearY = rawY + (rawH - clearBtnSz) * 0.5f;
+        final boolean clearHov = showClear && inputHandler.isAreaHovered(clearX - 2f, clearY - 2f, clearBtnSz + 4f, clearBtnSz + 4f);
         try {
+            if (clearHov && inputHandler.isClicked()) {
+                input = "";
+                caretPos = 0;
+                prevCaret = 0;
+                start = 0f;
+                end = 0f;
+                selectedText = null;
+                toggled = true;
+            }
             nanoVGHelper.drawRoundedRect(vg, x + boarderThickness, y + boarderThickness, width - boarderThickness * 2, height - boarderThickness * 2, RTConfigTheme.bgInput(), radius);
             int colorOutline = errored ? Colors.ERROR_700 : RTConfigTheme.controlBorder();
             if (!toggled)
@@ -161,7 +179,7 @@ public class TextInputField extends BasicElement {
             else {
                 nanoVGHelper.drawHollowRoundRect(vg, x, y, width - 0.5f, height - 0.5f, errored ? Colors.ERROR_600 : RTConfigTheme.accent(), radius, boarderThickness);
             }
-            Scissor scissor = scissorHelper.scissor(vg, x, y, width, height);
+            Scissor scissor = scissorHelper.scissor(vg, x, y, showClear ? (width - 28f) : width, height);
             super.update(x, y, inputHandler);
             if (Platform.getMousePlatform().isButtonDown(0) && !hovered) {
                 onClose();
@@ -195,7 +213,7 @@ public class TextInputField extends BasicElement {
                 }
                 width = nanoVGHelper.getTextWidth(vg, s.substring(0, caretPos), textSize, Fonts.REGULAR);
             }
-            if (hovered) {
+            if (hovered && !clearHov) {
                 int state = Platform.getMousePlatform().getButtonState(0); //todo does this work
                 if (state == 1) {
                     if (multiLine) {
@@ -234,7 +252,7 @@ public class TextInputField extends BasicElement {
                     nanoVGHelper.drawRect(vg, x + 12, y + 10 + 24 * endLine, end, 20, selectionColor);
                 }
             }
-            if (hovered) {
+            if (hovered && !clearHov) {
                 if (Platform.getMousePlatform().isButtonDown(0) && !isDoubleClick) {
                     if (multiLine) {
                         int caretLine = Math.max(0, Math.min(wrappedText.size() - 1, (int) Math.floor((inputHandler.mouseY() - y - 10) / 24f)));
@@ -299,6 +317,14 @@ public class TextInputField extends BasicElement {
             }
             nanoVGHelper.setAlpha(vg, 1f);
             scissorHelper.resetScissor(vg, scissor);
+            if (showClear) {
+                int cBg = clearHov ? RTConfigTheme.controlHover() : RTConfigTheme.withAlpha(RTConfigTheme.controlNormal(), 190);
+                int cLine = clearHov ? RTConfigTheme.text100() : RTConfigTheme.text65();
+                nanoVGHelper.drawCircle(vg, clearX + clearBtnSz * 0.5f, clearY + clearBtnSz * 0.5f, clearBtnSz * 0.5f, cBg);
+                float pad = 4.8f;
+                nanoVGHelper.drawLine(vg, clearX + pad, clearY + pad, clearX + clearBtnSz - pad, clearY + clearBtnSz - pad, 1.3f, cLine);
+                nanoVGHelper.drawLine(vg, clearX + clearBtnSz - pad, clearY + pad, clearX + pad, clearY + clearBtnSz - pad, 1.3f, cLine);
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }

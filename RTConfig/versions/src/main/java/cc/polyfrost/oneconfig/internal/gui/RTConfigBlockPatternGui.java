@@ -201,7 +201,7 @@ public class RTConfigBlockPatternGui extends GuiScreen {
 
             RTConfigStudioWidgets.drawStudioHeader(vg, left, top, PANEL_W, SVGs.BOX,
                     ru ? "Редактор узора" : "Pattern Editor",
-                    ru ? "Слабо мерцающий рисунок поверх выбранного блока" : "Subtle blinking emblem projected onto targeted block face");
+                    ru ? "Слабо мигающий рисунок поверх выбранного блока" : "Light blinking emblem on targeted block face");
 
             boolean doneHov = inBox(mx, my, left + PANEL_W - 104, top + 15, 88, 24);
             RTConfigStudioWidgets.drawStudioButton(vg, left + PANEL_W - 104, top + 15, 88, 24, 7f,

@@ -268,12 +268,18 @@ public class OneConfigGui extends OneUIScreen {
         inputHandler.scale(scale, scale);
 
         final boolean isMc = RTConfigTheme.isMinecraftTheme();
+        final boolean isGlass = Preferences.isGlassMenu() && !isMc;
         Scissor mainPanel = scissorHelper.scissor(vg, x, y, 224, 800);
         if (isMc) {
             RTConfigTheme.drawMinecraftDirtBackground(nanoVGHelper, vg, x, y, 244, 800);
             nanoVGHelper.drawRect(vg, x, y, 244, 800, 0x33000000);
         } else {
-            nanoVGHelper.drawRoundedRect(vg, x, y, 244, 800, RTConfigTheme.bgSidebar(), 20f);
+            int sideBg = isGlass ? RTConfigTheme.withAlpha(RTConfigTheme.bgSidebar(), Math.min(238, (RTConfigTheme.bgSidebar() >>> 24) & 0xFF)) : RTConfigTheme.bgSidebar();
+            nanoVGHelper.drawRoundedRect(vg, x, y, 244, 800, sideBg, 20f);
+            if (isGlass) {
+                nanoVGHelper.drawGradientRoundedRect(vg, x, y, 224, 180,
+                        RTConfigTheme.withAlpha(RTConfigTheme.accent(), 28), 0x00000000, 20f, NanoVGHelper.GradientDirection.DOWN);
+            }
         }
         scissorHelper.resetScissor(vg, mainPanel);
 
@@ -282,6 +288,10 @@ public class OneConfigGui extends OneUIScreen {
             RTConfigTheme.drawMinecraftDirtBackground(nanoVGHelper, vg, x + 224 - 20, y, 1056 + 20, 800);
         } else {
             nanoVGHelper.drawRoundedRect(vg, x + 224 - 20, y, 1056 + 20, 800, RTConfigTheme.bgMain(), 20f);
+            if (isGlass) {
+                nanoVGHelper.drawGradientRoundedRect(vg, x + 224 - 20, y, 1056 + 20, 110,
+                        RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 18), 0x00000000, 20f, NanoVGHelper.GradientDirection.DOWN);
+            }
         }
         if (Preferences.customConfigBgEnabled && Preferences.customConfigBgPath != null && !Preferences.customConfigBgPath.trim().isEmpty()) {
             float imgAlpha = MathUtils.clamp(Preferences.customConfigBgOpacity / 100f, 0.08f, 1.0f) * transparencyFactor;
@@ -294,7 +304,7 @@ public class OneConfigGui extends OneUIScreen {
             RTConfigClientBridge particleBridge = RTConfigClientBridge.get();
             if (particleBridge != null) {
                 nanoVGHelper.translate(vg, x + 224f - 20f, y);
-                particleBridge.renderUiParticles(vg, 1056f + 20f, 800f, 0.22f * transparencyFactor, Preferences.configParticleStyle, 14, 0.65f);
+                particleBridge.renderUiParticles(vg, 1056f + 20f, 800f, (isGlass ? 0.28f : 0.22f) * transparencyFactor, Preferences.configParticleStyle, isGlass ? 18 : 14, 0.65f);
                 nanoVGHelper.translate(vg, -(x + 224f - 20f), -y);
             }
         }
@@ -308,15 +318,23 @@ public class OneConfigGui extends OneUIScreen {
             nanoVGHelper.drawRect(vg, x + 223, y, 2, 800, 0xFF1C1A1C);
             nanoVGHelper.drawRect(vg, x + 224, y + 71, 1056, 2, 0xFF1C1A1C);
         } else {
-            if (RTConfigTheme.isTransparentTheme()) {
-                nanoVGHelper.drawLine(vg, x + 22f, y + 1.2f, x + 1258f, y + 1.2f, 1.0f, 0x42FFFFFF);
+            if (RTConfigTheme.isTransparentTheme() || isGlass) {
+                nanoVGHelper.drawLine(vg, x + 22f, y + 1.2f, x + 1258f, y + 1.2f, 1.0f,
+                        RTConfigTheme.withAlpha(isGlass ? RTConfigTheme.accentLight() : 0xFFFFFFFF, isGlass ? 90 : 66));
             }
             nanoVGHelper.drawLine(vg, x + 224, y + 72, x + 1280, y + 72, 1, RTConfigTheme.divider());
             nanoVGHelper.drawLine(vg, x + 224, y, x + 222, y + 800, 1, RTConfigTheme.divider());
             nanoVGHelper.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, 1279f, 799f,
-                    RTConfigTheme.isTransparentTheme() ? 0x52BAE6FD : RTConfigTheme.controlBorder(), 20f, 1.0f);
+                    isGlass ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 86)
+                            : (RTConfigTheme.isTransparentTheme() ? 0x52BAE6FD : RTConfigTheme.controlBorder()),
+                    20f, 1.0f);
             if (RTConfigTheme.isFullRgbTheme()) {
                 nanoVGHelper.drawRoundedRect(vg, x + 22f, y + 0.5f, 1236f, 2.0f, RTConfigTheme.rainbowColor(0f, 220), 1.0f);
+            } else if (isGlass) {
+                nanoVGHelper.drawGradientRoundedRect(vg, x + 30f, y + 0.6f, 1220f, 1.8f,
+                        RTConfigTheme.withAlpha(RTConfigTheme.accent(), 0),
+                        RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 170),
+                        0.9f, NanoVGHelper.GradientDirection.RIGHT);
             }
         }
 
@@ -328,6 +346,7 @@ public class OneConfigGui extends OneUIScreen {
             nanoVGHelper.drawText(vg, "RTConfig", x + 68f, y + 37f, RTConfigTheme.text100(), 22f, Fonts.BOLD);
         }
 
+        drawMenuDesignSwitcher(vg, x + 784f, y + 21f, inputHandler);
         textInputField.draw(vg, x + 1020, y + 16, inputHandler);
         sideBar.draw(vg, x, y, inputHandler);
         backArrow.update(x + 240, y + 16, inputHandler);
@@ -358,12 +377,12 @@ public class OneConfigGui extends OneUIScreen {
 
         String hotkeyHint = Preferences.useNewMenuHud
                 ? (RTConfigI18n.isRussian()
-                    ? "/ или Ctrl+F: Поиск  •  1-4: Вкладки  •  Esc: Назад"
-                    : "/ or Ctrl+F: Search  •  1-4: Sections  •  Esc: Back")
+                    ? "/ Поиск • Ctrl+Tab • 1-4 • Esc"
+                    : "/ Search • Ctrl+Tab • 1-4 • Esc")
                 : (RTConfigI18n.isRussian()
-                    ? "/ или Ctrl+F: Поиск  •  Esc: Назад"
-                    : "/ or Ctrl+F: Search  •  Esc: Back");
-        nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 638f, RTConfigTheme.text40(), 9.5f, Fonts.MEDIUM);
+                    ? "/ Поиск • Esc: Назад"
+                    : "/ Search • Esc: Back");
+        nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 638f, RTConfigTheme.text40(), 9.2f, Fonts.MEDIUM);
 
         float dtSec = Math.min(0.05f, Math.max(0.001f, GuiUtils.getDeltaTime() / 1000f));
         float targetTabH = (Preferences.useNewMenuHud && !openTabs.isEmpty()) ? 34f : 0f;
@@ -431,10 +450,14 @@ public class OneConfigGui extends OneUIScreen {
         }
 
         float breadcrumbX = x + 336;
+        float breadcrumbMaxX = x + 772;
+        Scissor bcScissor = scissorHelper.scissor(vg, x + 324, y + 12, breadcrumbMaxX - (x + 324), 52);
         for (int i = 0; i < currentPage.parents.size(); i++) {
+            if (breadcrumbX >= breadcrumbMaxX - 12f) break;
             String title = RTConfigI18n.tr(currentPage.parents.get(i).getTitle());
             float width = nanoVGHelper.getTextWidth(vg, title, 24f, Fonts.SEMIBOLD);
-            boolean hovered = inputHandler.isAreaHovered((int) breadcrumbX, y + 24, (int) width, 36);
+            float hitW = Math.max(0f, Math.min(width, breadcrumbMaxX - breadcrumbX));
+            boolean hovered = hitW > 0f && inputHandler.isAreaHovered(breadcrumbX, y + 24, hitW, 36);
             int color = RTConfigTheme.text60();
             if (i == currentPage.parents.size() - 1) color = RTConfigTheme.text100();
             else if (hovered && !Platform.getMousePlatform().isButtonDown(0)) color = RTConfigTheme.text80();
@@ -447,6 +470,7 @@ public class OneConfigGui extends OneUIScreen {
             }
             breadcrumbX += width + 32;
         }
+        scissorHelper.resetScissor(vg, bcScissor);
 
         if (currentColorSelector != null) {
             currentColorSelector.draw(vg);
@@ -504,6 +528,23 @@ public class OneConfigGui extends OneUIScreen {
             // Don't handle inputs any further if a config element or search bar is focused
             if (textInputField.isToggled() || hasFocusedOption || TextInputField.isAnySelected()) return;
 
+            // Ctrl+Tab cycles sections (All -> HUD -> Visual -> Misc) in New HUD
+            if (Preferences.useNewMenuHud && allowClose && keyCode == UKeyboard.KEY_TAB && UKeyboard.isCtrlKeyDown()) {
+                ModsPage.Section[] order = {ModsPage.Section.ALL, ModsPage.Section.HUD, ModsPage.Section.VISUAL, ModsPage.Section.MISC};
+                int nextIdx = 0;
+                if (currentPage instanceof ModsPage && !(currentPage instanceof cc.polyfrost.oneconfig.gui.pages.SubModsPage)) {
+                    ModsPage.Section cur = ((ModsPage) currentPage).getSection();
+                    for (int i = 0; i < order.length; i++) {
+                        if (order[i] == cur) {
+                            nextIdx = (i + (UKeyboard.isShiftKeyDown() ? order.length - 1 : 1)) % order.length;
+                            break;
+                        }
+                    }
+                }
+                openSectionTab(order[nextIdx]);
+                return;
+            }
+
             // Quick section jump hotkeys 1 / 2 / 3 / 4 (All / HUD / Visual / Misc) in New HUD
             if (Preferences.useNewMenuHud && allowClose && !UKeyboard.isCtrlKeyDown() && !UKeyboard.isAltKeyDown()) {
                 if (keyCode == UKeyboard.KEY_1) {
@@ -552,6 +593,56 @@ public class OneConfigGui extends OneUIScreen {
         }
         playUiClick(1.06f);
         openPage(new ModsPage(targetSection));
+    }
+
+    private void drawMenuDesignSwitcher(long vg, float sx, float sy, InputHandler inputHandler) {
+        NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+        float totalW = 222f;
+        float totalH = 30f;
+        boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
+        int shellBg = glass
+                ? RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 195)
+                : RTConfigTheme.bgInput();
+        int shellBorder = glass
+                ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 95)
+                : RTConfigTheme.controlBorder();
+        nvg.drawRoundedRect(vg, sx, sy, totalW, totalH, shellBg, 9f);
+        nvg.drawHollowRoundRect(vg, sx + 0.5f, sy + 0.5f, totalW - 1f, totalH - 1f, shellBorder, 9f, 1.0f);
+
+        String[] labels = RTConfigI18n.isRussian()
+                ? new String[]{"Старое", "Обычное", "Новое"}
+                : new String[]{"Old", "Normal", "New"};
+        float segW = 70f;
+        float gap = 2f;
+        for (int i = 0; i < 3; i++) {
+            float bx = sx + 4f + i * (segW + gap);
+            float by = sy + 3f;
+            float bh = 24f;
+            boolean active = Preferences.menuDesignVersion == i;
+            boolean hov = inputHandler.isAreaHovered(bx, by, segW, bh);
+            int fill = active
+                    ? RTConfigTheme.accent()
+                    : (hov ? RTConfigTheme.controlHover() : 0x00000000);
+            if (((fill >>> 24) & 0xFF) > 0) {
+                nvg.drawRoundedRect(vg, bx, by, segW, bh, fill, 6.5f);
+            }
+            if (active) {
+                nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, segW - 1f, bh - 1f,
+                        RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 210), 6.5f, 0.9f);
+                if (glass) {
+                    nvg.drawLine(vg, bx + 7f, by + 1.0f, bx + segW - 7f, by + 1.0f, 0.85f, 0x66FFFFFF);
+                }
+            }
+            int textCol = active
+                    ? RTConfigTheme.onAccent(255)
+                    : (hov ? RTConfigTheme.text95() : RTConfigTheme.text60());
+            nvg.drawCenteredText(vg, labels[i], bx + segW * 0.5f, by + bh * 0.5f + 0.5f, textCol, 9.8f, Fonts.SEMIBOLD);
+
+            if (hov && inputHandler.isClicked() && !active) {
+                playUiClick(i == 2 ? 1.16f : (i == 1 ? 1.05f : 0.94f));
+                Preferences.setMenuDesignVersion(i);
+            }
+        }
     }
 
     private static void playUiClick(float pitch) {
@@ -882,6 +973,11 @@ public class OneConfigGui extends OneUIScreen {
 
     public String getSearchValue() {
         return textInputField.getInput();
+    }
+
+    public void clearSearchValue() {
+        textInputField.setInput("");
+        textInputField.setToggled(false);
     }
 
     @Override

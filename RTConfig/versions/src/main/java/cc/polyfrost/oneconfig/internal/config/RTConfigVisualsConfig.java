@@ -486,7 +486,7 @@ public class RTConfigVisualsConfig extends Config {
 
     @Slider(
             name = "Pattern Opacity",
-            description = "Keeps the pattern subtle and barely visible (default 15%).",
+            description = "Keeps the pattern light and barely visible (default 15%).",
             category = "Block Overlay",
             subcategory = "Surface Pattern",
             min = 0.04f,
@@ -651,7 +651,7 @@ public class RTConfigVisualsConfig extends Config {
             description = "Visual theme for inventory panels (RTConfig Theme follows your active palette).",
             category = "Inventory",
             subcategory = "Appearance",
-            options = {"Active Theme", "Liquid Glass", "Frosted Glass", "Dark", "Neon", "Transparent", "Vanilla", "RGB"}
+            options = {"Active Theme", "Clear", "Blurred", "Dark", "Neon", "Transparent", "Vanilla", "RGB"}
     )
     public static int inventoryStylePreset = 0;
 
@@ -660,7 +660,7 @@ public class RTConfigVisualsConfig extends Config {
             description = "Visual style for item slots inside inventory and containers.",
             category = "Inventory",
             subcategory = "Appearance",
-            options = {"Dark Rounded", "Frosted", "Accent Outline", "Grid", "Vanilla"}
+            options = {"Dark Rounded", "Blurred", "Accent Outline", "Grid", "Vanilla"}
     )
     public static int inventorySlotStyle = 0;
 

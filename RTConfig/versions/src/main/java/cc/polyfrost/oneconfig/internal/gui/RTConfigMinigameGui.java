@@ -1751,7 +1751,7 @@ public class RTConfigMinigameGui extends GuiScreen {
                 : new String[]{"Tetris", "Ping-Pong", "Flappy Bird", "Snake", "Minesweeper"};
         String[] subs = ru
                 ? new String[]{"Классика 10×20 • Карман и скорость", "vs Бот • 2 Игрока • Онлайн MP", "Векторные трубы и физика", "Портальные стены и золотые яблоки", "Классический поиск мин • 3 уровня"}
-                : new String[]{"Classic 10×20 • Hold & Speed", "vs Bot • 2P Local • Online MP", "Crisp vector pipes & flight", "Wrap borders & golden apples", "Classic Mine Sweep • 3 Modes"};
+                : new String[]{"Classic 10×20 • Hold & Speed", "vs Bot • 2P Local • Online MP", "Pipes & flight", "Wrap borders & golden apples", "Classic Mine Sweep • 3 Modes"};
         String[] bests = {
                 (ru ? "Рекорд: " : "Best: ") + stats.bestTetris,
                 (ru ? "Побед: " : "Wins: ") + stats.pongWins,

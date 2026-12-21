@@ -107,6 +107,9 @@ public class ModsPage extends Page {
     private FilterMode filterMode = FilterMode.ALL;
     private ClassicFilter classicFilter = ClassicFilter.ALL;
     private int size;
+    private int lastShownCount = 0;
+    private int lastTotalCount = 0;
+    private int lastActiveCount = 0;
 
     public ModsPage() {
         this(Preferences.useNewMenuHud ? Section.ALL : Section.CLASSIC);
@@ -233,7 +236,15 @@ public class ModsPage extends Page {
         int startY = showFilterHeader ? (y + 52) : (y + 20);
         int iX = x + 28;
         int iY = startY;
+        int shown = 0;
+        int total = clientCards.size();
+        int activeTotal = 0;
+        for (ClientModuleCard card : clientCards) {
+            boolean en = bridge != null ? bridge.isClientModuleEnabled(card.getEntry().id) : card.isActiveNow();
+            if (en) activeTotal++;
+        }
         for (ClientModuleCard card : activeList) {
+            shown++;
             if (iY + 156 >= y - scroll && iY <= y + 728 - scroll) {
                 card.draw(vg, iX, iY, inputHandler);
             }
@@ -247,12 +258,15 @@ public class ModsPage extends Page {
         // External Forge / 3rd-party mods rendered in unified 320x148 new style inside All, Misc or search
         if ((section == Section.ALL || section == Section.MISC || searching) && (filterMode == FilterMode.ALL || filterMode == FilterMode.ENABLED || filterMode == FilterMode.FAVORITES)) {
             for (ModCard modCard : modCards) {
+                total++;
+                if (modCard.isActive()) activeTotal++;
                 String mName = modCard.getModData().name;
                 if (searching && !SearchUtils.isSimilar(mName, filter) && !SearchUtils.isSimilar(RTConfigI18n.tr(mName), filter)) {
                     continue;
                 }
                 if (filterMode == FilterMode.ENABLED && !modCard.isActive()) continue;
                 if (filterMode == FilterMode.FAVORITES && !modCard.isFavorite()) continue;
+                shown++;
                 if (iY + 156 >= y - scroll && iY <= y + 728 - scroll) {
                     modCard.draw(vg, iX, iY, inputHandler);
                 }
@@ -264,17 +278,12 @@ public class ModsPage extends Page {
             }
         }
 
+        lastShownCount = shown;
+        lastTotalCount = total;
+        lastActiveCount = activeTotal;
         size = (iY - y) + 180;
-        if (iX == x + 28 && iY == startY) {
-            NanoVGHelper.INSTANCE.drawText(
-                    vg,
-                    RTConfigI18n.tr("Looks like there is nothing here. Try another search?"),
-                    x + 28,
-                    startY + 18,
-                    RTConfigTheme.text60(),
-                    14f,
-                    Fonts.MEDIUM
-            );
+        if (shown == 0) {
+            drawEmptyStateCard(vg, x + 28, startY + 16, 1000, searching, filterMode != FilterMode.ALL, inputHandler, () -> filterMode = FilterMode.ALL);
         }
     }
 
@@ -282,9 +291,11 @@ public class ModsPage extends Page {
         int startY = y + 58;
         int iX = x + 16;
         int iY = startY;
-        boolean drewAny = false;
+        int shown = 0;
+        int activeTotal = 0;
 
         for (ModCard modCard : modCards) {
+            if (modCard.isActive()) activeTotal++;
             Mod m = modCard.getModData();
             if (searching && !SearchUtils.isSimilar(m.name, filter) && !SearchUtils.isSimilar(RTConfigI18n.tr(m.name), filter)) {
                 continue;
@@ -292,7 +303,7 @@ public class ModsPage extends Page {
             if (!matchesClassicFilter(modCard, m)) {
                 continue;
             }
-            drewAny = true;
+            shown++;
             if (iY + 135 >= y - scroll && iY <= y + 728 - scroll) {
                 modCard.draw(vg, iX, iY, inputHandler);
             }
@@ -303,17 +314,63 @@ public class ModsPage extends Page {
             }
         }
 
+        lastShownCount = shown;
+        lastTotalCount = modCards.size();
+        lastActiveCount = activeTotal;
         size = (iY - y) + 150;
-        if (!drewAny) {
-            NanoVGHelper.INSTANCE.drawText(
-                    vg,
-                    RTConfigI18n.tr("Looks like there is nothing here. Try another category?"),
-                    x + 28,
-                    startY + 18,
-                    RTConfigTheme.text60(),
-                    14f,
-                    Fonts.MEDIUM
-            );
+        if (shown == 0) {
+            drawEmptyStateCard(vg, x + 16, startY + 16, 1024, searching, classicFilter != ClassicFilter.ALL, inputHandler, () -> classicFilter = ClassicFilter.ALL);
+        }
+    }
+
+    private void drawEmptyStateCard(long vg, float cx, float cy, float cw, boolean searching, boolean filtered,
+                                    InputHandler inputHandler, Runnable resetFilter) {
+        NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+        float ch = 126f;
+        nvg.drawRoundedRect(vg, cx, cy, cw, ch, RTConfigTheme.bgCard(), 12f);
+        nvg.drawHollowRoundRect(vg, cx + 0.5f, cy + 0.5f, cw - 1f, ch - 1f, RTConfigTheme.controlBorder(), 12f, 1f);
+
+        String title = RTConfigI18n.tr(searching ? "No modules match your search" : "Looks like there is nothing here. Try another category?");
+        nvg.drawCenteredText(vg, title, cx + cw * 0.5f, cy + 44f, RTConfigTheme.text85(), 14.5f, Fonts.SEMIBOLD);
+
+        float btnW = 132f;
+        float btnH = 30f;
+        float gap = 12f;
+        int btnCount = (searching ? 1 : 0) + (filtered ? 1 : 0);
+        if (btnCount == 0) return;
+
+        float bx = cx + cw * 0.5f - (btnCount * btnW + (btnCount - 1) * gap) * 0.5f;
+        float by = cy + 72f;
+        if (searching && OneConfigGui.INSTANCE != null) {
+            boolean hov = inputHandler.isAreaHovered(bx, by, btnW, btnH);
+            int fill = RTConfigTheme.buttonFill(true, hov, false, false, false, 0);
+            int border = RTConfigTheme.buttonBorder(true, hov, false, false);
+            int tc = RTConfigTheme.buttonTextColor(true, hov, false, false);
+            nvg.drawRoundedRect(vg, bx, by, btnW, btnH, fill, RTConfigTheme.buttonCornerRadiusPx(btnH));
+            nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, btnW - 1f, btnH - 1f, border, RTConfigTheme.buttonCornerRadiusPx(btnH), 1f);
+            nvg.drawCenteredText(vg, RTConfigI18n.tr("Clear Search"), bx + btnW * 0.5f, by + btnH * 0.5f + 0.5f, tc, 11.5f, Fonts.SEMIBOLD);
+            if (hov && inputHandler.isClicked()) {
+                OneConfigGui.INSTANCE.clearSearchValue();
+                RTConfigClientBridge b = RTConfigClientBridge.get();
+                if (b != null) b.playUiSound(1.02f);
+            }
+            bx += btnW + gap;
+        }
+        if (filtered) {
+            boolean hov = inputHandler.isAreaHovered(bx, by, btnW, btnH);
+            int fill = RTConfigTheme.buttonFill(!searching, hov, false, false, false, 0);
+            int border = RTConfigTheme.buttonBorder(!searching, hov, false, false);
+            int tc = RTConfigTheme.buttonTextColor(!searching, hov, false, false);
+            nvg.drawRoundedRect(vg, bx, by, btnW, btnH, fill, RTConfigTheme.buttonCornerRadiusPx(btnH));
+            nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, btnW - 1f, btnH - 1f, border, RTConfigTheme.buttonCornerRadiusPx(btnH), 1f);
+            nvg.drawCenteredText(vg, RTConfigI18n.tr("Show All"), bx + btnW * 0.5f, by + btnH * 0.5f + 0.5f, tc, 11.5f, Fonts.SEMIBOLD);
+            if (hov && inputHandler.isClicked()) {
+                resetFilter.run();
+                scrollTarget = 0f;
+                scrollAnimation = null;
+                RTConfigClientBridge b = RTConfigClientBridge.get();
+                if (b != null) b.playUiSound(1.06f);
+            }
         }
     }
 
@@ -381,7 +438,22 @@ public class ModsPage extends Page {
             }
             px += pw + 8f;
         }
+        drawModuleCountBadge(nvg, vg, x + 1028f, y + 9f);
         return 44;
+    }
+
+    private void drawModuleCountBadge(NanoVGHelper nvg, long vg, float rightX, float py) {
+        String countText = lastShownCount + " / " + lastTotalCount;
+        String activeText = RTConfigI18n.tr("Active") + ": " + lastActiveCount;
+        float cw = nvg.getTextWidth(vg, countText, 11f, Fonts.SEMIBOLD);
+        float aw = nvg.getTextWidth(vg, activeText, 11f, Fonts.MEDIUM);
+        float pillW = cw + aw + 38f;
+        float px = rightX - pillW;
+        nvg.drawRoundedRect(vg, px, py, pillW, 26f, RTConfigTheme.bgCard(), 8f);
+        nvg.drawHollowRoundRect(vg, px + 0.5f, py + 0.5f, pillW - 1f, 25f, RTConfigTheme.divider(), 8f, 1f);
+        nvg.drawCircle(vg, px + 12f, py + 13f, 3.2f, lastActiveCount > 0 ? 0xFF10B981 : RTConfigTheme.text40());
+        nvg.drawText(vg, activeText, px + 20f, py + 13.5f, RTConfigTheme.text75(), 11f, Fonts.MEDIUM);
+        nvg.drawText(vg, countText, rightX - cw - 10f, py + 13.5f, RTConfigTheme.text95(), 11f, Fonts.SEMIBOLD);
     }
 
     private int drawClassicFilterBar(long vg, int x, int y, InputHandler inputHandler) {
@@ -420,6 +492,7 @@ public class ModsPage extends Page {
             }
             px += pw + 8f;
         }
+        drawModuleCountBadge(nvg, vg, x + 1040f, y + 9f);
         return 44;
     }
 

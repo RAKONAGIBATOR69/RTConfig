@@ -34,6 +34,7 @@ public class RTConfigThemeConfig extends InternalConfig {
     public static OneColor buttonColor = new OneColor(225, 29, 46, 225);
     public static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
     public static int buttonRadiusPx = 4; // 0..14 px corner radius (default 4 = subtle rounding)
+    public static int buttonGlowStyle = 0; // 0 = Enchant, 1 = Soft, 2 = None
 
     @Exclude
     private static RTConfigThemeConfig INSTANCE;
@@ -150,8 +151,10 @@ public class RTConfigThemeConfig extends InternalConfig {
         if (buttonColor == null) buttonColor = new OneColor((accentColor.getRGB() & 0x00FFFFFF) | (225 << 24));
         buttonResolution = Math.max(0, Math.min(2, buttonResolution));
         buttonRadiusPx = Math.max(0, Math.min(14, buttonRadiusPx));
+        buttonGlowStyle = Math.max(0, Math.min(2, buttonGlowStyle));
         RTConfigTheme.applyColors(accentColor, backgroundColor, sidebarColor, surfaceColor, borderColor, textColor);
         RTConfigTheme.setButtonStyle(buttonSingleColor, buttonColor.getRGB(), buttonResolution, buttonRadiusPx, presetIndex);
+        RTConfigTheme.setButtonGlowStyle(buttonGlowStyle);
     }
 
     public static void resetToDefault() {
@@ -159,6 +162,7 @@ public class RTConfigThemeConfig extends InternalConfig {
         buttonColor = new OneColor(225, 29, 46, 225);
         buttonResolution = 1;
         buttonRadiusPx = 4;
+        buttonGlowStyle = 0;
         applyPreset(0);
     }
 }

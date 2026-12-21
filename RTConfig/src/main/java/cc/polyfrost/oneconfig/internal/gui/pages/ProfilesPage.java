@@ -31,6 +31,8 @@ public class ProfilesPage extends Page {
 
     private boolean cloneCurrentOnCreate = true;
     private String renamingProfile = null;
+    private String pendingDeleteProfile = null;
+    private long pendingDeleteUntilMs = 0L;
     private int contentHeight = 520;
 
     public ProfilesPage() {
@@ -105,8 +107,27 @@ public class ProfilesPage extends Page {
         nvg.drawHollowRoundRect(vg, padX + 0.5f, curY + 0.5f, fullW - 1f, 81f, RTConfigTheme.controlBorder(), 12f, 1f);
 
         nvg.drawText(vg, RTConfigI18n.tr("Configuration Profiles"), padX + 18, curY + 26, RTConfigTheme.text100(), 16f, Fonts.SEMIBOLD);
-        nvg.drawText(vg, RTConfigI18n.tr("Active") + ": " + (activeProfile == null ? "Default Profile" : activeProfile),
-                padX + 18, curY + 49, RTConfigTheme.text60(), 12f, Fonts.REGULAR);
+        String meta = RTConfigI18n.tr("Active") + ": " + (activeProfile == null ? "Default Profile" : activeProfile)
+                + "  •  " + list.size() + " " + RTConfigI18n.tr("profiles");
+        nvg.drawText(vg, meta, padX + 18, curY + 49, RTConfigTheme.text60(), 11.5f, Fonts.REGULAR);
+
+        // Compact Open Folder button on the right of subtitle area
+        float fldW = Math.max(84f, nvg.getTextWidth(vg, RTConfigI18n.tr("Open Folder"), 10.5f, Fonts.SEMIBOLD) + 20f);
+        float fldX = padX + 18;
+        float fldY = curY + 58;
+        boolean fldHov = inputHandler.isAreaHovered(fldX, fldY, fldW, 18f);
+        nvg.drawRoundedRect(vg, fldX, fldY, fldW, 18f, fldHov ? RTConfigTheme.controlHover() : RTConfigTheme.bgInput(), 5f);
+        nvg.drawHollowRoundRect(vg, fldX + 0.5f, fldY + 0.5f, fldW - 1f, 17f, fldHov ? RTConfigTheme.accent() : RTConfigTheme.divider(), 5f, 1f);
+        nvg.drawCenteredText(vg, RTConfigI18n.tr("Open Folder"), fldX + fldW * 0.5f, fldY + 9.5f,
+                fldHov ? RTConfigTheme.text100() : RTConfigTheme.text75(), 10f, Fonts.SEMIBOLD);
+        if (fldHov && inputHandler.isClicked()) {
+            try {
+                if (Profiles.profileDir.exists() || Profiles.profileDir.mkdirs()) {
+                    java.awt.Desktop.getDesktop().open(Profiles.profileDir);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
 
         createButton.setText(renamingProfile != null ? "Save Rename" : "Create Profile");
 
@@ -166,40 +187,70 @@ public class ProfilesPage extends Page {
             float btnR = RTConfigTheme.buttonCornerRadiusPx(btnH);
             float fontScale = RTConfigTheme.buttonFontScale();
 
-            float useX = padX + 676;
-            float renX = padX + 780;
+            float useX = padX + 586;
+            float dupX = padX + 686;
+            float renX = padX + 786;
             float delX = padX + 890;
 
             boolean canSwitch = !isActive;
-            boolean useHover = canSwitch && inputHandler.isAreaHovered(useX, btnY, 96, btnH);
-            drawRowButton(nvg, vg, useX, btnY, 96, btnH, btnR,
+            boolean useHover = canSwitch && inputHandler.isAreaHovered(useX, btnY, 92, btnH);
+            drawRowButton(nvg, vg, useX, btnY, 92, btnH, btnR,
                     RTConfigI18n.tr(isActive ? "Active" : "Activate"),
-                    11.5f * fontScale, false, useHover, !canSwitch, false);
+                    11.2f * fontScale, false, useHover, !canSwitch, false);
 
-            boolean renHover = inputHandler.isAreaHovered(renX, btnY, 102, btnH);
-            drawRowButton(nvg, vg, renX, btnY, 102, btnH, btnR,
+            boolean dupHover = inputHandler.isAreaHovered(dupX, btnY, 92, btnH);
+            drawRowButton(nvg, vg, dupX, btnY, 92, btnH, btnR,
+                    RTConfigI18n.tr("Duplicate"),
+                    11.2f * fontScale, false, dupHover, false, false);
+
+            boolean renHover = inputHandler.isAreaHovered(renX, btnY, 96, btnH);
+            drawRowButton(nvg, vg, renX, btnY, 96, btnH, btnR,
                     RTConfigI18n.tr("Rename"),
-                    11.5f * fontScale, false, renHover, false, false);
+                    11.2f * fontScale, false, renHover, false, false);
 
             boolean canDelete = list.size() > 1;
+            long nowMs = System.currentTimeMillis();
+            boolean confirmingDel = canDelete && profile.equals(pendingDeleteProfile) && nowMs <= pendingDeleteUntilMs;
+            if (profile.equals(pendingDeleteProfile) && nowMs > pendingDeleteUntilMs) {
+                pendingDeleteProfile = null;
+            }
             boolean delHover = canDelete && inputHandler.isAreaHovered(delX, btnY, 94, btnH);
             drawRowButton(nvg, vg, delX, btnY, 94, btnH, btnR,
-                    RTConfigI18n.tr("Delete"),
-                    11.5f * fontScale, false, delHover, !canDelete, true);
+                    RTConfigI18n.tr(confirmingDel ? "Confirm?" : "Delete"),
+                    11.2f * fontScale, confirmingDel, delHover, !canDelete, true);
 
             if (inputHandler.isClicked()) {
                 if (useHover) {
+                    pendingDeleteProfile = null;
                     Profiles.loadProfile(profile);
                     RTConfigClientBridge bridge = RTConfigClientBridge.get();
                     if (bridge != null) {
                         bridge.showToast(RTConfigI18n.tr("Profiles"), profile);
                     }
                     return;
+                } else if (dupHover) {
+                    pendingDeleteProfile = null;
+                    String copyName = Profiles.duplicateProfile(profile);
+                    RTConfigClientBridge bridge = RTConfigClientBridge.get();
+                    if (bridge != null && copyName != null) {
+                        bridge.showToast(RTConfigI18n.tr("Profiles"), copyName);
+                        bridge.playUiSound(1.08f);
+                    }
+                    return;
                 } else if (renHover) {
+                    pendingDeleteProfile = null;
                     renamingProfile = profile;
                     nameInput.setInput(profile);
                     return;
                 } else if (delHover) {
+                    if (!confirmingDel) {
+                        pendingDeleteProfile = profile;
+                        pendingDeleteUntilMs = nowMs + 3000L;
+                        RTConfigClientBridge bridge = RTConfigClientBridge.get();
+                        if (bridge != null) bridge.playUiSound(0.95f);
+                        return;
+                    }
+                    pendingDeleteProfile = null;
                     if (profile.equals(renamingProfile)) {
                         renamingProfile = null;
                         nameInput.setInput("");

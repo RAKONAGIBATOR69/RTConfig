@@ -141,11 +141,11 @@ public class RTConfigInterfaceConfig extends Config {
     // ==================== Chat Style, Backgrounds, Copy & Font Fix ====================
     @Dropdown(
             name = "Backdrop Style",
-            description = "Replace the flat gray chat box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.",
+            description = "Choose chat background style: Clear, Transparent, Blurred, Obsidian, Accent, or RGB.",
             category = "Animated Chat",
             subcategory = "Chat Style",
             size = 2,
-            options = {"Vanilla", "Clear", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "RGB"}
+            options = {"Vanilla", "Clear", "Transparent", "Blurred", "Obsidian", "Neon", "RGB"}
     )
     public static int chatBackgroundStyle = 0;
 
@@ -214,7 +214,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Extended History",
-            description = "Increase chat scrollback history from 100 to 1000 lines like modern 1.21 chat mods.",
+            description = "Increase chat history from 100 to 1000 lines.",
             category = "Animated Chat",
             subcategory = "Chat QoL"
     )
@@ -222,7 +222,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Timestamps",
-            description = "Prefix incoming chat messages with subtle gray [HH:mm] timestamps.",
+            description = "Add gray [HH:mm] time before chat messages.",
             category = "Animated Chat",
             subcategory = "Chat QoL"
     )
@@ -347,7 +347,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Tab Pop",
-            description = "Add subtle scale zoom when opening and closing Tab.",
+            description = "Add light scale zoom when opening and closing Tab.",
             category = "Animated Tab",
             subcategory = "Animated Tab"
     )
@@ -355,11 +355,11 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Dropdown(
             name = "Tab Backdrop",
-            description = "Replace the vanilla Tab box with Liquid Glass, Frosted Glass, Obsidian, Neon Accent, or Chroma RGB.",
+            description = "Choose Tab background style: Clear, Transparent, Blurred, Obsidian, Accent, or RGB.",
             category = "Animated Tab",
             subcategory = "Tab Style",
             size = 2,
-            options = {"Vanilla", "Clear", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "RGB"}
+            options = {"Vanilla", "Clear", "Transparent", "Blurred", "Obsidian", "Neon", "RGB"}
     )
     public static int tabBackgroundStyle = 0;
 
@@ -470,10 +470,10 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Dropdown(
             name = "Scoreboard Bg",
-            description = "Apply Clean Transparent, Liquid Glass, Frosted Glass, Obsidian, Neon, or Chroma RGB to the sidebar.",
+            description = "Choose scoreboard background style: Clear, Transparent, Blurred, Obsidian, Neon, or RGB.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style",
-            options = {"Vanilla", "Clear", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "RGB"}
+            options = {"Vanilla", "Clear", "Transparent", "Blurred", "Obsidian", "Neon", "RGB"}
     )
     public static int scoreboardBgStyle = 4;
 
@@ -498,7 +498,7 @@ public class RTConfigInterfaceConfig extends Config {
 
     @Switch(
             name = "Text Shadow",
-            description = "Render crisp drop shadow behind sidebar lines.",
+            description = "Draw a drop shadow behind sidebar lines.",
             category = "Scoreboard",
             subcategory = "Scoreboard Style"
     )
@@ -520,7 +520,7 @@ public class RTConfigInterfaceConfig extends Config {
             category = "Hotbar & Bars",
             subcategory = "Hotbar",
             size = 2,
-            options = {"Vanilla", "Theme", "Liquid Glass", "Frosted Glass", "Obsidian", "Neon", "Clear", "RGB"}
+            options = {"Vanilla", "Theme", "Transparent", "Blurred", "Obsidian", "Neon", "Clear", "RGB"}
     )
     public static int hotbarStyle = 0;
 
@@ -559,7 +559,7 @@ public class RTConfigInterfaceConfig extends Config {
             description = "Visual style for health and absorption hearts.",
             category = "Hotbar & Bars",
             subcategory = "HUD Bars",
-            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+            options = {"Vanilla", "Terrarian", "Amethyst", "Clear"}
     )
     public static int heartsTheme = 0;
 
@@ -568,7 +568,7 @@ public class RTConfigInterfaceConfig extends Config {
             description = "Visual style for the hunger / food bar.",
             category = "Hotbar & Bars",
             subcategory = "HUD Bars",
-            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+            options = {"Vanilla", "Terrarian", "Amethyst", "Clear"}
     )
     public static int foodTheme = 0;
 
@@ -578,19 +578,19 @@ public class RTConfigInterfaceConfig extends Config {
             category = "Hotbar & Bars",
             subcategory = "HUD Bars",
             size = 2,
-            options = {"Vanilla", "Terrarian", "Amethyst", "Glass"}
+            options = {"Vanilla", "Terrarian", "Amethyst", "Clear"}
     )
     public static int xpBarTheme = 0;
 
-    // ==================== Global Minecraft Font (Vanilla / Serif / Sharp / Clean) ====================
+    // ==================== Global Minecraft Font (Vanilla / Serif / Sharp / Simple) ====================
     public static boolean customGameFontEnabled = false;
 
     @Dropdown(
             name = "Global Font Mode",
-            description = "Apply Vanilla or a modern font (Serif, Sharp, Clean) across Minecraft and RTConfig menus.",
+            description = "Apply Vanilla or a custom font (Serif, Sharp, Simple) across Minecraft and RTConfig menus.",
             category = "Minecraft Font",
             subcategory = "Global Typography",
-            options = {"Vanilla", "Serif", "Sharp", "Clean"}
+            options = {"Vanilla", "Serif", "Sharp", "Simple"}
     )
     public static int gameFontEngine = 0;
 

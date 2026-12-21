@@ -43,7 +43,7 @@ public final class RTConfigTheme {
     public static final ThemePreset[] PRESETS = new ThemePreset[]{
             new ThemePreset(
                     "Redstone",
-                    "Ruby glow",
+                    "Dark red",
                     0xFFE11D38,
                     0xFF0E0B0E,
                     0xEB080608,
@@ -73,7 +73,7 @@ public final class RTConfigTheme {
             ),
             new ThemePreset(
                     "Amethyst",
-                    "Crystal dusk",
+                    "Dark purple",
                     0xFFA855F7,
                     0xFF0F0B16,
                     0xEB0A0710,
@@ -83,7 +83,7 @@ public final class RTConfigTheme {
             ),
             new ThemePreset(
                     "Emerald",
-                    "Jade glow",
+                    "Dark green",
                     0xFF10B981,
                     0xFF08100D,
                     0xEB050B08,
@@ -112,8 +112,8 @@ public final class RTConfigTheme {
                     0xFFFFFFFF
             ),
             new ThemePreset(
-                    "Glass",
-                    "Frosted UI",
+                    "Transparent",
+                    "See-through",
                     0xFF7DD3FC,
                     0x480A101D,
                     0x5E070B14,
@@ -153,7 +153,7 @@ public final class RTConfigTheme {
             ),
             new ThemePreset(
                     "Light Emerald",
-                    "Mint crystal",
+                    "Light mint",
                     0xFF059669,
                     0xFF9EBDB0,
                     0xF08EAE9F,
@@ -189,6 +189,7 @@ public final class RTConfigTheme {
     private static int customButtonColor = 0xFFE11D2E;
     private static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
     private static int buttonCornerRadiusPx = 4; // 0..14 px (default 4px = lightly rounded)
+    private static int buttonGlowStyle = 0; // 0 = Enchant, 1 = Soft, 2 = None
 
     // Derived runtime palette
     private static int accentPrimary;
@@ -280,6 +281,15 @@ public final class RTConfigTheme {
 
     public static int getButtonCornerRadiusPx() {
         return buttonCornerRadiusPx;
+    }
+
+    public static void setButtonGlowStyle(int glowStyle) {
+        buttonGlowStyle = Math.max(0, Math.min(2, glowStyle));
+        revision++;
+    }
+
+    public static int getButtonGlowStyle() {
+        return buttonGlowStyle;
     }
 
     public static float buttonWidthScale() {

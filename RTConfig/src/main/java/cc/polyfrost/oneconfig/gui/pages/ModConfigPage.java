@@ -64,6 +64,7 @@ public class ModConfigPage extends Page {
     private int totalSize = 724;
     private final boolean base;
     private final String clientModuleId;
+    private long pendingResetUntilMs = 0L;
 
     public ModConfigPage(OptionPage page, boolean base) {
         this(page, base, null);
@@ -444,28 +445,83 @@ public class ModConfigPage extends Page {
         if (categories.size() <= 1) {
             if (clientModuleId == null) return 0;
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+            RTConfigClientBridge bridge = RTConfigClientBridge.get();
             nvg.drawRoundedRect(vg, x, y, 1056, 46, RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 240), 0f);
             nvg.drawLine(vg, x + 30, y + 45, x + 1026, y + 45, 1f, RTConfigTheme.divider());
 
-            nvg.drawText(vg, RTConfigI18n.tr(page.name), x + 30f, y + 23f, RTConfigTheme.text90(), 15f, Fonts.SEMIBOLD);
+            // Back pill
+            String backLbl = "← " + RTConfigI18n.tr("Back");
+            float bw = Math.max(72f, nvg.getTextWidth(vg, backLbl, 11.2f, Fonts.SEMIBOLD) + 22f);
+            float bx = x + 30f;
+            float by = y + 9f;
+            boolean backHov = inputHandler.isAreaHovered((int) bx, (int) by, (int) bw, 28);
+            nvg.drawRoundedRect(vg, bx, by, bw, 28f, backHov ? RTConfigTheme.controlHover() : RTConfigTheme.bgCard(), 8f);
+            nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, 27f, backHov ? RTConfigTheme.accent() : RTConfigTheme.controlBorder(), 8f, 1f);
+            nvg.drawCenteredText(vg, backLbl, bx + bw * 0.5f, by + 14.5f, backHov ? RTConfigTheme.text100() : RTConfigTheme.text80(), 11.2f, Fonts.SEMIBOLD);
+            if (backHov && inputHandler.isClicked() && OneConfigGui.INSTANCE != null) {
+                if (bridge != null) bridge.playUiSound(0.94f);
+                if (!parents.isEmpty()) {
+                    OneConfigGui.INSTANCE.openPage(parents.get(0));
+                } else {
+                    OneConfigGui.INSTANCE.openPage(new ModsPage());
+                }
+                return 46;
+            }
 
-            String resetLbl = RTConfigI18n.tr("Reset to Default");
+            nvg.drawText(vg, RTConfigI18n.tr(page.name), bx + bw + 14f, y + 23f, RTConfigTheme.text95(), 15f, Fonts.SEMIBOLD);
+
+            // Reset to Default with 2-click confirmation
+            long nowMs = System.currentTimeMillis();
+            boolean confirmingReset = (nowMs <= pendingResetUntilMs);
+            if (!confirmingReset) {
+                pendingResetUntilMs = 0L;
+            }
+            String resetLbl = RTConfigI18n.tr(confirmingReset ? "Confirm Reset?" : "Reset to Default");
             float rw = Math.max(124f, nvg.getTextWidth(vg, resetLbl, 11.5f, Fonts.SEMIBOLD) + 26f);
             float rx = x + 1026f - rw;
             float ry = y + 9f;
             boolean hov = inputHandler.isAreaHovered((int) rx, (int) ry, (int) rw, 28);
-            int bg = hov ? RTConfigTheme.withAlpha(0xFFE11D2E, 210) : RTConfigTheme.bgCard();
-            int br = hov ? 0xFFE11D2E : RTConfigTheme.controlBorder();
-            int tc = hov ? 0xFFFFFFFF : RTConfigTheme.text85();
+            int bg = (hov || confirmingReset) ? RTConfigTheme.withAlpha(0xFFE11D2E, confirmingReset ? 235 : 210) : RTConfigTheme.bgCard();
+            int br = (hov || confirmingReset) ? 0xFFE11D2E : RTConfigTheme.controlBorder();
+            int tc = (hov || confirmingReset) ? 0xFFFFFFFF : RTConfigTheme.text85();
             nvg.drawRoundedRect(vg, rx, ry, rw, 28f, bg, 8f);
             nvg.drawHollowRoundRect(vg, rx, ry, rw, 28f, br, 8f, 1f);
             nvg.drawCenteredText(vg, resetLbl, rx + rw * 0.5f, ry + 14.5f, tc, 11.5f, Fonts.SEMIBOLD);
 
             if (hov && inputHandler.isClicked()) {
-                RTConfigClientBridge bridge = RTConfigClientBridge.get();
-                if (bridge != null) {
-                    bridge.playUiSound(0.92f);
-                    bridge.resetClientModuleDefaults(clientModuleId);
+                if (!confirmingReset) {
+                    pendingResetUntilMs = nowMs + 3000L;
+                    if (bridge != null) bridge.playUiSound(0.96f);
+                } else {
+                    pendingResetUntilMs = 0L;
+                    if (bridge != null) {
+                        bridge.playUiSound(0.88f);
+                        bridge.resetClientModuleDefaults(clientModuleId);
+                        bridge.showToast(RTConfigI18n.tr(page.name), RTConfigI18n.tr("Reset to Default"));
+                    }
+                }
+            }
+
+            // Live ON / OFF toggle pill
+            if (bridge != null) {
+                boolean enabled = bridge.isClientModuleEnabled(clientModuleId);
+                String toggleLbl = RTConfigI18n.tr(enabled ? "ON" : "OFF");
+                float tw = Math.max(68f, nvg.getTextWidth(vg, toggleLbl, 11.2f, Fonts.SEMIBOLD) + 32f);
+                float tx = rx - tw - 10f;
+                float ty = y + 9f;
+                boolean tHov = inputHandler.isAreaHovered((int) tx, (int) ty, (int) tw, 28);
+                int tBg = enabled
+                        ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), tHov ? 235 : 200)
+                        : (tHov ? RTConfigTheme.controlHover() : RTConfigTheme.bgCard());
+                int tBr = enabled ? RTConfigTheme.accentLight() : (tHov ? RTConfigTheme.controlBorder() : RTConfigTheme.divider());
+                int tCol = enabled ? RTConfigTheme.onAccent(255) : RTConfigTheme.text75();
+                nvg.drawRoundedRect(vg, tx, ty, tw, 28f, tBg, 8f);
+                nvg.drawHollowRoundRect(vg, tx + 0.5f, ty + 0.5f, tw - 1f, 27f, tBr, 8f, 1f);
+                nvg.drawCircle(vg, tx + 13f, ty + 14f, 3.6f, enabled ? 0xFF10B981 : RTConfigTheme.text40());
+                nvg.drawText(vg, toggleLbl, tx + 22f, ty + 14.5f, tCol, 11.2f, Fonts.SEMIBOLD);
+                if (tHov && inputHandler.isClicked()) {
+                    bridge.toggleClientModule(clientModuleId);
+                    bridge.playUiSound(enabled ? 0.9f : 1.12f);
                 }
             }
             return 46;
