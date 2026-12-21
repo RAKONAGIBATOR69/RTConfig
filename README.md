@@ -7,7 +7,7 @@
 
 <br />
 
-<img src=".github/assets/rtc_logo_anim.gif" alt="RTConfig Animated Crystal Logo" width="150" />
+<img src=".github/assets/rtc_logo_transparent.png" alt="RTConfig Logo" width="84" />
 
 <h1>RTConfig</h1>
 
@@ -30,7 +30,7 @@
 
 <br />
 
-<img src=".github/assets/hero_anim.gif" alt="RTConfig Frosted Glass Hero Banner" width="100%" />
+<img src=".github/assets/banner.jpg" alt="RTConfig Banner" width="100%" />
 
 <br /><br />
 

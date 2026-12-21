@@ -7,7 +7,7 @@
 
 <br />
 
-<img src=".github/assets/rtc_logo_anim.gif" alt="Анимированный логотип RTConfig" width="150" />
+<img src=".github/assets/rtc_logo_transparent.png" alt="Логотип RTConfig" width="84" />
 
 <h1>RTConfig</h1>
 
@@ -30,7 +30,7 @@
 
 <br />
 
-<img src=".github/assets/hero_anim.gif" alt="Стеклянный баннер RTConfig" width="100%" />
+<img src=".github/assets/banner.jpg" alt="Баннер RTConfig" width="100%" />
 
 <br /><br />
 

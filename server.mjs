@@ -62,7 +62,8 @@ const PAGE_HTML = `<!doctype html>
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 16px;
+      gap: 10px;
+      padding: 10px 14px;
       border-radius: 16px;
       background: var(--glass);
       border: 1px solid var(--border);
@@ -72,18 +73,24 @@ const PAGE_HTML = `<!doctype html>
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       font-weight: 700;
-      letter-spacing: 0.4px;
+      font-size: 14px;
+      letter-spacing: 0.3px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .brand img {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
     }
     .lang {
       display: flex;
       gap: 6px;
+      flex-shrink: 0;
     }
     .lang button {
       border: 1px solid var(--border);
@@ -103,7 +110,7 @@ const PAGE_HTML = `<!doctype html>
     }
     .hero {
       text-align: center;
-      padding: 34px 22px 26px;
+      padding: 28px 20px 24px;
       border-radius: 24px;
       background: var(--glass);
       border: 1px solid var(--border);
@@ -112,11 +119,10 @@ const PAGE_HTML = `<!doctype html>
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
     }
     .hero-logo {
-      width: 124px;
-      height: 124px;
-      border-radius: 22px;
-      margin-bottom: 12px;
-      box-shadow: 0 0 40px rgba(168, 85, 247, 0.28);
+      width: 72px;
+      height: 72px;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 0 18px rgba(168, 85, 247, 0.45));
     }
     .hero h1 {
       font-size: 40px;
@@ -173,8 +179,8 @@ const PAGE_HTML = `<!doctype html>
   <div class="wrap">
     <div class="topbar">
       <div class="brand">
-        <img src="/assets/rtc_logo_anim.gif" alt="RTC" />
-        <span>RTConfig · v0.2.2-alpha248</span>
+        <img src="/assets/rtc_logo_transparent.png" alt="RTC" />
+        <span>RTConfig · v0.2.2-α248</span>
       </div>
       <div class="lang">
         <button id="btn-en" class="active" onclick="setLang('en')">EN</button>
@@ -183,11 +189,11 @@ const PAGE_HTML = `<!doctype html>
     </div>
 
     <section class="hero">
-      <img class="hero-logo" src="/assets/rtc_logo_anim.gif" alt="RTConfig Logo" />
+      <img class="hero-logo" src="/assets/rtc_logo_transparent.png" alt="RTConfig Logo" />
       <h1>RTConfig</h1>
       <p data-en="Config, HUD & Visual Suite for Minecraft 1.8.9 (Forge)"
          data-ru="Конфиг, HUD и визуальный набор для Minecraft 1.8.9 (Forge)">Config, HUD &amp; Visual Suite for Minecraft 1.8.9 (Forge)</p>
-      <img class="media" src="/assets/hero_anim.gif" alt="RTConfig Hero Banner" />
+      <img class="media" src="/assets/banner.jpg" alt="RTConfig Hero Banner" />
       <div style="margin-top: 16px;">
         <img id="specs-svg" src="/assets/glass_specs.svg" alt="Specs" style="width:100%;display:block;" />
       </div>

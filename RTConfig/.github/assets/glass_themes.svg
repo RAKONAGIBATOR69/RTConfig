@@ -15,11 +15,6 @@
         <animate attributeName="stop-color" values="#38bdf8;#10b981;#f43f5e;#3b82f6;#38bdf8" dur="4s" repeatCount="indefinite"/>
       </stop>
     </linearGradient>
-    <linearGradient id="sheen" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#fff" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#fff" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
     <clipPath id="clipBar">
       <rect x="4" y="6" width="1112" height="120" rx="18"/>
     </clipPath>
@@ -85,9 +80,5 @@
       <circle cx="916" cy="91" r="7" fill="#f59e0b"/>
       <text x="980" y="95">Paradise</text>
     </g>
-
-    <polygon points="-240,132 -120,132 0,0 -120,0" fill="url(#sheen)">
-      <animateTransform attributeName="transform" type="translate" from="0 0" to="1460 0" dur="5.8s" repeatCount="indefinite"/>
-    </polygon>
   </g>
 </svg>

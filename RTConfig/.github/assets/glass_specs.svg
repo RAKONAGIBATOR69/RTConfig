@@ -6,32 +6,16 @@
       <stop offset="100%" stop-color="#1a1224" stop-opacity="0.88"/>
     </linearGradient>
     <linearGradient id="borderGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.65"/>
-      <stop offset="50%" stop-color="#a855f7" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#a855f7" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.48"/>
     </linearGradient>
-    <linearGradient id="sheen" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.12"/>
-      <stop offset="52%" stop-color="#ffffff" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <clipPath id="cardClip">
-      <rect x="6" y="8" width="1108" height="80" rx="20"/>
-    </clipPath>
   </defs>
 
-  <!-- Outer soft glow shadow -->
-  <rect x="6" y="8" width="1108" height="80" rx="20" fill="url(#glassBg)" stroke="url(#borderGlow)" stroke-width="1.5"/>
-  <!-- Top frosted glass highlight edge -->
-  <line x1="36" y1="9.5" x2="1084" y2="9.5" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
-
-  <!-- Animated light sweep -->
-  <g clip-path="url(#cardClip)">
-    <polygon points="-220,96 -100,96 20,0 -100,0" fill="url(#sheen)">
-      <animateTransform attributeName="transform" type="translate" from="0 0" to="1420 0" dur="4.8s" repeatCount="indefinite"/>
-    </polygon>
-  </g>
+  <!-- Crisp frosted glass panel -->
+  <rect x="6" y="8" width="1108" height="80" rx="20" fill="url(#glassBg)" stroke="url(#borderGlow)" stroke-width="1.3"/>
+  <!-- Subtle top highlight edge -->
+  <line x1="36" y1="9.5" x2="1084" y2="9.5" stroke="#ffffff" stroke-opacity="0.20" stroke-width="1"/>
 
   <!-- Dividers -->
   <g stroke="#ffffff" stroke-opacity="0.12" stroke-width="1">

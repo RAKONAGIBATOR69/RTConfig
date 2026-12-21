@@ -161,9 +161,7 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
                 focusIp = prevSd.serverIP;
             }
         }
-        List<ServerData> servers = ((ServerListAccessor) this.savedServerList).getServers();
-        RTConfigFavoritesManager.sortServers(servers);
-        this.savedServerList.saveServerList();
+        RTConfigFavoritesManager.sortAndSaveServerList(this.savedServerList);
         rtconfig$syncSelectorList();
 
         int newSel = -1;

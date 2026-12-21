@@ -1,9 +1,11 @@
 package cc.polyfrost.oneconfig.internal;
 
+import cc.polyfrost.oneconfig.internal.mixin.ServerListAccessor;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.world.storage.SaveFormatComparator;
 
 import java.io.File;
@@ -141,6 +143,16 @@ public final class RTConfigFavoritesManager {
         servers.clear();
         servers.addAll(favs);
         servers.addAll(rest);
+    }
+
+    public static void sortAndSaveServerList(ServerList serverList) {
+        if (serverList == null) return;
+        try {
+            List<ServerData> servers = ((ServerListAccessor) serverList).getServers();
+            sortServers(servers);
+            serverList.saveServerList();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void sortWorlds(List<SaveFormatComparator> worlds) {

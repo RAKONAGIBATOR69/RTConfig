@@ -27,7 +27,7 @@ public class GuiDisconnectedMixin extends GuiScreen {
     @Shadow
     private List<String> multilineMessage;
 
-    @Inject(method = "<init>", at = @At("TAIL"))
+    @Inject(method = "<init>", at = @At("RETURN"))
     private void rtconfig$onDisconnectedInit(GuiScreen screen, String reasonLocalizationKey, net.minecraft.util.IChatComponent chatComp, CallbackInfo ci) {
         ServerData current = Minecraft.getMinecraft().getCurrentServerData();
         RTConfigReconnectManager.beginDisconnectSession(current);
