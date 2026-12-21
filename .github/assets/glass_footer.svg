@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 76" width="100%" height="76">
+  <defs>
+    <linearGradient id="fbg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#140d1b" stop-opacity="0.92"/>
+      <stop offset="50%" stop-color="#141422" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#1c0f1b" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="fborder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e11d48" stop-opacity="0.5"/>
+      <stop offset="50%" stop-color="#a855f7" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="fsheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="fclip">
+      <rect x="6" y="6" width="1108" height="64" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <rect x="6" y="6" width="1108" height="64" rx="16" fill="url(#fbg)" stroke="url(#fborder)" stroke-width="1.2"/>
+  <g clip-path="url(#fclip)">
+    <polygon points="-220,76 -120,76 -20,0 -120,0" fill="url(#fsheen)">
+      <animateTransform attributeName="transform" type="translate" from="0 0" to="1420 0" dur="5.2s" repeatCount="indefinite"/>
+    </polygon>
+  </g>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" text-anchor="middle">
+    <text x="560" y="34" fill="#f4f4f5" font-size="14" font-weight="700" letter-spacing="1.2">RTCONFIG · MINECRAFT 1.8.9 FORGE</text>
+    <text x="560" y="54" fill="#a1a1aa" font-size="11.5">LGPL-3.0 License  ·  Right Shift / /rtconfig  ·  EN &amp; RU</text>
+  </g>
+</svg>

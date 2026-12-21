@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 96" width="100%" height="96">
+  <defs>
+    <linearGradient id="glassBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#191926" stop-opacity="0.88"/>
+      <stop offset="50%" stop-color="#11111b" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#1a1224" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="borderGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#a855f7" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="52%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect x="6" y="8" width="1108" height="80" rx="20"/>
+    </clipPath>
+  </defs>
+
+  <!-- Outer soft glow shadow -->
+  <rect x="6" y="8" width="1108" height="80" rx="20" fill="url(#glassBg)" stroke="url(#borderGlow)" stroke-width="1.5"/>
+  <!-- Top frosted glass highlight edge -->
+  <line x1="36" y1="9.5" x2="1084" y2="9.5" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+
+  <!-- Animated light sweep -->
+  <g clip-path="url(#cardClip)">
+    <polygon points="-220,96 -100,96 20,0 -100,0" fill="url(#sheen)">
+      <animateTransform attributeName="transform" type="translate" from="0 0" to="1420 0" dur="4.8s" repeatCount="indefinite"/>
+    </polygon>
+  </g>
+
+  <!-- Dividers -->
+  <g stroke="#ffffff" stroke-opacity="0.12" stroke-width="1">
+    <line x1="194" y1="26" x2="194" y2="70"/>
+    <line x1="382" y1="26" x2="382" y2="70"/>
+    <line x1="568" y1="26" x2="568" y2="70"/>
+    <line x1="752" y1="26" x2="752" y2="70"/>
+    <line x1="934" y1="26" x2="934" y2="70"/>
+  </g>
+
+  <!-- Labels -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="100" y="40" fill="#a1a1aa" font-size="11" font-weight="600" letter-spacing="1.4">MINECRAFT</text>
+    <text x="100" y="63" fill="#ffffff" font-size="17" font-weight="700">1.8.9</text>
+
+    <text x="288" y="40" fill="#a1a1aa" font-size="11" font-weight="600" letter-spacing="1.4">LOADER</text>
+    <text x="288" y="63" fill="#f9a8d4" font-size="17" font-weight="700">Forge 11.15</text>
+
+    <text x="475" y="40" fill="#a1a1aa" font-size="11" font-weight="600" letter-spacing="1.4">RELEASE</text>
+    <text x="475" y="63" fill="#c4b5fd" font-size="16" font-weight="700">v0.2.2-α248</text>
+
+    <text x="660" y="40" fill="#a1a1aa" font-size="11" font-weight="600" letter-spacing="1.4">MENU MODES</text>
+    <text x="660" y="63" fill="#ffffff" font-size="16" font-weight="700">Old · Normal · New</text>
+
+    <text x="843" y="40" fill="#a1a1aa" font-size="11" font-weight="600" letter-spacing="1.4">THEMES</text>
+    <text x="843" y="63" fill="#7dd3fc" font-size="17" font-weight="700">13 + RGB</text>
+
+    <text x="1024" y="40" fill="#a1a1aa" font-size="11" font-weight="600" letter-spacing="1.4">LANGUAGE</text>
+    <text x="1024" y="63" fill="#ffffff" font-size="17" font-weight="700">EN / RU</text>
+  </g>
+</svg>

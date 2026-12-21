@@ -1,79 +1,189 @@
 <div align="center">
 
-<img src=".github/assets/rtc_logo.png" alt="RTConfig Logo" width="136" />
-
-# RTConfig
-
-**Config, HUD & Visual Suite for Minecraft 1.8.9 (Forge)**
-
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.8.9-7928CA?style=for-the-badge&logo=minecraft&logoColor=white)](https://minecraft.net)
-[![Forge](https://img.shields.io/badge/Forge-11.15.1-6b21a8?style=for-the-badge)](https://files.minecraftforge.net)
-[![Release](https://img.shields.io/badge/Release-v0.2.2--alpha248-8b5cf6?style=for-the-badge)](../../releases)
-[![Java](https://img.shields.io/badge/Java-8%20%7C%2021-9333ea?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net)
-
-[Features](#features) · [Themes](#themes) · [Installation](#installation) · [Building](#building-from-source)
+<p>
+  <a href="README.md"><img src="https://img.shields.io/badge/EN-English-e11d48?style=for-the-badge" alt="English" /></a>
+  <a href="README.ru.md"><img src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-18181b?style=for-the-badge" alt="Русский" /></a>
+</p>
 
 <br />
 
-<img src=".github/assets/banner.png" alt="RTConfig Banner" width="100%" />
+<img src=".github/assets/rtc_logo_anim.gif" alt="RTConfig Animated Crystal Logo" width="150" />
+
+<h1>RTConfig</h1>
+
+<p><strong>Config, HUD &amp; Visual Suite for Minecraft 1.8.9 (Forge)</strong></p>
+
+<p>
+  <a href="https://minecraft.net"><img src="https://img.shields.io/badge/Minecraft-1.8.9-e11d48?style=for-the-badge&logo=minecraft&logoColor=white" alt="Minecraft 1.8.9" /></a>
+  <a href="https://files.minecraftforge.net"><img src="https://img.shields.io/badge/Forge-11.15.1-a855f7?style=for-the-badge" alt="Forge 11.15.1" /></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v0.2.2--alpha248-7c3aed?style=for-the-badge" alt="Release v0.2.2-alpha248" /></a>
+  <a href="https://adoptium.net"><img src="https://img.shields.io/badge/Java-8%20%7C%2021-38bdf8?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 8 | 21" /></a>
+</p>
+
+<p>
+  <a href="#showcase">Showcase</a> ·
+  <a href="#menu-versions">Menu Versions</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#themes">Themes</a> ·
+  <a href="#installation">Install</a> ·
+  <a href="#build">Build</a>
+</p>
+
+<br />
+
+<img src=".github/assets/hero_anim.gif" alt="RTConfig Frosted Glass Hero Banner" width="100%" />
+
+<br /><br />
+
+<img src=".github/assets/glass_specs.svg" alt="RTConfig Key Specs" width="100%" />
 
 </div>
 
 <br />
 
-**RTConfig** brings a unified configuration dashboard, customizable HUD modules, restyled menus, container themes, and gameplay utilities to **Minecraft 1.8.9 Forge** — with isolated per-profile `.json` configs and full **EN / RU** localization.
+<img src=".github/assets/glass_divider.svg" alt="" width="100%" />
 
----
+<h2 id="showcase" align="center">Animated Showcase</h2>
 
-## Features
+<div align="center">
 
-| Category | Included Modules |
+<p>A quick look at the menu versions, HUD overlays, color themes, and built-in visual editors.</p>
+
+<a href=".github/assets/showcase.mp4">
+  <img src=".github/assets/showcase.gif" alt="RTConfig Animated Showcase Reel" width="100%" />
+</a>
+
+<br />
+
+<sub><a href=".github/assets/showcase.mp4">▶ Open full 1280×720 HD video (showcase.mp4)</a></sub>
+
+</div>
+
+<br />
+
+<img src=".github/assets/glass_divider.svg" alt="" width="100%" />
+
+<h2 id="menu-versions" align="center">Three Menu Versions</h2>
+
+<div align="center">
+
+<img src=".github/assets/menu_versions.jpg" alt="Old, Normal, and New Menu Versions" width="100%" />
+
+<br /><br />
+
+| Mode | Style | Best For |
+| :--- | :--- | :--- |
+| **Old** | Classic compact panel | Familiar layout with minimal visual clutter |
+| **Normal** | Rounded cards &amp; smooth blur | Balanced daily driver with clean hierarchy |
+| **New** | Translucent glass shell &amp; glow | Full translucent aesthetic with depth and shine |
+
+<sub>Switch anytime straight from the top bar or inside <strong>Settings → Menu Design</strong>.</sub>
+
+</div>
+
+<br />
+
+<img src=".github/assets/glass_divider.svg" alt="" width="100%" />
+
+<h2 id="features" align="center">Features</h2>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src=".github/assets/hud_gameplay.jpg" alt="HUD & Gameplay" width="100%" />
+      <h3 align="center">HUD &amp; Gameplay</h3>
+      <ul>
+        <li><strong>Counters:</strong> FPS, CPS, Ping, Coordinates (Nether), Speed, Session Timer</li>
+        <li><strong>Combat &amp; Gear:</strong> Keystrokes (WASD · LMB/RMB · Space), Armor &amp; Potion Status</li>
+        <li><strong>Utilities:</strong> Toggle Sprint/Sneak, BedWars Resources, FastBuy, Hit Delay Fix, MouseTweaks</li>
+        <li><strong>Quality of Life:</strong> Auto-GG, ChatMacros, Escape-menu Reconnect &amp; Auto-Reconnect</li>
+        <li><strong>Drag Editor:</strong> Live Edit HUD with snap grid, scale, and per-card styles</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <img src=".github/assets/editors_showcase.jpg" alt="Visual Editors & Customization" width="100%" />
+      <h3 align="center">Menus, Editors &amp; Media</h3>
+      <ul>
+        <li><strong>Global Font:</strong> Vanilla, Serif, Sharp &amp; Simple with full Cyrillic support</li>
+        <li><strong>Custom Main Menu:</strong> Layout Editor, 360° panorama, image/GIF wallpapers &amp; adaptive colors</li>
+        <li><strong>Crosshair Editor:</strong> Multi-size grid canvas with up to 16 animated frames</li>
+        <li><strong>Skin &amp; Cape Manager:</strong> Saved profiles, 3D preview, nick/PNG &amp; Mojang cape</li>
+        <li><strong>Custom Cursor &amp; Containers:</strong> Vector, 16×16 &amp; PNG cursors, restyled Inventory, Chat &amp; Tab</li>
+        <li><strong>Gallery &amp; Visuals:</strong> Screenshot viewer, Smooth Zoom, FreeLook 360°, Motion Blur, Kill FX</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>More included modules &amp; navigation details</strong></summary>
+
+<br />
+
+| Area | Highlights |
 | :--- | :--- |
-| **HUD & Gameplay** | **FPS**, **CPS**, **Ping**, **Coordinates** (facing & Nether), **Speed** (`b/s` · `km/h`), **Session Timer**, **Potion Status**, **Keystrokes** (`WASD` · `LMB/RMB` · `Space`), **Armor Status**, **Toggle Sprint / Sneak**, **BedWars Resources**, shop-only **FastBuy** with custom binds, **Hit Delay Fix**, **MouseTweaks**, **Auto-GG**, **ChatMacros**, **Auto-Reconnect** |
-| **Menus & Interface** | **All Tab**, `1–4` & `Ctrl+Tab` navigation, inline-clear search (`×`), live module counters & empty-state recovery, **Back / ON-OFF / confirm-reset** module headers, profile **Duplicate / Open Folder / 2-click Delete**, **Custom Main Menu** (`Serif`, `Sharp`, `Clean` typography, `360°` panorama, custom image/GIF wallpapers with adaptive multi-glow, Account Switcher), restyled vanilla & multiplayer menus, **Global Vector Font** with Cyrillic support, animated **Chat & Tab**, **Scoreboard**, **Edit HUD** |
-| **Visuals & Media** | **Custom Inventory & Container** presets with custom wallpapers, **Crosshair** grid editor, **OpenGL Screenshot Gallery** (async load, zoom, pan, clipboard copy), **Skin & Cape Manager**, **Smooth Zoom**, **FreeLook 360°**, **Motion Blur**, **Viewmodel**, **Time & Weather**, **Kill Effects**, **Chunk Animator**, OptiFine shader compatibility |
+| **Config Dashboard** | **All Tab**, `1–4` &amp; `Ctrl+Tab` switching, `/` instant search with inline clear (`×`), live module counters, isolated per-profile `.json` configs (Duplicate / Open Folder / 2-click Delete), full **EN / RU** localization |
+| **Chat, Tab &amp; Scoreboard** | Transparent / Blurred / Obsidian / Neon / RGB backdrops, open animations, extended 1000-line chat history, timestamps, double-click copy |
+| **Performance** | Entity culling, particle cap, RAM cleanup, hit/break debris filter, OptiFine shader compatibility |
+| **Built-in Fun** | Minigames with sound effects right inside the config menu |
 
----
+</details>
 
-## Themes
+<br />
 
-Built-in presets with custom accent tint, **Full RGB**, **Transparent**, and per-profile button **Glow** modes (`Enchant` · `Soft` · `None`):
+<img src=".github/assets/glass_divider.svg" alt="" width="100%" />
 
-| Preset | Style | Preset | Style |
-| :--- | :--- | :--- | :--- |
-| **Redstone** | Ruby glow *(default)* | **Light Redstone** | Rose quartz |
-| **Bedrock** | Dark slate | **Light Lapis** | Frost sapphire |
-| **Lapis** | Blue frost | **Light Amethyst** | Pearl violet |
-| **Amethyst** | Crystal dusk | **Light Emerald** | Mint crystal |
-| **Emerald** | Jade glow | **White** | Quartz light |
-| **RGB** | Chroma wave | **Glass** | Frosted UI |
-| **Paradise Island** | White & Gold | | |
+<h2 id="themes" align="center">Themes &amp; Glow</h2>
 
----
+<div align="center">
 
-## Installation
+<img src=".github/assets/themes_palette.jpg" alt="RTConfig Mineral Glass Themes" width="100%" />
 
-1. Download **`RTConfig-1.8.9-forge-0.2.2-alpha248-full.jar`** from **[Releases](../../releases)**.
-2. Drop it into your `.minecraft/mods` folder.
-3. Launch **Minecraft 1.8.9 (Forge 11.15.1)**.
-4. Press **Right Shift** or run `/rtconfig` in chat.
+<br /><br />
 
----
+<img src=".github/assets/glass_themes.svg" alt="All 13 Built-in Themes" width="100%" />
 
-## Building from Source
+<br /><br />
 
-Requires **JDK 21** (Gradle runtime), **JDK 8** (1.8.9 target), and **Git**.
+<p>Every theme pairs with custom accent tint, blur control, and <strong>per-profile button glow modes</strong>:<br />
+<code>Enchant</code> (two-layer shine) · <code>Soft</code> (soft edges) · <code>None</code> (no glow)</p>
 
-```bash
-git clone https://github.com/RAKONAGIBATOR69/RTConfig.git
+</div>
+
+<br />
+
+<img src=".github/assets/glass_divider.svg" alt="" width="100%" />
+
+<h2 id="installation" align="center">Installation</h2>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Quick Setup</h3>
+      <ol>
+        <li>Download <code>RTConfig-1.8.9-forge-0.2.2-alpha248-full.jar</code> from <a href="../../releases"><strong>Releases</strong></a>.</li>
+        <li>Place the JAR into your <code>.minecraft/mods</code> folder.</li>
+        <li>Launch <strong>Minecraft 1.8.9 (Forge 11.15.1)</strong>.</li>
+        <li>Press <strong>Right Shift</strong> or type <code>/rtconfig</code> in chat.</li>
+      </ol>
+    </td>
+    <td width="50%" valign="top">
+      <h3 id="build">Build from Source</h3>
+      <p>Requires <strong>JDK 21</strong> (Gradle runtime), <strong>JDK 8</strong> (1.8.9 target), and <strong>Git</strong>.</p>
+<pre><code>git clone https://github.com/RAKONAGIBATOR69/RTConfig.git
 cd RTConfig/RTConfig
-./gradlew build189 --no-daemon
-```
+./gradlew build189 --no-daemon</code></pre>
+      <p><sub>Output: <code>build/libs/RTConfig-1.8.9-forge-0.2.2-alpha248-full.jar</code></sub></p>
+    </td>
+  </tr>
+</table>
 
-Output JAR: `build/libs/RTConfig-1.8.9-forge-0.2.2-alpha248-full.jar`
+<br />
 
----
+<div align="center">
 
-## License
+<a href="LICENSE">
+  <img src=".github/assets/glass_footer.svg" alt="RTConfig · LGPL-3.0" width="100%" />
+</a>
 
-Licensed under the **GNU Lesser General Public License v3.0 (LGPL-3.0)** — see [LICENSE](LICENSE).
+</div>
