@@ -45,7 +45,7 @@ public final class RTConfigBackupManager {
     public static File getOneConfigRootDir() {
         Minecraft mc = Minecraft.getMinecraft();
         File root = (mc != null && mc.mcDataDir != null) ? mc.mcDataDir : new File(".");
-        return new File(root, "OneConfig");
+        return cc.polyfrost.oneconfig.internal.config.RTConfigDirs.getRootDir(root);
     }
 
     public static File getBackupsDir() {

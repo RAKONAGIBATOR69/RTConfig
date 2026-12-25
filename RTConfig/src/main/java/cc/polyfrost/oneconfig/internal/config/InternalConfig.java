@@ -57,7 +57,7 @@ public abstract class InternalConfig extends Config {
 
     @Override
     public void initialize() {
-        if (new File("OneConfig/" + configFile).exists()) load();
+        if (RTConfigDirs.file(configFile).exists()) load();
         else save();
         generateOptionList(this, mod.defaultPage, mod, false);
         mod.config = this;
@@ -66,7 +66,7 @@ public abstract class InternalConfig extends Config {
     @Override
     public void save() {
         try {
-            writeAtomicUtf8(Paths.get("OneConfig/" + configFile), gson.toJson(this));
+            writeAtomicUtf8(RTConfigDirs.file(configFile).toPath(), gson.toJson(this));
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -74,7 +74,7 @@ public abstract class InternalConfig extends Config {
 
     @Override
     public void load() {
-        Path path = Paths.get("OneConfig/" + configFile);
+        Path path = RTConfigDirs.file(configFile).toPath();
         if (!Files.isRegularFile(path)) return;
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8))) {
             gson.fromJson(reader, this.getClass());

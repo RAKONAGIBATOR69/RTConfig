@@ -147,21 +147,21 @@ public class RTConfigMainMenuConfig extends Config {
 
     @Dropdown(
             name = "Nav Buttons",
-            description = "Style main menu buttons in black with theme shine or transparent theme fill.",
+            description = "Style main menu buttons in dark matte or theme fill.",
             category = "Main Menu",
             subcategory = "Buttons",
-            options = {"Enchant Black", "Theme Clear"}
+            options = {"Dark", "Theme"}
     )
-    public static int menuNavButtonStyle = 0;
+    public static int menuNavButtonStyle = 1;
 
     @Dropdown(
             name = "Backdrop FX",
-            description = "Choose a ring, circle, or glow behind the Crystal or 3D Block logo.",
+            description = "Choose a ring, circle, or glow behind the 3D Block logo.",
             category = "Main Menu",
             subcategory = "Logo",
             options = {"Orbit Ring", "White Circle", "Glow Aura", "None"}
     )
-    public static int heroBackdropStyle = 0;
+    public static int heroBackdropStyle = 3;
 
     @Switch(
             name = "Grid Snap",

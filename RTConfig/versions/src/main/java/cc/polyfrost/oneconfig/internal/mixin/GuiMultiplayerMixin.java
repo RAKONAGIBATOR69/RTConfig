@@ -3,9 +3,16 @@ package cc.polyfrost.oneconfig.internal.mixin;
 //#if MC<=11202
 import cc.polyfrost.oneconfig.internal.RTConfigAssetBridgeImpl;
 import cc.polyfrost.oneconfig.internal.RTConfigFavoritesManager;
+import cc.polyfrost.oneconfig.internal.RTConfigProxyManager;
+import cc.polyfrost.oneconfig.internal.RTConfigVersionManager;
 import cc.polyfrost.oneconfig.internal.gui.IRtFavoriteSortableScreen;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuSkinRenderer;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigProxyGui;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigVersionGui;
+import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiListExtended;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiScreen;
@@ -35,18 +42,59 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
     @Shadow
     public abstract void selectServer(int index);
 
+    @Unique
+    private static final int RTCONFIG_BTN_PROXY = 9201;
+    @Unique
+    private static final int RTCONFIG_BTN_VERSION = 9202;
+
     @Inject(method = "createButtons", at = @At("TAIL"), require = 0)
     private void rtconfig$layoutMultiplayerButtons(CallbackInfo ci) {
         GuiScreen self = (GuiScreen) (Object) this;
+        List<GuiButton> buttons = ((GuiScreenAccessor) self).getButtonList();
         if (RTConfigMenuSkinRenderer.shouldSkinScreen(self)) {
-            RTConfigMenuSkinRenderer.layoutMultiplayerButtons(((GuiScreenAccessor) self).getButtonList(), self.width, self.height);
+            RTConfigMenuSkinRenderer.layoutMultiplayerButtons(buttons, self.width, self.height);
         }
+        buttons.removeIf(b -> b != null && (b.id == RTCONFIG_BTN_PROXY || b.id == RTCONFIG_BTN_VERSION));
+        boolean ru = RTConfigI18n.isRussian();
+        int btnH = 18;
+        int btnY = 6;
+        int verW = 86;
+        int proxyW = 84;
+        int rightPad = 8;
+        buttons.add(new GuiButton(RTCONFIG_BTN_VERSION, self.width - rightPad - verW, btnY, verW, btnH,
+                RTConfigVersionManager.getShortButtonLabel(ru)));
+        buttons.add(new GuiButton(RTCONFIG_BTN_PROXY, self.width - rightPad - verW - 5 - proxyW, btnY, proxyW, btnH,
+                RTConfigProxyManager.getShortButtonLabel(ru)));
         this.rtconfig$resortFavorites(null);
+    }
+
+    @Inject(method = "actionPerformed", at = @At("HEAD"), cancellable = true, require = 0)
+    private void rtconfig$handleUtilityButtons(GuiButton button, CallbackInfo ci) {
+        if (button == null) return;
+        GuiScreen self = (GuiScreen) (Object) this;
+        if (button.id == RTCONFIG_BTN_PROXY) {
+            Minecraft.getMinecraft().displayGuiScreen(new RTConfigProxyGui(self));
+            ci.cancel();
+        } else if (button.id == RTCONFIG_BTN_VERSION) {
+            Minecraft.getMinecraft().displayGuiScreen(new RTConfigVersionGui(self));
+            ci.cancel();
+        }
     }
 
     @Inject(method = "drawScreen", at = @At("HEAD"), require = 0)
     private void rtconfig$beginSuppressVanillaTitle(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
-        RTConfigMenuSkinRenderer.suppressVanillaTitleDraw = RTConfigMenuSkinRenderer.shouldSkinScreen((GuiScreen) (Object) this);
+        GuiScreen self = (GuiScreen) (Object) this;
+        RTConfigMenuSkinRenderer.suppressVanillaTitleDraw = RTConfigMenuSkinRenderer.shouldSkinScreen(self);
+        boolean ru = RTConfigI18n.isRussian();
+        List<GuiButton> buttons = ((GuiScreenAccessor) self).getButtonList();
+        for (GuiButton b : buttons) {
+            if (b == null) continue;
+            if (b.id == RTCONFIG_BTN_PROXY) {
+                b.displayString = RTConfigProxyManager.getShortButtonLabel(ru);
+            } else if (b.id == RTCONFIG_BTN_VERSION) {
+                b.displayString = RTConfigVersionManager.getShortButtonLabel(ru);
+            }
+        }
     }
 
     @Inject(method = "drawScreen", at = @At("RETURN"), require = 0)

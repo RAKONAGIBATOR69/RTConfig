@@ -45,6 +45,7 @@ import cc.polyfrost.oneconfig.gui.elements.text.TextInputField;
 import cc.polyfrost.oneconfig.gui.pages.ModConfigPage;
 import cc.polyfrost.oneconfig.gui.pages.ModsPage;
 import cc.polyfrost.oneconfig.gui.pages.Page;
+import cc.polyfrost.oneconfig.internal.assets.Images;
 import cc.polyfrost.oneconfig.internal.assets.SVGs;
 import cc.polyfrost.oneconfig.internal.bridge.RTConfigClientBridge;
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
@@ -276,10 +277,6 @@ public class OneConfigGui extends OneUIScreen {
         } else {
             int sideBg = isGlass ? RTConfigTheme.withAlpha(RTConfigTheme.bgSidebar(), Math.min(238, (RTConfigTheme.bgSidebar() >>> 24) & 0xFF)) : RTConfigTheme.bgSidebar();
             nanoVGHelper.drawRoundedRect(vg, x, y, 244, 800, sideBg, 20f);
-            if (isGlass) {
-                nanoVGHelper.drawGradientRoundedRect(vg, x, y, 224, 180,
-                        RTConfigTheme.withAlpha(RTConfigTheme.accent(), 28), 0x00000000, 20f, NanoVGHelper.GradientDirection.DOWN);
-            }
         }
         scissorHelper.resetScissor(vg, mainPanel);
 
@@ -288,10 +285,6 @@ public class OneConfigGui extends OneUIScreen {
             RTConfigTheme.drawMinecraftDirtBackground(nanoVGHelper, vg, x + 224 - 20, y, 1056 + 20, 800);
         } else {
             nanoVGHelper.drawRoundedRect(vg, x + 224 - 20, y, 1056 + 20, 800, RTConfigTheme.bgMain(), 20f);
-            if (isGlass) {
-                nanoVGHelper.drawGradientRoundedRect(vg, x + 224 - 20, y, 1056 + 20, 110,
-                        RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 18), 0x00000000, 20f, NanoVGHelper.GradientDirection.DOWN);
-            }
         }
         if (Preferences.customConfigBgEnabled && Preferences.customConfigBgPath != null && !Preferences.customConfigBgPath.trim().isEmpty()) {
             float imgAlpha = MathUtils.clamp(Preferences.customConfigBgOpacity / 100f, 0.08f, 1.0f) * transparencyFactor;
@@ -316,34 +309,24 @@ public class OneConfigGui extends OneUIScreen {
             nanoVGHelper.drawRect(vg, x, y + 797, 1280, 3, 0xFF1C1A1C);
             nanoVGHelper.drawRect(vg, x + 1277, y, 3, 800, 0xFF1C1A1C);
             nanoVGHelper.drawRect(vg, x + 223, y, 2, 800, 0xFF1C1A1C);
-            nanoVGHelper.drawRect(vg, x + 224, y + 71, 1056, 2, 0xFF1C1A1C);
+            nanoVGHelper.drawRect(vg, x, y + 71, 1280, 2, 0xFF1C1A1C);
+            nanoVGHelper.drawRect(vg, x + 12, y + 645, 200, 2, 0xFF1C1A1C);
         } else {
-            if (RTConfigTheme.isTransparentTheme() || isGlass) {
-                nanoVGHelper.drawLine(vg, x + 22f, y + 1.2f, x + 1258f, y + 1.2f, 1.0f,
-                        RTConfigTheme.withAlpha(isGlass ? RTConfigTheme.accentLight() : 0xFFFFFFFF, isGlass ? 90 : 66));
-            }
             nanoVGHelper.drawLine(vg, x + 224, y + 72, x + 1280, y + 72, 1, RTConfigTheme.divider());
+            nanoVGHelper.drawLine(vg, x + 14, y + 72, x + 210, y + 72, 1, RTConfigTheme.divider());
+            nanoVGHelper.drawLine(vg, x + 14, y + 646, x + 210, y + 646, 1, RTConfigTheme.divider());
             nanoVGHelper.drawLine(vg, x + 224, y, x + 222, y + 800, 1, RTConfigTheme.divider());
             nanoVGHelper.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, 1279f, 799f,
-                    isGlass ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 86)
-                            : (RTConfigTheme.isTransparentTheme() ? 0x52BAE6FD : RTConfigTheme.controlBorder()),
-                    20f, 1.0f);
-            if (RTConfigTheme.isFullRgbTheme()) {
-                nanoVGHelper.drawRoundedRect(vg, x + 22f, y + 0.5f, 1236f, 2.0f, RTConfigTheme.rainbowColor(0f, 220), 1.0f);
-            } else if (isGlass) {
-                nanoVGHelper.drawGradientRoundedRect(vg, x + 30f, y + 0.6f, 1220f, 1.8f,
-                        RTConfigTheme.withAlpha(RTConfigTheme.accent(), 0),
-                        RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 170),
-                        0.9f, NanoVGHelper.GradientDirection.RIGHT);
-            }
+                    RTConfigTheme.controlBorder(), 20f, 1.0f);
         }
 
-        nanoVGHelper.drawSvg(vg, SVGs.ONECONFIG_HEAD_DARK, x + 28f, y + 21f, 30f, 30f, isMc ? 0xFF47A036 : RTConfigTheme.accent());
+        nanoVGHelper.drawImage(vg, Images.RTC_LOGO_CRYSTAL, x + 20f, y + 18f, 36f, 36f,
+                isMc ? 0xFF47A036 : RTConfigTheme.accentLight());
         if (isMc) {
-            nanoVGHelper.drawText(vg, "RTConfig", x + 69f, y + 38f, 0xFF3F2A00, 22f, Fonts.BOLD);
-            nanoVGHelper.drawText(vg, "RTConfig", x + 68f, y + 37f, 0xFFFFAA00, 22f, Fonts.BOLD);
+            nanoVGHelper.drawText(vg, "RTConfig", x + 65f, y + 38f, 0xFF3F2A00, 22f, Fonts.BOLD);
+            nanoVGHelper.drawText(vg, "RTConfig", x + 64f, y + 37f, 0xFFFFAA00, 22f, Fonts.BOLD);
         } else {
-            nanoVGHelper.drawText(vg, "RTConfig", x + 68f, y + 37f, RTConfigTheme.text100(), 22f, Fonts.BOLD);
+            nanoVGHelper.drawText(vg, "RTConfig", x + 64f, y + 37f, RTConfigTheme.text100(), 22f, Fonts.BOLD);
         }
 
         drawMenuDesignSwitcher(vg, x + 784f, y + 21f, inputHandler);
@@ -382,7 +365,7 @@ public class OneConfigGui extends OneUIScreen {
                 : (RTConfigI18n.isRussian()
                     ? "/ Поиск • Esc: Назад"
                     : "/ Search • Esc: Back");
-        nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 638f, RTConfigTheme.text40(), 9.2f, Fonts.MEDIUM);
+        nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 626f, RTConfigTheme.text40(), 9.2f, Fonts.MEDIUM);
 
         float dtSec = Math.min(0.05f, Math.max(0.001f, GuiUtils.getDeltaTime() / 1000f));
         float targetTabH = (Preferences.useNewMenuHud && !openTabs.isEmpty()) ? 34f : 0f;

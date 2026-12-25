@@ -34,8 +34,10 @@ import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuEditorGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMainMenuRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMenuThemeFX;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigMinigameGui;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigProxyGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigScreenshotGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigSkinMenuGui;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigVersionGui;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigCursorEditorGui;
 import cc.polyfrost.oneconfig.internal.i18n.RTConfigI18n;
 import cc.polyfrost.oneconfig.internal.theme.RTConfigTheme;
@@ -122,7 +124,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     }
 
     private File getFavoritesFile() {
-        File dir = new File(getSafeMcDataDir(), "OneConfig");
+        File dir = cc.polyfrost.oneconfig.internal.config.RTConfigDirs.getRootDir(getSafeMcDataDir());
         if (!dir.exists()) dir.mkdirs();
         return new File(dir, "rtconfig_favorites.json");
     }
@@ -599,7 +601,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     });
 
     private File getThumbCacheDir() {
-        File dir = new File(new File(getSafeMcDataDir(), "OneConfig"), "rtconfig/cache/thumbs");
+        File dir = new File(cc.polyfrost.oneconfig.internal.config.RTConfigDirs.getRootDir(getSafeMcDataDir()), "rtconfig/cache/thumbs");
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }
@@ -1425,7 +1427,7 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
     }
 
     public static File getModIconsDir() {
-        File dir = new File(new File(getSafeMcDataDir(), "OneConfig"), "rtconfig/icons");
+        File dir = new File(cc.polyfrost.oneconfig.internal.config.RTConfigDirs.getRootDir(getSafeMcDataDir()), "rtconfig/icons");
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }
@@ -1851,6 +1853,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             out.add(modEntry("misc_optimizer", "MISC", "Optimizer", "Entity culling, particle cap, RAM free & ping opt.", SVGs.GAUGE_FILL.filePath, "Optimizer", opt.enabled, true, false, ""));
             out.add(modEntry("misc_mainmenu", "MISC", "Main Menu", "Custom menu layout, wallpapers & themes.", SVGs.LAYOUT_ALT.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.customMenuEnabled, true, false, "mainmenu"));
             out.add(modEntry("misc_loading", "MISC", "Loading", "Themed splash & world-load bar with tips.", SVGs.APERTURE_FILL.filePath, "Main Menu", menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled, true, false, ""));
+            out.add(modEntry("misc_proxy", "MISC", "Proxy Manager", "SOCKS5/SOCKS4/HTTP proxies with ping check.", SVGs.MENU_EARTH.filePath, "Network", RTConfigProxyManager.isActive(), true, false, "proxy"));
+            out.add(modEntry("misc_version", "MISC", "Version Manager", "Switch protocol version up to 26.3.", SVGs.ARROWS_CLOCKWISE_BOLD.filePath, "Network", RTConfigVersionManager.isOverrideEnabled(), true, false, "version"));
             out.add(modEntry("vis_cursor", "MISC", "Custom Cursor", "Vector & 16x16 GUI cursor & click animations.", SVGs.PICKER.filePath, "Custom Cursor", cursor.enabled && RTConfigCursorConfig.customCursorEnabled, true, false, "cursor"));
         }
 
@@ -1942,6 +1946,8 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "misc_optimizer": return opt.enabled;
             case "misc_mainmenu": return menu.enabled && RTConfigMainMenuConfig.customMenuEnabled;
             case "misc_loading": return menu.enabled && RTConfigMainMenuConfig.betterLoadingEnabled;
+            case "misc_proxy": return RTConfigProxyManager.isActive();
+            case "misc_version": return RTConfigVersionManager.isOverrideEnabled();
             default: return false;
         }
     }
@@ -2158,6 +2164,16 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
                 RTConfigMainMenuConfig.betterLoadingEnabled = !RTConfigMainMenuConfig.betterLoadingEnabled;
                 menu.save();
                 return RTConfigMainMenuConfig.betterLoadingEnabled;
+            case "misc_proxy":
+                RTConfigProxyManager.setEnabled(!RTConfigProxyManager.isEnabled());
+                return RTConfigProxyManager.isActive();
+            case "misc_version":
+                if (RTConfigVersionManager.isOverrideEnabled()) {
+                    RTConfigVersionManager.resetToNative();
+                } else {
+                    new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigVersionGui(OneConfigGui.create())), 1);
+                }
+                return RTConfigVersionManager.isOverrideEnabled();
             default:
                 return result;
         }
@@ -2265,6 +2281,12 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "misc_optimizer": return buildSingleCategoryPage(title, opt, null, null);
             case "misc_mainmenu": return buildSingleCategoryPage(title, menu, new String[]{"Main Menu", "Menus", "Background"}, null);
             case "misc_loading": return buildSingleCategoryPage(title, menu, new String[]{"Loading"}, null);
+            case "misc_proxy":
+                new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigProxyGui(OneConfigGui.create())), 1);
+                return null;
+            case "misc_version":
+                new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigVersionGui(OneConfigGui.create())), 1);
+                return null;
             default: return null;
         }
     }
@@ -2344,6 +2366,12 @@ public class RTConfigAssetBridgeImpl implements RTConfigClientBridge {
             case "screenshots": openScreenshotGallery(); break;
             case "minigame": openMinigameArcade(); break;
             case "skinmenu": openSkinMenu(); break;
+            case "proxy":
+                new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigProxyGui(OneConfigGui.create())), 1);
+                break;
+            case "version":
+                new TickDelay(() -> Minecraft.getMinecraft().displayGuiScreen(new RTConfigVersionGui(OneConfigGui.create())), 1);
+                break;
             default: break;
         }
     }

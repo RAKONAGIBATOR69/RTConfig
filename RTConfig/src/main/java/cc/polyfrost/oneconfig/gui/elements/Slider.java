@@ -65,13 +65,9 @@ public class Slider extends BasicElement {
             nanoVGHelper.drawRoundedRect(vg, x, cy - 3f, width, 6f, RTConfigTheme.bgInput(), 3f);
             nanoVGHelper.drawHollowRoundRect(vg, x, cy - 3f, width, 6f, RTConfigTheme.divider(), 3f, 0.8f);
             if (fillW > 2f) {
-                nanoVGHelper.drawGradientRoundedRect(vg, x, cy - 3f, fillW, 6f,
-                        RTConfigTheme.accentDark(), RTConfigTheme.accent(), 3f, NanoVGHelper.GradientDirection.RIGHT);
+                nanoVGHelper.drawRoundedRect(vg, x, cy - 3f, fillW, 6f, RTConfigTheme.accent(), 3f);
             }
             float knobCx = currentDragPoint + dragPointerSize * 0.5f;
-            if (dragging || hovered) {
-                nanoVGHelper.drawCircle(vg, knobCx, cy, dragging ? 10f : 8.5f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), dragging ? 72 : 44));
-            }
             nanoVGHelper.drawCircle(vg, knobCx, cy, 6.5f, RTConfigTheme.text100());
             nanoVGHelper.drawCircle(vg, knobCx, cy, 3.0f, RTConfigTheme.accent());
         } else {
@@ -80,13 +76,9 @@ public class Slider extends BasicElement {
             nanoVGHelper.drawRoundedRect(vg, cx - 3f, y, 6f, height, RTConfigTheme.bgInput(), 3f);
             nanoVGHelper.drawHollowRoundRect(vg, cx - 3f, y, 6f, height, RTConfigTheme.divider(), 3f, 0.8f);
             if (fillH > 2f) {
-                nanoVGHelper.drawGradientRoundedRect(vg, cx - 3f, y + height - fillH, 6f, fillH,
-                        RTConfigTheme.accent(), RTConfigTheme.accentDark(), 3f, NanoVGHelper.GradientDirection.DOWN);
+                nanoVGHelper.drawRoundedRect(vg, cx - 3f, y + height - fillH, 6f, fillH, RTConfigTheme.accent(), 3f);
             }
             float knobCy = currentDragPoint + dragPointerSize * 0.5f;
-            if (dragging || hovered) {
-                nanoVGHelper.drawCircle(vg, cx, knobCy, dragging ? 10f : 8.5f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), dragging ? 72 : 44));
-            }
             nanoVGHelper.drawCircle(vg, cx, knobCy, 6.5f, RTConfigTheme.text100());
             nanoVGHelper.drawCircle(vg, cx, knobCy, 3.0f, RTConfigTheme.accent());
         }

@@ -33,4 +33,7 @@ public class Images {
     public static final Image COLOR_WHEEL = new Image("/assets/oneconfig/options/ColorWheel.png");
     public static final Image ALPHA_GRID = new Image("/assets/oneconfig/options/AlphaGrid.png");
     public static final Image VERTICAL_ALPHA_GRID = new Image("/assets/oneconfig/options/VerticalAlphaGrid.png");
+    public static final Image RTC_LOGO_CRYSTAL = new Image("/assets/oneconfig/icons/rtc_logo_crystal.png");
+    public static final Image RTC_LOGO_CRYSTAL_BG = new Image("/assets/oneconfig/icons/rtc_logo_crystal_bg.png");
+    public static final Image RTC_LOGO_LETTERS_MASK = new Image("/assets/oneconfig/icons/rtc_logo_letters_mask.png");
 }

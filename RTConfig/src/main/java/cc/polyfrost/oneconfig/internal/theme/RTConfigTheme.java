@@ -189,7 +189,7 @@ public final class RTConfigTheme {
     private static int customButtonColor = 0xFFE11D2E;
     private static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
     private static int buttonCornerRadiusPx = 4; // 0..14 px (default 4px = lightly rounded)
-    private static int buttonGlowStyle = 0; // 0 = Enchant, 1 = Soft, 2 = None
+    private static int buttonGlowStyle = 2; // 0 = Enchant, 1 = Soft, 2 = None
 
     // Derived runtime palette
     private static int accentPrimary;

@@ -132,19 +132,8 @@ public class ModCard extends BasicElement {
         int borderCol = active
                 ? RTConfigTheme.withAlpha(RTConfigTheme.accent(), cardBodyHovered ? 235 : (isGlass ? 190 : 165))
                 : (cardBodyHovered ? RTConfigTheme.controlBorder() : RTConfigTheme.divider());
-        nvg.drawRoundedRect(vg, x, y, width, height, cardBg, 14f);
-        if (isGlass) {
-            nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, width - 2f, 44f,
-                    RTConfigTheme.withAlpha(active ? RTConfigTheme.accentLight() : 0xFFFFFFFF, active ? (cardBodyHovered ? 38 : 24) : (cardBodyHovered ? 22 : 12)),
-                    0x00FFFFFF, 13f, NanoVGHelper.GradientDirection.DOWN);
-            if (active) {
-                nvg.drawRoundedRect(vg, x + 1.5f, y + 18f, 3.0f, height - 68f,
-                        RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 210), 1.5f);
-            }
-        }
-        nvg.drawLine(vg, x + 14f, y + 1.0f, x + width - 14f, y + 1.0f, 1.0f,
-                RTConfigTheme.withAlpha(active ? RTConfigTheme.accentLight() : RTConfigTheme.text100(), cardBodyHovered ? 64 : (isGlass ? 38 : 26)));
-        nvg.drawHollowRoundRect(vg, x, y, width, height, borderCol, 14f, active ? 1.45f : 1f);
+        nvg.drawRoundedRect(vg, x, y, width, height, cardBg, 10f);
+        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, width - 1f, height - 1f, borderCol, 10f, active ? 1.25f : 1f);
 
         // Top-left icon tile (42x42)
         int iconBoxBg = active

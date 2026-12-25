@@ -1127,13 +1127,6 @@ public final class RTConfigMenuSkinRenderer {
         });
 
         restoreMinecraftGuiState(false, 0, 0, 0, 0);
-
-        if (RTConfigShaderPipeline.isAvailable() && crownBox[2] > 0f && !RTConfigTheme.isButtonSingleColor()) {
-            RTConfigShaderPipeline.renderAdditiveBloom(
-                    crownBox[0], crownBox[1], crownBox[2], crownBox[3], 10.5f,
-                    prof.primary, prof.glowCore, 0.52f * openProg, 10f
-            );
-        }
     }
 
     public static float[] computeScrollbarGeometry(int slotTop, int slotBottom, int scrollBarX,
@@ -1364,32 +1357,16 @@ public final class RTConfigMenuSkinRenderer {
             } else if (controlsKeybind) {
                 boolean activeListen = rawText.contains("> ") && rawText.contains(" <");
                 float kp = activeListen ? 1.0f : hoverAnim;
-                if (kp > 0.04f && button.enabled) {
-                    nvg.drawHollowRoundRect(vg, bx - 1.0f, by - 1.0f, bw + 2.0f, bh + 2.0f,
-                            RTConfigTheme.withAlpha(activeListen ? prof.glowCore : prof.primary, Math.round(kp * (activeListen ? 115f : 72f))), r + 1.0f, 1.3f);
-                }
-                int baseGlassTop = prof.lightSurface ? 0xFFF8FAFC : RTConfigTheme.blend(0xFF1E2233, prof.secondary, 0.14f);
-                int baseGlassBot = prof.lightSurface ? 0xFFE8EEF7 : RTConfigTheme.blend(0xFF141724, prof.primary, 0.10f);
-                int restTop = button.enabled
-                        ? RTConfigTheme.withAlpha(baseGlassTop, prof.lightSurface ? 235 : 196)
-                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFE2E8F0 : 0xFF161822, prof.lightSurface ? 145 : 108);
-                int restBot = button.enabled
-                        ? RTConfigTheme.withAlpha(baseGlassBot, prof.lightSurface ? 240 : 210)
-                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFCBD5E1 : 0xFF10121A, prof.lightSurface ? 150 : 118);
-                int activeTop = activeListen ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.primary, 0xFFFFFFFF, 0.18f), 225) : prof.hoverTop;
-                int activeBot = activeListen ? RTConfigTheme.withAlpha(prof.primary, 232) : prof.hoverBot;
-                int cTop = button.enabled ? RTConfigTheme.blend(restTop, activeTop, kp * (activeListen ? 0.90f : 0.72f)) : restTop;
-                int cBot = button.enabled ? RTConfigTheme.blend(restBot, activeBot, kp * (activeListen ? 0.90f : 0.72f)) : restBot;
-                nvg.drawGradientRoundedRect(vg, bx, by, bw, bh, cTop, cBot, r, NanoVGHelper.GradientDirection.DOWN);
-                if (button.enabled && bw > r * 2.2f) {
-                    nvg.drawLine(vg, bx + r, by + 0.75f, bx + bw - r, by + 0.75f, 0.8f,
-                            RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(44f + kp * 84f)));
-                }
+                int restFill = !button.enabled
+                        ? (prof.lightSurface ? 0xDDE2E8F0 : 0xCC16181F)
+                        : (prof.lightSurface ? 0xE6F1F5F9 : 0xD815171E);
+                int activeFill = activeListen ? RTConfigTheme.withAlpha(prof.primary, 228) : (prof.lightSurface ? 0xFFFFFFFF : 0xE81E212B);
+                int fill = button.enabled ? RTConfigTheme.blend(restFill, activeFill, kp) : restFill;
+                nvg.drawRoundedRect(vg, bx, by, bw, bh, fill, r);
                 int cBorder = button.enabled
-                        ? RTConfigTheme.blend(RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.35f), prof.lightSurface ? 165 : 145),
-                        RTConfigTheme.blend(prof.glowCore, 0xFFFFFFFF, 0.55f), kp)
-                        : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFF64748B, 68);
-                nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, cBorder, r, kp > 0.08f ? 1.15f : 0.95f);
+                        ? RTConfigTheme.blend(prof.lightSurface ? 0xFFCBD5E1 : 0xFF282C38, prof.primary, kp * (activeListen ? 0.90f : 0.45f))
+                        : (prof.lightSurface ? 0x88CBD5E1 : 0x552A2E39);
+                nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, cBorder, r, 1.0f);
             } else {
                 if (singleBtn) {
                     int restRaw = RTConfigTheme.buttonFill(false, false, false, !button.enabled, false, 0);
@@ -1399,25 +1376,10 @@ public final class RTConfigMenuSkinRenderer {
                     int borderHov = RTConfigTheme.buttonBorder(false, true, !button.enabled, false);
                     int border = scaleAlpha(button.enabled ? RTConfigTheme.blend(borderRest, borderHov, hoverAnim) : borderRest, alphaScale);
                     nvg.drawRoundedRect(vg, bx, by, bw, bh, fill, r);
-                    nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, border, r,
-                            (button.enabled && hovered) ? 1.15f : 0.95f);
+                    nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, border, r, 1.0f);
                 } else {
                     RTConfigMenuThemeFX.drawGlowingGlassButton(nvg, vg, bx, by, bw, bh, r,
                             hoverAnim, alphaScale, button.enabled, false, false);
-                    if (button.enabled && RTConfigTheme.getButtonGlowStyle() == 0 && bw >= 22f && bh >= 14f) {
-                        long nowMs = System.currentTimeMillis();
-                        float phase = (float) (((nowMs + (Math.abs(button.id) % 19) * 320L) % 3100L) / 3100.0);
-                        float pulse = 0.5f + 0.5f * (float) Math.sin((nowMs / 1000.0) * 2.1 + button.id * 0.7);
-                        int gA = prof.primary;
-                        int gB = prof.secondary;
-                        int gC = RTConfigTheme.blend(gA, 0xFFA855F7, 0.32f);
-                        int gCore = RTConfigTheme.blend(prof.glowCore, 0xFFFFFFFF, 0.42f);
-                        nvg.drawEnchantGlintOverlay(vg, bx, by, bw, bh, r, gA, gB, gC, gCore, 3,
-                                phase, pulse, hoverAnim, alphaScale * (0.42f + hoverAnim * 0.46f));
-                        int rimCol = scaleAlpha(RTConfigTheme.withAlpha(RTConfigTheme.blend(gCore, 0xFFFFFFFF, 0.25f + hoverAnim * 0.3f),
-                                Math.round(92f + hoverAnim * 120f)), alphaScale);
-                        nvg.drawHollowRoundRect(vg, bx + 0.5f, by + 0.5f, bw - 1f, bh - 1f, rimCol, r, 1.0f + hoverAnim * 0.3f);
-                    }
                 }
             }
 
@@ -1480,15 +1442,6 @@ public final class RTConfigMenuSkinRenderer {
         });
 
         restoreMinecraftGuiState(wasScissor, glX, glY, glW, glH);
-
-        if (!wasScissor && button.enabled && hoverAnim > 0.04f && !singleBtn && RTConfigTheme.getButtonGlowStyle() != 2 && RTConfigShaderPipeline.isAvailable()) {
-            RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
-            RTConfigShaderPipeline.renderAdditiveBloom(
-                    bx, by, bw, bh, r,
-                    prof.primary, prof.glowCore,
-                    hoverAnim * 0.42f * alphaScale, 4.5f
-            );
-        }
         return true;
     }
 

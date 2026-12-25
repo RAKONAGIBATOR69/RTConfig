@@ -2212,14 +2212,17 @@ public final class RTConfigI18n {
 
         // Config Backup
         put("Backup on Exit", "Бэкап при выходе");
-        put("Automatically backup all OneConfig configs and profiles into OneConfig/backups before game exit.", "Автоматически сохранять резервные копии конфигов и профилей в OneConfig/backups перед выходом.");
+        put("Automatically backup all RTConfig configs and profiles into RTConfig/backups before game exit.", "Автоматически сохранять резервные копии конфигов и профилей в RTConfig/backups перед выходом.");
+        put("Automatically backup all OneConfig configs and profiles into OneConfig/backups before game exit.", "Автоматически сохранять резервные копии конфигов и профилей в RTConfig/backups перед выходом.");
         put("Max Backups", "Максимум бэкапов");
         put("Maximum number of rotating backup snapshots to retain on disk.", "Максимальное количество хранимых снимков резервных копий на диске.");
         put("Backup Now", "Создать бэкап");
-        put("Immediately create a full backup snapshot of OneConfig configuration files.", "Немедленно создать полный снимок резервной копии конфигурации OneConfig.");
+        put("Immediately create a full backup snapshot of RTConfig configuration files.", "Немедленно создать полный снимок резервной копии конфигурации RTConfig.");
+        put("Immediately create a full backup snapshot of OneConfig configuration files.", "Немедленно создать полный снимок резервной копии конфигурации RTConfig.");
         put("Create Backup", "Создать копию");
         put("Open Backups Folder", "Открыть папку копий");
-        put("Open the OneConfig/backups folder in your system file explorer.", "Открыть папку OneConfig/backups в файловом менеджере.");
+        put("Open the RTConfig/backups folder in your system file explorer.", "Открыть папку RTConfig/backups в файловом менеджере.");
+        put("Open the OneConfig/backups folder in your system file explorer.", "Открыть папку RTConfig/backups в файловом менеджере.");
         put("Open Folder", "Открыть папку");
         put("Auto-reconnect countdown & quick Reconnect button.", "Авто-таймер переподключения и кнопка реконнекта.");
         put("Config Backup", "Бэкап конфигов");
@@ -2230,9 +2233,12 @@ public final class RTConfigI18n {
         put("RT Button", "Кнопка RTConfig");
         put("Style the featured RTConfig button in white or your active UI theme.", "Стиль главной кнопки RTConfig: белая или в цвет активной темы.");
         put("Nav Buttons", "Кнопки меню");
-        put("Style main menu buttons in black with theme shine or transparent theme fill.", "Чёрные кнопки с блеском темы или прозрачной заливкой в цвет темы.");
-        put("Enchant Black", "Чёрный + чары");
-        put("Theme Clear", "Цвет темы");
+        put("Style main menu buttons in dark matte or theme fill.", "Матовые тёмные кнопки или заливка в цвет темы.");
+        put("Style main menu buttons in black with theme shine or transparent theme fill.", "Матовые тёмные кнопки или заливка в цвет темы.");
+        put("Dark", "Тёмные");
+        put("Theme", "Тема");
+        put("Enchant Black", "Тёмные");
+        put("Theme Clear", "Тема");
 
         put("Menu Blur", "Размытие подменю");
         put("Gaussian blur intensity behind Multiplayer, Singleplayer, Options, and Pause menus.", "Сила размытия фона в сетевой и одиночной игре, настройках и меню паузы.");
@@ -2443,6 +2449,10 @@ public final class RTConfigI18n {
         put("Equip a Mojang account cape alongside your skin.", "Надеть плащ аккаунта Mojang вместе со скином.");
         put("Select whether to display no cape or the Mojang account cape.", "Выбор: без плаща или плащ аккаунта Mojang.");
         put("Fixed delay or smart backoff which increases wait time per failed attempt.", "Фиксированная задержка или увеличение паузы при каждой неудачной попытке.");
+        put("Proxy Manager", "Менеджер прокси");
+        put("SOCKS5/SOCKS4/HTTP proxies with ping check.", "Прокси SOCKS5/SOCKS4/HTTP с проверкой пинга.");
+        put("Version Manager", "Менеджер версий");
+        put("Switch protocol version up to 26.3.", "Смена версии протокола вплоть до 26.3.");
     }
 
     private RTConfigI18n() {

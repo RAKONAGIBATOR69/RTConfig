@@ -10,6 +10,7 @@
   "verbose": true,
   "client": [
     "AbstractClientPlayerMixin",
+    "C00HandshakeAccessor",
     "ChunkRenderContainerMixin",
     "EffectRendererMixin",
     "EntityLivingBaseMixin",

@@ -235,7 +235,7 @@ public class RTConfigTweaksConfig extends Config {
     // ==================== Config Backup & Exit Snapshot ====================
     @Switch(
             name = "Backup on Exit",
-            description = "Automatically backup all OneConfig configs and profiles into OneConfig/backups before game exit.",
+            description = "Automatically save configs and profiles into RTConfig/backups before game exit.",
             category = "Backup",
             subcategory = "Backup"
     )
@@ -266,7 +266,7 @@ public class RTConfigTweaksConfig extends Config {
 
     @Button(
             name = "Open Backups Folder",
-            description = "Open the OneConfig/backups folder in your system file explorer.",
+            description = "Open the RTConfig/backups folder in your system file explorer.",
             text = "Open Folder",
             category = "Backup",
             subcategory = "Backup",

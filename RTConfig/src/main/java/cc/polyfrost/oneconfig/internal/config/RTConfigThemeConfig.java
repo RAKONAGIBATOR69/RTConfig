@@ -34,7 +34,7 @@ public class RTConfigThemeConfig extends InternalConfig {
     public static OneColor buttonColor = new OneColor(225, 29, 46, 225);
     public static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
     public static int buttonRadiusPx = 4; // 0..14 px corner radius (default 4 = subtle rounding)
-    public static int buttonGlowStyle = 0; // 0 = Enchant, 1 = Soft, 2 = None
+    public static int buttonGlowStyle = 2; // 0 = Enchant, 1 = Soft, 2 = None
 
     @Exclude
     private static RTConfigThemeConfig INSTANCE;
@@ -65,7 +65,7 @@ public class RTConfigThemeConfig extends InternalConfig {
         } catch (Exception ignored) {
         }
         Path profilePath = Profiles.getProfileFile(configFile).toPath();
-        Path legacyGlobal = Paths.get("OneConfig/" + configFile);
+        Path legacyGlobal = RTConfigDirs.file(configFile).toPath();
         if (Files.isRegularFile(profilePath)) {
             loadFromPath(profilePath);
         } else if (Files.isRegularFile(legacyGlobal)) {
@@ -162,7 +162,7 @@ public class RTConfigThemeConfig extends InternalConfig {
         buttonColor = new OneColor(225, 29, 46, 225);
         buttonResolution = 1;
         buttonRadiusPx = 4;
-        buttonGlowStyle = 0;
+        buttonGlowStyle = 2;
         applyPreset(0);
     }
 }

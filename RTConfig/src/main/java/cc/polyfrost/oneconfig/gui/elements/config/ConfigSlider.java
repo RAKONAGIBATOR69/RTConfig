@@ -206,8 +206,8 @@ public class ConfigSlider extends BasicOption implements IFocusable {
         nanoVGHelper.drawHollowRoundRect(vg, trackX, trackCy - trackH * 0.5f, trackW, trackH, RTConfigTheme.controlBorder(), Math.max(1.8f, radius), 0.85f);
 
         if (fillW > 2f) {
-            nanoVGHelper.drawGradientRoundedRect(vg, trackX, trackCy - trackH * 0.5f, fillW, trackH,
-                    RTConfigTheme.accentDark(), RTConfigTheme.accentLight(), Math.max(1.8f, radius), NanoVGHelper.GradientDirection.RIGHT);
+            nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - trackH * 0.5f, fillW, trackH,
+                    RTConfigTheme.accent(), Math.max(1.8f, radius));
         }
 
         if (step > 0 && stepPercent > 0.05f) {
@@ -228,11 +228,6 @@ public class ConfigSlider extends BasicOption implements IFocusable {
             }
         }
 
-        if (dragging || hovered || targetPercent > 0.02f) {
-            float haloR = 12.0f + targetPercent * 3.0f;
-            nanoVGHelper.drawCircle(vg, drawX, trackCy, haloR,
-                    RTConfigTheme.withAlpha(RTConfigTheme.accent(), dragging ? 72 : 40));
-        }
         nanoVGHelper.drawCircle(vg, drawX, trackCy, 9.2f, RTConfigTheme.text100());
         nanoVGHelper.drawHollowRoundRect(vg, drawX - 9.2f, trackCy - 9.2f, 18.4f, 18.4f,
                 (dragging || hovered) ? RTConfigTheme.accentLight() : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 190), 9.2f, 1.15f);

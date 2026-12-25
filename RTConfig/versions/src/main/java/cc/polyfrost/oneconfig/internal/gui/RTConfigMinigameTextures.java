@@ -69,7 +69,7 @@ public final class RTConfigMinigameTextures {
     private static File getTextureDir() {
         Minecraft mc = Minecraft.getMinecraft();
         File base = (mc != null && mc.mcDataDir != null) ? mc.mcDataDir : new File(".");
-        File dir = new File(new File(new File(base, "OneConfig"), "rtconfig"), "minigame_tex");
+        File dir = new File(new File(cc.polyfrost.oneconfig.internal.config.RTConfigDirs.getRootDir(base), "rtconfig"), "minigame_tex");
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }

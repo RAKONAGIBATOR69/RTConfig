@@ -83,7 +83,7 @@ public class RTConfigCursorManager {
     private File getCursorDir() {
         Minecraft mc = Minecraft.getMinecraft();
         File base = (mc != null && mc.mcDataDir != null) ? mc.mcDataDir : new File(".");
-        File dir = new File(new File(base, "OneConfig"), "rtconfig");
+        File dir = new File(cc.polyfrost.oneconfig.internal.config.RTConfigDirs.getRootDir(base), "rtconfig");
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }

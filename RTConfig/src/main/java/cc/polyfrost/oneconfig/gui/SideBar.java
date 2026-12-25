@@ -238,9 +238,9 @@ public class SideBar {
             }
         }
 
-        // Clickable Active Profile Chip in sidebar header slot (y+66..94)
+        // Clickable Active Profile Chip below sidebar header divider (y+84..112)
         float chipX = x + 16f;
-        float chipY = y + 66f;
+        float chipY = y + 84f;
         float chipW = 192f;
         float chipH = 28f;
         boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
@@ -278,26 +278,33 @@ public class SideBar {
         }
 
         int splitIdx = Preferences.useNewMenuHud ? 5 : 2;
-        sidebarY = y + 70;
-        nanoVGHelper.drawText(vg, RTConfigI18n.tr("MOD CONFIG"), x + 16, calcAndIncrementLn(sidebarY + 26), RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
-        sidebarY = sidebarY - 26;
+        int modStartY = y + 148;
+        nanoVGHelper.drawText(vg, RTConfigI18n.tr("MOD CONFIG"), x + 16, y + 132, RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
         for (int i = 0; i <= splitIdx; i++) {
-            buttons.get(i).draw(vg, x + 16, calcAndIncrementLn(sidebarY), inputHandler);
+            buttons.get(i).draw(vg, x + 16, modStartY + i * 36, inputHandler);
         }
-        nanoVGHelper.drawText(vg, RTConfigI18n.tr("PERSONALIZATION"), x + 16, calcAndIncrementLn(sidebarY + 26), RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
-        sidebarY = sidebarY - 26;
+
+        int groupDividerY = modStartY + (splitIdx + 1) * 36 + 14;
+        if (RTConfigTheme.isMinecraftTheme()) {
+            nanoVGHelper.drawRect(vg, x + 14, groupDividerY, 196, 2, 0xFF1C1A1C);
+        } else {
+            nanoVGHelper.drawLine(vg, x + 16, groupDividerY, x + 208, groupDividerY, 1, RTConfigTheme.divider());
+        }
+
+        int personalStartY = groupDividerY + 36;
+        nanoVGHelper.drawText(vg, RTConfigI18n.tr("PERSONALIZATION"), x + 16, groupDividerY + 20, RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
         for (int i = splitIdx + 1; i < buttons.size(); i++) {
-            buttons.get(i).draw(vg, x + 16, calcAndIncrementLn(sidebarY), inputHandler);
+            buttons.get(i).draw(vg, x + 16, personalStartY + (i - (splitIdx + 1)) * 36, inputHandler);
         }
         sidebarY = 0;
 
-        // V3 Glass glowing vertical indicator rail beside the active sidebar button
+        // Subtle accent indicator bar beside the active sidebar button in glass mode
         if (glass && selected >= 0 && selected < buttons.size()) {
             float railY = moveAnimation != null ? (y + moveAnimation.get(0)) : (y + getButtonRelY(selected));
-            nanoVGHelper.drawRoundedRect(vg, x + 8f, railY + 7f, 4.5f, 22f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 80), 2.25f);
             nanoVGHelper.drawRoundedRect(vg, x + 9f, railY + 8f, 2.5f, 20f, RTConfigTheme.accentLight(), 1.25f);
         }
 
+        // Bottom dock buttons separated by the hairline at y+646 in OneConfigGui
         chatTabButton.draw(vg, x + 16, y + 660, inputHandler);
         hudButton.draw(vg, x + 16, y + 704, inputHandler);
         closeButton.draw(vg, x + 16, y + 748, inputHandler);
@@ -324,7 +331,11 @@ public class SideBar {
 
     private int getButtonRelY(int idx) {
         int splitIdx = Preferences.useNewMenuHud ? 5 : 2;
-        return idx <= splitIdx ? (142 + idx * 36) : (142 + (idx + 1) * 36);
+        if (idx <= splitIdx) {
+            return 148 + idx * 36;
+        }
+        int personalStart = 148 + (splitIdx + 1) * 36 + 50;
+        return personalStart + (idx - (splitIdx + 1)) * 36;
     }
 
     private void moveSideBar(BasicButton button) {

@@ -139,7 +139,7 @@ public class RTConfigTweaks {
     private File getOneConfigDir() {
         Minecraft mc = Minecraft.getMinecraft();
         File base = (mc != null && mc.mcDataDir != null) ? mc.mcDataDir : new File(".");
-        File dir = new File(base, "OneConfig");
+        File dir = cc.polyfrost.oneconfig.internal.config.RTConfigDirs.getRootDir(base);
         if (!dir.exists()) dir.mkdirs();
         return dir;
     }

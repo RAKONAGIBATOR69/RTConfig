@@ -1,5 +1,6 @@
 package cc.polyfrost.oneconfig.internal.theme;
 
+import cc.polyfrost.oneconfig.internal.config.RTConfigDirs;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -47,11 +48,7 @@ public final class RTConfigPalette {
     }
 
     private static File paletteFile() {
-        File dir = new File("OneConfig");
-        if (!dir.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            dir.mkdirs();
-        }
+        File dir = RTConfigDirs.getRootDir();
         return new File(dir, "rtconfig_palette.json");
     }
 

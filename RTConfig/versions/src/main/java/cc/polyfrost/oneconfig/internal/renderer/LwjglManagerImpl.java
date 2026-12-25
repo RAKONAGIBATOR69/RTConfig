@@ -107,7 +107,7 @@ public class LwjglManagerImpl
             Method setMethod = configClass.getMethod("set", Object.class);
 
             Object extractDirField = configClass.getField("SHARED_LIBRARY_EXTRACT_DIRECTORY").get(null);
-            setMethod.invoke(extractDirField, new File("./OneConfig/temp").getAbsolutePath());
+            setMethod.invoke(extractDirField, cc.polyfrost.oneconfig.internal.config.RTConfigDirs.getTempDir().getAbsolutePath());
 
             // stop trying to Class.forName("true") ffs
             Object debugStreamField = configClass.getField("DEBUG_STREAM").get(null);
@@ -353,7 +353,7 @@ public class LwjglManagerImpl
 
     private static synchronized URL getJarFile() {
         if (isPojav) return null;
-        final File tempJar = new File("./OneConfig/temp/" + JAR_NAME);
+        final File tempJar = new File(cc.polyfrost.oneconfig.internal.config.RTConfigDirs.getTempDir(), JAR_NAME);
         tempJar.mkdirs();
         try {
             tempJar.createNewFile();

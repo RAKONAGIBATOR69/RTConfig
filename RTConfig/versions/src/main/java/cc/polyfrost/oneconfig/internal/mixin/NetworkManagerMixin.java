@@ -29,6 +29,8 @@ package cc.polyfrost.oneconfig.internal.mixin;
 import cc.polyfrost.oneconfig.events.EventManager;
 import cc.polyfrost.oneconfig.events.event.ReceivePacketEvent;
 import cc.polyfrost.oneconfig.events.event.SendPacketEvent;
+import cc.polyfrost.oneconfig.internal.RTConfigProxyManager;
+import cc.polyfrost.oneconfig.internal.RTConfigVersionManager;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.concurrent.Future;
 import io.netty.util.concurrent.GenericFutureListener;
@@ -38,6 +40,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.net.InetAddress;
 
 @Mixin(value = NetworkManager.class, priority = Integer.MAX_VALUE)
 public class NetworkManagerMixin {
@@ -58,8 +63,23 @@ public class NetworkManagerMixin {
         EventManager.INSTANCE.post(event);
         if (event.isCancelled) {
             ci.cancel();
+            return;
+        }
+        //#if MC<=11202
+        RTConfigVersionManager.applyHandshakeOverride(packetIn);
+        //#endif
+    }
+
+    //#if MC<=11202
+    @Inject(method = "createNetworkManagerAndConnect(Ljava/net/InetAddress;IZ)Lnet/minecraft/network/NetworkManager;", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void rtconfig$createProxiedNetworkManager(InetAddress address, int serverPort, boolean useNativeTransport, CallbackInfoReturnable<NetworkManager> cir) {
+        if (!RTConfigProxyManager.isActive()) return;
+        NetworkManager proxied = RTConfigProxyManager.createProxiedNetworkManager(address, serverPort);
+        if (proxied != null) {
+            cir.setReturnValue(proxied);
         }
     }
+    //#endif
 
     @Inject(method = "channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/Packet;)V", at = @At("HEAD"), cancellable = true)
     private void onReceivePacket(ChannelHandlerContext p_channelRead0_1_, Packet<?> p_channelRead0_2_, CallbackInfo ci) {

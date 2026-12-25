@@ -796,26 +796,9 @@ public class RTConfigMainMenuEditorGui extends GuiScreen {
             }
         });
 
-        // Rounded-corner GLSL Enchant Shimmer + Button Labels on preview
+        // Foreground labels for preview buttons (flat, no enchant glint/bloom)
         if (!enchantTargets.isEmpty()) {
             RTConfigMainMenuRenderer.renderEnchantGlintAndForeground(enchantTargets);
-        }
-
-        // Subtle outer-edge bloom on hovered/selected nav buttons (adapts to wallpaper multi-glow!)
-        if (!bloomTargets.isEmpty() && !logoModalOpen && RTConfigShaderPipeline.isAvailable()) {
-            int[] wpPal = RTConfigMainMenuRenderer.INSTANCE.getActiveWallpaperPalette();
-            int bCount = (wpPal != null && wpPal.length >= 2) ? Math.min(3, wpPal.length) : 1;
-            int bColA = (wpPal != null && wpPal.length >= 1) ? wpPal[0] : prof.primary;
-            int bColB = (wpPal != null && wpPal.length >= 2) ? wpPal[1] : prof.glowCore;
-            int bColC = (wpPal != null && wpPal.length >= 3) ? wpPal[2] : bColB;
-            for (int i = 0; i < bloomTargets.size(); i++) {
-                float[] bt = bloomTargets.get(i);
-                RTConfigShaderPipeline.renderAdditiveBloom(
-                        bt[0], bt[1], bt[2], bt[3], bt[4],
-                        bColA, bColB, bColC, bCount,
-                        bt[5] * 0.56f, 5.5f * uiScale
-                );
-            }
         }
 
         // Inline Logo Customization Modal drawn cleanly on top of preview shimmer/bloom

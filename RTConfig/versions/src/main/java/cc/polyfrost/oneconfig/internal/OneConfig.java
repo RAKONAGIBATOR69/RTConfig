@@ -115,6 +115,10 @@ public class OneConfig {
     public void init() {
         if (initialized) return;
         try {
+            if (Minecraft.getMinecraft() != null && Minecraft.getMinecraft().mcDataDir != null) {
+                cc.polyfrost.oneconfig.internal.config.RTConfigDirs.setBaseGameDir(Minecraft.getMinecraft().mcDataDir);
+                cc.polyfrost.oneconfig.internal.config.RTConfigDirs.ensureMigrated();
+            }
             if (OneConfigConfig.getInstance() == null) {
                 OneConfigConfig.getInstance();
             }
@@ -131,6 +135,8 @@ public class OneConfig {
             RTConfigCursorConfig.getInstance();
             RTConfigMainMenuConfig.getInstance();
             RTConfigCursorManager.INSTANCE.init();
+            RTConfigProxyManager.init();
+            RTConfigVersionManager.init();
         } catch (Throwable t) {
             LOGGER.error("Failed to initialize RTConfig configs/cursor", t);
         }

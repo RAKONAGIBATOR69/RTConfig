@@ -27,6 +27,7 @@
 package cc.polyfrost.oneconfig.internal.config.profiles;
 
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
+import cc.polyfrost.oneconfig.internal.config.RTConfigDirs;
 import cc.polyfrost.oneconfig.internal.config.core.ConfigCore;
 import org.apache.commons.io.FileUtils;
 import org.apache.logging.log4j.LogManager;
@@ -40,9 +41,9 @@ import java.util.Collections;
 import java.util.List;
 
 public class Profiles {
-    private static final Logger LOGGER = LogManager.getLogger("OneConfig Profiles");
-    public static final File nonProfileSpecificDir = new File("OneConfig/config");
-    public static final File profileDir = new File("OneConfig/profiles");
+    private static final Logger LOGGER = LogManager.getLogger("RTConfig Profiles");
+    public static final File nonProfileSpecificDir = RTConfigDirs.getConfigDir();
+    public static final File profileDir = RTConfigDirs.getProfilesDir();
     private static ArrayList<String> profiles;
 
     static {

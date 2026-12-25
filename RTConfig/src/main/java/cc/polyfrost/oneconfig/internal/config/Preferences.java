@@ -70,7 +70,7 @@ public class Preferences extends InternalConfig {
             options = {"Old", "Normal", "New"},
             size = 2
     )
-    public static int menuDesignVersion = 2;
+    public static int menuDesignVersion = 1;
 
     @Switch(
             name = "New Menu",
@@ -368,7 +368,7 @@ public class Preferences extends InternalConfig {
             if (!useNewMenuHud && menuDesignVersion != 0) {
                 menuDesignVersion = 0;
             } else if (useNewMenuHud && menuDesignVersion == 0) {
-                menuDesignVersion = 2;
+                menuDesignVersion = 1;
             }
             save();
         });
@@ -388,7 +388,7 @@ public class Preferences extends InternalConfig {
         addDependency("configParticleStyle", "configParticlesEnabled");
         addDependency("uiSoundVolume", "uiSoundFeedback");
         if (menuDesignVersion < 0 || menuDesignVersion > 2) {
-            menuDesignVersion = useNewMenuHud ? 2 : 0;
+            menuDesignVersion = useNewMenuHud ? 1 : 0;
         }
         useNewMenuHud = menuDesignVersion != 0;
         INSTANCE = this;
