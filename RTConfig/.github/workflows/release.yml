@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v0.2.2-alpha248)'
+        description: 'Release Tag (e.g. v0.2.2-alpha249)'
         required: false
         default: ''
       release_name:
@@ -124,13 +124,30 @@ jobs:
         run: |
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
           sed 's/^          //' <<'EOF' >> release_notes.md
-          ### What's New in v248
-          - **Button Shimmer & Glow Modes**: Reworked button shimmer into a dual-layer diagonal enchantment-style glint with a traveling specular band across menus, submenus, and config buttons. Added a per-profile **Glow** selector (`Enchant` / `Soft` / `None`) inside the Themes page.
-          - **Search & Navigation**: Added an inline `×` clear button inside text fields, `Ctrl+Tab` / `Ctrl+Shift+Tab` section cycling (`All` → `HUD` → `Visual` → `Misc`), and a public `clearSearchValue()` action.
-          - **Module Grid UX**: Added live `Active` and `shown / total` counters to filter bars and replaced bare empty text with interactive empty-state cards (**Clear Search** / **Show All**).
-          - **Profiles Safety**: Added profile duplication (`Duplicate`), a quick **Open Folder** button, profile count summary, and a 3-second two-click confirmation guard on **Delete**.
-          - **Module Header Controls**: Added **Back**, a live **ON / OFF** toggle button, and a 3-second two-click confirmation guard on **Reset to Default** inside single-module config headers.
-          - **Localization**: Added full **EN / RU** translations for all new glow presets, filters, profile actions, and header controls.
+          ### Highlights
+          - **Temporal Upscaler & Frame Gen ×2 (`Optimizer → Upscaler`)**: Works in regular gameplay without shaders using strict **GLSL 1.20** (Desktop OpenGL and Android MojoLauncher/GL4ES). Includes presets (`Native AA`, `Ultra Quality`, `Quality`, `Balanced`, `Performance`, `Custom` 40–100%), camera-reprojected temporal accumulation with 3×3 `Ghost Guard`, lightweight `FXAA`, adaptive `CAS/RCAS` sharpening, alternating `FG ×2` with automatic motion reset, and `Alt + U` quick toggle.
+          - **Upscale HUD (`Upscale HUD`, on by default)**: Draws the in-game HUD and NanoVG widgets into a matching low-res buffer with stencil support while keeping `ScaledResolution` native. Applies one shared `FXAA + CAS` pass across world and HUD without double-sharpening, HUD ghosting, or `FG ×2` jitter. Menus and open screens stay at 100% native resolution.
+          - **Profiler HUD Readout**: Displays active render scale, preset, and honest `Real → Out FPS` counters when `FG ×2` is enabled. Automatically bypasses the upscaler when OptiFine shaders are active.
+          - **Cleaner Matte UI**: Removed decorative glows, blooms, glossy hairlines, and loud gradients across menus, buttons, sliders, cards, and editors while keeping NanoVG for HUD and Elementa for menus.
+          - **RTConfig Storage & Auto-Migration**: Configs, profiles, and assets now live under `RTConfig/` with one-time non-destructive migration from an existing `OneConfig/` folder.
+          - **Main Menu RTC Emblem**: Replaced the plain crystal with the `RTC` crystal emblem tinted to the active theme with black letters and a subtle metallic sheen sweep.
+          - **Networking & Compatibility Tools**: Added built-in **Proxy Manager** and **Version Manager** (protocol switching up to 26.3).
+
+          ---
+
+          ### Что нового
+          - **Темпоральный апскейлер и FG ×2 (`Optimizer → Upscaler`)**: Работает в обычной игре без шейдеров на строгом **GLSL 1.20** (ПК OpenGL и Android MojoLauncher/GL4ES). Пресеты (`Native AA`, `Ultra Quality`, `Quality`, `Balanced`, `Performance`, `Custom` 40–100%), накопление кадров с `Ghost Guard` 3×3, лёгкий `FXAA`, резкость `CAS/RCAS`, чередующаяся генерация кадров `FG ×2` со сбросом при рывках и хоткей `Alt + U`.
+          - **Апскейл HUD (`Upscale HUD`, включён по умолчанию)**: Рендерит игровой HUD и NanoVG-виджеты в том же пониженном разрешении (со stencil-буфером) и прогоняет общий проход `FXAA + CAS` без двойной резкости. Вёрстка `ScaledResolution` остаётся нативной, а прицел, хотбар и текст не двоятся и не дёргаются при `FG ×2`. Меню всегда в 100% нативе.
+          - **Profiler HUD**: Показывает текущий масштаб, пресет и честные `Real → Out FPS` при включённом `FG ×2`. При активных шейдерах OptiFine апскейлер автоматически отключается.
+          - **Спокойный матовый интерфейс**: Убрано лишнее свечение, глянцевые полосы, блики и агрессивные градиенты во всех меню, кнопках, слайдерах, карточках и редакторах (NanoVG для HUD, Elementa для меню).
+          - **Папка `RTConfig/` и автомиграция**: Все настройки и профили теперь создаются в `RTConfig/` с одноразовым переносом данных из старой папки `OneConfig/`.
+          - **Эмблема `RTC` в главном меню**: Кристалл окрашивается в цвет темы, чёрные буквы `RTC` получили плавный металлический блик.
+          - **Сеть и совместимость**: Добавлены встроенные **Proxy Manager** и **Version Manager** (смена версии протокола вплоть до 26.3).
+
+          ### Install
+          1. Download `RTConfig-1.8.9-forge-*.jar` below.
+          2. Place it in `.minecraft/mods` (Forge 11.15.1, Minecraft 1.8.9).
+          3. Open settings with **Right Shift** or `/rtconfig`.
           EOF
 
           PRERELEASE_FLAG=""

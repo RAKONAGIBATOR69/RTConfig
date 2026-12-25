@@ -2453,6 +2453,35 @@ public final class RTConfigI18n {
         put("SOCKS5/SOCKS4/HTTP proxies with ping check.", "Прокси SOCKS5/SOCKS4/HTTP с проверкой пинга.");
         put("Version Manager", "Менеджер версий");
         put("Switch protocol version up to 26.3.", "Смена версии протокола вплоть до 26.3.");
+        // Upscaler & Frame Generation x2
+        put("Upscaler", "Апскейлер");
+        put("Render 3D gameplay at lower resolution with temporal upscaling, FXAA, sharpening, and optional FG x2 while keeping menus native.", "Рендерить 3D-игру в пониженном разрешении с темпоральным апскейлом, FXAA, резкостью и FG x2, оставляя меню в нативе.");
+        put("Upscale HUD", "Апскейлить HUD");
+        put("Also process and upscale the in-game HUD together with the world (menus stay native).", "Также обрабатывать и апскейлить игровой HUD вместе с миром (меню остаются в нативе).");
+        put("Preset", "Пресет");
+        put("Choose an upscaling quality preset or Custom to pick an exact render scale.", "Выберите пресет качества апскейла или Свой для ручного масштаба.");
+        put("Native AA", "Натив AA");
+        put("Ultra Quality", "Ультра");
+        put("Balanced", "Баланс");
+        put("Custom", "Свой");
+        put("Render Scale", "Масштаб рендера");
+        put("Internal 3D world resolution percentage when Preset is set to Custom.", "Процент внутреннего разрешения 3D-мира в режиме Свой.");
+        put("Toggle Hotkey", "Клавиша переключения");
+        put("Quickly toggle the upscaler in-game for instant before/after comparison (default: Alt + U).", "Быстро включать и выключать апскейлер в игре для сравнения (по умолчанию Alt + U).");
+        put("Image Quality", "Качество картинки");
+        put("Sharpness", "Резкость");
+        put("Adaptive CAS/RCAS sharpening strength applied to the upscaled world frame.", "Сила адаптивной резкости CAS/RCAS для кадра мира после апскейла.");
+        put("FXAA", "FXAA");
+        put("Apply lightweight edge smoothing before sharpening to reduce jagged block edges.", "Лёгкое сглаживание граней перед резкостью для уменьшения лесенок на блоках.");
+        put("Temporal Blend", "Накопление кадров");
+        put("Amount of previous-frame detail accumulated for stability (lower reduces motion blur).", "Доля истории из предыдущего кадра для стабильности (меньше — меньше смазывания в движении).");
+        put("Ghost Guard", "Защита от шлейфов");
+        put("Clamp accumulated history to local 3x3 neighborhood colors to prevent trails behind players and particles.", "Ограничивать историю цветами соседних пикселей 3x3 против шлейфов за игроками и частицами.");
+        put("Frame Generation", "Генерация кадров");
+        put("Frame Gen x2", "Генерация кадров x2");
+        put("Alternate real and motion-warped intermediate world frames to double output smoothness in regular gameplay.", "Чередовать реальные и синтезированные промежуточные кадры мира для плавности x2 в обычной игре.");
+        put("Motion Reset", "Сброс при рывках");
+        put("Automatically skip frame synthesis during rapid camera turns, teleports, or open screens to avoid tearing.", "Автоматически пропускать синтез кадра при резких поворотах, телепортах и открытых меню.");
     }
 
     private RTConfigI18n() {

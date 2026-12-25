@@ -45,6 +45,7 @@
     "InventoryPlayerMixin",
     "ItemRendererMixin",
     "LoadingScreenRendererMixin",
+    "MinecraftFramebufferAccessor",
     "MinecraftMixin",
     "NetworkManagerMixin",
     "NetworkPlayerInfoMixin",

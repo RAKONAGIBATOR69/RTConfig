@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 68" width="100%" height="68">
+  <rect x="1" y="1" width="1118" height="66" rx="10" fill="#111318" stroke="#252935" stroke-width="1"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="560" y="30" fill="#eef0f6" font-size="13" font-weight="700" letter-spacing="1.0">RTCONFIG · MINECRAFT 1.8.9 FORGE</text>
+    <text x="560" y="48" fill="#8b92a5" font-size="11.5">LGPL-3.0  ·  Right Shift / /rtconfig  ·  Desktop OpenGL &amp; MojoLauncher / GL4ES</text>
+  </g>
+</svg>

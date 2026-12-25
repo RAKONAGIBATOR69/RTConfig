@@ -30,6 +30,7 @@ import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.internal.RTConfigVisualManager;
 import cc.polyfrost.oneconfig.internal.config.RTConfigOptimizationConfig;
 import cc.polyfrost.oneconfig.internal.config.RTConfigVisualsConfig;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigUpscalerEngine;
 import cc.polyfrost.oneconfig.libs.universal.UGraphics;
 import cc.polyfrost.oneconfig.libs.universal.UMatrixStack;
 import net.minecraft.client.Minecraft;
@@ -62,21 +63,39 @@ public class EntityRendererMixin {
     @Unique
     private float rtconfig$savedPrevPitch;
 
+    @Inject(method = "renderWorld", at = @At("HEAD"), cancellable = true)
+    private void rtconfig$onRenderWorldHead(float partialTicks, long finishTimeNano, CallbackInfo ci) {
+        if (RTConfigUpscalerEngine.onRenderWorldHead(this.mc, partialTicks)) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderWorld", at = @At("RETURN"))
+    private void rtconfig$onRenderWorldReturn(float partialTicks, long finishTimeNano, CallbackInfo ci) {
+        RTConfigUpscalerEngine.onRenderWorldReturn(this.mc);
+    }
+
     @Inject(method = "updateCameraAndRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiIngame;renderGameOverlay(F)V", shift = At.Shift.BEFORE))
     private void rtconfig$applyMotionBlur(float partialTicks, long nanoTime, CallbackInfo ci) {
+        RTConfigUpscalerEngine.onRenderWorldReturn(this.mc);
         RTConfigVisualManager.INSTANCE.renderMotionBlurIfEnabled(this.mc);
+        RTConfigUpscalerEngine.onRenderHudHead(this.mc);
     }
 
     @Inject(method = "updateCameraAndRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiIngame;renderGameOverlay(F)V", shift = At.Shift.AFTER))
     private void drawHud(float partialTicks, long nanoTime, CallbackInfo ci) {
-        if (editing) return;
-        UMatrixStack matrices = new UMatrixStack();
-        for (Hud hud : huds.values()) {
-            if (!hud.isEnabled() || !hud.isCachingIgnored()) continue;
-            hud.deltaTicks = partialTicks;
-            UGraphics.enableAlpha();
-            UGraphics.enableBlend();
-            hud.drawAll(matrices, false);
+        try {
+            if (editing) return;
+            UMatrixStack matrices = new UMatrixStack();
+            for (Hud hud : huds.values()) {
+                if (!hud.isEnabled() || !hud.isCachingIgnored()) continue;
+                hud.deltaTicks = partialTicks;
+                UGraphics.enableAlpha();
+                UGraphics.enableBlend();
+                hud.drawAll(matrices, false);
+            }
+        } finally {
+            RTConfigUpscalerEngine.onRenderHudTail(this.mc);
         }
     }
 

@@ -273,11 +273,17 @@ public final class RTConfigPerformanceEngine {
         final boolean showGraph = RTConfigOptimizationConfig.profilerShowGraph;
         final boolean ru = RTConfigI18n.isRussian();
         final boolean ofFound = isOptiFinePresent();
+        final boolean upscalerOn = RTConfigUpscalerEngine.isEffectivelyRunning();
+        final boolean fgOn = upscalerOn && RTConfigOptimizationConfig.upscalerFrameGenEnabled;
+        final int realFps = RTConfigUpscalerEngine.getReportedRealFps();
+        final int outFps = RTConfigUpscalerEngine.getReportedOutFps();
+        final int displayFps = (fgOn && outFps > 0) ? outFps : fps;
 
         final float x = 10f;
         final float y = 10f;
-        final float w = 152f;
-        final float h = showGraph ? 96f : 72f;
+        final float w = 158f;
+        final float extraRow = upscalerOn ? 11f : 0f;
+        final float h = (showGraph ? 96f : 72f) + extraRow;
         final float r = 7f;
 
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
@@ -288,24 +294,19 @@ public final class RTConfigPerformanceEngine {
                 NanoVGHelper nvg = NanoVGHelper.INSTANCE;
                 RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
 
-                int bgTop = RTConfigTheme.withAlpha(prof.glassTop, 198);
-                int bgBot = RTConfigTheme.withAlpha(prof.glassBot, 214);
-                nvg.drawGradientRoundedRect(vg, x, y, w, h, bgTop, bgBot, r, NanoVGHelper.GradientDirection.DOWN);
-                nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f,
-                        RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.30f), 190),
-                        r, 1.0f);
-                nvg.drawGradientRoundedRect(vg, x + 12f, y + 1f, w - 24f, 1.8f,
-                        RTConfigTheme.withAlpha(prof.primary, 240),
-                        RTConfigTheme.withAlpha(prof.glowCore, 240),
-                        0.9f, NanoVGHelper.GradientDirection.RIGHT);
+                int bgFill = prof.lightSurface ? 0xE6F1F5F9 : 0xDE12141A;
+                int borderCol = prof.lightSurface ? 0xFFCBD5E1 : 0xFF282C38;
+                nvg.drawRoundedRect(vg, x, y, w, h, bgFill, r);
+                nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderCol, r, 1.0f);
 
                 int labelCol = prof.lightSurface ? 0xFF475569 : 0xFF94A3B8;
                 int valCol = prof.lightSurface ? 0xFF0F172A : 0xFFF8FAFC;
-                int accentCol = RTConfigTheme.withAlpha(prof.glowCore, 255);
+                int accentCol = RTConfigTheme.withAlpha(prof.primary, 255);
 
-                String header = ofFound ? "PROFILER • OF" : (ru ? "ПРОФАЙЛЕР" : "PROFILER");
+                String header = ofFound ? "PROFILER · OF" : (ru ? "ПРОФАЙЛЕР" : "PROFILER");
                 nvg.drawText(vg, header, x + 9f, y + 11.5f, accentCol, 7.6f, Fonts.BOLD);
-                nvg.drawText(vg, fps + " FPS", x + w - 9f - nvg.getTextWidth(vg, fps + " FPS", 8.8f, Fonts.BOLD),
+                String fpsLabel = fgOn ? (displayFps + " OUT") : (displayFps + " FPS");
+                nvg.drawText(vg, fpsLabel, x + w - 9f - nvg.getTextWidth(vg, fpsLabel, 8.8f, Fonts.BOLD),
                         y + 11.5f, valCol, 8.8f, Fonts.BOLD);
 
                 drawMetricRow(nvg, vg, x + 9f, y + 25f, w - 18f,
@@ -317,12 +318,21 @@ public final class RTConfigPerformanceEngine {
                 drawMetricRow(nvg, vg, x + 9f, y + 58f, w - 18f,
                         "CPU / GPU", cpuPct + "% / " + gpuPct + "%", labelCol, valCol);
 
+                if (upscalerOn) {
+                    int scalePct = Math.round(RTConfigOptimizationConfig.getUpscalerScale() * 100f);
+                    String upVal = fgOn
+                            ? (scalePct + "% · " + realFps + "→" + outFps)
+                            : (scalePct + "% · " + RTConfigOptimizationConfig.getUpscalerPresetName());
+                    drawMetricRow(nvg, vg, x + 9f, y + 69f, w - 18f,
+                            ru ? "Апскейл" : "Upscaler", upVal, labelCol, valCol);
+                }
+
                 if (showGraph && historyCount > 1) {
                     float gx = x + 9f;
-                    float gy = y + 70f;
+                    float gy = y + 70f + extraRow;
                     float gw = w - 18f;
                     float gh = 19f;
-                    nvg.drawRoundedRect(vg, gx, gy, gw, gh, RTConfigTheme.withAlpha(0xFF000000, 80), 3.0f);
+                    nvg.drawRoundedRect(vg, gx, gy, gw, gh, RTConfigTheme.withAlpha(0xFF000000, 72), 3.0f);
                     int bars = Math.min(32, historyCount);
                     float bw = Math.max(1.5f, (gw - 4f) / bars);
                     for (int i = 0; i < bars; i++) {
@@ -330,7 +340,7 @@ public final class RTConfigPerformanceEngine {
                         float ms = FRAME_HISTORY_MS[idx];
                         float norm = Math.max(0.12f, Math.min(1.0f, ms / 34.0f));
                         float bh = Math.max(2f, norm * (gh - 4f));
-                        int barCol = ms > 24f ? 0xFFEF4444 : (ms > 16.8f ? 0xFFFACC15 : prof.glowCore);
+                        int barCol = ms > 24f ? 0xFFEF4444 : (ms > 16.8f ? 0xFFFACC15 : prof.primary);
                         nvg.drawRoundedRect(vg, gx + 2f + i * bw, gy + gh - 2f - bh, Math.max(1.2f, bw - 0.8f), bh,
                                 RTConfigTheme.withAlpha(barCol, 220), 0.8f);
                     }

@@ -163,6 +163,7 @@ public class RTConfigVisualManager {
                 && mc.theWorld != null
                 && mc.currentScreen == null
                 && OpenGlHelper.isFramebufferEnabled()
+                && !cc.polyfrost.oneconfig.internal.gui.RTConfigUpscalerEngine.wasLastFrameSynthesized()
                 && !cc.polyfrost.oneconfig.internal.gui.RTConfigShaderCompat.isShaderActive();
 
         if (!active) {
@@ -430,6 +431,7 @@ public class RTConfigVisualManager {
     @SubscribeEvent
     public void onKeyInput(InputEvent.KeyInputEvent event) {
         updateFreeLookState(Minecraft.getMinecraft(), RTConfigVisualsConfig.getInstance());
+        cc.polyfrost.oneconfig.internal.gui.RTConfigUpscalerEngine.onKeyInput();
     }
 
     @SubscribeEvent

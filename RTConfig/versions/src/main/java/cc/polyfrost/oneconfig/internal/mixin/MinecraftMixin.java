@@ -35,6 +35,7 @@ import cc.polyfrost.oneconfig.internal.config.RTConfigTweaksConfig;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigChunkAnimator;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigLoadingRenderer;
 import cc.polyfrost.oneconfig.internal.gui.RTConfigPerformanceEngine;
+import cc.polyfrost.oneconfig.internal.gui.RTConfigUpscalerEngine;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -354,11 +355,13 @@ public class MinecraftMixin {
     @Inject(method = "resize", at = @At("TAIL"), require = 0)
     private void rtconfig$onResize(int width, int height, CallbackInfo ci) {
         RTConfigVisualManager.INSTANCE.onDisplayResized();
+        RTConfigUpscalerEngine.onDisplayResized();
     }
 
     @Inject(method = "toggleFullscreen", at = @At("TAIL"), require = 0)
     private void rtconfig$onToggleFullscreen(CallbackInfo ci) {
         RTConfigVisualManager.INSTANCE.onDisplayResized();
+        RTConfigUpscalerEngine.onDisplayResized();
         Minecraft mc = (Minecraft) (Object) this;
         if (mc != null && mc.currentScreen != null) {
             ScaledResolution sr = new ScaledResolution(mc);
