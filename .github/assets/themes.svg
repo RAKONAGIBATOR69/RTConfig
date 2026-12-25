@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 118" width="100%" height="118">
+  <rect x="1" y="1" width="1118" height="116" rx="10" fill="#111318" stroke="#252935" stroke-width="1"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#d8dde8">
+    <!-- Row 1: 7 themes -->
+    <g transform="translate(22, 18)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#e11d48"/>
+      <text x="34" y="22.5">Redstone</text>
+    </g>
+    <g transform="translate(177, 18)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#475569"/>
+      <text x="34" y="22.5">Bedrock</text>
+    </g>
+    <g transform="translate(332, 18)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#2563eb"/>
+      <text x="34" y="22.5">Lapis</text>
+    </g>
+    <g transform="translate(487, 18)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#9333ea"/>
+      <text x="34" y="22.5">Amethyst</text>
+    </g>
+    <g transform="translate(642, 18)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#059669"/>
+      <text x="34" y="22.5">Emerald</text>
+    </g>
+    <g transform="translate(797, 18)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#e5e7eb"/>
+      <text x="34" y="22.5">White</text>
+    </g>
+    <g transform="translate(952, 18)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="4" height="12" rx="1" fill="#e11d48"/>
+      <rect x="16" y="12" width="4" height="12" fill="#10b981"/>
+      <rect x="20" y="12" width="4" height="12" rx="1" fill="#3b82f6"/>
+      <text x="34" y="22.5">Full RGB</text>
+    </g>
+
+    <!-- Row 2: 6 themes centered -->
+    <g transform="translate(99, 64)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="2.5 2"/>
+      <text x="34" y="22.5">Transparent</text>
+    </g>
+    <g transform="translate(254, 64)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#fb7185"/>
+      <text x="34" y="22.5">Lt. Redstone</text>
+    </g>
+    <g transform="translate(409, 64)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#60a5fa"/>
+      <text x="34" y="22.5">Lt. Lapis</text>
+    </g>
+    <g transform="translate(564, 64)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#c084fc"/>
+      <text x="34" y="22.5">Lt. Amethyst</text>
+    </g>
+    <g transform="translate(719, 64)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#34d399"/>
+      <text x="34" y="22.5">Lt. Emerald</text>
+    </g>
+    <g transform="translate(874, 64)">
+      <rect width="146" height="36" rx="6" fill="#181b22" stroke="#2b303e" stroke-width="1"/>
+      <rect x="12" y="12" width="12" height="12" rx="3" fill="#f59e0b"/>
+      <text x="34" y="22.5">Paradise</text>
+    </g>
+  </g>
+</svg>

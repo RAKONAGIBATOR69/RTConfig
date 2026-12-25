@@ -838,7 +838,7 @@ public final class RTConfigMenuThemeFX {
                 nvg.drawCircle(vg, dx, dotY, 1.8f, RTConfigTheme.withAlpha(prof.primary, Math.round(p * (90f + pulse * 155f))));
             }
         } else {
-            nvg.drawCenteredText(vg, fitted, cx, midY + 0.4f, txtCol, 8.4f, Fonts.MEDIUM);
+            nvg.drawCenteredText(vg, fitted, cx, boxY + boxH * 0.5f + 0.4f, txtCol, 8.4f, Fonts.MEDIUM);
         }
     }
 
