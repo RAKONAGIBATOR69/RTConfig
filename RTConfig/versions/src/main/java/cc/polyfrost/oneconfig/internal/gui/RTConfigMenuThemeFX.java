@@ -118,8 +118,8 @@ public final class RTConfigMenuThemeFX {
         } else if (preset == 1) {
             return new ThemeVisualProfile(
                     STYLE_MONO_STAR,
-                    0xFFE4E4E7, 0xFF94A3B8, 0xFFFFFFFF, 0x26282C36,
-                    0xB4101016, 0xCA09090D, 0xD4323442, 0xDF1B1C24, false
+                    0xFFF4F6FA, 0xFF9AA3B2, 0xFFFFFFFF, 0x1A000000,
+                    0xB80E1015, 0xCC090A0E, 0xDC1C1F27, 0xE612141A, false
             );
         } else if (preset == 2) {
             return new ThemeVisualProfile(
@@ -217,27 +217,32 @@ public final class RTConfigMenuThemeFX {
         int clampedDim = Math.max(0, Math.min(95, dimPct));
         int clampedVig = Math.max(0, Math.min(100, vignettePct));
         boolean paradise = RTConfigTheme.isParadiseTheme();
-        int baseScrim = paradise ? 0xFF0A2438 : (prof.lightSurface ? 0xFF9EAAC0 : 0xFF05040A);
+        boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+        int baseScrim = paradise ? 0xFF0A2438 : (prof.lightSurface ? 0xFF9EAAC0 : (monoDark ? 0xFF07080A : 0xFF05040A));
 
         if (clampedDim > 0) {
             float dimAlpha = (clampedDim / 100.0f) * (paradise ? 0.56f : 1.0f);
-            int topAlpha = Math.round(dimAlpha * (submenu ? 235f : 225f));
-            int botAlpha = Math.min(248, Math.round(dimAlpha * (submenu ? 248f : 240f)));
-            int topCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(baseScrim, prof.primary, prof.lightSurface ? 0.05f : 0.08f), topAlpha);
-            int botCol = RTConfigTheme.withAlpha(RTConfigTheme.blend(baseScrim, prof.secondary, prof.lightSurface ? 0.06f : 0.14f), botAlpha);
+            int topAlpha = Math.round(dimAlpha * (submenu ? 225f : 205f));
+            int botAlpha = Math.min(248, Math.round(dimAlpha * (submenu ? 238f : 220f)));
+            int topCol = monoDark
+                    ? RTConfigTheme.withAlpha(0xFF07080B, topAlpha)
+                    : RTConfigTheme.withAlpha(RTConfigTheme.blend(baseScrim, prof.primary, prof.lightSurface ? 0.05f : 0.08f), topAlpha);
+            int botCol = monoDark
+                    ? RTConfigTheme.withAlpha(0xFF050608, botAlpha)
+                    : RTConfigTheme.withAlpha(RTConfigTheme.blend(baseScrim, prof.secondary, prof.lightSurface ? 0.06f : 0.14f), botAlpha);
             nvg.drawGradientRoundedRect(vg, 0f, 0f, width, height, topCol, botCol, 0f, NanoVGHelper.GradientDirection.DOWN);
         }
 
         if (clampedVig > 0) {
             float vf = clampedVig / 100.0f;
-            int edgeDark = paradise ? 0xFF082032 : (prof.lightSurface ? 0xFF8896AD : 0xFF030207);
-            float sideW = Math.min(260f, width * 0.24f);
-            float topH = Math.min(165f, height * 0.26f);
-            float botH = Math.min(210f, height * 0.32f);
+            int edgeDark = paradise ? 0xFF082032 : (prof.lightSurface ? 0xFF8896AD : 0xFF020305);
+            float sideW = Math.min(280f, width * 0.26f);
+            float topH = Math.min(180f, height * 0.28f);
+            float botH = Math.min(220f, height * 0.34f);
 
-            int sideA = Math.round(vf * (submenu ? 135f : 155f));
-            int topA = Math.round(vf * 130f);
-            int botA = Math.round(vf * 165f);
+            int sideA = Math.round(vf * (submenu ? 145f : 165f));
+            int topA = Math.round(vf * 145f);
+            int botA = Math.round(vf * 175f);
 
             nvg.drawGradientRect(vg, 0f, 0f, sideW, height,
                     RTConfigTheme.withAlpha(edgeDark, sideA), 0x00000000, NanoVGHelper.GradientDirection.RIGHT);
@@ -246,15 +251,20 @@ public final class RTConfigMenuThemeFX {
             nvg.drawGradientRect(vg, 0f, 0f, width, topH,
                     RTConfigTheme.withAlpha(edgeDark, topA), 0x00000000, NanoVGHelper.GradientDirection.DOWN);
             nvg.drawGradientRect(vg, 0f, height - botH, width, botH,
-                    0x00000000, RTConfigTheme.withAlpha(RTConfigTheme.blend(edgeDark, prof.primary, 0.16f), botA),
+                    0x00000000,
+                    monoDark
+                            ? RTConfigTheme.withAlpha(edgeDark, botA)
+                            : RTConfigTheme.withAlpha(RTConfigTheme.blend(edgeDark, prof.primary, 0.16f), botA),
                     NanoVGHelper.GradientDirection.DOWN);
         }
 
-        // Subtle signature horizon/bottom mist in theme accent
-        float mistH = Math.min(170f, height * 0.28f);
-        nvg.drawGradientRect(vg, 0f, height - mistH, width, mistH,
-                0x00000000, scaleAlpha(prof.mistBottom, submenu ? 0.65f : 0.95f),
-                NanoVGHelper.GradientDirection.DOWN);
+        // Subtle horizon/bottom mist (neutral obsidian haze in monochrome Dark mode)
+        if (!monoDark) {
+            float mistH = Math.min(170f, height * 0.28f);
+            nvg.drawGradientRect(vg, 0f, height - mistH, width, mistH,
+                    0x00000000, scaleAlpha(prof.mistBottom, submenu ? 0.65f : 0.95f),
+                    NanoVGHelper.GradientDirection.DOWN);
+        }
     }
 
     /**
@@ -514,26 +524,35 @@ public final class RTConfigMenuThemeFX {
         float ha = enabled ? Math.max(0f, Math.min(1f, hoverAnim)) : 0f;
         float r = Math.max(0f, Math.min(radius, Math.min(w, h) * 0.5f));
 
-        boolean usePal = !destructive && customPalette != null && customPalette.length > 0;
+        boolean usePal = !destructive && customPalette != null && customPalette.length > 0 && !RTConfigTheme.isDarkMonoTheme();
+        boolean monoDark = RTConfigTheme.isDarkMonoTheme() && !destructive;
         int accent = destructive ? 0xFFDC2626 : (usePal ? customPalette[0] : prof.primary);
 
         int restFill;
         int hovFill;
         if (!enabled) {
-            restFill = prof.lightSurface ? 0xDDE2E8F0 : 0xCC16181F;
+            restFill = prof.lightSurface ? 0xDDE2E8F0 : 0x99101217;
             hovFill = restFill;
         } else if (destructive) {
             restFill = 0xD83A1418;
             hovFill = 0xEE5C1A22;
         } else if (activeHighlight) {
-            restFill = RTConfigTheme.withAlpha(accent, 232);
-            hovFill = RTConfigTheme.withAlpha(RTConfigTheme.blend(accent, 0xFFFFFFFF, 0.14f), 245);
+            restFill = monoDark ? 0xCC16181F : RTConfigTheme.withAlpha(accent, 232);
+            hovFill = monoDark ? 0xE61E212B : RTConfigTheme.withAlpha(RTConfigTheme.blend(accent, 0xFFFFFFFF, 0.14f), 245);
         } else if (prof.lightSurface) {
             restFill = 0xE6F1F5F9;
             hovFill = 0xF5FFFFFF;
         } else {
-            restFill = 0xD815171E;
-            hovFill = 0xE81E212B;
+            restFill = 0xB80E1015;
+            hovFill = 0xDC181B22;
+        }
+
+        if (enabled && (activeHighlight || ha > 0.04f)) {
+            float glowPow = activeHighlight ? Math.max(0.75f, ha) : ha * 0.85f;
+            if (monoDark || activeHighlight) {
+                drawWhiteGlowBorder(nvg, vg, x, y, w, h, r, glowPow * appearAlpha,
+                        monoDark ? 0xFFFFFFFF : RTConfigTheme.blend(accent, 0xFFFFFFFF, 0.35f));
+            }
         }
 
         int finalFill = scaleAlpha(RTConfigTheme.blend(restFill, hovFill, ha), appearAlpha);
@@ -542,24 +561,87 @@ public final class RTConfigMenuThemeFX {
         int restBorder;
         int hovBorder;
         if (!enabled) {
-            restBorder = prof.lightSurface ? 0x88CBD5E1 : 0x552A2E39;
+            restBorder = prof.lightSurface ? 0x88CBD5E1 : 0x1EFFFFFF;
             hovBorder = restBorder;
         } else if (destructive) {
             restBorder = 0xAA7F1D1D;
             hovBorder = 0xE0EF4444;
         } else if (activeHighlight) {
-            restBorder = RTConfigTheme.withAlpha(RTConfigTheme.blend(accent, 0xFFFFFFFF, 0.16f), 205);
-            hovBorder = RTConfigTheme.withAlpha(RTConfigTheme.blend(accent, 0xFFFFFFFF, 0.30f), 235);
+            restBorder = monoDark ? 0xEBFFFFFF : RTConfigTheme.withAlpha(RTConfigTheme.blend(accent, 0xFFFFFFFF, 0.16f), 205);
+            hovBorder = monoDark ? 0xFFFFFFFF : RTConfigTheme.withAlpha(RTConfigTheme.blend(accent, 0xFFFFFFFF, 0.30f), 235);
         } else if (prof.lightSurface) {
             restBorder = 0xFFCBD5E1;
             hovBorder = RTConfigTheme.blend(0xFF94A3B8, accent, 0.45f);
         } else {
-            restBorder = 0xFF282C38;
-            hovBorder = RTConfigTheme.blend(0xFF3E4455, accent, 0.38f);
+            restBorder = 0x2EFFFFFF;
+            hovBorder = monoDark ? 0xEEFFFFFF : RTConfigTheme.blend(0x55FFFFFF, accent, 0.45f);
         }
 
         int finalBorder = scaleAlpha(RTConfigTheme.blend(restBorder, hovBorder, ha), appearAlpha);
-        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, finalBorder, r, 1.0f);
+        float strokeW = (activeHighlight || ha > 0.5f) ? 1.35f : 1.0f;
+        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, finalBorder, r, strokeW);
+    }
+
+    /**
+     * Multi-layer soft white outer glow + crisp inner rim used across all selected cards,
+     * active sidebar items, and hovered controls matching the monochrome glass references.
+     */
+    public static void drawWhiteGlowBorder(NanoVGHelper nvg, long vg,
+                                           float x, float y, float w, float h, float r, float power) {
+        drawWhiteGlowBorder(nvg, vg, x, y, w, h, r, power, 0xFFFFFFFF);
+    }
+
+    public static void drawWhiteGlowBorder(NanoVGHelper nvg, long vg,
+                                           float x, float y, float w, float h, float r, float power, int rgb) {
+        float p = Math.max(0f, Math.min(1f, power));
+        if (p <= 0.02f) return;
+        int baseRgb = rgb & 0x00FFFFFF;
+        nvg.drawHollowRoundRect(vg, x - 3.6f, y - 3.6f, w + 7.2f, h + 7.2f,
+                baseRgb | (Math.round(p * 18f) << 24), r + 3.6f, 2.2f);
+        nvg.drawHollowRoundRect(vg, x - 1.9f, y - 1.9f, w + 3.8f, h + 3.8f,
+                baseRgb | (Math.round(p * 34f) << 24), r + 1.9f, 1.8f);
+        nvg.drawHollowRoundRect(vg, x - 0.6f, y - 0.6f, w + 1.2f, h + 1.2f,
+                baseRgb | (Math.round(p * 62f) << 24), r + 0.6f, 1.3f);
+    }
+
+    /**
+     * Draws the official white geometric RTC logo (transparent PNG) centered at (cx, cy).
+     */
+    public static void drawRtcLogo(NanoVGHelper nvg, long vg, float cx, float cy, float size, float alpha) {
+        int a = Math.max(0, Math.min(255, Math.round(alpha * 255f)));
+        if (a <= 2 || size <= 4f) return;
+        float x = cx - size * 0.5f;
+        float y = cy - size * 0.5f;
+        // Subtle atmospheric halo behind the crisp white emblem
+        if (alpha > 0.25f) {
+            nvg.drawCircle(vg, cx, cy, size * 0.58f, (Math.round(alpha * 18f) << 24) | 0x00FFFFFF);
+        }
+        nvg.drawImage(vg, Images.RTC_LOGO_WHITE, x, y, size, size, (a << 24) | 0x00FFFFFF);
+    }
+
+    /**
+     * Draws a dark translucent rounded tooltip pill with a crisp white hairline border
+     * and downward triangular pointer directly above an anchor button/pill.
+     */
+    public static void drawFloatingTooltipPill(NanoVGHelper nvg, long vg,
+                                               float cx, float bottomTipY, String text, float alpha) {
+        if (text == null || text.isEmpty() || alpha <= 0.02f) return;
+        float fontSize = 9.4f;
+        float tw = nvg.getTextWidth(vg, text, fontSize, Fonts.MEDIUM);
+        float pw = Math.max(48f, tw + 22f);
+        float ph = 20f;
+        float px = cx - pw * 0.5f;
+        float py = bottomTipY - 5.5f - ph;
+        float pr = 6.5f;
+
+        nvg.drawRoundedRect(vg, px, py, pw, ph, scaleAlpha(0xE60B0C10, alpha), pr);
+        nvg.drawHollowRoundRect(vg, px + 0.5f, py + 0.5f, pw - 1f, ph - 1f,
+                scaleAlpha(0x40FFFFFF, alpha), pr, 0.9f);
+        // Downward pointer triangle
+        nvg.drawTriangle(vg, cx - 4.2f, py + ph - 0.5f, cx + 4.2f, py + ph - 0.5f, cx, bottomTipY,
+                scaleAlpha(0xE60B0C10, alpha));
+        nvg.drawCenteredText(vg, text, cx, py + ph * 0.5f + 0.4f,
+                scaleAlpha(0xFFF4F6FA, alpha), fontSize, Fonts.MEDIUM);
     }
 
     /**
@@ -685,53 +767,8 @@ public final class RTConfigMenuThemeFX {
         float p = Math.max(0f, Math.min(1f, progress));
         if (p <= 0.01f) return;
 
-        float size = Math.max(44f, Math.min(156f, Math.max(titleH * 2.45f, titleW * 0.56f)));
-        float imgX = cx - size * 0.5f;
-        float imgY = cy - size * 0.5f;
-        int alpha = Math.round(p * 255f);
-
-        // Layer 1: theme-colored crystal body
-        nvg.drawImage(vg, Images.RTC_LOGO_CRYSTAL_BG, imgX, imgY, size, size,
-                RTConfigTheme.withAlpha(themeColor, alpha));
-
-        // Layer 2: crisp matte black RTC letters
-        int letterBase = 0xFF090A0D;
-        nvg.drawImage(vg, Images.RTC_LOGO_LETTERS_MASK, imgX, imgY, size, size,
-                RTConfigTheme.withAlpha(letterBase, alpha));
-
-        // Layer 3: smooth metallic sheen strictly clipped to letter pixels (4.2s cycle with calm rest)
-        double cycle = 4.2;
-        double phase = (timeSec % cycle) / 1.55;
-        if (phase >= 0.0 && phase <= 1.0) {
-            float bandW = size * 0.34f;
-            float sweepX = imgX - bandW + (size + bandW * 2f) * (float) phase;
-            int slices = 9;
-            float sliceW = bandW / slices;
-            for (int i = 0; i < slices; i++) {
-                float u = (i + 0.5f) / slices;
-                float bell = (float) Math.sin(u * Math.PI);
-                bell = bell * bell;
-                int midMetal = 0xFF5E6673;
-                int peakMetal = 0xFFD4DBE5;
-                int sheenColor = bell < 0.5f
-                        ? RTConfigTheme.blend(letterBase, midMetal, bell * 2f)
-                        : RTConfigTheme.blend(midMetal, peakMetal, (bell - 0.5f) * 2f);
-                int sliceAlpha = Math.round(alpha * bell * 0.92f);
-                if (sliceAlpha <= 4) continue;
-
-                float sx = Math.max(imgX, sweepX + i * sliceW);
-                float sr = Math.min(imgX + size, sweepX + (i + 1) * sliceW + 0.6f);
-                if (sr <= sx) continue;
-
-                Scissor sc = ScissorHelper.INSTANCE.scissor(vg, sx, imgY, sr - sx, size);
-                try {
-                    nvg.drawImage(vg, Images.RTC_LOGO_LETTERS_MASK, imgX, imgY, size, size,
-                            RTConfigTheme.withAlpha(sheenColor, sliceAlpha));
-                } finally {
-                    ScissorHelper.INSTANCE.resetScissor(vg, sc);
-                }
-            }
-        }
+        float size = Math.max(48f, Math.min(160f, Math.max(titleH * 2.55f, titleW * 0.60f)));
+        drawRtcLogo(nvg, vg, cx, cy, size, p);
     }
 
     /**
@@ -759,12 +796,12 @@ public final class RTConfigMenuThemeFX {
         float p = Math.max(0.15f, Math.min(1f, openProg));
         float r = Math.max(6f, Math.min(radius, Math.min(w, h) * 0.25f));
 
-        float baseAlphaMul = blurredBackdropActive ? 0.72f : 1.0f;
-        int baseCol = prof.lightSurface ? 0xFFF1F5F9 : 0xFF12141A;
-        int bodyCol = RTConfigTheme.withAlpha(baseCol, Math.round(p * baseAlphaMul * (prof.lightSurface ? 226f : 210f)));
+        float baseAlphaMul = blurredBackdropActive ? 0.55f : 0.72f;
+        int baseCol = prof.lightSurface ? 0xFFF1F5F9 : (RTConfigTheme.isDarkMonoTheme() ? 0xFF0A0B0F : 0xFF12141A);
+        int bodyCol = RTConfigTheme.withAlpha(baseCol, Math.round(p * baseAlphaMul * (prof.lightSurface ? 226f : 195f)));
         nvg.drawRoundedRect(vg, x, y, w, h, bodyCol, r);
 
-        int borderCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFCBD5E1 : 0xFF282C38, Math.round(p * 235f));
+        int borderCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFCBD5E1 : 0xFFFFFFFF, Math.round(p * (prof.lightSurface ? 220f : 34f)));
         nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderCol, r, 1.0f);
     }
 
@@ -855,46 +892,43 @@ public final class RTConfigMenuThemeFX {
                                             float x, float y, float w, float h, float radius,
                                             boolean hovered, boolean selected, float hoverAnim, boolean favorite) {
         ThemeVisualProfile prof = getActiveProfile();
-        float power = selected ? Math.max(0.85f, hoverAnim) : hoverAnim * 0.72f;
-        float r = Math.max(3f, Math.min(radius, Math.min(w, h) * 0.35f));
+        boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+        float power = selected ? Math.max(0.92f, hoverAnim) : hoverAnim * 0.68f;
+        float r = Math.max(6f, Math.min(radius, Math.min(w, h) * 0.30f));
 
-        if (power > 0.04f || favorite) {
-            int glowCol = favorite
-                    ? RTConfigTheme.withAlpha(0xFFFBBF24, Math.round(Math.max(0.28f, power) * 34f))
-                    : RTConfigTheme.withAlpha(prof.primary, Math.round(power * 34f));
-            nvg.drawRoundedRect(vg, x - 1.5f, y - 1.5f, w + 3f, h + 3f, glowCol, r + 1.5f);
+        if (selected || power > 0.08f) {
+            if (monoDark) {
+                drawWhiteGlowBorder(nvg, vg, x, y, w, h, r, selected ? 0.95f : power * 0.65f, 0xFFFFFFFF);
+            } else {
+                int glowCol = favorite
+                        ? RTConfigTheme.withAlpha(0xFFFBBF24, Math.round(Math.max(0.28f, power) * 34f))
+                        : RTConfigTheme.withAlpha(prof.primary, Math.round(power * 38f));
+                nvg.drawRoundedRect(vg, x - 1.5f, y - 1.5f, w + 3f, h + 3f, glowCol, r + 1.5f);
+            }
         }
 
         boolean paradise = RTConfigTheme.isParadiseTheme();
-        int idleTop = paradise ? 0xCCD7CBAF : (prof.lightSurface ? 0x9AC5CFDE : 0x4E120E1D);
-        int idleBot = paradise ? 0xD4C5B389 : (prof.lightSurface ? 0xAAAEBBD0 : 0x64090710);
-        if (favorite) {
-            idleTop = RTConfigTheme.blend(idleTop, 0xFFFEF3C7, prof.lightSurface ? 0.24f : 0.10f);
-            idleBot = RTConfigTheme.blend(idleBot, 0xFFF59E0B, prof.lightSurface ? 0.14f : 0.08f);
+        int idleFill = paradise ? 0xCCD7CBAF : (prof.lightSurface ? 0xB8C5CFDE : (monoDark ? 0xA8111318 : 0x80120E1D));
+        int selFill = paradise ? 0xE0C5B389 : (prof.lightSurface ? 0xD8DAE4F2 : (monoDark ? 0xCC181B23 : prof.hoverTop));
+        if (favorite && !monoDark) {
+            idleFill = RTConfigTheme.blend(idleFill, 0xFFF59E0B, 0.09f);
         }
-        int topCol = RTConfigTheme.blend(idleTop, prof.hoverTop, power * 0.86f);
-        int botCol = RTConfigTheme.blend(idleBot, prof.hoverBot, power * 0.88f);
-        nvg.drawGradientRoundedRect(vg, x, y, w, h, topCol, botCol, r, NanoVGHelper.GradientDirection.DOWN);
-
-        if (power > 0.08f) {
-            nvg.drawGradientRoundedRect(vg, x + 1f, y + 1f, Math.max(2f, w - 2f), Math.max(2f, h * 0.48f),
-                    RTConfigTheme.withAlpha(prof.glowCore, Math.round(power * 26f)),
-                    0x00FFFFFF, Math.max(1f, r - 1f), NanoVGHelper.GradientDirection.DOWN);
-        }
+        int bodyCol = RTConfigTheme.blend(idleFill, selFill, power * 0.90f);
+        nvg.drawRoundedRect(vg, x, y, w, h, bodyCol, r);
 
         if (favorite && h > 10f) {
-            nvg.drawGradientRoundedRect(vg, x + 1.8f, y + 4.5f, 2.2f, Math.max(4f, h - 9f),
-                    0xFFFDE68A, 0xFFF59E0B, 1.1f, NanoVGHelper.GradientDirection.DOWN);
+            nvg.drawRoundedRect(vg, x + 2.0f, y + 6f, 2.0f, Math.max(4f, h - 12f),
+                    monoDark ? 0xEEFFFFFF : 0xFFFBBF24, 1.0f);
         }
 
-        int restBorder = favorite
-                ? 0xCCF59E0B
-                : (paradise ? 0xB8E5B84B : RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.25f), prof.lightSurface ? 80 : 48));
-        int activeBorder = favorite
-                ? 0xFFFBBF24
-                : (paradise ? 0xFFF59E0B : RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.45f), selected ? 235 : 195));
-        int borderCol = RTConfigTheme.blend(restBorder, activeBorder, power);
-        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderCol, r, (selected || favorite) ? 1.2f : 0.85f);
+        int restBorder = monoDark
+                ? 0x26FFFFFF
+                : (favorite ? 0xCCF59E0B : (paradise ? 0xB8E5B84B : RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.25f), prof.lightSurface ? 80 : 48)));
+        int activeBorder = monoDark
+                ? (selected ? 0xF8FFFFFF : 0x99FFFFFF)
+                : (favorite ? 0xFFFBBF24 : (paradise ? 0xFFF59E0B : RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.45f), selected ? 235 : 195)));
+        int borderCol = RTConfigTheme.blend(restBorder, activeBorder, selected ? 1.0f : power);
+        nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, borderCol, r, selected ? 1.55f : 0.95f);
     }
 
     /**
@@ -912,47 +946,29 @@ public final class RTConfigMenuThemeFX {
                                           boolean hoveringThumb, boolean hoverUpArrow, boolean hoverDownArrow) {
         if (trackH <= 4f || thumbH <= 2f) return;
         ThemeVisualProfile prof = getActiveProfile();
-        float trackW = 4.0f;
-        float rx = barX;
-        float cx = rx + trackW * 0.5f;
+        boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+        float trackW = monoDark ? 3.2f : 3.8f;
+        float rx = barX + (monoDark ? 0.4f : 0f);
 
-        boolean hasArrows = trackH >= 28f;
-        float arrowZone = hasArrows ? 10f : 0f;
-        float innerTop = trackTop + arrowZone;
-        float innerH = Math.max(6f, trackH - arrowZone * 2f);
+        // Sleek minimal vertical track matching reference screenshots
+        nvg.drawRoundedRect(vg, rx + (trackW - 1.6f) * 0.5f, trackTop, 1.6f, trackH,
+                RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFFFFFFFF, prof.lightSurface ? 90 : 30), 0.8f);
 
-        if (hasArrows) {
-            int upCol = RTConfigTheme.withAlpha(
-                    hoverUpArrow ? prof.glowCore : (prof.lightSurface ? 0xFF334155 : 0xFFCBD5E1),
-                    hoverUpArrow ? 250 : 185
-            );
-            int downCol = RTConfigTheme.withAlpha(
-                    hoverDownArrow ? prof.glowCore : (prof.lightSurface ? 0xFF334155 : 0xFFCBD5E1),
-                    hoverDownArrow ? 250 : 185
-            );
-            if (hoverUpArrow) {
-                nvg.drawCircle(vg, cx, trackTop + 4.2f, 5.4f, RTConfigTheme.withAlpha(prof.primary, 72));
-            }
-            if (hoverDownArrow) {
-                nvg.drawCircle(vg, cx, trackTop + trackH - 4.2f, 5.4f, RTConfigTheme.withAlpha(prof.primary, 72));
-            }
-            nvg.drawTriangle(vg, cx, trackTop + 1.8f, cx - 3.2f, trackTop + 6.2f, cx + 3.2f, trackTop + 6.2f, upCol);
-            float botBaseY = trackTop + trackH - 6.2f;
-            float botTipY = trackTop + trackH - 1.8f;
-            nvg.drawTriangle(vg, cx - 3.2f, botBaseY, cx + 3.2f, botBaseY, cx, botTipY, downCol);
+        float clampedTop = Math.max(trackTop, Math.min(trackTop + trackH - thumbH, thumbTop));
+        if (monoDark) {
+            nvg.drawRoundedRect(vg, rx - 1.0f, clampedTop - 1.0f, trackW + 2.0f, thumbH + 2.0f,
+                    hoveringThumb ? 0x36FFFFFF : 0x1EFFFFFF, (trackW + 2.0f) * 0.5f);
+            nvg.drawRoundedRect(vg, rx, clampedTop, trackW, thumbH,
+                    hoveringThumb ? 0xFFFFFFFF : 0xDEFFFFFF, trackW * 0.5f);
+        } else {
+            float glowPad = hoveringThumb ? 1.8f : 1.1f;
+            nvg.drawRoundedRect(vg, rx - glowPad, clampedTop - glowPad, trackW + glowPad * 2f, thumbH + glowPad * 2f,
+                    RTConfigTheme.withAlpha(prof.primary, hoveringThumb ? 80 : 45), (trackW + glowPad * 2f) * 0.5f);
+            nvg.drawGradientRoundedRect(vg, rx, clampedTop, trackW, thumbH,
+                    RTConfigTheme.withAlpha(prof.glowCore, 235),
+                    RTConfigTheme.withAlpha(prof.primary, 240),
+                    trackW * 0.5f, NanoVGHelper.GradientDirection.DOWN);
         }
-
-        nvg.drawRoundedRect(vg, rx, innerTop, trackW, innerH,
-                RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFF000000, 90), trackW * 0.5f);
-
-        float clampedTop = Math.max(innerTop, Math.min(innerTop + innerH - thumbH, thumbTop));
-        float glowPad = hoveringThumb ? 2.2f : 1.4f;
-        nvg.drawRoundedRect(vg, rx - glowPad, clampedTop - glowPad, trackW + glowPad * 2f, thumbH + glowPad * 2f,
-                RTConfigTheme.withAlpha(prof.primary, hoveringThumb ? 95 : 54), (trackW + glowPad * 2f) * 0.5f);
-        nvg.drawGradientRoundedRect(vg, rx, clampedTop, trackW, thumbH,
-                RTConfigTheme.withAlpha(prof.glowCore, 235),
-                RTConfigTheme.withAlpha(prof.primary, 240),
-                trackW * 0.5f, NanoVGHelper.GradientDirection.DOWN);
     }
 
     /**
@@ -983,33 +999,31 @@ public final class RTConfigMenuThemeFX {
     public static void drawTipBannerCard(NanoVGHelper nvg, long vg, float cx, float bottomY, float cardW,
                                          String statusText, String tipText, boolean showTip, boolean showBar, double timeSec) {
         ThemeVisualProfile prof = getActiveProfile();
+        boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+        if (monoDark) {
+            if (!showTip || tipText == null || tipText.isEmpty()) return;
+            String cleanTip = fitText(nvg, vg, tipText, Math.max(120f, cardW + 80f), 9.4f, Fonts.REGULAR);
+            float tw = nvg.getTextWidth(vg, cleanTip, 9.4f, Fonts.REGULAR);
+            float iconSz = 10.5f;
+            float totalW = iconSz + 6f + tw;
+            float sx = cx - totalW * 0.5f;
+            float sy = bottomY - 12f;
+            nvg.drawSvg(vg, SVGs.INFO_CIRCLE, sx, sy - iconSz * 0.5f, iconSz, iconSz, 0xCCFFFFFF);
+            nvg.drawText(vg, cleanTip, sx + iconSz + 6f, sy + 0.35f, 0xFFB8BEC8, 9.4f, Fonts.REGULAR);
+            return;
+        }
         float cardH = showTip ? (showBar ? 48f : 40f) : (showBar ? 30f : 24f);
         float cardX = cx - cardW * 0.5f;
         float cardY = bottomY - cardH;
         float r = 11f;
 
-        // Soft outer bloom + horizontal side flares with diamonds
-        float midY = cardY + cardH * 0.5f;
-        nvg.drawGradientRect(vg, cardX - 28f, midY - 0.6f, 24f, 1.2f,
-                0x00000000, RTConfigTheme.withAlpha(prof.glowCore, 180), NanoVGHelper.GradientDirection.RIGHT);
-        nvg.drawGradientRect(vg, cardX + cardW + 4f, midY - 0.6f, 24f, 1.2f,
-                RTConfigTheme.withAlpha(prof.glowCore, 180), 0x00000000, NanoVGHelper.GradientDirection.RIGHT);
-        drawCrystalShard(nvg, vg, cardX - 1f, midY, 3.6f, 0f, RTConfigTheme.withAlpha(prof.glowCore, 230));
-        drawCrystalShard(nvg, vg, cardX + cardW + 1f, midY, 3.6f, 0f, RTConfigTheme.withAlpha(prof.glowCore, 230));
-
-        nvg.drawRoundedRect(vg, cardX - 2f, cardY - 2f, cardW + 4f, cardH + 4f,
-                RTConfigTheme.withAlpha(prof.primary, 32), r + 2f);
-        nvg.drawGradientRoundedRect(vg, cardX, cardY, cardW, cardH, prof.glassTop, prof.glassBot, r, NanoVGHelper.GradientDirection.DOWN);
-        nvg.drawLine(vg, cardX + r, cardY + 0.9f, cardX + cardW - r, cardY + 0.9f, 0.9f,
-                RTConfigTheme.withAlpha(0xFFFFFFFF, prof.lightSurface ? 75 : 42));
+        nvg.drawRoundedRect(vg, cardX, cardY, cardW, cardH, prof.glassTop, r);
         nvg.drawHollowRoundRect(vg, cardX + 0.5f, cardY + 0.5f, cardW - 1f, cardH - 1f,
                 RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.25f), 175), r, 1.05f);
 
-        // Info icon circle on the left
         float iconR = 8.5f;
         float iconCx = cardX + 19f;
         float iconCy = cardY + (showTip ? 20f : cardH * 0.5f - (showBar ? 2f : 0f));
-        nvg.drawCircle(vg, iconCx, iconCy, iconR + 2.5f, RTConfigTheme.withAlpha(prof.primary, 45));
         nvg.drawCircle(vg, iconCx, iconCy, iconR, RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.primary, prof.glowCore, 0.35f), 235));
         nvg.drawCenteredText(vg, "i", iconCx, iconCy + 0.5f, prof.lightSurface ? 0xFFFFFFFF : 0xFF0A0812, 10f, Fonts.BOLD);
 

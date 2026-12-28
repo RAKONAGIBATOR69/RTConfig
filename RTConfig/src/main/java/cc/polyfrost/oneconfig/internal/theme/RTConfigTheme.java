@@ -52,14 +52,14 @@ public final class RTConfigTheme {
                     0xFFFFFFFF
             ),
             new ThemePreset(
-                    "Bedrock",
-                    "Dark slate",
-                    0xFF7B8798,
-                    0xFF0A0A0D,
-                    0xEB060608,
-                    0xFF131318,
-                    0xFF292932,
-                    0xFFFAFAFA
+                    "Dark",
+                    "Default",
+                    0xFFF4F6FA,
+                    0xD60A0B0E,
+                    0xE608090C,
+                    0xCC12141A,
+                    0x2AFFFFFF,
+                    0xFFFFFFFF
             ),
             new ThemePreset(
                     "Lapis",
@@ -176,20 +176,21 @@ public final class RTConfigTheme {
     private static volatile long revision = 1L;
 
     // Raw selected colors
-    private static int rawAccent = PRESETS[0].accent;
-    private static int rawBackground = PRESETS[0].background;
-    private static int rawSidebar = PRESETS[0].sidebar;
-    private static int rawSurface = PRESETS[0].surface;
-    private static int rawBorder = PRESETS[0].border;
-    private static int rawText = PRESETS[0].text;
+    private static int rawAccent = PRESETS[1].accent;
+    private static int rawBackground = PRESETS[1].background;
+    private static int rawSidebar = PRESETS[1].sidebar;
+    private static int rawSurface = PRESETS[1].surface;
+    private static int rawBorder = PRESETS[1].border;
+    private static int rawText = PRESETS[1].text;
 
     // Active preset & Button styling state
-    private static int activePresetIndex = 0;
+    private static int activePresetIndex = 1;
+    private static int menuOpacityPct = 80;
     private static boolean buttonSingleColor = false;
-    private static int customButtonColor = 0xFFE11D2E;
+    private static int customButtonColor = 0xFFFFFFFF;
     private static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
-    private static int buttonCornerRadiusPx = 4; // 0..14 px (default 4px = lightly rounded)
-    private static int buttonGlowStyle = 2; // 0 = Enchant, 1 = Soft, 2 = None
+    private static int buttonCornerRadiusPx = 10; // 0..14 px (default 4px = lightly rounded)
+    private static int buttonGlowStyle = 1; // 0 = Enchant, 1 = Soft, 2 = None
 
     // Derived runtime palette
     private static int accentPrimary;
@@ -290,6 +291,20 @@ public final class RTConfigTheme {
 
     public static int getButtonGlowStyle() {
         return buttonGlowStyle;
+    }
+
+    public static void setMenuOpacityPct(int pct) {
+        menuOpacityPct = Math.max(25, Math.min(100, pct));
+        recompute();
+        revision++;
+    }
+
+    public static int getMenuOpacityPct() {
+        return menuOpacityPct;
+    }
+
+    public static boolean isDarkMonoTheme() {
+        return activePresetIndex == 1 && !isTransparentTheme() && !isFullRgbTheme();
     }
 
     public static float buttonWidthScale() {
@@ -393,44 +408,50 @@ public final class RTConfigTheme {
     }
 
     private static void recompute() {
+        float opScale = Math.max(0.25f, Math.min(1.0f, menuOpacityPct / 100f));
         int bgAlpha = ColorUtils.getAlpha(rawBackground);
         int surfAlpha = ColorUtils.getAlpha(rawSurface);
         int sideAlpha = ColorUtils.getAlpha(rawSidebar);
         int bordAlpha = ColorUtils.getAlpha(rawBorder);
         boolean transparentMode = bgAlpha < 100;
         boolean darkTheme = transparentMode || luminance(rawBackground) < 0.5f;
+        boolean monoDark = (activePresetIndex == 1) && darkTheme && !transparentMode;
 
         accentPrimary = ensureAlpha(rawAccent, 255);
         float accentLum = luminance(accentPrimary);
         accentHover = accentLum > 0.7f
-                ? blend(accentPrimary, 0xFF000000, 0.16f)
+                ? blend(accentPrimary, 0xFF000000, 0.14f)
                 : blend(accentPrimary, 0xFFFFFFFF, 0.16f);
         accentPressed = blend(accentPrimary, 0xFF000000, 0.18f);
         accentPressed80 = withAlpha(accentPressed, 204);
         accentDark = blend(accentPrimary, 0xFF000000, 0.45f);
-        accentLight = blend(accentPrimary, 0xFFFFFFFF, 0.25f);
+        accentLight = blend(accentPrimary, 0xFFFFFFFF, 0.28f);
 
-        bgMain = withAlpha(rawBackground, bgAlpha == 0 ? 0 : bgAlpha);
-        bgSidebar = withAlpha(rawSidebar, sideAlpha);
-        bgCard = withAlpha(rawSurface, surfAlpha);
+        int effBgAlpha = bgAlpha == 0 ? 0 : Math.max(55, Math.min(255, Math.round((monoDark ? 235 : bgAlpha) * (monoDark ? opScale : (0.5f + 0.5f * opScale)))));
+        int effSideAlpha = Math.max(60, Math.min(255, Math.round((monoDark ? 242 : sideAlpha) * (monoDark ? opScale : (0.5f + 0.5f * opScale)))));
+        int effSurfAlpha = Math.max(40, Math.min(255, Math.round((monoDark ? 205 : surfAlpha) * (monoDark ? Math.min(1f, opScale + 0.08f) : 1f))));
+
+        bgMain = withAlpha(rawBackground, transparentMode ? bgAlpha : effBgAlpha);
+        bgSidebar = withAlpha(rawSidebar, transparentMode ? sideAlpha : effSideAlpha);
+        bgCard = withAlpha(rawSurface, transparentMode ? surfAlpha : effSurfAlpha);
         bgInput = transparentMode
                 ? 0x42162035
-                : (darkTheme ? blend(bgCard, 0xFFFFFFFF, 0.04f) : blend(bgCard, bgMain, 0.45f));
+                : (monoDark ? 0xB80E1015 : (darkTheme ? blend(bgCard, 0xFFFFFFFF, 0.04f) : blend(bgCard, bgMain, 0.45f)));
         bgTooltip = transparentMode
                 ? 0xE60B0F1A
-                : (darkTheme ? blend(bgMain, 0xFFFFFFFF, 0.09f) : blend(bgCard, bgMain, 0.15f));
+                : (monoDark ? 0xEC0C0E13 : (darkTheme ? blend(bgMain, 0xFFFFFFFF, 0.09f) : blend(bgCard, bgMain, 0.15f)));
 
         controlNormal = transparentMode
                 ? 0x461A253D
-                : (darkTheme ? blend(bgMain, bgBorderSafe(rawBorder), 0.55f) : blend(bgMain, bgBorderSafe(rawBorder), 0.65f));
+                : (monoDark ? 0xA816181F : (darkTheme ? blend(bgMain, bgBorderSafe(rawBorder), 0.55f) : blend(bgMain, bgBorderSafe(rawBorder), 0.65f)));
         controlHover = transparentMode
                 ? 0x64273759
-                : (darkTheme ? blend(controlNormal, 0xFFFFFFFF, 0.10f) : blend(controlNormal, 0xFF000000, 0.08f));
+                : (monoDark ? 0xCC22252E : (darkTheme ? blend(controlNormal, 0xFFFFFFFF, 0.10f) : blend(controlNormal, 0xFF000000, 0.08f)));
         controlPressed80 = withAlpha(controlHover, 204);
         controlBorder = transparentMode
                 ? withAlpha(rawBorder, Math.max(48, bordAlpha))
-                : withAlpha(rawBorder, Math.max(24, bordAlpha));
-        divider = transparentMode ? 0x36BAE6FD : blend(bgMain, controlBorder, 0.65f);
+                : (monoDark ? 0x2EFFFFFF : withAlpha(rawBorder, Math.max(24, bordAlpha)));
+        divider = transparentMode ? 0x36BAE6FD : (monoDark ? 0x22FFFFFF : blend(bgMain, controlBorder, 0.65f));
 
         int baseText = ensureAlpha(rawText, 255);
         text100 = baseText;
@@ -442,7 +463,7 @@ public final class RTConfigTheme {
         text60 = withAlpha(baseText, 153);
         text50 = withAlpha(baseText, 127);
 
-        onAccentBase = accentLum > 0.68f ? 0xFF141114 : 0xFFFFFFFF;
+        onAccentBase = accentLum > 0.68f ? 0xFF0B0C10 : 0xFFFFFFFF;
     }
 
     private static int bgBorderSafe(int border) {

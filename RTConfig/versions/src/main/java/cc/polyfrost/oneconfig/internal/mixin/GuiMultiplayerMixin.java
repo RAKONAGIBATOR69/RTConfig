@@ -58,9 +58,28 @@ public abstract class GuiMultiplayerMixin implements IRtFavoriteSortableScreen {
         boolean ru = RTConfigI18n.isRussian();
         int btnH = 18;
         int btnY = 6;
-        int verW = 86;
-        int proxyW = 84;
+        int verW = 76;
+        int proxyW = 72;
         int rightPad = 8;
+        if (RTConfigMenuSkinRenderer.shouldSkinScreen(self) && cc.polyfrost.oneconfig.internal.theme.RTConfigTheme.isDarkMonoTheme()) {
+            float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(self, self.width, self.height);
+            int addW = Math.min(118, Math.max(82, Math.round(rect[2] * 0.28f)));
+            int addX = Math.round(rect[0] + rect[2] - addW);
+            float headerRight = rect[0] + 126f;
+            float avail = addX - 8f - headerRight;
+            if (avail >= 110f) {
+                btnY = 17;
+                rightPad = Math.max(8, self.width - addX + 6);
+                verW = Math.min(66, Math.max(52, Math.round((avail - 5f) * 0.51f)));
+                proxyW = Math.min(64, Math.max(50, Math.round((avail - 5f) * 0.49f)));
+            } else {
+                btnH = 13;
+                btnY = 2;
+                rightPad = Math.max(6, self.width - Math.round(rect[0] + rect[2]));
+                verW = 60;
+                proxyW = 58;
+            }
+        }
         buttons.add(new GuiButton(RTCONFIG_BTN_VERSION, self.width - rightPad - verW, btnY, verW, btnH,
                 RTConfigVersionManager.getShortButtonLabel(ru)));
         buttons.add(new GuiButton(RTCONFIG_BTN_PROXY, self.width - rightPad - verW - 5 - proxyW, btnY, proxyW, btnH,

@@ -74,8 +74,16 @@ public class ConfigSwitch extends BasicOption {
         int x2 = x + 3 + (int) (percentOn * 18);
         boolean hovered = inputHandler.isAreaHovered(x, y, 42, 32);
         if (!isEnabled()) nanoVGHelper.setAlpha(vg, 0.5f);
-        nanoVGHelper.drawRoundedRect(vg, x, y + 4, 42, 24, color.getColor(hovered, hovered && Platform.getMousePlatform().isButtonDown(0)), 12f);
-        nanoVGHelper.drawRoundedRect(vg, x2, y + 7, 18, 18, toggled ? RTConfigTheme.onAccent(255) : RTConfigTheme.text100(), 9f);
+        if (RTConfigTheme.isDarkMonoTheme()) {
+            int trackBg = toggled ? (hovered ? 0x58FFFFFF : 0x42FFFFFF) : (hovered ? 0x2AFFFFFF : 0x1AFFFFFF);
+            int trackBr = toggled ? 0xCCFFFFFF : 0x42FFFFFF;
+            nanoVGHelper.drawRoundedRect(vg, x, y + 4, 42, 24, trackBg, 12f);
+            nanoVGHelper.drawHollowRoundRect(vg, x + 0.5f, y + 4.5f, 41f, 23f, trackBr, 12f, 1.0f);
+            nanoVGHelper.drawRoundedRect(vg, x2, y + 7, 18, 18, toggled ? 0xFFFFFFFF : 0xCCFFFFFF, 9f);
+        } else {
+            nanoVGHelper.drawRoundedRect(vg, x, y + 4, 42, 24, color.getColor(hovered, hovered && Platform.getMousePlatform().isButtonDown(0)), 12f);
+            nanoVGHelper.drawRoundedRect(vg, x2, y + 7, 18, 18, toggled ? RTConfigTheme.onAccent(255) : RTConfigTheme.text100(), 9f);
+        }
         nanoVGHelper.drawText(vg, RTConfigI18n.tr(name), x + 50, y + 17, nameColor, 14f, Fonts.MEDIUM);
 
         if (inputHandler.isAreaClicked(x, y, 42, 32) && isEnabled()) {

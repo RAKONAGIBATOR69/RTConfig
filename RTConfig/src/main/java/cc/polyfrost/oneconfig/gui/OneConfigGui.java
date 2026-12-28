@@ -303,6 +303,7 @@ public class OneConfigGui extends OneUIScreen {
         }
         scissorHelper.resetScissor(vg, contentPanel);
 
+        final boolean monoDark = RTConfigTheme.isDarkMonoTheme();
         if (isMc) {
             nanoVGHelper.drawRect(vg, x, y, 1280, 3, 0xFF8A888A);
             nanoVGHelper.drawRect(vg, x, y, 3, 800, 0xFF8A888A);
@@ -311,6 +312,10 @@ public class OneConfigGui extends OneUIScreen {
             nanoVGHelper.drawRect(vg, x + 223, y, 2, 800, 0xFF1C1A1C);
             nanoVGHelper.drawRect(vg, x, y + 71, 1280, 2, 0xFF1C1A1C);
             nanoVGHelper.drawRect(vg, x + 12, y + 645, 200, 2, 0xFF1C1A1C);
+        } else if (monoDark) {
+            nanoVGHelper.drawLine(vg, x + 18, y + 644, x + 206, y + 644, 1, 0x20FFFFFF);
+            nanoVGHelper.drawLine(vg, x + 224, y, x + 224, y + 800, 1, 0x22FFFFFF);
+            nanoVGHelper.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, 1279f, 799f, 0x2EFFFFFF, 20f, 1.0f);
         } else {
             nanoVGHelper.drawLine(vg, x + 224, y + 72, x + 1280, y + 72, 1, RTConfigTheme.divider());
             nanoVGHelper.drawLine(vg, x + 14, y + 72, x + 210, y + 72, 1, RTConfigTheme.divider());
@@ -320,17 +325,24 @@ public class OneConfigGui extends OneUIScreen {
                     RTConfigTheme.controlBorder(), 20f, 1.0f);
         }
 
-        nanoVGHelper.drawImage(vg, Images.RTC_LOGO_CRYSTAL, x + 20f, y + 18f, 36f, 36f,
-                isMc ? 0xFF47A036 : RTConfigTheme.accentLight());
-        if (isMc) {
-            nanoVGHelper.drawText(vg, "RTConfig", x + 65f, y + 38f, 0xFF3F2A00, 22f, Fonts.BOLD);
-            nanoVGHelper.drawText(vg, "RTConfig", x + 64f, y + 37f, 0xFFFFAA00, 22f, Fonts.BOLD);
+        if (monoDark) {
+            nanoVGHelper.drawImage(vg, Images.RTC_LOGO_WHITE, x + 91f, y + 8f, 42f, 42f, 0xFFFFFFFF);
+            nanoVGHelper.drawCenteredText(vg, "RTConfig", x + 112f, y + 59f, 0xFFF8FAFC, 15.5f, Fonts.BOLD);
         } else {
-            nanoVGHelper.drawText(vg, "RTConfig", x + 64f, y + 37f, RTConfigTheme.text100(), 22f, Fonts.BOLD);
+            nanoVGHelper.drawImage(vg, Images.RTC_LOGO_WHITE, x + 20f, y + 18f, 36f, 36f,
+                    isMc ? 0xFF47A036 : RTConfigTheme.accentLight());
+            if (isMc) {
+                nanoVGHelper.drawText(vg, "RTConfig", x + 65f, y + 38f, 0xFF3F2A00, 22f, Fonts.BOLD);
+                nanoVGHelper.drawText(vg, "RTConfig", x + 64f, y + 37f, 0xFFFFAA00, 22f, Fonts.BOLD);
+            } else {
+                nanoVGHelper.drawText(vg, "RTConfig", x + 64f, y + 37f, RTConfigTheme.text100(), 22f, Fonts.BOLD);
+            }
         }
 
-        drawMenuDesignSwitcher(vg, x + 784f, y + 21f, inputHandler);
-        textInputField.draw(vg, x + 1020, y + 16, inputHandler);
+        if (!monoDark) {
+            drawMenuDesignSwitcher(vg, x + 784f, y + 21f, inputHandler);
+        }
+        textInputField.draw(vg, monoDark ? (x + 1004) : (x + 1020), y + 16, inputHandler);
         sideBar.draw(vg, x, y, inputHandler);
         backArrow.update(x + 240, y + 16, inputHandler);
         forwardArrow.update(x + 280, y + 16, inputHandler);
@@ -358,14 +370,16 @@ public class OneConfigGui extends OneUIScreen {
 
         handleHistoryMovement(backArrow.isClicked(), forwardArrow.isClicked());
 
-        String hotkeyHint = Preferences.useNewMenuHud
-                ? (RTConfigI18n.isRussian()
-                    ? "/ Поиск • Ctrl+Tab • 1-4 • Esc"
-                    : "/ Search • Ctrl+Tab • 1-4 • Esc")
-                : (RTConfigI18n.isRussian()
-                    ? "/ Поиск • Esc: Назад"
-                    : "/ Search • Esc: Back");
-        nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 626f, RTConfigTheme.text40(), 9.2f, Fonts.MEDIUM);
+        if (!monoDark) {
+            String hotkeyHint = Preferences.useNewMenuHud
+                    ? (RTConfigI18n.isRussian()
+                        ? "/ Поиск • Ctrl+Tab • 1-4 • Esc"
+                        : "/ Search • Ctrl+Tab • 1-4 • Esc")
+                    : (RTConfigI18n.isRussian()
+                        ? "/ Поиск • Esc: Назад"
+                        : "/ Search • Esc: Back");
+            nanoVGHelper.drawText(vg, hotkeyHint, x + 18f, y + 626f, RTConfigTheme.text40(), 9.2f, Fonts.MEDIUM);
+        }
 
         float dtSec = Math.min(0.05f, Math.max(0.001f, GuiUtils.getDeltaTime() / 1000f));
         float targetTabH = (Preferences.useNewMenuHud && !openTabs.isEmpty()) ? 34f : 0f;

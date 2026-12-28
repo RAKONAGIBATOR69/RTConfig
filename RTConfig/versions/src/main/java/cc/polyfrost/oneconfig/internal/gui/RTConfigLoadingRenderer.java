@@ -80,44 +80,46 @@ public final class RTConfigLoadingRenderer {
             GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager.shadeModel(GL11.GL_SMOOTH);
 
-            int bgTop = RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 255);
-            int bgBot = RTConfigTheme.blend(bgTop, 0xFF000000, 0.35f);
-            int accent = RTConfigTheme.accent();
+            boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+            int bgTop = monoDark ? 0xFF0A0B0E : RTConfigTheme.withAlpha(RTConfigTheme.bgMain(), 255);
+            int bgBot = monoDark ? 0xFF040507 : RTConfigTheme.blend(bgTop, 0xFF000000, 0.35f);
+            int accent = monoDark ? 0xFFFFFFFF : RTConfigTheme.accent();
 
             drawGradient(0f, 0f, w, h, bgTop, bgBot);
 
-            // Subtle radial-style center glow bar + stylized geometric RT emblem (no font required at early boot)
             float cx = w * 0.5f;
             float cy = h * 0.44f;
-            float boxW = Math.min(260f, w * 0.6f);
-            float boxH = 88f;
-            float bx = cx - boxW * 0.5f;
-            float by = cy - boxH * 0.5f;
+            if (!monoDark) {
+                float boxW = Math.min(260f, w * 0.6f);
+                float boxH = 88f;
+                float bx = cx - boxW * 0.5f;
+                float by = cy - boxH * 0.5f;
+                drawSolid(bx, by, bx + boxW, by + boxH, RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 235));
+                drawSolid(bx, by, bx + boxW, by + 2.5f, RTConfigTheme.withAlpha(accent, 255));
+                drawSolid(bx, by + boxH - 1f, bx + boxW, by + boxH, RTConfigTheme.withAlpha(accent, 110));
+            }
 
-            drawSolid(bx, by, bx + boxW, by + boxH, RTConfigTheme.withAlpha(RTConfigTheme.bgCard(), 235));
-            drawSolid(bx, by, bx + boxW, by + 2.5f, RTConfigTheme.withAlpha(accent, 255));
-            drawSolid(bx, by + boxH - 1f, bx + boxW, by + boxH, RTConfigTheme.withAlpha(accent, 110));
-
-            // Geometric stylized diamond crest
-            float eSize = 18f;
+            // Minimal geometric white diamond emblem (safe before NanoVG init)
+            float eSize = monoDark ? 16f : 18f;
             float ex = cx;
-            float ey = cy - 8f;
-            drawSolid(ex - eSize, ey - eSize, ex + eSize, ey + eSize, RTConfigTheme.withAlpha(accent, 42));
-            drawSolid(ex - eSize * 0.65f, ey - eSize * 0.65f, ex + eSize * 0.65f, ey + eSize * 0.65f, RTConfigTheme.withAlpha(accent, 210));
-            drawSolid(ex - 4f, ey - 4f, ex + 4f, ey + 4f, 0xFFFFFFFF);
+            float ey = cy - 10f;
+            drawSolid(ex - eSize, ey - eSize, ex + eSize, ey + eSize, RTConfigTheme.withAlpha(accent, monoDark ? 24 : 42));
+            drawSolid(ex - eSize * 0.65f, ey - eSize * 0.65f, ex + eSize * 0.65f, ey + eSize * 0.65f, RTConfigTheme.withAlpha(accent, 220));
+            drawSolid(ex - 4f, ey - 4f, ex + 4f, ey + 4f, monoDark ? 0xFF090A0D : 0xFFFFFFFF);
 
             // Clean startup progress track
-            float barW = boxW - 44f;
+            float barW = Math.min(220f, w * 0.52f);
             float barX = cx - barW * 0.5f;
-            float barY = by + boxH - 18f;
-            drawSolid(barX, barY, barX + barW, barY + 4f, 0x30FFFFFF);
-            drawGradient(barX, barY, barX + barW * 0.55f, barY + 4f, RTConfigTheme.withAlpha(accent, 255), RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 255));
+            float barY = cy + 28f;
+            drawSolid(barX - 1f, barY - 1f, barX + barW + 1f, barY + 6f, 0x44FFFFFF);
+            drawSolid(barX, barY, barX + barW, barY + 5f, 0xCC0D0F14);
+            drawSolid(barX, barY, barX + barW * 0.58f, barY + 5f, monoDark ? 0xFFF8FAFC : RTConfigTheme.withAlpha(accent, 255));
 
             if (mc.fontRendererObj != null) {
                 GlStateManager.enableTexture2D();
-                String title = "RTConfig Client 1.8.9";
+                String title = "RTConfig";
                 int tw = mc.fontRendererObj.getStringWidth(title);
-                mc.fontRendererObj.drawStringWithShadow(title, cx - tw * 0.5f, barY - 15f, 0xFFF4F6FA);
+                mc.fontRendererObj.drawStringWithShadow(title, cx - tw * 0.5f, barY - 16f, 0xFFF8FAFC);
             }
 
             GlStateManager.shadeModel(GL11.GL_FLAT);
@@ -184,8 +186,8 @@ public final class RTConfigLoadingRenderer {
             final int idx = (int) ((System.currentTimeMillis() / 5500L) % pool.length);
             final String rawTip = pool[idx];
             final float cx = w * 0.5f;
-            final float cardW = Math.min(368f, Math.max(196f, w - 56f));
-            final float bottomY = h - 14f;
+            final float cardW = Math.min(420f, Math.max(220f, w - 56f));
+            final float bottomY = h - 18f;
             final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
             final boolean showTip = RTConfigMainMenuConfig.betterLoadingShowTips;
             final boolean showBar = RTConfigMainMenuConfig.betterLoadingAccentBar;
@@ -194,26 +196,58 @@ public final class RTConfigLoadingRenderer {
             NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                 NanoVGHelper nvg = NanoVGHelper.INSTANCE;
                 RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
+                boolean monoDark = RTConfigTheme.isDarkMonoTheme();
                 int titleCol = prof.lightSurface ? 0xFF0F172A : 0xFFF8FAFC;
                 int subCol = prof.lightSurface ? 0xFF475569 : 0xFFCBD5E1;
 
-                String fitTitle = fitText(nvg, vg, title, Math.max(120f, w - 48f), 13.5f, Fonts.SEMIBOLD);
-                String fitStage = fitText(nvg, vg, stage, Math.max(120f, w - 48f), 9.6f, Fonts.REGULAR);
-                nvg.drawCenteredText(vg, fitTitle, cx, h * 0.5f - 48f, titleCol, 13.5f, Fonts.SEMIBOLD);
-                nvg.drawCenteredText(vg, fitStage, cx, h * 0.5f - 28f, subCol, 9.6f, Fonts.REGULAR);
+                if (monoDark) {
+                    float logoSize = Math.max(52f, Math.min(84f, h * 0.24f));
+                    float logoCy = h * 0.36f;
+                    RTConfigMenuThemeFX.drawRtcLogo(nvg, vg, cx, logoCy, logoSize, 1.0f);
+                    nvg.drawCenteredText(vg, "RTConfig", cx, logoCy + logoSize * 0.62f, 0xFFF8FAFC,
+                            Math.max(13f, Math.min(20f, logoSize * 0.25f)), Fonts.BOLD);
 
-                RTConfigMenuThemeFX.drawCrystalSpinner(nvg, vg, cx, h * 0.5f + 10f, 10.5f, timeSec);
+                    float statusY = h * 0.64f;
+                    String fitTitle = fitText(nvg, vg, title, Math.max(140f, w - 48f), 11.4f, Fonts.MEDIUM);
+                    nvg.drawCenteredText(vg, fitTitle, cx, statusY, 0xFFEAECEF, 11.4f, Fonts.MEDIUM);
 
-                if (clampedProg >= 0) {
-                    float pw = Math.min(164f, Math.max(96f, w * 0.28f));
+                    float pw = Math.min(248f, Math.max(130f, w * 0.36f));
+                    float ph = 9.0f;
                     float px = cx - pw * 0.5f;
-                    float py = h * 0.5f + 33f;
-                    nvg.drawRoundedRect(vg, px, py, pw, 3.6f, 0x30FFFFFF, 1.8f);
-                    float fillW = Math.max(4f, pw * (clampedProg / 100f));
-                    nvg.drawGradientRoundedRect(vg, px, py, fillW, 3.6f,
-                            RTConfigTheme.withAlpha(prof.primary, 240),
-                            RTConfigTheme.withAlpha(prof.glowCore, 255),
-                            1.8f, NanoVGHelper.GradientDirection.RIGHT);
+                    float py = statusY + 14f;
+                    float pr = ph * 0.5f;
+
+                    nvg.drawRoundedRect(vg, px, py, pw, ph, 0xAA0A0C10, pr);
+                    nvg.drawHollowRoundRect(vg, px + 0.5f, py + 0.5f, pw - 1f, ph - 1f, 0x88FFFFFF, pr, 0.95f);
+
+                    float shownFrac = clampedProg >= 0
+                            ? Math.max(0.06f, clampedProg / 100f)
+                            : (0.28f + 0.14f * (float) (0.5 + 0.5 * Math.sin(timeSec * 2.4)));
+                    float fillW = Math.max(ph, (pw - 2f) * Math.min(1f, shownFrac));
+                    nvg.drawRoundedRect(vg, px + 1f, py + 1f, fillW, ph - 2f, 0xFFF8FAFC, (ph - 2f) * 0.5f);
+                    RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, px + 1f, py + 1f, fillW, ph - 2f, (ph - 2f) * 0.5f, 0.45f, 0xFFFFFFFF);
+
+                    String pctTxt = clampedProg >= 0 ? (clampedProg + "%") : fitText(nvg, vg, stage, pw, 9.6f, Fonts.REGULAR);
+                    nvg.drawCenteredText(vg, pctTxt, cx, py + ph + 13f, 0xFFEAECEF, 10.2f, Fonts.MEDIUM);
+                } else {
+                    String fitTitle = fitText(nvg, vg, title, Math.max(120f, w - 48f), 13.5f, Fonts.SEMIBOLD);
+                    String fitStage = fitText(nvg, vg, stage, Math.max(120f, w - 48f), 9.6f, Fonts.REGULAR);
+                    nvg.drawCenteredText(vg, fitTitle, cx, h * 0.5f - 48f, titleCol, 13.5f, Fonts.SEMIBOLD);
+                    nvg.drawCenteredText(vg, fitStage, cx, h * 0.5f - 28f, subCol, 9.6f, Fonts.REGULAR);
+
+                    RTConfigMenuThemeFX.drawCrystalSpinner(nvg, vg, cx, h * 0.5f + 10f, 10.5f, timeSec);
+
+                    if (clampedProg >= 0) {
+                        float pw = Math.min(164f, Math.max(96f, w * 0.28f));
+                        float px = cx - pw * 0.5f;
+                        float py = h * 0.5f + 33f;
+                        nvg.drawRoundedRect(vg, px, py, pw, 3.6f, 0x30FFFFFF, 1.8f);
+                        float fillW = Math.max(4f, pw * (clampedProg / 100f));
+                        nvg.drawGradientRoundedRect(vg, px, py, fillW, 3.6f,
+                                RTConfigTheme.withAlpha(prof.primary, 240),
+                                RTConfigTheme.withAlpha(prof.glowCore, 255),
+                                1.8f, NanoVGHelper.GradientDirection.RIGHT);
+                    }
                 }
 
                 RTConfigMenuThemeFX.drawTipBannerCard(nvg, vg, cx, bottomY, cardW,
@@ -286,11 +320,10 @@ public final class RTConfigLoadingRenderer {
         final String[] pool = ru ? TIPS_RU : TIPS_EN;
         final int idx = (int) ((System.currentTimeMillis() / 5500L) % pool.length);
         final String rawTip = pool[idx];
-        final float cardW = Math.min(368f, Math.max(196f, w - 56f));
-        final float bottomY = h - 14f;
+        final float cardW = Math.min(420f, Math.max(220f, w - 56f));
+        final float bottomY = h - 18f;
         final double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
 
-        // Compute crystal spinner position cleanly between vanilla status text and Cancel button
         float cancelBtnTop = (h * 0.25f) + 132f;
         if (screen instanceof GuiConnecting && (Object) screen instanceof GuiScreenAccessor) {
             List<GuiButton> btns = ((GuiScreenAccessor) (Object) screen).getButtonList();
@@ -309,11 +342,35 @@ public final class RTConfigLoadingRenderer {
             spinY = (h * 0.5f) + 14f;
             spinRadius = 10.5f;
         }
+        final boolean isConnecting = (screen instanceof GuiConnecting);
 
         try {
             NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
                 NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-                RTConfigMenuThemeFX.drawCrystalSpinner(nvg, vg, cx, spinY, spinRadius, timeSec);
+                if (RTConfigTheme.isDarkMonoTheme()) {
+                    float logoSize = Math.max(44f, Math.min(68f, h * 0.20f));
+                    float logoCy = isConnecting ? Math.max(46f, h * 0.24f) : (h * 0.32f);
+                    RTConfigMenuThemeFX.drawRtcLogo(nvg, vg, cx, logoCy, logoSize, 1.0f);
+                    nvg.drawCenteredText(vg, "RTConfig", cx, logoCy + logoSize * 0.62f, 0xFFF8FAFC,
+                            Math.max(11f, Math.min(16f, logoSize * 0.25f)), Fonts.BOLD);
+
+                    // Sleek monochrome animated pill bar
+                    float pw = Math.min(220f, Math.max(120f, w * 0.32f));
+                    float ph = 7.5f;
+                    float px = cx - pw * 0.5f;
+                    float py = isConnecting ? (spinY - 4f) : (h * 0.62f);
+                    float pr = ph * 0.5f;
+                    nvg.drawRoundedRect(vg, px, py, pw, ph, 0xAA0A0C10, pr);
+                    nvg.drawHollowRoundRect(vg, px + 0.5f, py + 0.5f, pw - 1f, ph - 1f, 0x80FFFFFF, pr, 0.9f);
+                    double phase = (timeSec * 0.65) % 1.0;
+                    float segW = pw * 0.38f;
+                    float travel = Math.max(0f, pw - 2f - segW);
+                    float sx = px + 1f + (float) (0.5 - 0.5 * Math.cos(phase * Math.PI * 2.0)) * travel;
+                    nvg.drawRoundedRect(vg, sx, py + 1f, segW, ph - 2f, 0xFFF8FAFC, (ph - 2f) * 0.5f);
+                    RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, sx, py + 1f, segW, ph - 2f, (ph - 2f) * 0.5f, 0.38f, 0xFFFFFFFF);
+                } else {
+                    RTConfigMenuThemeFX.drawCrystalSpinner(nvg, vg, cx, spinY, spinRadius, timeSec);
+                }
                 RTConfigMenuThemeFX.drawTipBannerCard(nvg, vg, cx, bottomY, cardW,
                         statusText, rawTip, showTip, showBar, timeSec);
             });

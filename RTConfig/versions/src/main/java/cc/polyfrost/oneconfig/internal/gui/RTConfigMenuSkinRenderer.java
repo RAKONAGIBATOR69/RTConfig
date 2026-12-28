@@ -386,6 +386,21 @@ public final class RTConfigMenuSkinRenderer {
     public static float[] computeGlassFrameRect(GuiScreen screen, int sw, int sh) {
         if (isServerOrWorldScreen(screen)) {
             boolean mp = (screen instanceof GuiMultiplayer);
+            boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+            if (monoDark) {
+                Minecraft mc = Minecraft.getMinecraft();
+                boolean inGameMp = mp && mc != null && mc.theWorld != null;
+                float dockReserve = inGameMp ? Math.min(98f, Math.max(78f, sw * 0.16f)) : 0f;
+                float frameW = Math.min(sw - (inGameMp ? dockReserve + 28f : 28f), Math.max(288f, Math.min(440f, sw * (inGameMp ? 0.66f : 0.78f))));
+                float frameX = inGameMp ? Math.min(sw - frameW - 14f, (sw - frameW + dockReserve) * 0.5f) : (sw - frameW) * 0.5f;
+                float frameY = 46f;
+                float botReserve = 36f;
+                float frameH = Math.max(96f, sh - frameY - botReserve);
+                float listTop = Math.round(frameY);
+                float listBottom = Math.round(frameY + frameH);
+                float scrollBarX = Math.round(frameX + frameW + 8f);
+                return new float[]{frameX, frameY, frameW, frameH, listTop, listBottom, scrollBarX};
+            }
             float minW = mp ? 352f : 304f;
             float maxW = mp ? 436f : 392f;
             float ratio = mp ? 0.80f : 0.72f;
@@ -428,7 +443,7 @@ public final class RTConfigMenuSkinRenderer {
         GuiScreen cur = mc != null ? mc.currentScreen : null;
         if (isServerOrWorldScreen(cur)) {
             float[] rect = computeGlassFrameRect(cur, sw, sh);
-            return Math.max(200, Math.round(rect[2] - 58f));
+            return Math.max(200, Math.round(rect[2] - (RTConfigTheme.isDarkMonoTheme() ? 24f : 58f)));
         }
         if (isControlsScreen(cur)) {
             return 220;
@@ -445,7 +460,59 @@ public final class RTConfigMenuSkinRenderer {
 
     public static void layoutMultiplayerButtons(List<GuiButton> buttons, int sw, int sh) {
         if (buttons == null || buttons.isEmpty()) return;
-        GuiScreen cur = Minecraft.getMinecraft() != null ? Minecraft.getMinecraft().currentScreen : null;
+        Minecraft mc = Minecraft.getMinecraft();
+        GuiScreen cur = mc != null ? mc.currentScreen : null;
+        boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+        if (monoDark && cur instanceof GuiMultiplayer) {
+            float[] rect = computeGlassFrameRect(cur, sw, sh);
+            float frameX = rect[0];
+            float frameY = rect[1];
+            float frameW = rect[2];
+            boolean inGame = (mc.theWorld != null);
+
+            // Top-right "+ Add Server" pill aligned with the header
+            int addW = Math.min(118, Math.max(82, Math.round(frameW * 0.28f)));
+            int addX = Math.round(frameX + frameW - addW);
+            int addY = 16;
+            GuiButton addBtn = findButton(buttons, 3);
+            if (addBtn != null) {
+                addBtn.xPosition = addX;
+                addBtn.yPosition = addY;
+                addBtn.width = addW;
+                addBtn.height = 20;
+            }
+
+            if (inGame) {
+                // Floating left vertical action dock (Join, Edit, Delete, Refresh) matching Reference #6
+                int dockW = Math.min(92, Math.max(72, Math.round(frameX - 16f)));
+                int dockX = Math.max(6, Math.round(frameX - dockW - 10f));
+                int dockStartY = Math.round(frameY + 6f);
+                int dockH = 21;
+                int dockGap = 4;
+                int[] dockIds = {1, 7, 2, 8};
+                for (int i = 0; i < dockIds.length; i++) {
+                    GuiButton b = findButton(buttons, dockIds[i]);
+                    if (b != null) {
+                        b.xPosition = dockX;
+                        b.yPosition = dockStartY + i * (dockH + dockGap);
+                        b.width = dockW;
+                        b.height = dockH;
+                    }
+                }
+                // Compact bottom-center Direct Connect & Back pills
+                int botY = sh - 28;
+                int[] botIds = {4, 0};
+                layoutButtonRowByIds(buttons, botIds, Math.round(frameX + frameW * 0.5f - 106), botY, 212, 20, 8);
+            } else {
+                // Main Menu Multiplayer: sleek single bottom row with compact pills
+                int rowW = Math.min(sw - 16, Math.max(280, Math.round(frameW)));
+                int startX = Math.round(frameX + (frameW - rowW) * 0.5f);
+                int[] rowIds = {1, 7, 2, 8, 4, 0};
+                layoutButtonRowByIds(buttons, rowIds, startX, sh - 28, rowW, 20, 5);
+            }
+            return;
+        }
+
         float frameW;
         if (cur instanceof GuiMultiplayer) {
             frameW = computeGlassFrameRect(cur, sw, sh)[2];
@@ -471,6 +538,27 @@ public final class RTConfigMenuSkinRenderer {
     public static void layoutSelectWorldButtons(List<GuiButton> buttons, int sw, int sh) {
         if (buttons == null || buttons.isEmpty()) return;
         GuiScreen cur = Minecraft.getMinecraft() != null ? Minecraft.getMinecraft().currentScreen : null;
+        if (RTConfigTheme.isDarkMonoTheme() && cur instanceof GuiSelectWorld) {
+            float[] rect = computeGlassFrameRect(cur, sw, sh);
+            float frameX = rect[0];
+            float frameW = rect[2];
+
+            // Top-right "+ Create New World" pill aligned with the header
+            int createW = Math.min(118, Math.max(82, Math.round(frameW * 0.28f)));
+            GuiButton createBtn = findButton(buttons, 3);
+            if (createBtn != null) {
+                createBtn.xPosition = Math.round(frameX + frameW - createW);
+                createBtn.yPosition = 16;
+                createBtn.width = createW;
+                createBtn.height = 20;
+            }
+            // Bottom single sleek row: Play (primary), Rename/Edit, Delete, Re-Create, Cancel
+            int rowW = Math.min(sw - 16, Math.max(272, Math.round(frameW)));
+            int startX = Math.round(frameX + (frameW - rowW) * 0.5f);
+            int[] rowIds = {1, 6, 2, 7, 0};
+            layoutButtonRowByIds(buttons, rowIds, startX, sh - 28, rowW, 20, 6);
+            return;
+        }
         float frameW;
         if (cur instanceof GuiSelectWorld) {
             frameW = computeGlassFrameRect(cur, sw, sh)[2];
@@ -491,6 +579,13 @@ public final class RTConfigMenuSkinRenderer {
 
         int[] row2Ids = {6, 2, 7, 0}; // Rename, Delete, Re-Create, Cancel
         layoutButtonRowByIds(buttons, row2Ids, startX, row2Y, rowW, btnH, gap);
+    }
+
+    private static GuiButton findButton(List<GuiButton> buttons, int id) {
+        for (GuiButton b : buttons) {
+            if (b != null && b.id == id) return b;
+        }
+        return null;
     }
 
     public static void layoutControlsButtons(List<GuiButton> buttons, int sw, int sh) {
@@ -542,6 +637,10 @@ public final class RTConfigMenuSkinRenderer {
 
         Minecraft mc = Minecraft.getMinecraft();
         GuiScreen cur = mc != null ? mc.currentScreen : null;
+        if (RTConfigTheme.isDarkMonoTheme() && isServerOrWorldScreen(cur)) {
+            // Reference design floats translucent row cards directly over the monochrome backdrop without an outer box
+            return true;
+        }
         float openProg = getScreenOpenProgress();
         double timeSec = (System.currentTimeMillis() % 120000L) / 1000.0;
         final RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
@@ -804,23 +903,34 @@ public final class RTConfigMenuSkinRenderer {
                 sc = ScissorHelper.INSTANCE.scissor(vg, scX, scY, scW, scH);
             }
 
-            // Reorder up/down buttons for Multiplayer rows
-            if (isServer && (rowHov || upHov || downHov)) {
+            // Reorder up/down buttons for Multiplayer rows (always visible in Dark monochrome reference mode)
+            boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+            if (isServer && (monoDark || rowHov || upHov || downHov)) {
                 if (canMoveUp) {
-                    int mBg = upHov ? RTConfigTheme.accent() : RTConfigTheme.bgInput();
-                    int mBr = upHov ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
-                    int mCol = upHov ? RTConfigTheme.onAccent(255) : RTConfigTheme.text85();
-                    nvg.drawRoundedRect(vg, upCx - 7.5f, starCy - 7.5f, 15f, 15f, mBg, 4.5f);
-                    nvg.drawHollowRoundRect(vg, upCx - 7.5f, starCy - 7.5f, 15f, 15f, mBr, 4.5f, 0.9f);
-                    nvg.drawTriangle(vg, upCx, starCy - 2.8f, upCx - 3.6f, starCy + 2.4f, upCx + 3.6f, starCy + 2.4f, mCol);
+                    if (monoDark) {
+                        int mCol = upHov ? 0xFFFFFFFF : 0xB8FFFFFF;
+                        nvg.drawSvg(vg, SVGs.CHEVRON_UP, upCx - 5f, starCy - 5f, 10f, 10f, mCol);
+                    } else {
+                        int mBg = upHov ? RTConfigTheme.accent() : RTConfigTheme.bgInput();
+                        int mBr = upHov ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
+                        int mCol = upHov ? RTConfigTheme.onAccent(255) : RTConfigTheme.text85();
+                        nvg.drawRoundedRect(vg, upCx - 7.5f, starCy - 7.5f, 15f, 15f, mBg, 4.5f);
+                        nvg.drawHollowRoundRect(vg, upCx - 7.5f, starCy - 7.5f, 15f, 15f, mBr, 4.5f, 0.9f);
+                        nvg.drawTriangle(vg, upCx, starCy - 2.8f, upCx - 3.6f, starCy + 2.4f, upCx + 3.6f, starCy + 2.4f, mCol);
+                    }
                 }
                 if (canMoveDown) {
-                    int mBg = downHov ? RTConfigTheme.accent() : RTConfigTheme.bgInput();
-                    int mBr = downHov ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
-                    int mCol = downHov ? RTConfigTheme.onAccent(255) : RTConfigTheme.text85();
-                    nvg.drawRoundedRect(vg, downCx - 7.5f, starCy - 7.5f, 15f, 15f, mBg, 4.5f);
-                    nvg.drawHollowRoundRect(vg, downCx - 7.5f, starCy - 7.5f, 15f, 15f, mBr, 4.5f, 0.9f);
-                    nvg.drawTriangle(vg, downCx - 3.6f, starCy - 2.4f, downCx + 3.6f, starCy - 2.4f, downCx, starCy + 2.8f, mCol);
+                    if (monoDark) {
+                        int mCol = downHov ? 0xFFFFFFFF : 0xB8FFFFFF;
+                        nvg.drawSvg(vg, SVGs.CHEVRON_DOWN, downCx - 5f, starCy - 5f, 10f, 10f, mCol);
+                    } else {
+                        int mBg = downHov ? RTConfigTheme.accent() : RTConfigTheme.bgInput();
+                        int mBr = downHov ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
+                        int mCol = downHov ? RTConfigTheme.onAccent(255) : RTConfigTheme.text85();
+                        nvg.drawRoundedRect(vg, downCx - 7.5f, starCy - 7.5f, 15f, 15f, mBg, 4.5f);
+                        nvg.drawHollowRoundRect(vg, downCx - 7.5f, starCy - 7.5f, 15f, 15f, mBr, 4.5f, 0.9f);
+                        nvg.drawTriangle(vg, downCx - 3.6f, starCy - 2.4f, downCx + 3.6f, starCy - 2.4f, downCx, starCy + 2.8f, mCol);
+                    }
                 }
             }
 
@@ -977,30 +1087,37 @@ public final class RTConfigMenuSkinRenderer {
                     pingLabel = pingMs + "ms";
                 }
 
+                boolean monoDark = RTConfigTheme.isDarkMonoTheme();
                 float barsW = 14f;
                 float barsX = cardRight - barsW;
                 float barsBaseY = topRowMidY + 4.5f;
                 int emptyBarCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFF475569, 130);
+                int drawBarCol = (monoDark && pingMs >= 0L) ? 0xFFF8FAFC : pingCol;
                 for (int b = 0; b < 5; b++) {
                     float bh = 2.6f + b * 1.6f;
                     float bx = barsX + b * 2.9f;
                     float by = barsBaseY - bh;
-                    nvg.drawRoundedRect(vg, bx, by, 2.0f, bh, b < bars ? pingCol : emptyBarCol, 0.8f);
+                    nvg.drawRoundedRect(vg, bx, by, 2.0f, bh, b < bars ? drawBarCol : emptyBarCol, 0.8f);
                 }
 
                 float msW = nvg.getTextWidth(vg, pingLabel, 8.6f, Fonts.SEMIBOLD);
-                float msX = barsX - msW - 5f;
-                nvg.drawText(vg, pingLabel, msX, topRowMidY + 0.5f, pingCol, 8.6f, Fonts.SEMIBOLD);
+                float msX = barsX - msW - 6f;
+                nvg.drawText(vg, pingLabel, msX, topRowMidY + 0.5f, (monoDark && pingMs >= 0L) ? 0xFFEAECEF : pingCol, 8.6f, Fonts.SEMIBOLD);
 
                 if (!popText.isEmpty()) {
-                    float popW = nvg.getTextWidth(vg, popText, 9.0f, Fonts.SEMIBOLD) + 9f;
-                    float popX = msX - popW - 5f;
-                    int popBg = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFE2E8F0 : 0xFF0F172A, prof.lightSurface ? 210 : 165);
-                    int popBr = RTConfigTheme.withAlpha(prof.secondary, 110);
-                    int popTxt = prof.lightSurface ? 0xFF1E293B : 0xFFE2E8F0;
-                    nvg.drawRoundedRect(vg, popX, topRowMidY - 5.5f, popW, 12.5f, popBg, 3.8f);
-                    nvg.drawHollowRoundRect(vg, popX, topRowMidY - 5.5f, popW, 12.5f, popBr, 3.8f, 0.75f);
-                    nvg.drawText(vg, popText, popX + 4.5f, topRowMidY + 0.8f, popTxt, 9.0f, Fonts.SEMIBOLD);
+                    float popW = nvg.getTextWidth(vg, popText, 9.0f, Fonts.SEMIBOLD) + (monoDark ? 14f : 9f);
+                    float popX = msX - popW - (monoDark ? 8f : 5f);
+                    if (monoDark) {
+                        nvg.drawSvg(vg, SVGs.USERS_02, popX, topRowMidY - 4.2f, 9f, 9f, 0xFFD0D5DD);
+                        nvg.drawText(vg, popText, popX + 12f, topRowMidY + 0.6f, 0xFFEAECEF, 8.8f, Fonts.MEDIUM);
+                    } else {
+                        int popBg = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFE2E8F0 : 0xFF0F172A, prof.lightSurface ? 210 : 165);
+                        int popBr = RTConfigTheme.withAlpha(prof.secondary, 110);
+                        int popTxt = prof.lightSurface ? 0xFF1E293B : 0xFFE2E8F0;
+                        nvg.drawRoundedRect(vg, popX, topRowMidY - 5.5f, popW, 12.5f, popBg, 3.8f);
+                        nvg.drawHollowRoundRect(vg, popX, topRowMidY - 5.5f, popW, 12.5f, popBr, 3.8f, 0.75f);
+                        nvg.drawText(vg, popText, popX + 4.5f, topRowMidY + 0.8f, popTxt, 9.0f, Fonts.SEMIBOLD);
+                    }
                 }
             }
 
@@ -1100,23 +1217,42 @@ public final class RTConfigMenuSkinRenderer {
                         hovThumb, hovUp, hovDown);
             }
 
-            // 2. Lower Glass Sub-Capsule (LAN Scan with pulsing rings on Multiplayer / Local Saves on Singleplayer)
-            if (cur instanceof GuiMultiplayer) {
-                String lanTxt = RTConfigI18n.tr("Scanning for games on your local network");
-                float boxW = Math.min(frameW - 22f, 248f);
-                float boxH = 26f;
-                float boxY = frameY + frameH - boxH - 7f;
-                RTConfigMenuThemeFX.drawGlassSubCapsule(nvg, vg, frameX + frameW * 0.5f, boxY, boxW, boxH, lanTxt, true, timeSec, openProg);
-            } else {
-                String worldsTxt = RTConfigI18n.tr("Local Saves") + ": " + Math.max(0, itemCount);
-                float boxW = Math.min(frameW - 32f, 192f);
-                float boxH = 21f;
-                float boxY = frameY + frameH - boxH - 8f;
-                RTConfigMenuThemeFX.drawGlassSubCapsule(nvg, vg, frameX + frameW * 0.5f, boxY, boxW, boxH, worldsTxt, false, timeSec, openProg);
-            }
+            // 2. Monochrome Reference Header & In-Game Left Action Dock Pointer OR classic crown capsule
+            if (RTConfigTheme.isDarkMonoTheme()) {
+                boolean isMp = (cur instanceof GuiMultiplayer);
+                boolean ru = RTConfigI18n.isRussian();
+                SVG hdrIcon = isMp ? SVGs.USERS_02 : SVGs.MENU_CUBE;
+                String hdrTitle = isMp ? (ru ? "Мультиплеер" : "Multiplayer") : (ru ? "Одиночная игра" : "Singleplayer");
+                String hdrSub = isMp ? (ru ? "Список серверов" : "Server list") : (ru ? "Выберите мир" : "Select a world");
+                float hx = frameX + 2f;
+                float hy = 12f;
+                nvg.drawSvg(vg, hdrIcon, hx, hy + 2f, 20f, 20f, 0xFFFFFFFF);
+                nvg.drawText(vg, hdrTitle, hx + 28f, hy + 7.5f, 0xFFF8FAFC, 12.5f, Fonts.SEMIBOLD);
+                nvg.drawText(vg, hdrSub, hx + 28f, hy + 20.5f, 0xFFA6ADB9, 8.6f, Fonts.REGULAR);
 
-            // 3. Top Centered Protruding Crown Capsule Pill ("Play Multiplayer" / "Singleplayer")
-            RTConfigMenuThemeFX.drawCrownHeaderPill(nvg, vg, frameX, frameY, frameW, crownTitle, crownIcon, timeSec, openProg);
+                // In-game Multiplayer: subtle triangular pointer from the left floating action dock to the selected row
+                if (isMp && mc != null && mc.theWorld != null) {
+                    float dockX = frameX - 10f;
+                    float ptrY = frameY + 22f;
+                    nvg.drawTriangle(vg, dockX, ptrY - 4f, dockX, ptrY + 4f, dockX + 5.5f, ptrY, 0xCCFFFFFF);
+                }
+            } else {
+                // Lower Glass Sub-Capsule (LAN Scan / Local Saves)
+                if (cur instanceof GuiMultiplayer) {
+                    String lanTxt = RTConfigI18n.tr("Scanning for games on your local network");
+                    float boxW = Math.min(frameW - 22f, 248f);
+                    float boxH = 26f;
+                    float boxY = frameY + frameH - boxH - 7f;
+                    RTConfigMenuThemeFX.drawGlassSubCapsule(nvg, vg, frameX + frameW * 0.5f, boxY, boxW, boxH, lanTxt, true, timeSec, openProg);
+                } else {
+                    String worldsTxt = RTConfigI18n.tr("Local Saves") + ": " + Math.max(0, itemCount);
+                    float boxW = Math.min(frameW - 32f, 192f);
+                    float boxH = 21f;
+                    float boxY = frameY + frameH - boxH - 8f;
+                    RTConfigMenuThemeFX.drawGlassSubCapsule(nvg, vg, frameX + frameW * 0.5f, boxY, boxW, boxH, worldsTxt, false, timeSec, openProg);
+                }
+                RTConfigMenuThemeFX.drawCrownHeaderPill(nvg, vg, frameX, frameY, frameW, crownTitle, crownIcon, timeSec, openProg);
+            }
 
             float textW = nvg.getTextWidth(vg, crownTitle, 10.6f, Fonts.SEMIBOLD);
             float pillW = Math.min(frameW - 32f, Math.max(132f, textW + 10.5f + 6.5f + 34f));
@@ -1324,34 +1460,40 @@ public final class RTConfigMenuSkinRenderer {
                             hoverAnim * 0.85f, alphaScale, button.enabled, false, false);
                 }
 
-                // Glowing bottom-track slider + haloed white orb thumb
+                // Sleek monochrome white slider OR glowing themed bottom-track slider
+                boolean monoDarkSlider = RTConfigTheme.isDarkMonoTheme();
                 float padX = 11f;
                 float trackW = Math.max(14f, bw - padX * 2f);
-                float trackH = 3.2f;
-                float trackY = by + bh - 5.2f;
+                float trackH = monoDarkSlider ? 3.8f : 3.2f;
+                float trackY = by + bh - (monoDarkSlider ? 5.8f : 5.2f);
                 nvg.drawRoundedRect(vg, bx + padX, trackY, trackW, trackH,
-                        RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFCBD5E1 : 0xFF000000, 120), 1.6f);
-                nvg.drawHollowRoundRect(vg, bx + padX, trackY, trackW, trackH,
-                        RTConfigTheme.withAlpha(0xFFFFFFFF, 30), 1.6f, 0.7f);
+                        monoDarkSlider ? 0x30FFFFFF : RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFCBD5E1 : 0xFF000000, 120), trackH * 0.5f);
                 if (frac > 0.004f) {
                     float fillW = Math.max(trackH, trackW * frac);
-                    nvg.drawRoundedRect(vg, bx + padX - 1f, trackY - 1.2f, fillW + 2f, trackH + 2.4f,
-                            RTConfigTheme.withAlpha(prof.primary, Math.round(alphaScale * (45f + hoverAnim * 45f))), 2.5f);
-                    nvg.drawGradientRoundedRect(vg, bx + padX, trackY, fillW, trackH,
-                            RTConfigTheme.withAlpha(prof.primary, Math.round(alphaScale * 245f)),
-                            RTConfigTheme.withAlpha(prof.glowCore, Math.round(alphaScale * 255f)),
-                            1.6f, NanoVGHelper.GradientDirection.RIGHT);
+                    if (monoDarkSlider) {
+                        nvg.drawRoundedRect(vg, bx + padX, trackY, fillW, trackH, 0xFFF4F6FA, trackH * 0.5f);
+                    } else {
+                        nvg.drawRoundedRect(vg, bx + padX - 1f, trackY - 1.2f, fillW + 2f, trackH + 2.4f,
+                                RTConfigTheme.withAlpha(prof.primary, Math.round(alphaScale * (45f + hoverAnim * 45f))), 2.5f);
+                        nvg.drawGradientRoundedRect(vg, bx + padX, trackY, fillW, trackH,
+                                RTConfigTheme.withAlpha(prof.primary, Math.round(alphaScale * 245f)),
+                                RTConfigTheme.withAlpha(prof.glowCore, Math.round(alphaScale * 255f)),
+                                1.6f, NanoVGHelper.GradientDirection.RIGHT);
+                    }
                 }
 
                 float thumbCx = bx + padX + trackW * frac;
                 float thumbCy = trackY + trackH * 0.5f;
-                if (button.enabled) {
+                if (button.enabled && !monoDarkSlider) {
                     nvg.drawCircle(vg, thumbCx, thumbCy, 6.8f + hoverAnim * 2.2f,
                             RTConfigTheme.withAlpha(prof.primary, Math.round(alphaScale * (70f + hoverAnim * 75f))));
                     nvg.drawCircle(vg, thumbCx, thumbCy, 4.8f + hoverAnim * 0.9f,
                             RTConfigTheme.withAlpha(prof.glowCore, Math.round(alphaScale * 135f)));
+                } else if (button.enabled && monoDarkSlider) {
+                    nvg.drawCircle(vg, thumbCx, thumbCy, 5.4f + hoverAnim * 1.4f,
+                            RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (38f + hoverAnim * 35f))));
                 }
-                float knobR = button.enabled ? (3.4f + hoverAnim * 0.65f) : 2.8f;
+                float knobR = button.enabled ? (monoDarkSlider ? (3.8f + hoverAnim * 0.7f) : (3.4f + hoverAnim * 0.65f)) : 2.8f;
                 nvg.drawCircle(vg, thumbCx, thumbCy, knobR,
                         RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (button.enabled ? 255f : 165f))));
             } else if (controlsKeybind) {

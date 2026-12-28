@@ -1059,6 +1059,12 @@ public class RTConfigMainMenuRenderer {
         final RTConfigMenuThemeFX.ThemeVisualProfile activeProf = RTConfigMenuThemeFX.getActiveProfile();
         final double timeSec = (now % 120000L) / 1000.0;
 
+        if (RTConfigTheme.isDarkMonoTheme()) {
+            renderMonochromeReferenceMainMenu(gui, width, height, mouseX, mouseY, now, dt, uiScale, animateOpen, leftMouseDown, timeSec);
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            return;
+        }
+
         computeResponsiveSlotRects(list, width, height, 6, height - 6, lastRenderedSlotRects);
 
         MenuButtonSlot logoSlot = null;
@@ -1172,6 +1178,183 @@ public class RTConfigMainMenuRenderer {
         }
 
         GlStateManager.color(1f, 1f, 1f, 1f);
+    }
+
+    private void renderMonochromeReferenceMainMenu(GuiMainMenu gui, int width, int height,
+                                                   int mouseX, int mouseY, long now, float dt,
+                                                   float uiScale, boolean animateOpen, boolean leftMouseDown, double timeSec) {
+        final float openProg = animateOpen ? easeOutExpo(Math.min(1f, (now - mainMenuOpenMs) / 380f)) : 1f;
+        final float logoSize = Math.max(56f, Math.min(126f, 98f * uiScale));
+        final float logoCx = width * 0.5f;
+        final float logoCy = height * 0.37f - (1f - openProg) * (10f * uiScale);
+        final float titleSize = Math.max(13f, Math.min(24f, 19f * uiScale));
+
+        if (RTConfigMainMenuConfig.logoStyle == 1) {
+            draw3DLogoBlock(width, height, logoCx, logoCy, logoSize * 0.72f, timeSec, openProg);
+        }
+
+        final int[] dockIds = {
+                ACTION_SINGLEPLAYER,
+                ACTION_MULTIPLAYER,
+                ACTION_RTCONFIG,
+                ACTION_OPTIONS,
+                ACTION_QUIT
+        };
+        final boolean ru = RTConfigI18n.isRussian();
+        final String[] dockLabels = ru
+                ? new String[]{"Одиночная игра", "Мультиплеер", "Моды и конфиг", "Настройки", "Выход"}
+                : new String[]{"Singleplayer", "Multiplayer", "Mods & Config", "Settings", "Quit"};
+        final SVG[] dockIcons = {
+                SVGs.MENU_PLAY,
+                SVGs.USERS_02,
+                SVGs.MENU_MODS,
+                SVGs.MENU_SETTINGS,
+                SVGs.X_CLOSE
+        };
+
+        lastRenderedSlotRects.clear();
+        setRect(brandPillRect, 0f, 0f, 0f, 0f);
+        setRect(accountPillRect, 0f, 0f, 0f, 0f);
+        setRect(themePillRect, 0f, 0f, 0f, 0f);
+        setRect(langBtnRect, 0f, 0f, 0f, 0f);
+        setRect(editBtnRect, 0f, 0f, 0f, 0f);
+        setRect(settingsBtnRect, 0f, 0f, 0f, 0f);
+
+        final float btnSz = Math.max(30f, Math.min(44f, 38f * uiScale));
+        final float gap = Math.max(7f, Math.min(12f, 9f * uiScale));
+        final float totalDockW = dockIds.length * btnSz + (dockIds.length - 1) * gap;
+        final float dockStartX = (width - totalDockW) * 0.5f;
+        final float dockY = height - Math.max(20f, 24f * uiScale) - btnSz + (1f - openProg) * (10f * uiScale);
+        final float btnR = Math.max(7f, btnSz * 0.26f);
+
+        for (int i = 0; i < dockIds.length; i++) {
+            int bx = Math.round(dockStartX + i * (btnSz + gap));
+            int by = Math.round(dockY);
+            int bw = Math.round(btnSz);
+            lastRenderedSlotRects.put(dockIds[i], new int[]{bx, by, bw, bw});
+        }
+
+        // Clicking centered logo/title opens RTConfig dashboard
+        setRect(brandPillRect, logoCx - logoSize * 0.65f, logoCy - logoSize * 0.55f,
+                logoSize * 1.3f, logoSize * 1.25f + titleSize);
+
+        NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+            NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+
+            // 1. Centered white geometric RTC logo + crisp RTConfig wordmark
+            if (RTConfigMainMenuConfig.logoStyle != 1) {
+                RTConfigMenuThemeFX.drawRtcLogo(nvg, vg, logoCx, logoCy, logoSize, openProg);
+            }
+            nvg.drawCenteredText(vg, "RTConfig", logoCx, logoCy + logoSize * 0.58f,
+                    scaleAlpha(0xFFF8FAFC, openProg), titleSize, Fonts.BOLD);
+
+            // 2. Bottom-center 5 square icon buttons + floating tooltip above hovered button
+            int hoveredIdx = -1;
+            float hoveredAnim = 0f;
+            float hoveredCx = 0f;
+            for (int i = 0; i < dockIds.length; i++) {
+                int id = dockIds[i];
+                int[] rect = lastRenderedSlotRects.get(id);
+                float bx = rect[0];
+                float by = rect[1];
+                float bw = rect[2];
+                float bh = rect[3];
+                boolean hov = mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh;
+                boolean prs = hov && leftMouseDown;
+
+                float prevAnim = hoverAnims.containsKey(id) ? hoverAnims.get(id) : 0f;
+                float nextAnim = prevAnim + ((hov ? 1f : 0f) - prevAnim) * Math.min(1f, dt * 18f);
+                hoverAnims.put(id, nextAnim);
+
+                float lift = prs ? 0.6f : (-nextAnim * 1.0f);
+                float drawY = by + lift;
+
+                if (nextAnim > 0.03f) {
+                    RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, bx, drawY, bw, bh, btnR, nextAnim * openProg, 0xFFFFFFFF);
+                }
+                int fill = scaleAlpha(RTConfigTheme.blend(0xB80E1016, 0xDD1A1E28, nextAnim), openProg);
+                int border = scaleAlpha(RTConfigTheme.blend(0x34FFFFFF, 0xF8FFFFFF, nextAnim), openProg);
+                nvg.drawRoundedRect(vg, bx, drawY, bw, bh, fill, btnR);
+                nvg.drawHollowRoundRect(vg, bx + 0.5f, drawY + 0.5f, bw - 1f, bh - 1f, border, btnR, 1.0f + nextAnim * 0.55f);
+
+                float iconSz = Math.max(13f, bw * 0.44f);
+                int iconCol = scaleAlpha(RTConfigTheme.blend(0xFFC8CDD6, 0xFFFFFFFF, nextAnim), openProg);
+                nvg.drawSvg(vg, dockIcons[i], bx + (bw - iconSz) * 0.5f, drawY + (bh - iconSz) * 0.5f, iconSz, iconSz, iconCol);
+
+                if (hov || nextAnim > hoveredAnim) {
+                    if (hov) {
+                        hoveredIdx = i;
+                        hoveredAnim = Math.max(0.85f, nextAnim);
+                        hoveredCx = bx + bw * 0.5f;
+                    } else if (hoveredIdx < 0 && nextAnim > 0.08f) {
+                        hoveredIdx = i;
+                        hoveredAnim = nextAnim;
+                        hoveredCx = bx + bw * 0.5f;
+                    }
+                }
+            }
+            if (hoveredIdx >= 0 && hoveredAnim > 0.06f) {
+                RTConfigMenuThemeFX.drawFloatingTooltipPill(nvg, vg, hoveredCx, dockY - 3f,
+                        dockLabels[hoveredIdx], hoveredAnim * openProg);
+            }
+
+            // 3. Bottom-left Language dropdown pill
+            float pillH = Math.max(23f, Math.min(28f, 25f * uiScale));
+            float pillY = dockY + (btnSz - pillH) * 0.5f;
+            float pillR = Math.min(9f, pillH * 0.36f);
+            float pillFont = Math.max(8.4f, Math.min(10.8f, pillH * 0.38f));
+            String langText = ru ? "Русский" : "English";
+            float langW = Math.max(78f, nvg.getTextWidth(vg, langText, pillFont, Fonts.MEDIUM) + 46f);
+            float langX = Math.max(16f, 22f * uiScale);
+            setRect(langBtnRect, langX, pillY, langW, pillH);
+            boolean langHov = mouseX >= langX && mouseX <= langX + langW && mouseY >= pillY && mouseY <= pillY + pillH;
+            float langAnim = RTConfigStudioWidgets.smoothHover("mm_mono_lang", langHov);
+            if (langAnim > 0.04f) {
+                RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, langX, pillY, langW, pillH, pillR, langAnim * 0.72f * openProg, 0xFFFFFFFF);
+            }
+            nvg.drawRoundedRect(vg, langX, pillY, langW, pillH,
+                    scaleAlpha(RTConfigTheme.blend(0xB20E1016, 0xDD1A1E28, langAnim), openProg), pillR);
+            nvg.drawHollowRoundRect(vg, langX + 0.5f, pillY + 0.5f, langW - 1f, pillH - 1f,
+                    scaleAlpha(RTConfigTheme.blend(0x30FFFFFF, 0xE6FFFFFF, langAnim), openProg), pillR, 0.95f + langAnim * 0.45f);
+            float gSz = Math.max(10f, pillH * 0.46f);
+            nvg.drawSvg(vg, SVGs.MENU_EARTH, langX + 9f, pillY + (pillH - gSz) * 0.5f, gSz, gSz,
+                    scaleAlpha(RTConfigTheme.blend(0xFFD0D5DD, 0xFFFFFFFF, langAnim), openProg));
+            nvg.drawText(vg, langText, langX + 13f + gSz, pillY + pillH * 0.5f + 0.45f,
+                    scaleAlpha(0xFFF4F6FA, openProg), pillFont, Fonts.MEDIUM);
+            nvg.drawSvg(vg, SVGs.CHEVRON_DOWN, langX + langW - 16f, pillY + (pillH - 9f) * 0.5f, 9f, 9f,
+                    scaleAlpha(0xFFB8BEC8, openProg));
+
+            // 4. Bottom-right Account dropdown pill (with floating tooltip on hover)
+            if (!RTConfigMainMenuConfig.hideAccountSwitcher) {
+                String activeUser = RTConfigAccountManager.INSTANCE.getActiveUsername();
+                if (activeUser == null || activeUser.trim().isEmpty()) activeUser = "Player";
+                String shownUser = fitTextWidth(nvg, vg, activeUser, 118f * uiScale, pillFont, Fonts.MEDIUM);
+                float accW = Math.max(92f, nvg.getTextWidth(vg, shownUser, pillFont, Fonts.MEDIUM) + 52f);
+                float accX = width - Math.max(16f, 22f * uiScale) - accW;
+                setRect(accountPillRect, accX, pillY, accW, pillH);
+                boolean accHov = mouseX >= accX && mouseX <= accX + accW && mouseY >= pillY && mouseY <= pillY + pillH;
+                float accAnim = RTConfigStudioWidgets.smoothHover("mm_mono_acc", accHov);
+                if (accAnim > 0.04f) {
+                    RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, accX, pillY, accW, pillH, pillR, accAnim * 0.85f * openProg, 0xFFFFFFFF);
+                }
+                nvg.drawRoundedRect(vg, accX, pillY, accW, pillH,
+                        scaleAlpha(RTConfigTheme.blend(0xB20E1016, 0xDD1A1E28, accAnim), openProg), pillR);
+                nvg.drawHollowRoundRect(vg, accX + 0.5f, pillY + 0.5f, accW - 1f, pillH - 1f,
+                        scaleAlpha(RTConfigTheme.blend(0x30FFFFFF, 0xE6FFFFFF, accAnim), openProg), pillR, 0.95f + accAnim * 0.45f);
+                float uSz = Math.max(10f, pillH * 0.46f);
+                nvg.drawSvg(vg, SVGs.USER_SWITCH_FILL, accX + 9f, pillY + (pillH - uSz) * 0.5f, uSz, uSz,
+                        scaleAlpha(0xFFEAECEF, openProg));
+                nvg.drawText(vg, shownUser, accX + 13f + uSz, pillY + pillH * 0.5f + 0.45f,
+                        scaleAlpha(0xFFF4F6FA, openProg), pillFont, Fonts.MEDIUM);
+                nvg.drawCircle(vg, accX + accW - 22f, pillY + pillH * 0.5f, 2.5f, scaleAlpha(0xFF4ADE80, openProg));
+                nvg.drawSvg(vg, SVGs.CHEVRON_DOWN, accX + accW - 15f, pillY + (pillH - 9f) * 0.5f, 9f, 9f,
+                        scaleAlpha(0xFFB8BEC8, openProg));
+                if (accAnim > 0.06f) {
+                    RTConfigMenuThemeFX.drawFloatingTooltipPill(nvg, vg, accX + accW * 0.5f, pillY - 3f,
+                            ru ? "Сменить аккаунт" : "Switch Account", accAnim * openProg);
+                }
+            }
+        });
     }
 
     private static Font resolveHeroFont() {

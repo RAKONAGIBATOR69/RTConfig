@@ -146,21 +146,36 @@ public class BasicButton extends BasicElement {
         } else {
             boolean destructive = (colorPalette == ColorPalette.PRIMARY_DESTRUCTIVE || colorPalette == ColorPalette.SECONDARY_DESTRUCTIVE);
             boolean active = (colorPalette == ColorPalette.PRIMARY) || (toggleable && toggled);
-            boolean useUnified = RTConfigTheme.isButtonSingleColor() || RTConfigTheme.isFullRgbTheme() || RTConfigTheme.isTransparentTheme();
-            int fill = useUnified ? RTConfigTheme.buttonFill(active, hovered, pressed, disabled, destructive, currentColor) : currentColor;
-            nanoVGHelper.drawRoundedRect(vg, drawX, drawY, drawW, drawH, fill, drawRadius);
-            int border = RTConfigTheme.buttonBorder(active, hovered, disabled, destructive);
-            nanoVGHelper.drawHollowRoundRect(vg, drawX + 0.5f, drawY + 0.5f, drawW - 1f, drawH - 1f, border, drawRadius, 1.0f);
-            if (useUnified) {
-                color = RTConfigTheme.buttonTextColor(active, hovered, disabled, destructive);
+            if (RTConfigTheme.isDarkMonoTheme() && !destructive) {
+                float monoR = Math.min(11f, drawH * 0.34f);
+                if (active && !disabled) {
+                    nanoVGHelper.drawHollowRoundRect(vg, drawX - 2.6f, drawY - 2.6f, drawW + 5.2f, drawH + 5.2f, 0x18FFFFFF, monoR + 2.6f, 2.0f);
+                    nanoVGHelper.drawHollowRoundRect(vg, drawX - 1.2f, drawY - 1.2f, drawW + 2.4f, drawH + 2.4f, 0x32FFFFFF, monoR + 1.2f, 1.5f);
+                } else if (hovered && !disabled) {
+                    nanoVGHelper.drawHollowRoundRect(vg, drawX - 1.2f, drawY - 1.2f, drawW + 2.4f, drawH + 2.4f, 0x20FFFFFF, monoR + 1.2f, 1.4f);
+                }
+                int monoFill = active ? 0x28FFFFFF : (hovered ? 0x1CFFFFFF : 0xCC12141A);
+                int monoBorder = active ? 0xF2FFFFFF : (hovered ? 0x99FFFFFF : 0x2CFFFFFF);
+                nanoVGHelper.drawRoundedRect(vg, drawX, drawY, drawW, drawH, monoFill, monoR);
+                nanoVGHelper.drawHollowRoundRect(vg, drawX + 0.5f, drawY + 0.5f, drawW - 1f, drawH - 1f, monoBorder, monoR, active ? 1.4f : 1.0f);
+                color = disabled ? 0x77FFFFFF : (active || hovered ? 0xFFFFFFFF : 0xFFEAECEF);
             } else {
-                int alpha = (int) (colorAnimation.getAlpha() * 255);
-                if (active) {
-                    color = RTConfigTheme.onAccent(alpha);
-                } else if (destructive) {
-                    color = ColorUtils.setAlpha(Colors.WHITE, alpha);
+                boolean useUnified = RTConfigTheme.isButtonSingleColor() || RTConfigTheme.isFullRgbTheme() || RTConfigTheme.isTransparentTheme();
+                int fill = useUnified ? RTConfigTheme.buttonFill(active, hovered, pressed, disabled, destructive, currentColor) : currentColor;
+                nanoVGHelper.drawRoundedRect(vg, drawX, drawY, drawW, drawH, fill, drawRadius);
+                int border = RTConfigTheme.buttonBorder(active, hovered, disabled, destructive);
+                nanoVGHelper.drawHollowRoundRect(vg, drawX + 0.5f, drawY + 0.5f, drawW - 1f, drawH - 1f, border, drawRadius, 1.0f);
+                if (useUnified) {
+                    color = RTConfigTheme.buttonTextColor(active, hovered, disabled, destructive);
                 } else {
-                    color = RTConfigTheme.withAlpha(RTConfigTheme.text100(), alpha);
+                    int alpha = (int) (colorAnimation.getAlpha() * 255);
+                    if (active) {
+                        color = RTConfigTheme.onAccent(alpha);
+                    } else if (destructive) {
+                        color = ColorUtils.setAlpha(Colors.WHITE, alpha);
+                    } else {
+                        color = RTConfigTheme.withAlpha(RTConfigTheme.text100(), alpha);
+                    }
                 }
             }
         }

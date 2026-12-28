@@ -20,21 +20,22 @@ import java.nio.file.Paths;
  * (with automatic migration from legacy global OneConfig/RTConfigTheme.json).
  */
 public class RTConfigThemeConfig extends InternalConfig {
-    public static int presetIndex = 0;
+    public static int presetIndex = 1;
+    public static int menuOpacityPct = 80; // 25..100 %
 
-    public static OneColor accentColor = new OneColor(RTConfigTheme.PRESETS[0].accent);
-    public static OneColor backgroundColor = new OneColor(RTConfigTheme.PRESETS[0].background);
-    public static OneColor sidebarColor = new OneColor(RTConfigTheme.PRESETS[0].sidebar);
-    public static OneColor surfaceColor = new OneColor(RTConfigTheme.PRESETS[0].surface);
-    public static OneColor borderColor = new OneColor(RTConfigTheme.PRESETS[0].border);
-    public static OneColor textColor = new OneColor(RTConfigTheme.PRESETS[0].text);
+    public static OneColor accentColor = new OneColor(RTConfigTheme.PRESETS[1].accent);
+    public static OneColor backgroundColor = new OneColor(RTConfigTheme.PRESETS[1].background);
+    public static OneColor sidebarColor = new OneColor(RTConfigTheme.PRESETS[1].sidebar);
+    public static OneColor surfaceColor = new OneColor(RTConfigTheme.PRESETS[1].surface);
+    public static OneColor borderColor = new OneColor(RTConfigTheme.PRESETS[1].border);
+    public static OneColor textColor = new OneColor(RTConfigTheme.PRESETS[1].text);
 
     // Unified Minimalist Button Settings
     public static boolean buttonSingleColor = false;
-    public static OneColor buttonColor = new OneColor(225, 29, 46, 225);
+    public static OneColor buttonColor = new OneColor(244, 246, 250, 225);
     public static int buttonResolution = 1; // 0 = Compact, 1 = Standard, 2 = Wide
-    public static int buttonRadiusPx = 4; // 0..14 px corner radius (default 4 = subtle rounding)
-    public static int buttonGlowStyle = 2; // 0 = Enchant, 1 = Soft, 2 = None
+    public static int buttonRadiusPx = 10; // 0..14 px corner radius (default 10 = sleek rounded pill)
+    public static int buttonGlowStyle = 1; // 0 = Enchant, 1 = Soft, 2 = None
 
     @Exclude
     private static RTConfigThemeConfig INSTANCE;
@@ -142,27 +143,31 @@ public class RTConfigThemeConfig extends InternalConfig {
     }
 
     public static void syncToTheme() {
-        if (accentColor == null) accentColor = new OneColor(RTConfigTheme.PRESETS[0].accent);
-        if (backgroundColor == null) backgroundColor = new OneColor(RTConfigTheme.PRESETS[0].background);
-        if (sidebarColor == null) sidebarColor = new OneColor(RTConfigTheme.PRESETS[0].sidebar);
-        if (surfaceColor == null) surfaceColor = new OneColor(RTConfigTheme.PRESETS[0].surface);
-        if (borderColor == null) borderColor = new OneColor(RTConfigTheme.PRESETS[0].border);
-        if (textColor == null) textColor = new OneColor(RTConfigTheme.PRESETS[0].text);
+        int defIdx = 1;
+        if (accentColor == null) accentColor = new OneColor(RTConfigTheme.PRESETS[defIdx].accent);
+        if (backgroundColor == null) backgroundColor = new OneColor(RTConfigTheme.PRESETS[defIdx].background);
+        if (sidebarColor == null) sidebarColor = new OneColor(RTConfigTheme.PRESETS[defIdx].sidebar);
+        if (surfaceColor == null) surfaceColor = new OneColor(RTConfigTheme.PRESETS[defIdx].surface);
+        if (borderColor == null) borderColor = new OneColor(RTConfigTheme.PRESETS[defIdx].border);
+        if (textColor == null) textColor = new OneColor(RTConfigTheme.PRESETS[defIdx].text);
         if (buttonColor == null) buttonColor = new OneColor((accentColor.getRGB() & 0x00FFFFFF) | (225 << 24));
         buttonResolution = Math.max(0, Math.min(2, buttonResolution));
         buttonRadiusPx = Math.max(0, Math.min(14, buttonRadiusPx));
         buttonGlowStyle = Math.max(0, Math.min(2, buttonGlowStyle));
+        menuOpacityPct = Math.max(25, Math.min(100, menuOpacityPct));
         RTConfigTheme.applyColors(accentColor, backgroundColor, sidebarColor, surfaceColor, borderColor, textColor);
+        RTConfigTheme.setMenuOpacityPct(menuOpacityPct);
         RTConfigTheme.setButtonStyle(buttonSingleColor, buttonColor.getRGB(), buttonResolution, buttonRadiusPx, presetIndex);
         RTConfigTheme.setButtonGlowStyle(buttonGlowStyle);
     }
 
     public static void resetToDefault() {
+        menuOpacityPct = 80;
         buttonSingleColor = false;
-        buttonColor = new OneColor(225, 29, 46, 225);
+        buttonColor = new OneColor(244, 246, 250, 225);
         buttonResolution = 1;
-        buttonRadiusPx = 4;
-        buttonGlowStyle = 2;
-        applyPreset(0);
+        buttonRadiusPx = 10;
+        buttonGlowStyle = 1;
+        applyPreset(1);
     }
 }

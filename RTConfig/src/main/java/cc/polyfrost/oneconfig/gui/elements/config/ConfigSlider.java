@@ -201,38 +201,50 @@ public class ConfigSlider extends BasicOption implements IFocusable {
         float trackH = (hovered || dragging) ? 7.0f : 6.4f;
         float fillW = Math.max(0f, Math.min(trackW, drawX - trackX));
 
+        boolean monoDark = RTConfigTheme.isDarkMonoTheme();
         nanoVGHelper.drawText(vg, RTConfigI18n.tr(name), x, y + 17, nameColor, 14f, Fonts.MEDIUM);
-        nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - trackH * 0.5f, trackW, trackH, RTConfigTheme.bgInput(), Math.max(1.8f, radius));
-        nanoVGHelper.drawHollowRoundRect(vg, trackX, trackCy - trackH * 0.5f, trackW, trackH, RTConfigTheme.controlBorder(), Math.max(1.8f, radius), 0.85f);
+        if (monoDark) {
+            float mTrackH = 6.0f;
+            nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - mTrackH * 0.5f, trackW, mTrackH, 0x26FFFFFF, 3.0f);
+            if (fillW > 2f) {
+                nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - mTrackH * 0.5f, fillW, mTrackH, 0xFFF4F6FA, 3.0f);
+            }
+            float knobR = (dragging || hovered) ? 9.6f : 8.6f;
+            nanoVGHelper.drawCircle(vg, drawX, trackCy, knobR + 2.5f, 0x24FFFFFF);
+            nanoVGHelper.drawCircle(vg, drawX, trackCy, knobR, 0xFFF8FAFC);
+            nanoVGHelper.drawHollowRoundRect(vg, drawX - knobR, trackCy - knobR, knobR * 2f, knobR * 2f, 0xFFFFFFFF, knobR, 1.0f);
+        } else {
+            nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - trackH * 0.5f, trackW, trackH, RTConfigTheme.bgInput(), Math.max(1.8f, radius));
+            nanoVGHelper.drawHollowRoundRect(vg, trackX, trackCy - trackH * 0.5f, trackW, trackH, RTConfigTheme.controlBorder(), Math.max(1.8f, radius), 0.85f);
 
-        if (fillW > 2f) {
-            nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - trackH * 0.5f, fillW, trackH,
-                    RTConfigTheme.accent(), Math.max(1.8f, radius));
-        }
+            if (fillW > 2f) {
+                nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - trackH * 0.5f, fillW, trackH,
+                        RTConfigTheme.accent(), Math.max(1.8f, radius));
+            }
 
-        if (step > 0 && stepPercent > 0.05f) {
-            float stepOffset = Math.max(4f, stepPercent * 12f);
-            float stepInterval = trackW / ((max - min) / step);
-            if (stepInterval >= 6f) {
-                for (float i = trackX + 2f; i <= trackX + trackW; i += stepInterval) {
-                    int color = drawX > i - 2 ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
-                    nanoVGHelper.drawRoundedRect(vg, i - 1.5f, trackCy - (stepOffset * 0.5f), 3f, stepOffset, color, 1.5f);
+            if (step > 0 && stepPercent > 0.05f) {
+                float stepOffset = Math.max(4f, stepPercent * 12f);
+                float stepInterval = trackW / ((max - min) / step);
+                if (stepInterval >= 6f) {
+                    for (float i = trackX + 2f; i <= trackX + trackW; i += stepInterval) {
+                        int color = drawX > i - 2 ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
+                        nanoVGHelper.drawRoundedRect(vg, i - 1.5f, trackCy - (stepOffset * 0.5f), 3f, stepOffset, color, 1.5f);
+                    }
+                }
+            } else if (step == 0 && (hovered || dragging) && Math.abs(max - min) >= 9.5f) {
+                for (int m = 1; m <= 9; m++) {
+                    float tickX = trackX + trackW * (m / 10f);
+                    int color = drawX >= tickX ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 190) : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 165);
+                    nanoVGHelper.drawRoundedRect(vg, tickX - 0.8f, trackCy - 4f, 1.6f, 8f, color, 0.8f);
                 }
             }
-        } else if (step == 0 && (hovered || dragging) && Math.abs(max - min) >= 9.5f) {
-            // Subtle decade micro-stop reference ticks while hovering/dragging 1..100 sliders
-            for (int m = 1; m <= 9; m++) {
-                float tickX = trackX + trackW * (m / 10f);
-                int color = drawX >= tickX ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 190) : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 165);
-                nanoVGHelper.drawRoundedRect(vg, tickX - 0.8f, trackCy - 4f, 1.6f, 8f, color, 0.8f);
-            }
-        }
 
-        nanoVGHelper.drawCircle(vg, drawX, trackCy, 9.2f, RTConfigTheme.text100());
-        nanoVGHelper.drawHollowRoundRect(vg, drawX - 9.2f, trackCy - 9.2f, 18.4f, 18.4f,
-                (dragging || hovered) ? RTConfigTheme.accentLight() : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 190), 9.2f, 1.15f);
-        float innerRadius = 3.4f + targetPercent * 2.8f;
-        nanoVGHelper.drawCircle(vg, drawX, trackCy, innerRadius, RTConfigTheme.accent());
+            nanoVGHelper.drawCircle(vg, drawX, trackCy, 9.2f, RTConfigTheme.text100());
+            nanoVGHelper.drawHollowRoundRect(vg, drawX - 9.2f, trackCy - 9.2f, 18.4f, 18.4f,
+                    (dragging || hovered) ? RTConfigTheme.accentLight() : RTConfigTheme.withAlpha(RTConfigTheme.controlBorder(), 190), 9.2f, 1.15f);
+            float innerRadius = 3.4f + targetPercent * 2.8f;
+            nanoVGHelper.drawCircle(vg, drawX, trackCy, innerRadius, RTConfigTheme.accent());
+        }
 
         inputField.draw(vg, x + 892, y, inputHandler);
         nanoVGHelper.setAlpha(vg, 1f);

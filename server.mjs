@@ -180,7 +180,7 @@ const PAGE_HTML = `<!doctype html>
     <div class="topbar">
       <div class="brand">
         <img src="/assets/rtc_logo_transparent.png" alt="RTC" />
-        <span>RTConfig · v0.2.2-α248</span>
+        <span>RTConfig · v0.2.2-α249</span>
       </div>
       <div class="lang">
         <button id="btn-en" class="active" onclick="setLang('en')">EN</button>
@@ -195,47 +195,42 @@ const PAGE_HTML = `<!doctype html>
          data-ru="Конфиг, HUD и визуальный набор для Minecraft 1.8.9 (Forge)">Config, HUD &amp; Visual Suite for Minecraft 1.8.9 (Forge)</p>
       <img class="media" src="/assets/banner.jpg" alt="RTConfig Hero Banner" />
       <div style="margin-top: 16px;">
-        <img id="specs-svg" src="/assets/glass_specs.svg" alt="Specs" style="width:100%;display:block;" />
+        <img id="specs-svg" src="/assets/specs.svg" alt="Specs" style="width:100%;display:block;" />
       </div>
     </section>
 
-    <img class="divider" src="/assets/glass_divider.svg" alt="" />
-
     <section class="card">
-      <h2 data-en="Three Menu Versions" data-ru="Три версии меню">Three Menu Versions</h2>
-      <p class="sub" data-en="Switch anytime between Old, Normal, and New right from the top bar."
-         data-ru="Переключается в любой момент между Старое, Обычное и Новое.">Switch anytime between Old, Normal, and New right from the top bar.</p>
-      <img class="media" src="/assets/menu_versions.jpg" alt="Menu Versions" />
+      <h2 data-en="Upscaler &amp; Frame Gen ×2" data-ru="Апскейлер и генерация кадров ×2">Upscaler &amp; Frame Gen ×2</h2>
+      <p class="sub" data-en="World-only resolution scaling with sharpening, FXAA, and GLSL 1.20 support."
+         data-ru="Масштабирование 3D-мира с резкостью, FXAA и поддержкой GLSL 1.20.">World-only resolution scaling with sharpening, FXAA, and GLSL 1.20 support.</p>
+      <img class="media" src="/assets/upscaler_preview.jpg" alt="Upscaler Preview" />
     </section>
 
     <section class="card">
       <div class="grid">
         <div class="item">
-          <h3 data-en="HUD & Gameplay" data-ru="HUD и геймплей">HUD &amp; Gameplay</h3>
-          <p data-en="FPS, CPS, Ping, Coordinates, Keystrokes, Armor, BedWars Resources, FastBuy, Auto-GG, Reconnect & live Edit HUD."
+          <h3 data-en="HUD &amp; Gameplay" data-ru="HUD и геймплей">HUD &amp; Gameplay</h3>
+          <p data-en="FPS, CPS, Ping, Coordinates, Keystrokes, Armor, BedWars Resources, FastBuy, Auto-GG, Reconnect &amp; live Edit HUD."
              data-ru="FPS, CPS, Ping, координаты, Keystrokes, броня, ресурсы BedWars, FastBuy, Auto-GG, Reconnect и Edit HUD.">FPS, CPS, Ping, Coordinates, Keystrokes, Armor, BedWars Resources, FastBuy, Auto-GG, Reconnect &amp; live Edit HUD.</p>
         </div>
         <div class="item">
-          <h3 data-en="Menus, Editors & Media" data-ru="Меню, редакторы и медиа">Menus, Editors &amp; Media</h3>
-          <p data-en="Global Cyrillic Font, Main Menu Layout Editor, Crosshair animation editor, Skin & Cape Manager, Custom Cursor & Gallery."
+          <h3 data-en="Menus, Editors &amp; Media" data-ru="Меню, редакторы и медиа">Menus, Editors &amp; Media</h3>
+          <p data-en="Global Cyrillic Font, Main Menu Layout Editor, Crosshair animation editor, Skin &amp; Cape Manager, Custom Cursor &amp; Gallery."
              data-ru="Общий шрифт с кириллицей, редактор главного меню, редактор прицела, скины и плащи, курсор и галерея.">Global Cyrillic Font, Main Menu Layout Editor, Crosshair animation editor, Skin &amp; Cape Manager, Custom Cursor &amp; Gallery.</p>
         </div>
       </div>
     </section>
 
-    <img class="divider" src="/assets/glass_divider.svg" alt="" />
-
     <section class="card">
-      <h2 data-en="Themes & Glow" data-ru="Темы и свечение">Themes &amp; Glow</h2>
-      <p class="sub" data-en="13 built-in themes + Full RGB, Transparent, and per-profile button glow modes."
-         data-ru="13 встроенных тем + RGB, прозрачный стиль и режимы свечения кнопок.">13 built-in themes + Full RGB, Transparent, and per-profile button glow modes.</p>
-      <img class="media" src="/assets/themes_palette.jpg" alt="Themes" />
-      <div style="margin-top: 16px;">
-        <img src="/assets/glass_themes.svg" alt="All 13 Themes" style="width:100%;display:block;" />
+      <h2 data-en="Themes &amp; Glow" data-ru="Темы и свечение">Themes &amp; Glow</h2>
+      <p class="sub" data-en="13 built-in themes + Full RGB, Transparent, and monochrome Dark theme with white glow."
+         data-ru="13 встроенных тем + RGB, прозрачный стиль и монохромная тёмная тема с белым свечением.">13 built-in themes + Full RGB, Transparent, and monochrome Dark theme with white glow.</p>
+      <div style="margin-top: 12px;">
+        <img src="/assets/themes.svg" alt="All 13 Themes" style="width:100%;display:block;" />
       </div>
     </section>
 
-    <img src="/assets/glass_footer.svg" alt="RTConfig Footer" style="width:100%;display:block;" />
+    <img src="/assets/footer.svg" alt="RTConfig Footer" style="width:100%;display:block;" />
   </div>
 
   <script>
@@ -244,8 +239,8 @@ const PAGE_HTML = `<!doctype html>
       document.getElementById('btn-en').classList.toggle('active', lang === 'en');
       document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
       document.getElementById('specs-svg').src = lang === 'ru'
-        ? '/assets/glass_specs_ru.svg'
-        : '/assets/glass_specs.svg';
+        ? '/assets/specs_ru.svg'
+        : '/assets/specs.svg';
       document.querySelectorAll('[data-en]').forEach((el) => {
         el.textContent = el.getAttribute(lang === 'ru' ? 'data-ru' : 'data-en');
       });

@@ -213,6 +213,7 @@ public class SideBar {
         }
 
         List<BasicButton> buttons = getActiveButtons();
+        final boolean monoDark = RTConfigTheme.isDarkMonoTheme();
         if (moveAnimation != null) {
             boolean isMc = RTConfigTheme.isMinecraftTheme();
             float pillH = isMc ? 36f : Math.max(18f, 36f * RTConfigTheme.buttonHeightScale());
@@ -220,6 +221,12 @@ public class SideBar {
             float drawY = y + curRelY + (36f - pillH) * 0.5f;
             if (isMc) {
                 RTConfigTheme.drawMinecraftCobbleButton(nanoVGHelper, vg, x + 16, drawY, 192f, pillH, true, false, false);
+            } else if (monoDark) {
+                float rad = Math.min(11f, pillH * 0.32f);
+                nanoVGHelper.drawHollowRoundRect(vg, x + 13.5f, drawY - 2.5f, 197f, pillH + 5f, 0x18FFFFFF, rad + 2.5f, 2.0f);
+                nanoVGHelper.drawHollowRoundRect(vg, x + 14.8f, drawY - 1.2f, 194.4f, pillH + 2.4f, 0x30FFFFFF, rad + 1.2f, 1.5f);
+                nanoVGHelper.drawRoundedRect(vg, x + 16, drawY, 192f, pillH, 0x26FFFFFF, rad);
+                nanoVGHelper.drawHollowRoundRect(vg, x + 16.5f, drawY + 0.5f, 191f, pillH - 1f, 0xF0FFFFFF, rad, 1.35f);
             } else {
                 float rad = RTConfigTheme.buttonCornerRadiusPx(pillH);
                 int fill = RTConfigTheme.buttonFill(true, false, false, false, false, RTConfigTheme.accent());
@@ -245,20 +252,28 @@ public class SideBar {
         float chipH = 28f;
         boolean glass = Preferences.isGlassMenu() && !RTConfigTheme.isMinecraftTheme();
         boolean chipHov = inputHandler.isAreaHovered(chipX, chipY, chipW, chipH);
-        int chipBg = glass
-                ? RTConfigTheme.blend(RTConfigTheme.bgCard(), RTConfigTheme.accent(), chipHov ? 0.20f : 0.10f)
-                : (chipHov ? RTConfigTheme.controlHover() : RTConfigTheme.bgInput());
-        int chipBorder = chipHov
-                ? RTConfigTheme.accent()
-                : (glass ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 90) : RTConfigTheme.controlBorder());
+        int chipBg = monoDark
+                ? (chipHov ? 0x1EFFFFFF : 0x0CFFFFFF)
+                : (glass
+                    ? RTConfigTheme.blend(RTConfigTheme.bgCard(), RTConfigTheme.accent(), chipHov ? 0.20f : 0.10f)
+                    : (chipHov ? RTConfigTheme.controlHover() : RTConfigTheme.bgInput()));
+        int chipBorder = monoDark
+                ? (chipHov ? 0xCCFFFFFF : 0x22FFFFFF)
+                : (chipHov
+                    ? RTConfigTheme.accent()
+                    : (glass ? RTConfigTheme.withAlpha(RTConfigTheme.accentLight(), 90) : RTConfigTheme.controlBorder()));
         nanoVGHelper.drawRoundedRect(vg, chipX, chipY, chipW, chipH, chipBg, 8f);
-        if (glass) {
+        if (glass && !monoDark) {
             nanoVGHelper.drawLine(vg, chipX + 8f, chipY + 0.9f, chipX + chipW - 8f, chipY + 0.9f, 0.85f,
                     RTConfigTheme.withAlpha(0xFFFFFFFF, chipHov ? 70 : 38));
         }
         nanoVGHelper.drawHollowRoundRect(vg, chipX + 0.5f, chipY + 0.5f, chipW - 1f, chipH - 1f, chipBorder, 8f, 1.0f);
-        nanoVGHelper.drawCircle(vg, chipX + 12f, chipY + 14f, 4.8f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 55));
-        nanoVGHelper.drawCircle(vg, chipX + 12f, chipY + 14f, 2.8f, RTConfigTheme.accentLight());
+        if (monoDark) {
+            nanoVGHelper.drawCircle(vg, chipX + 12f, chipY + 14f, 2.8f, 0xEEFFFFFF);
+        } else {
+            nanoVGHelper.drawCircle(vg, chipX + 12f, chipY + 14f, 4.8f, RTConfigTheme.withAlpha(RTConfigTheme.accent(), 55));
+            nanoVGHelper.drawCircle(vg, chipX + 12f, chipY + 14f, 2.8f, RTConfigTheme.accentLight());
+        }
         String rawProf = Profiles.getCurrentProfile();
         String profName = (rawProf == null || rawProf.trim().isEmpty()) ? "Default" : rawProf.trim();
         float maxProfW = chipW - 44f;
@@ -270,7 +285,7 @@ public class SideBar {
         }
         nanoVGHelper.drawText(vg, profName, chipX + 22f, chipY + 14.5f, RTConfigTheme.text95(), 11f, Fonts.SEMIBOLD);
         nanoVGHelper.drawText(vg, RTConfigI18n.isRussian() ? "Проф." : "Edit", chipX + chipW - 34f, chipY + 14.5f,
-                chipHov ? RTConfigTheme.accentLight() : RTConfigTheme.text50(), 9.2f, Fonts.MEDIUM);
+                chipHov ? (monoDark ? 0xFFFFFFFF : RTConfigTheme.accentLight()) : RTConfigTheme.text50(), 9.2f, Fonts.MEDIUM);
         if (chipHov && inputHandler.isClicked()) {
             RTConfigClientBridge bridge = RTConfigClientBridge.get();
             if (bridge != null) bridge.playUiSound(1.06f);
@@ -279,7 +294,9 @@ public class SideBar {
 
         int splitIdx = Preferences.useNewMenuHud ? 5 : 2;
         int modStartY = y + 148;
-        nanoVGHelper.drawText(vg, RTConfigI18n.tr("MOD CONFIG"), x + 16, y + 132, RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
+        if (!monoDark) {
+            nanoVGHelper.drawText(vg, RTConfigI18n.tr("MOD CONFIG"), x + 16, y + 132, RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
+        }
         for (int i = 0; i <= splitIdx; i++) {
             buttons.get(i).draw(vg, x + 16, modStartY + i * 36, inputHandler);
         }
@@ -288,18 +305,20 @@ public class SideBar {
         if (RTConfigTheme.isMinecraftTheme()) {
             nanoVGHelper.drawRect(vg, x + 14, groupDividerY, 196, 2, 0xFF1C1A1C);
         } else {
-            nanoVGHelper.drawLine(vg, x + 16, groupDividerY, x + 208, groupDividerY, 1, RTConfigTheme.divider());
+            nanoVGHelper.drawLine(vg, x + 16, groupDividerY, x + 208, groupDividerY, 1, monoDark ? 0x1EFFFFFF : RTConfigTheme.divider());
         }
 
         int personalStartY = groupDividerY + 36;
-        nanoVGHelper.drawText(vg, RTConfigI18n.tr("PERSONALIZATION"), x + 16, groupDividerY + 20, RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
+        if (!monoDark) {
+            nanoVGHelper.drawText(vg, RTConfigI18n.tr("PERSONALIZATION"), x + 16, groupDividerY + 20, RTConfigTheme.text50(), 12, Fonts.SEMIBOLD);
+        }
         for (int i = splitIdx + 1; i < buttons.size(); i++) {
             buttons.get(i).draw(vg, x + 16, personalStartY + (i - (splitIdx + 1)) * 36, inputHandler);
         }
         sidebarY = 0;
 
-        // Subtle accent indicator bar beside the active sidebar button in glass mode
-        if (glass && selected >= 0 && selected < buttons.size()) {
+        // Subtle accent indicator bar beside the active sidebar button in non-monochrome glass mode
+        if (glass && !monoDark && selected >= 0 && selected < buttons.size()) {
             float railY = moveAnimation != null ? (y + moveAnimation.get(0)) : (y + getButtonRelY(selected));
             nanoVGHelper.drawRoundedRect(vg, x + 9f, railY + 8f, 2.5f, 20f, RTConfigTheme.accentLight(), 1.25f);
         }
