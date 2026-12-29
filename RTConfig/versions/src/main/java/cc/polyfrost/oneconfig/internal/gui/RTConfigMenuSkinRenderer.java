@@ -121,6 +121,16 @@ public final class RTConfigMenuSkinRenderer {
 
     private static GuiScreen lastScreen = null;
     private static long screenOpenMs = 0L;
+    private static String lastPauseTooltipText = null;
+    private static float lastPauseTooltipCx = 0f;
+    private static float lastPauseTooltipY = 0f;
+    private static long lastPauseTooltipMs = 0L;
+    private static float lastSelectedRowCy = -1f;
+    private static boolean lastSelectedRowValid = false;
+
+    public static float computeAdaptiveUiScale(int sw, int sh) {
+        return Math.max(0.60f, Math.min(1.55f, Math.min(sw / 760f, sh / 428f)));
+    }
 
     private RTConfigMenuSkinRenderer() {
     }
@@ -128,6 +138,7 @@ public final class RTConfigMenuSkinRenderer {
     public static void beginSlotFrame() {
         ACTIVE_STAR_HITBOXES.clear();
         ACTIVE_MOVE_HITBOXES.clear();
+        lastSelectedRowValid = false;
     }
 
     public static boolean tryHandleServerMoveClick(GuiScreen screen, float mx, float my) {
@@ -345,6 +356,23 @@ public final class RTConfigMenuSkinRenderer {
 
     private static void drawPauseMenuGlassCard(NanoVGHelper nvg, long vg, int sw, int sh, float openProg,
                                                RTConfigMenuThemeFX.ThemeVisualProfile prof) {
+        if (RTConfigTheme.isDarkMonoTheme()) {
+            float uiScale = Math.max(0.68f, Math.min(1.45f, Math.min(sw / 640f, sh / 360f)));
+            int btnSz = Math.max(30, Math.min(46, Math.round(38f * uiScale)));
+            int gap = Math.max(8, Math.min(13, Math.round(10f * uiScale)));
+            int gridH = btnSz * 3 + gap * 2;
+            float gridTop = Math.max(76f, Math.round((sh - gridH) * 0.52f));
+            float logoSize = Math.max(30f, Math.min(54f, gridTop * 0.52f));
+            float logoCy = Math.max(logoSize * 0.5f + 6f, gridTop - logoSize * 0.5f - 22f);
+            float cx = sw * 0.5f;
+            float slideY = (1f - openProg) * 6f;
+
+            RTConfigMenuThemeFX.drawRtcLogo(nvg, vg, cx, logoCy + slideY, logoSize, openProg);
+            nvg.drawCenteredText(vg, "RTConfig", cx, logoCy + logoSize * 0.56f + 4f + slideY,
+                    RTConfigTheme.withAlpha(0xFFF8FAFC, Math.round(openProg * 255f)),
+                    Math.max(10.5f, Math.min(14.5f, 12.2f * uiScale)), Fonts.BOLD);
+            return;
+        }
         float cardW = Math.min(232f, Math.max(216f, sw - 28f));
         float cardH = 166f;
         float slideY = (1f - openProg) * 10f;
@@ -739,6 +767,7 @@ public final class RTConfigMenuSkinRenderer {
             return;
         }
 
+        final boolean monoDark = RTConfigTheme.isDarkMonoTheme();
         final float cx;
         final float cy;
         final float cw;
@@ -750,13 +779,24 @@ public final class RTConfigMenuSkinRenderer {
             cy = y - 0.5f;
             cw = Math.max(200f, ctrlRect[2] - 28f);
             ch = h + 1f;
+        } else if (serverOrWorld && monoDark) {
+            ScaledResolution mSr = new ScaledResolution(mc);
+            float[] mRect = computeGlassFrameRect(cur, mSr.getScaledWidth(), mSr.getScaledHeight());
+            cx = mRect[0] + 2f;
+            cy = y - 1.0f;
+            cw = Math.max(180f, mRect[2] - 4f);
+            ch = h + 2.0f;
         } else {
             cx = serverOrWorld ? (x - 11f) : (x - 4f);
             cy = serverOrWorld ? (y - 1.5f) : (y - 0.5f);
             cw = serverOrWorld ? (w + 24f) : (w + 8f);
             ch = serverOrWorld ? (h + 3f) : (h + 2f);
         }
-        final float cardRadius = serverOrWorld ? 5.5f : (controls ? 5.5f : 7.0f);
+        if (serverOrWorld && isSelected) {
+            lastSelectedRowCy = cy + ch * 0.5f;
+            lastSelectedRowValid = true;
+        }
+        final float cardRadius = (serverOrWorld && monoDark) ? 7.5f : (serverOrWorld ? 5.5f : (controls ? 5.5f : 7.0f));
         final boolean hovered = mouseX >= cx && mouseX <= cx + cw && mouseY >= cy && mouseY <= cy + ch;
         final float hoverAnim = RTConfigStudioWidgets.smoothHover("slot_row_" + slotIndex, hovered);
 
@@ -831,24 +871,40 @@ public final class RTConfigMenuSkinRenderer {
             if (glW <= 0 || glH <= 0) return;
         }
 
-        final float cx = x - 11f;
-        final float cy = y - 1.5f;
-        final float cw = w + 24f;
-        final float ch = h + 3f;
-        final float starCx = cx + cw - 12.0f;
-        final float starCy = isServer ? (cy + ch - 10.5f) : (cy + ch * 0.5f);
-
+        final boolean monoDark = RTConfigTheme.isDarkMonoTheme();
         final ScaledResolution sr = new ScaledResolution(mc);
+        final float cx;
+        final float cy;
+        final float cw;
+        final float ch;
+        if (monoDark) {
+            float[] mRect = computeGlassFrameRect(cur, sr.getScaledWidth(), sr.getScaledHeight());
+            cx = mRect[0] + 2f;
+            cy = y - 1.0f;
+            cw = Math.max(180f, mRect[2] - 4f);
+            ch = h + 2.0f;
+        } else {
+            cx = x - 11f;
+            cy = y - 1.5f;
+            cw = w + 24f;
+            ch = h + 3f;
+        }
+
+        final float divX = cx + cw - 22f;
+        final float chevCx = cx + cw - 11f;
+        final float starCx = monoDark ? (isServer ? (divX - 10f) : (cx + cw - 29f)) : (cx + cw - 12.0f);
+        final float starCy = monoDark ? (isServer ? (cy + ch - 9.0f) : (cy + ch * 0.5f)) : (isServer ? (cy + ch - 10.5f) : (cy + ch * 0.5f));
+
         final int sf = Math.max(1, sr.getScaleFactor());
         final float scX = glX / (float) sf;
         final float scW = glW / (float) sf;
         final float scH = glH / (float) sf;
         final float scY = (mc.displayHeight - (glY + glH)) / (float) sf;
 
-        float hbX0 = starCx - 8.5f;
-        float hbY0 = starCy - 8.0f;
-        float hbX1 = starCx + 8.5f;
-        float hbY1 = starCy + 8.0f;
+        float hbX0 = starCx - 7.5f;
+        float hbY0 = starCy - 7.5f;
+        float hbX1 = starCx + 7.5f;
+        float hbY1 = starCy + 7.5f;
         if (wasScissor) {
             hbX0 = Math.max(hbX0, scX);
             hbY0 = Math.max(hbY0, scY);
@@ -865,22 +921,24 @@ public final class RTConfigMenuSkinRenderer {
         final boolean canMoveUp = isServer && slotIndex > 0;
         final boolean canMoveDown = isServer && totalEntries > 0 && slotIndex + 1 < totalEntries;
 
-        final float downCx = starCx - 19.0f;
-        final float upCx = starCx - 36.5f;
+        final float upCx = monoDark ? chevCx : (starCx - 36.5f);
+        final float upCy = monoDark ? (cy + ch * 0.31f) : starCy;
+        final float downCx = monoDark ? chevCx : (starCx - 19.0f);
+        final float downCy = monoDark ? (cy + ch * 0.69f) : starCy;
         if (canMoveDown) {
-            float dX0 = Math.max(wasScissor ? scX : -1e6f, downCx - 7.5f);
-            float dY0 = Math.max(wasScissor ? scY : -1e6f, starCy - 7.5f);
-            float dX1 = Math.min(wasScissor ? scX + scW : 1e6f, downCx + 7.5f);
-            float dY1 = Math.min(wasScissor ? scY + scH : 1e6f, starCy + 7.5f);
+            float dX0 = Math.max(wasScissor ? scX : -1e6f, downCx - (monoDark ? 10f : 7.5f));
+            float dY0 = Math.max(wasScissor ? scY : -1e6f, downCy - (monoDark ? (ch * 0.22f) : 7.5f));
+            float dX1 = Math.min(wasScissor ? scX + scW : 1e6f, downCx + (monoDark ? 10f : 7.5f));
+            float dY1 = Math.min(wasScissor ? scY + scH : 1e6f, downCy + (monoDark ? (ch * 0.22f) : 7.5f));
             if (dX1 - dX0 >= 4f && dY1 - dY0 >= 4f) {
                 ACTIVE_MOVE_HITBOXES.add(new MoveHitbox(cur, slotIndex, 1, dX0, dY0, dX1, dY1));
             }
         }
         if (canMoveUp) {
-            float uX0 = Math.max(wasScissor ? scX : -1e6f, upCx - 7.5f);
-            float uY0 = Math.max(wasScissor ? scY : -1e6f, starCy - 7.5f);
-            float uX1 = Math.min(wasScissor ? scX + scW : 1e6f, upCx + 7.5f);
-            float uY1 = Math.min(wasScissor ? scY + scH : 1e6f, starCy + 7.5f);
+            float uX0 = Math.max(wasScissor ? scX : -1e6f, upCx - (monoDark ? 10f : 7.5f));
+            float uY0 = Math.max(wasScissor ? scY : -1e6f, upCy - (monoDark ? (ch * 0.22f) : 7.5f));
+            float uX1 = Math.min(wasScissor ? scX + scW : 1e6f, upCx + (monoDark ? 10f : 7.5f));
+            float uY1 = Math.min(wasScissor ? scY + scH : 1e6f, upCy + (monoDark ? (ch * 0.22f) : 7.5f));
             if (uX1 - uX0 >= 4f && uY1 - uY0 >= 4f) {
                 ACTIVE_MOVE_HITBOXES.add(new MoveHitbox(cur, slotIndex, -1, uX0, uY0, uX1, uY1));
             }
@@ -888,29 +946,40 @@ public final class RTConfigMenuSkinRenderer {
 
         final boolean starHov = (hbX1 > hbX0 && hbY1 > hbY0)
                 && mouseX >= hbX0 && mouseX <= hbX1 && mouseY >= hbY0 && mouseY <= hbY1;
-        final boolean upHov = canMoveUp && mouseX >= upCx - 7.5f && mouseX <= upCx + 7.5f
-                && mouseY >= starCy - 7.5f && mouseY <= starCy + 7.5f;
-        final boolean downHov = canMoveDown && mouseX >= downCx - 7.5f && mouseX <= downCx + 7.5f
-                && mouseY >= starCy - 7.5f && mouseY <= starCy + 7.5f;
+        final boolean upHov = canMoveUp && mouseX >= upCx - (monoDark ? 10f : 7.5f) && mouseX <= upCx + (monoDark ? 10f : 7.5f)
+                && mouseY >= upCy - (monoDark ? ch * 0.22f : 7.5f) && mouseY <= upCy + (monoDark ? ch * 0.22f : 7.5f);
+        final boolean downHov = canMoveDown && mouseX >= downCx - (monoDark ? 10f : 7.5f) && mouseX <= downCx + (monoDark ? 10f : 7.5f)
+                && mouseY >= downCy - (monoDark ? ch * 0.22f : 7.5f) && mouseY <= downCy + (monoDark ? ch * 0.22f : 7.5f);
         final boolean rowHov = mouseX >= cx && mouseX <= cx + cw && mouseY >= cy && mouseY <= cy + ch;
         final float starAnim = RTConfigStudioWidgets.smoothHover("slot_star_" + (isServer ? "s_" : "w_") + slotIndex, starHov);
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
             Scissor sc = null;
             if (wasScissor) {
                 sc = ScissorHelper.INSTANCE.scissor(vg, scX, scY, scW, scH);
             }
 
-            // Reorder up/down buttons for Multiplayer rows (always visible in Dark monochrome reference mode)
-            boolean monoDark = RTConfigTheme.isDarkMonoTheme();
-            if (isServer && (monoDark || rowHov || upHov || downHov)) {
-                if (canMoveUp) {
-                    if (monoDark) {
-                        int mCol = upHov ? 0xFFFFFFFF : 0xB8FFFFFF;
-                        nvg.drawSvg(vg, SVGs.CHEVRON_UP, upCx - 5f, starCy - 5f, 10f, 10f, mCol);
-                    } else {
+            if (monoDark) {
+                if (isServer) {
+                    // Subtle vertical divider + stacked ^ / v reorder chevrons matching Screenshots #3–#5
+                    nvg.drawLine(vg, divX, cy + 5f, divX, cy + ch - 5f, 0.85f, 0x22FFFFFF);
+                    int upCol = canMoveUp ? (upHov ? 0xFFFFFFFF : 0xB8FFFFFF) : 0x33FFFFFF;
+                    int dnCol = canMoveDown ? (downHov ? 0xFFFFFFFF : 0xB8FFFFFF) : 0x33FFFFFF;
+                    nvg.drawSvg(vg, SVGs.CHEVRON_UP, upCx - 5f, upCy - 5f, 10f, 10f, upCol);
+                    nvg.drawSvg(vg, SVGs.CHEVRON_DOWN, downCx - 5f, downCy - 5f, 10f, 10f, dnCol);
+                } else {
+                    // Clean right '>' chevron for Singleplayer world rows matching Screenshot #6
+                    nvg.drawSvg(vg, SVGs.CARET_RIGHT, chevCx - 5f, cy + ch * 0.5f - 5f, 10f, 10f, rowHov ? 0xFFFFFFFF : 0xC8FFFFFF);
+                }
+                // Minimal unobtrusive favorite star (no chunky box unless hovered/favorited)
+                if (isFav || rowHov || starHov) {
+                    int favCol = isFav ? 0xFFFBBF24 : (starHov ? 0xFFFFFFFF : 0x7AFFFFFF);
+                    nvg.drawStar(vg, starCx, starCy, 4.1f + starAnim * 0.45f, 1.82f + starAnim * 0.2f, favCol, true);
+                }
+            } else {
+                if (isServer && (rowHov || upHov || downHov)) {
+                    if (canMoveUp) {
                         int mBg = upHov ? RTConfigTheme.accent() : RTConfigTheme.bgInput();
                         int mBr = upHov ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
                         int mCol = upHov ? RTConfigTheme.onAccent(255) : RTConfigTheme.text85();
@@ -918,12 +987,7 @@ public final class RTConfigMenuSkinRenderer {
                         nvg.drawHollowRoundRect(vg, upCx - 7.5f, starCy - 7.5f, 15f, 15f, mBr, 4.5f, 0.9f);
                         nvg.drawTriangle(vg, upCx, starCy - 2.8f, upCx - 3.6f, starCy + 2.4f, upCx + 3.6f, starCy + 2.4f, mCol);
                     }
-                }
-                if (canMoveDown) {
-                    if (monoDark) {
-                        int mCol = downHov ? 0xFFFFFFFF : 0xB8FFFFFF;
-                        nvg.drawSvg(vg, SVGs.CHEVRON_DOWN, downCx - 5f, starCy - 5f, 10f, 10f, mCol);
-                    } else {
+                    if (canMoveDown) {
                         int mBg = downHov ? RTConfigTheme.accent() : RTConfigTheme.bgInput();
                         int mBr = downHov ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder();
                         int mCol = downHov ? RTConfigTheme.onAccent(255) : RTConfigTheme.text85();
@@ -932,22 +996,20 @@ public final class RTConfigMenuSkinRenderer {
                         nvg.drawTriangle(vg, downCx - 3.6f, starCy - 2.4f, downCx + 3.6f, starCy - 2.4f, downCx, starCy + 2.8f, mCol);
                     }
                 }
+                int favBg = isFav
+                        ? RTConfigTheme.withAlpha(0xFFF59E0B, starHov ? 76 : 46)
+                        : (starHov ? RTConfigTheme.controlHover() : RTConfigTheme.bgInput());
+                int favBorder = isFav
+                        ? RTConfigTheme.withAlpha(0xFFFBBF24, starHov ? 245 : 210)
+                        : (starHov ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder());
+                int favCol = isFav ? 0xFFFBBF24 : (starHov ? RTConfigTheme.text100() : RTConfigTheme.text60());
+                nvg.drawRoundedRect(vg, starCx - 8.5f, starCy - 7.5f, 17f, 15f, favBg, 4.8f);
+                nvg.drawHollowRoundRect(vg, starCx - 8.5f, starCy - 7.5f, 17f, 15f, favBorder, 4.8f, 0.95f);
+                if (isFav) {
+                    nvg.drawCircle(vg, starCx, starCy, 5.2f + starAnim * 1.2f, RTConfigTheme.withAlpha(0xFFF59E0B, starHov ? 74 : 38));
+                }
+                nvg.drawStar(vg, starCx, starCy, 4.6f + starAnim * 0.45f, 2.02f + starAnim * 0.2f, favCol, true);
             }
-
-            // Favorite Star styled identically to ClientModuleCard (filled 5-point star in rounded capsule)
-            int favBg = isFav
-                    ? RTConfigTheme.withAlpha(0xFFF59E0B, starHov ? 76 : 46)
-                    : (starHov ? RTConfigTheme.controlHover() : RTConfigTheme.bgInput());
-            int favBorder = isFav
-                    ? RTConfigTheme.withAlpha(0xFFFBBF24, starHov ? 245 : 210)
-                    : (starHov ? RTConfigTheme.accentLight() : RTConfigTheme.controlBorder());
-            int favCol = isFav ? 0xFFFBBF24 : (starHov ? RTConfigTheme.text100() : RTConfigTheme.text60());
-            nvg.drawRoundedRect(vg, starCx - 8.5f, starCy - 7.5f, 17f, 15f, favBg, 4.8f);
-            nvg.drawHollowRoundRect(vg, starCx - 8.5f, starCy - 7.5f, 17f, 15f, favBorder, 4.8f, 0.95f);
-            if (isFav) {
-                nvg.drawCircle(vg, starCx, starCy, 5.2f + starAnim * 1.2f, RTConfigTheme.withAlpha(0xFFF59E0B, starHov ? 74 : 38));
-            }
-            nvg.drawStar(vg, starCx, starCy, 4.6f + starAnim * 0.45f, 2.02f + starAnim * 0.2f, favCol, true);
 
             if (sc != null) {
                 ScissorHelper.INSTANCE.resetScissor(vg, sc);
@@ -1007,8 +1069,17 @@ public final class RTConfigMenuSkinRenderer {
         final String popText = (serverData != null && serverData.populationInfo != null)
                 ? stripMinecraftFormatting(serverData.populationInfo).trim()
                 : "";
-        final float cardRight = x - 11f + listWidth + 24f - 8f;
-        final float topRowMidY = y + 5.5f;
+        final boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+        final float cardRight;
+        final float topRowMidY;
+        if (monoDark) {
+            float[] mRect = computeGlassFrameRect(mc.currentScreen, sr.getScaledWidth(), sr.getScaledHeight());
+            cardRight = (mRect[0] + mRect[2] - 2f) - 28f; // cleanly left of ^/v divider zone
+            topRowMidY = y + 15.5f;
+        } else {
+            cardRight = x - 11f + listWidth + 24f - 8f;
+            topRowMidY = y + 5.5f;
+        }
 
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
@@ -1053,10 +1124,12 @@ public final class RTConfigMenuSkinRenderer {
                     nvg.drawTriangle(vg, dx - 3.8f, dy - 2.4f, dx + 3.8f, dy - 2.4f, dx, dy + 3.2f, dnCol);
                 }
             }
-            int frameBorder = (iconHovered || isSelected)
-                    ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.4f), 215)
-                    : RTConfigTheme.withAlpha(prof.secondary, 120);
-            nvg.drawHollowRoundRect(vg, ix, iy, isz, isz, frameBorder, 4.0f, 1.05f);
+            int frameBorder = monoDark
+                    ? ((iconHovered || isSelected) ? 0x99FFFFFF : 0x26FFFFFF)
+                    : ((iconHovered || isSelected)
+                        ? RTConfigTheme.withAlpha(RTConfigTheme.blend(prof.secondary, 0xFFFFFFFF, 0.4f), 215)
+                        : RTConfigTheme.withAlpha(prof.secondary, 120));
+            nvg.drawHollowRoundRect(vg, ix, iy, isz, isz, frameBorder, 4.0f, 1.0f);
 
             // 2. Custom Crisp NanoVG Signal Bars + Latency ms + Non-clipping Player Count
             if (hasPingData) {
@@ -1087,30 +1160,43 @@ public final class RTConfigMenuSkinRenderer {
                     pingLabel = pingMs + "ms";
                 }
 
-                boolean monoDark = RTConfigTheme.isDarkMonoTheme();
-                float barsW = 14f;
-                float barsX = cardRight - barsW;
-                float barsBaseY = topRowMidY + 4.5f;
-                int emptyBarCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFF475569, 130);
-                int drawBarCol = (monoDark && pingMs >= 0L) ? 0xFFF8FAFC : pingCol;
-                for (int b = 0; b < 5; b++) {
-                    float bh = 2.6f + b * 1.6f;
-                    float bx = barsX + b * 2.9f;
-                    float by = barsBaseY - bh;
-                    nvg.drawRoundedRect(vg, bx, by, 2.0f, bh, b < bars ? drawBarCol : emptyBarCol, 0.8f);
-                }
-
                 float msW = nvg.getTextWidth(vg, pingLabel, 8.6f, Fonts.SEMIBOLD);
-                float msX = barsX - msW - 6f;
-                nvg.drawText(vg, pingLabel, msX, topRowMidY + 0.5f, (monoDark && pingMs >= 0L) ? 0xFFEAECEF : pingCol, 8.6f, Fonts.SEMIBOLD);
+                float barsW = 14f;
+                int emptyBarCol = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFF94A3B8 : 0xFF475569, monoDark ? 95 : 130);
+                int drawBarCol = (monoDark && pingMs >= 0L) ? 0xFFF8FAFC : pingCol;
 
-                if (!popText.isEmpty()) {
-                    float popW = nvg.getTextWidth(vg, popText, 9.0f, Fonts.SEMIBOLD) + (monoDark ? 14f : 9f);
-                    float popX = msX - popW - (monoDark ? 8f : 5f);
-                    if (monoDark) {
-                        nvg.drawSvg(vg, SVGs.USERS_02, popX, topRowMidY - 4.2f, 9f, 9f, 0xFFD0D5DD);
-                        nvg.drawText(vg, popText, popX + 12f, topRowMidY + 0.6f, 0xFFEAECEF, 8.8f, Fonts.MEDIUM);
-                    } else {
+                if (monoDark) {
+                    // Reference layout: [user icon + count]  [5-bar signal]  [ms]  | ^/v
+                    float msX = cardRight - msW - 2f;
+                    float barsX = msX - barsW - 7f;
+                    float barsBaseY = topRowMidY + 4.5f;
+                    nvg.drawText(vg, pingLabel, msX, topRowMidY + 0.5f, (pingMs >= 0L) ? 0xFFEAECEF : pingCol, 8.6f, Fonts.MEDIUM);
+                    for (int b = 0; b < 5; b++) {
+                        float bh = 2.6f + b * 1.6f;
+                        float bx = barsX + b * 2.9f;
+                        float by = barsBaseY - bh;
+                        nvg.drawRoundedRect(vg, bx, by, 2.0f, bh, b < bars ? drawBarCol : emptyBarCol, 0.8f);
+                    }
+                    if (!popText.isEmpty()) {
+                        float popW = nvg.getTextWidth(vg, popText, 8.8f, Fonts.MEDIUM) + 14f;
+                        float popX = barsX - popW - 10f;
+                        nvg.drawSvg(vg, SVGs.USERS_02, popX, topRowMidY - 4.4f, 9f, 9f, 0xFFE2E8F0);
+                        nvg.drawText(vg, popText, popX + 12f, topRowMidY + 0.5f, 0xFFEAECEF, 8.8f, Fonts.MEDIUM);
+                    }
+                } else {
+                    float barsX = cardRight - barsW;
+                    float barsBaseY = topRowMidY + 4.5f;
+                    for (int b = 0; b < 5; b++) {
+                        float bh = 2.6f + b * 1.6f;
+                        float bx = barsX + b * 2.9f;
+                        float by = barsBaseY - bh;
+                        nvg.drawRoundedRect(vg, bx, by, 2.0f, bh, b < bars ? drawBarCol : emptyBarCol, 0.8f);
+                    }
+                    float msX = barsX - msW - 6f;
+                    nvg.drawText(vg, pingLabel, msX, topRowMidY + 0.5f, pingCol, 8.6f, Fonts.SEMIBOLD);
+                    if (!popText.isEmpty()) {
+                        float popW = nvg.getTextWidth(vg, popText, 9.0f, Fonts.SEMIBOLD) + 9f;
+                        float popX = msX - popW - 5f;
                         int popBg = RTConfigTheme.withAlpha(prof.lightSurface ? 0xFFE2E8F0 : 0xFF0F172A, prof.lightSurface ? 210 : 165);
                         int popBr = RTConfigTheme.withAlpha(prof.secondary, 110);
                         int popTxt = prof.lightSurface ? 0xFF1E293B : 0xFFE2E8F0;
@@ -1230,11 +1316,12 @@ public final class RTConfigMenuSkinRenderer {
                 nvg.drawText(vg, hdrTitle, hx + 28f, hy + 7.5f, 0xFFF8FAFC, 12.5f, Fonts.SEMIBOLD);
                 nvg.drawText(vg, hdrSub, hx + 28f, hy + 20.5f, 0xFFA6ADB9, 8.6f, Fonts.REGULAR);
 
-                // In-game Multiplayer: subtle triangular pointer from the left floating action dock to the selected row
+                // In-game Multiplayer: triangular pointer from the left floating action dock aimed at the selected row
                 if (isMp && mc != null && mc.theWorld != null) {
-                    float dockX = frameX - 10f;
-                    float ptrY = frameY + 22f;
-                    nvg.drawTriangle(vg, dockX, ptrY - 4f, dockX, ptrY + 4f, dockX + 5.5f, ptrY, 0xCCFFFFFF);
+                    float dockX = frameX - 9.5f;
+                    float rawPtrY = lastSelectedRowValid ? lastSelectedRowCy : (frameY + 22f);
+                    float ptrY = Math.max(frameY + 12f, Math.min(frameY + frameH - 12f, rawPtrY));
+                    nvg.drawTriangle(vg, dockX, ptrY - 4.2f, dockX, ptrY + 4.2f, dockX + 5.8f, ptrY, 0xEEFFFFFF);
                 }
             } else {
                 // Lower Glass Sub-Capsule (LAN Scan / Local Saves)
@@ -1316,6 +1403,19 @@ public final class RTConfigMenuSkinRenderer {
      */
     public static void renderScreenPostDecor(GuiScreen screen) {
         if (!shouldSkinScreen(screen)) return;
+        if (screen instanceof GuiIngameMenu && RTConfigTheme.isDarkMonoTheme()) {
+            long age = System.currentTimeMillis() - lastPauseTooltipMs;
+            if (lastPauseTooltipText != null && !lastPauseTooltipText.isEmpty() && age < 140L) {
+                final String tipText = lastPauseTooltipText;
+                final float tipCx = lastPauseTooltipCx;
+                final float tipY = lastPauseTooltipY;
+                NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
+                    RTConfigMenuThemeFX.drawFloatingTooltipPill(NanoVGHelper.INSTANCE, vg, tipCx, tipY, tipText, 1.0f);
+                });
+                restoreMinecraftGuiState(false, 0, 0, 0, 0);
+            }
+            return;
+        }
         boolean hasCenteredTitle = (screen instanceof GuiOptions)
                 || (screen instanceof GuiVideoSettings)
                 || (screen instanceof GuiControls)
@@ -1429,12 +1529,42 @@ public final class RTConfigMenuSkinRenderer {
         final float sliderDt = Math.min(0.08f, Math.max(0.004f, (now - st.lastSliderMs) / 1000.0f));
         st.lastSliderMs = now;
 
+        final boolean monoPauseIconBtn = (mc.currentScreen instanceof GuiIngameMenu)
+                && RTConfigTheme.isDarkMonoTheme()
+                && (button.id == 4 || button.id == 5 || button.id == 6 || button.id == 7 || button.id == 9103 || button.id == 0 || button.id == 1);
+        if (monoPauseIconBtn && hovered && button.enabled) {
+            lastPauseTooltipText = parsed.cleanText;
+            lastPauseTooltipCx = bx + bw * 0.5f;
+            lastPauseTooltipY = by - 2.0f;
+            lastPauseTooltipMs = System.currentTimeMillis();
+        }
+
         NanoVGHelper.INSTANCE.setupAndDraw(true, vg -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             RTConfigMenuThemeFX.ThemeVisualProfile prof = RTConfigMenuThemeFX.getActiveProfile();
             Scissor sc = null;
             if (wasScissor) {
                 sc = ScissorHelper.INSTANCE.scissor(vg, scX, scY, scW, scH);
+            }
+
+            if (monoPauseIconBtn) {
+                float sqR = Math.min(10f, Math.min(bw, bh) * 0.24f);
+                boolean activePrimary = (button.id == 4);
+                RTConfigMenuThemeFX.drawGlowingGlassButton(nvg, vg, bx, by, bw, bh, sqR,
+                        hoverAnim, alphaScale, button.enabled, activePrimary, false);
+                SVG pIcon;
+                if (button.id == 9103) pIcon = SVGs.ARROWS_CLOCKWISE_BOLD;
+                else if (button.id == 4) pIcon = SVGs.MENU_PLAY;
+                else if (button.id == 5) pIcon = SVGs.MENU_PERFORMANCE;
+                else if (button.id == 6) pIcon = SVGs.GAUGE_FILL;
+                else if (button.id == 7) pIcon = SVGs.MENU_EARTH;
+                else if (button.id == 0) pIcon = SVGs.MENU_SETTINGS;
+                else pIcon = SVGs.X_CLOSE;
+                float iconSz = Math.max(13f, Math.min(20f, Math.min(bw, bh) * 0.44f));
+                int icCol = RTConfigTheme.withAlpha(0xFFFFFFFF, Math.round(alphaScale * (button.enabled ? (hovered || activePrimary ? 255f : 225f) : 130f)));
+                nvg.drawSvg(vg, pIcon, bx + (bw - iconSz) * 0.5f, by + (bh - iconSz) * 0.5f, iconSz, iconSz, icCol);
+                if (sc != null) ScissorHelper.INSTANCE.resetScissor(vg, sc);
+                return;
             }
 
             if (isSlider) {

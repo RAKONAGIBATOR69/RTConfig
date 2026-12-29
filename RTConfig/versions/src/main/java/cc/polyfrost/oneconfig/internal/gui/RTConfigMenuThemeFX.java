@@ -583,7 +583,7 @@ public final class RTConfigMenuThemeFX {
     }
 
     /**
-     * Multi-layer soft white outer glow + crisp inner rim used across all selected cards,
+     * Tight single-layer subtle outer glow used across selected cards,
      * active sidebar items, and hovered controls matching the monochrome glass references.
      */
     public static void drawWhiteGlowBorder(NanoVGHelper nvg, long vg,
@@ -596,12 +596,8 @@ public final class RTConfigMenuThemeFX {
         float p = Math.max(0f, Math.min(1f, power));
         if (p <= 0.02f) return;
         int baseRgb = rgb & 0x00FFFFFF;
-        nvg.drawHollowRoundRect(vg, x - 3.6f, y - 3.6f, w + 7.2f, h + 7.2f,
-                baseRgb | (Math.round(p * 18f) << 24), r + 3.6f, 2.2f);
-        nvg.drawHollowRoundRect(vg, x - 1.9f, y - 1.9f, w + 3.8f, h + 3.8f,
-                baseRgb | (Math.round(p * 34f) << 24), r + 1.9f, 1.8f);
-        nvg.drawHollowRoundRect(vg, x - 0.6f, y - 0.6f, w + 1.2f, h + 1.2f,
-                baseRgb | (Math.round(p * 62f) << 24), r + 0.6f, 1.3f);
+        nvg.drawHollowRoundRect(vg, x - 1.15f, y - 1.15f, w + 2.3f, h + 2.3f,
+                baseRgb | (Math.round(p * 44f) << 24), r + 1.15f, 1.45f);
     }
 
     /**
@@ -612,10 +608,6 @@ public final class RTConfigMenuThemeFX {
         if (a <= 2 || size <= 4f) return;
         float x = cx - size * 0.5f;
         float y = cy - size * 0.5f;
-        // Subtle atmospheric halo behind the crisp white emblem
-        if (alpha > 0.25f) {
-            nvg.drawCircle(vg, cx, cy, size * 0.58f, (Math.round(alpha * 18f) << 24) | 0x00FFFFFF);
-        }
         nvg.drawImage(vg, Images.RTC_LOGO_WHITE, x, y, size, size, (a << 24) | 0x00FFFFFF);
     }
 

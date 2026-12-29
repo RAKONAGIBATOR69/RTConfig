@@ -356,23 +356,29 @@ public abstract class GuiSlotMixin implements IRtControlsSlot {
         int sf = Math.max(1, sr.getScaleFactor());
         float[] rect = RTConfigMenuSkinRenderer.computeGlassFrameRect(
                 mc.currentScreen, sr.getScaledWidth(), sr.getScaledHeight());
-        int clipX = Math.max(0, Math.round((rect[0] + 4f) * sf));
-        int clipW = Math.max(1, Math.round((rect[2] - 16f) * sf));
+        boolean monoServerOrWorld = RTConfigMenuSkinRenderer.isServerOrWorldScreen(mc.currentScreen)
+                && cc.polyfrost.oneconfig.internal.theme.RTConfigTheme.isDarkMonoTheme();
+        int clipX = Math.max(0, Math.round((rect[0] - (monoServerOrWorld ? 5f : -4f)) * sf));
+        int clipW = Math.max(1, Math.min(mc.displayWidth - clipX,
+                Math.round((rect[2] + (monoServerOrWorld ? 10f : -16f)) * sf)));
         int clipTop = this.top + 1;
         int clipBottom = this.bottom - 1;
         int clipH = Math.max(1, (clipBottom - clipTop) * sf);
         int clipY = Math.max(0, mc.displayHeight - clipBottom * sf);
 
+        int drawX = monoServerOrWorld ? Math.round(rect[0] + 10f) : xPos;
+        int drawW = monoServerOrWorld ? Math.max(180, Math.round(rect[2] - 20f)) : this.getListWidth();
+
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(clipX, clipY, clipW, clipH);
         try {
             RTConfigMenuSkinRenderer.renderSlotRowCard(
-                    (Object) this, entryID, xPos, yPos, this.getListWidth(), slotHeightIn,
+                    (Object) this, entryID, drawX, yPos, drawW, slotHeightIn,
                     mouseXIn, mouseYIn, this.isSelected(entryID)
             );
-            this.drawSlot(entryID, xPos, yPos, slotHeightIn, mouseXIn, mouseYIn);
+            this.drawSlot(entryID, drawX, yPos, slotHeightIn, mouseXIn, mouseYIn);
             RTConfigMenuSkinRenderer.renderSlotRowOverlay(
-                    (Object) this, entryID, xPos, yPos, this.getListWidth(), slotHeightIn,
+                    (Object) this, entryID, drawX, yPos, drawW, slotHeightIn,
                     mouseXIn, mouseYIn
             );
         } finally {

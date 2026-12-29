@@ -222,11 +222,10 @@ public class SideBar {
             if (isMc) {
                 RTConfigTheme.drawMinecraftCobbleButton(nanoVGHelper, vg, x + 16, drawY, 192f, pillH, true, false, false);
             } else if (monoDark) {
-                float rad = Math.min(11f, pillH * 0.32f);
-                nanoVGHelper.drawHollowRoundRect(vg, x + 13.5f, drawY - 2.5f, 197f, pillH + 5f, 0x18FFFFFF, rad + 2.5f, 2.0f);
-                nanoVGHelper.drawHollowRoundRect(vg, x + 14.8f, drawY - 1.2f, 194.4f, pillH + 2.4f, 0x30FFFFFF, rad + 1.2f, 1.5f);
-                nanoVGHelper.drawRoundedRect(vg, x + 16, drawY, 192f, pillH, 0x26FFFFFF, rad);
-                nanoVGHelper.drawHollowRoundRect(vg, x + 16.5f, drawY + 0.5f, 191f, pillH - 1f, 0xF0FFFFFF, rad, 1.35f);
+                float rad = Math.min(10f, pillH * 0.30f);
+                nanoVGHelper.drawHollowRoundRect(vg, x + 14.8f, drawY - 1.15f, 194.4f, pillH + 2.3f, 0x2CFFFFFF, rad + 1.15f, 1.4f);
+                nanoVGHelper.drawRoundedRect(vg, x + 16, drawY, 192f, pillH, 0x22FFFFFF, rad);
+                nanoVGHelper.drawHollowRoundRect(vg, x + 16.5f, drawY + 0.5f, 191f, pillH - 1f, 0xF0FFFFFF, rad, 1.25f);
             } else {
                 float rad = RTConfigTheme.buttonCornerRadiusPx(pillH);
                 int fill = RTConfigTheme.buttonFill(true, false, false, false, false, RTConfigTheme.accent());

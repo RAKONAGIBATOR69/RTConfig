@@ -393,66 +393,94 @@ public final class RTConfigProxyManager {
         }
     }
 
+    private static String[] buildPublicSources(ProxyType reqType) {
+        String proto = reqType == ProxyType.HTTP ? "http" : (reqType == ProxyType.SOCKS4 ? "socks4" : "socks5");
+        if (reqType == ProxyType.SOCKS5) {
+            return new String[]{
+                    "https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks5&timeout=3500&country=all",
+                    "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt",
+                    "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt",
+                    "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt"
+            };
+        } else if (reqType == ProxyType.SOCKS4) {
+            return new String[]{
+                    "https://api.proxyscrape.com/v2/?request=displayproxies&protocol=socks4&timeout=3500&country=all",
+                    "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt",
+                    "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt"
+            };
+        }
+        return new String[]{
+                "https://api.proxyscrape.com/v2/?request=displayproxies&protocol=" + proto + "&timeout=3500&country=all",
+                "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt",
+                "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt"
+        };
+    }
+
     /**
-     * Fetches a live list of free public proxies from proxyscrape.com API.
+     * Fetches a live list of free public proxies across multiple open public sources.
      */
     public static void fetchPublicProxiesAsync(final ProxyType type) {
         init();
         if (fetchingPublic) return;
         fetchingPublic = true;
         final ProxyType reqType = type == null ? ProxyType.SOCKS5 : type;
-        final String protoParam = reqType == ProxyType.HTTP ? "http" : (reqType == ProxyType.SOCKS4 ? "socks4" : "socks5");
         statusMessage = "Fetching " + reqType.label + "...";
 
         EXECUTOR.submit(() -> {
-            HttpURLConnection conn = null;
             int added = 0;
+            String[] sources = buildPublicSources(reqType);
             try {
-                String urlStr = "https://api.proxyscrape.com/v2/?request=displayproxies&protocol="
-                        + protoParam + "&timeout=3000&country=all";
-                URL url = new URL(urlStr);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(6000);
-                conn.setReadTimeout(6000);
-                conn.setRequestProperty("User-Agent", "RTConfig/1.8.9");
-                int code = conn.getResponseCode();
-                if (code != 200) {
-                    statusMessage = "HTTP " + code;
-                    return;
-                }
-
                 Set<String> existing = new HashSet<>();
                 for (ProxyEntry e : PROXIES) {
                     existing.add(e.type.name() + ":" + e.host + ":" + e.port);
                 }
 
                 List<ProxyEntry> newlyAdded = new ArrayList<>();
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = br.readLine()) != null && added < 25) {
-                        ProxyEntry parsed = parseProxyString(line, reqType);
-                        if (parsed == null) continue;
-                        String key = parsed.type.name() + ":" + parsed.host + ":" + parsed.port;
-                        if (existing.contains(key)) continue;
-                        existing.add(key);
-                        parsed.source = "Public";
-                        parsed.name = reqType.label + " Public";
-                        PROXIES.add(parsed);
-                        newlyAdded.add(parsed);
-                        added++;
+                for (String urlStr : sources) {
+                    if (added >= 20) break;
+                    HttpURLConnection conn = null;
+                    try {
+                        URL url = new URL(urlStr);
+                        conn = (HttpURLConnection) url.openConnection();
+                        conn.setConnectTimeout(5500);
+                        conn.setReadTimeout(5500);
+                        conn.setRequestProperty("User-Agent", "RTConfig/1.8.9");
+                        if (conn.getResponseCode() != 200) {
+                            continue;
+                        }
+                        try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                            String line;
+                            while ((line = br.readLine()) != null && added < 20) {
+                                ProxyEntry parsed = parseProxyString(line, reqType);
+                                if (parsed == null) continue;
+                                String key = parsed.type.name() + ":" + parsed.host + ":" + parsed.port;
+                                if (existing.contains(key)) continue;
+                                existing.add(key);
+                                parsed.source = "Public";
+                                parsed.name = reqType.label + " Public";
+                                PROXIES.add(parsed);
+                                newlyAdded.add(parsed);
+                                added++;
+                            }
+                        }
+                        if (added > 0) break;
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (conn != null) conn.disconnect();
                     }
                 }
-                save();
-                for (int i = 0; i < Math.min(8, newlyAdded.size()); i++) {
-                    pingProxyAsync(newlyAdded.get(i));
+                if (added > 0) {
+                    save();
+                    for (int i = 0; i < Math.min(8, newlyAdded.size()); i++) {
+                        pingProxyAsync(newlyAdded.get(i));
+                    }
+                    statusMessage = "+" + added + " " + reqType.label;
+                } else {
+                    statusMessage = "No public proxies found";
                 }
-                statusMessage = added > 0 ? ("+" + added + " " + reqType.label) : "0 new";
             } catch (Throwable t) {
                 statusMessage = "Fetch failed";
             } finally {
-                if (conn != null) {
-                    conn.disconnect();
-                }
                 fetchingPublic = false;
             }
         });

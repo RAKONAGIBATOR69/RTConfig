@@ -62,8 +62,9 @@ public class OptionSubcategory {
         List<ConfigPageButton> filteredTop = topButtons.stream().filter(page -> !page.isHidden() && (shouldNotFilter || SearchUtils.isSimilar(page.name, filter) || SearchUtils.isSimilar(RTConfigI18n.tr(page.name), filter) || SearchUtils.isSimilar(page.description, filter))).collect(Collectors.toList());
         List<ConfigPageButton> filteredBottom = bottomButtons.stream().filter(page -> !page.isHidden() && (shouldNotFilter || SearchUtils.isSimilar(page.name, filter) || SearchUtils.isSimilar(RTConfigI18n.tr(page.name), filter) || SearchUtils.isSimilar(page.description, filter))).collect(Collectors.toList());
         if (filteredOptions.size() == 0 && filteredTop.size() == 0 && filteredBottom.size() == 0) return 0;
+        final boolean monoDark = RTConfigTheme.isDarkMonoTheme();
         int optionY = y;
-        if (!name.equals("")) {
+        if (!name.equals("") && !monoDark) {
             nanoVGHelper.drawText(vg, RTConfigI18n.tr(name), x, y + 12, RTConfigTheme.text90(), 24, Fonts.MEDIUM);
             optionY += 36;
         }
@@ -74,7 +75,8 @@ public class OptionSubcategory {
         }
 
         if (filteredOptions.size() > 0) {
-            int backgroundSize = 16;
+            int headerH = (monoDark && !name.equals("")) ? 44 : 0;
+            int backgroundSize = 16 + headerH;
             for (int i = 0; i < filteredOptions.size(); i++) {
                 BasicOption option = filteredOptions.get(i);
                 if (i + 1 < filteredOptions.size()) {
@@ -87,8 +89,21 @@ public class OptionSubcategory {
                 }
                 backgroundSize += option.getHeight() + 16;
             }
-            nanoVGHelper.drawRoundedRect(vg, x - 16, optionY, 1024, backgroundSize, RTConfigTheme.bgCard(), 20);
-            optionY += 16;
+            if (monoDark) {
+                nanoVGHelper.drawRoundedRect(vg, x - 16, optionY, 1024, backgroundSize, 0xB80E1015, 16);
+                nanoVGHelper.drawHollowRoundRect(vg, x - 15.5f, optionY + 0.5f, 1023f, backgroundSize - 1f, 0x26FFFFFF, 16, 1.0f);
+                if (!name.equals("")) {
+                    nanoVGHelper.drawText(vg, RTConfigI18n.tr(name), x + 2, optionY + 23, 0xFFF4F6FA, 16.5f, Fonts.SEMIBOLD);
+                    nanoVGHelper.drawLine(vg, x - 4, optionY + headerH, x + 996, optionY + headerH, 0.9f, 0x1CFFFFFF);
+                }
+                optionY += headerH + 16;
+            } else {
+                nanoVGHelper.drawRoundedRect(vg, x - 16, optionY, 1024, backgroundSize, RTConfigTheme.bgCard(), 20);
+                optionY += 16;
+            }
+        } else if (monoDark && !name.equals("")) {
+            nanoVGHelper.drawText(vg, RTConfigI18n.tr(name), x, optionY + 12, 0xFFF4F6FA, 18, Fonts.SEMIBOLD);
+            optionY += 32;
         }
 
         drawLastY = optionY;

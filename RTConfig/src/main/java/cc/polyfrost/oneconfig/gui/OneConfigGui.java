@@ -957,15 +957,12 @@ public class OneConfigGui extends OneUIScreen {
     public static float getScaleFactor() {
         float winW = Math.max(320f, UResolution.getWindowWidth());
         float winH = Math.max(240f, UResolution.getWindowHeight());
-        float fitScale = Math.min((winW * 0.94f) / 1280f, (winH * 0.92f) / 800f);
+        float fitScale = Math.min((winW * 0.90f) / 1280f, (winH * 0.88f) / 800f);
         float scale = Preferences.enableCustomScale
                 ? Math.min(Preferences.customScale, fitScale)
-                : Math.min(winW / 1920f, winH / 1080f);
-        if (!Preferences.enableCustomScale && (scale < 1f || fitScale < 1f)) {
-            scale = Math.min(1f, fitScale);
-        }
-        scale = Math.max(0.25f, Math.min(2.0f, scale));
-        return Math.max(0.25f, (float) (Math.floor(scale / 0.025f) * 0.025f));
+                : Math.min(1.35f, fitScale);
+        scale = Math.max(0.28f, Math.min(2.0f, scale));
+        return Math.max(0.28f, (float) (Math.floor(scale / 0.025f) * 0.025f));
     }
 
     public String getSearchValue() {

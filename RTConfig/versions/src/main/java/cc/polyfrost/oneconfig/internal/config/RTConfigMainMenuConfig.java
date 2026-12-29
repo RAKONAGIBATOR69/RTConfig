@@ -89,24 +89,8 @@ public class RTConfigMainMenuConfig extends Config {
     )
     public static String logoSubtitle = "Minecraft 1.8.9 • Forge";
 
-    @Slider(
-            name = "Theme Letters",
-            description = "Number of leading title letters colored in the active theme color (default: 2 for RT).",
-            category = "Main Menu",
-            subcategory = "Logo",
-            min = 0f,
-            max = 16f,
-            step = 1
-    )
     public static int logoAccentChars = 2;
 
-    @Text(
-            name = "Black Letters",
-            description = "Custom letters, words, or ranges (e.g. Config or 3-8) colored in black with theme shine. Leave blank for all remaining letters.",
-            placeholder = "e.g. Config or 3-8",
-            category = "Main Menu",
-            subcategory = "Logo"
-    )
     public static String logoBlackChars = "";
 
     @Dropdown(
@@ -118,49 +102,14 @@ public class RTConfigMainMenuConfig extends Config {
     )
     public static int logoStyle = 0;
 
-    @Dropdown(
-            name = "3D Block",
-            description = "Select which rotating 3D Minecraft block renders behind the title.",
-            category = "Main Menu",
-            subcategory = "Logo",
-            options = {"Grass", "Amethyst", "Redstone", "Emerald", "Diamond", "Obsidian"}
-    )
     public static int logoBlock = 1;
 
-    @Dropdown(
-            name = "Logo Font",
-            description = "Choose the display typography style used for your main menu title.",
-            category = "Main Menu",
-            subcategory = "Logo",
-            options = {"Serif", "Sharp", "Simple"}
-    )
     public static int logoFont = 0;
 
-    @Dropdown(
-            name = "RT Button",
-            description = "Style the featured RTConfig button in white or your active UI theme.",
-            category = "Main Menu",
-            subcategory = "Buttons",
-            options = {"Theme", "White"}
-    )
     public static int menuRtButtonStyle = 0;
 
-    @Dropdown(
-            name = "Nav Buttons",
-            description = "Style main menu buttons in dark matte or theme fill.",
-            category = "Main Menu",
-            subcategory = "Buttons",
-            options = {"Dark", "Theme"}
-    )
     public static int menuNavButtonStyle = 1;
 
-    @Dropdown(
-            name = "Backdrop FX",
-            description = "Choose a ring, circle, or glow behind the 3D Block logo.",
-            category = "Main Menu",
-            subcategory = "Logo",
-            options = {"Orbit Ring", "White Circle", "Glow Aura", "None"}
-    )
     public static int heroBackdropStyle = 3;
 
     @Switch(
@@ -180,29 +129,10 @@ public class RTConfigMainMenuConfig extends Config {
     )
     public static int editorGridSize = 1;
 
-    @Switch(
-            name = "Hide Hints",
-            description = "Hide the right-side controls hint card inside the Layout Editor.",
-            category = "Main Menu",
-            subcategory = "Layout Editor"
-    )
     public static boolean editorHideHints = false;
 
-    @Switch(
-            name = "Hide Dock",
-            description = "Collapse the bottom settings bar inside the Layout Editor.",
-            category = "Main Menu",
-            subcategory = "Layout Editor"
-    )
     public static boolean editorHideDock = false;
 
-    @Switch(
-            name = "Hide Toolbar",
-            description = "Hide the top header and undo pills inside the Layout Editor.",
-            category = "Main Menu",
-            subcategory = "Layout Editor",
-            size = 2
-    )
     public static boolean editorHideTopBar = false;
 
     @Switch(
@@ -420,13 +350,6 @@ public class RTConfigMainMenuConfig extends Config {
         }
         addDependency("hideAccountSwitcher", "customMenuEnabled");
         addDependency("hideCustomizeButton", "customMenuEnabled");
-        addDependency("logoFont", "customMenuEnabled");
-        addDependency("logoAccentChars", "customMenuEnabled");
-        addDependency("logoBlackChars", "customMenuEnabled");
-        addDependency("menuRtButtonStyle", "customMenuEnabled");
-        addDependency("menuNavButtonStyle", "customMenuEnabled");
-        addDependency("logoBlock", () -> customMenuEnabled && logoStyle == 1);
-        addDependency("heroBackdropStyle", () -> customMenuEnabled && logoStyle != 2);
         addDependency("backgroundDim", "customMenuEnabled");
         addDependency("backgroundBlur", "customMenuEnabled");
         addDependency("menuAdaptiveGlow", "customMenuEnabled");

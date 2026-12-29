@@ -209,8 +209,8 @@ public class ConfigSlider extends BasicOption implements IFocusable {
             if (fillW > 2f) {
                 nanoVGHelper.drawRoundedRect(vg, trackX, trackCy - mTrackH * 0.5f, fillW, mTrackH, 0xFFF4F6FA, 3.0f);
             }
-            float knobR = (dragging || hovered) ? 9.6f : 8.6f;
-            nanoVGHelper.drawCircle(vg, drawX, trackCy, knobR + 2.5f, 0x24FFFFFF);
+            float knobR = (dragging || hovered) ? 9.2f : 8.4f;
+            nanoVGHelper.drawCircle(vg, drawX, trackCy, knobR + 1.5f, 0x1EFFFFFF);
             nanoVGHelper.drawCircle(vg, drawX, trackCy, knobR, 0xFFF8FAFC);
             nanoVGHelper.drawHollowRoundRect(vg, drawX - knobR, trackCy - knobR, knobR * 2f, knobR * 2f, 0xFFFFFFFF, knobR, 1.0f);
         } else {

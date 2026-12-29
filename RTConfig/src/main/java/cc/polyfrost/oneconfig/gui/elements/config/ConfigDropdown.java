@@ -194,7 +194,17 @@ public class ConfigDropdown extends BasicOption {
         if (selected < 0 || selected >= originalOptions.length) selected = 0;
 
         if (hovered && Platform.getMousePlatform().isButtonDown(0)) nanoVGHelper.setAlpha(vg, 0.8f);
-        if (size == 1) {
+        boolean monoDark = RTConfigTheme.isDarkMonoTheme();
+        if (monoDark) {
+            int bx = (size == 1) ? (x + 224) : (x + 352);
+            int bw = (size == 1) ? 256 : 640;
+            int fill = hovered ? 0xE6181B22 : 0xCC12141A;
+            int border = hovered ? 0x88FFFFFF : 0x2EFFFFFF;
+            nanoVGHelper.drawRoundedRect(vg, bx, y, bw, 32, fill, 10);
+            nanoVGHelper.drawHollowRoundRect(vg, bx + 0.5f, y + 0.5f, bw - 1f, 31f, border, 10, 1.0f);
+            nanoVGHelper.drawText(vg, RTConfigI18n.tr(originalOptions[selected]), bx + 14, y + 16, 0xFFF4F6FA, 13.5f, Fonts.MEDIUM);
+            nanoVGHelper.drawSvg(vg, SVGs.CHEVRON_DOWN, bx + bw - 26, y + 8, 16, 16, hovered ? 0xFFFFFFFF : 0xB8FFFFFF);
+        } else if (size == 1) {
             nanoVGHelper.drawRoundedRect(vg, x + 224, y, 256, 32, backgroundColor.getColor(hovered, hovered && Platform.getMousePlatform().isButtonDown(0)), 12);
             nanoVGHelper.drawText(vg, RTConfigI18n.tr(originalOptions[selected]), x + 236, y + 16, RTConfigTheme.text80(), 14f, Fonts.MEDIUM);
             nanoVGHelper.drawRoundedRect(vg, x + 452, y + 4, 24, 24, atomColor.getColor(hovered, false), 8);

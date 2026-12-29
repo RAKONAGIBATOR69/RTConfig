@@ -147,17 +147,16 @@ public class BasicButton extends BasicElement {
             boolean destructive = (colorPalette == ColorPalette.PRIMARY_DESTRUCTIVE || colorPalette == ColorPalette.SECONDARY_DESTRUCTIVE);
             boolean active = (colorPalette == ColorPalette.PRIMARY) || (toggleable && toggled);
             if (RTConfigTheme.isDarkMonoTheme() && !destructive) {
-                float monoR = Math.min(11f, drawH * 0.34f);
+                float monoR = Math.min(10f, drawH * 0.32f);
                 if (active && !disabled) {
-                    nanoVGHelper.drawHollowRoundRect(vg, drawX - 2.6f, drawY - 2.6f, drawW + 5.2f, drawH + 5.2f, 0x18FFFFFF, monoR + 2.6f, 2.0f);
-                    nanoVGHelper.drawHollowRoundRect(vg, drawX - 1.2f, drawY - 1.2f, drawW + 2.4f, drawH + 2.4f, 0x32FFFFFF, monoR + 1.2f, 1.5f);
+                    nanoVGHelper.drawHollowRoundRect(vg, drawX - 1.15f, drawY - 1.15f, drawW + 2.3f, drawH + 2.3f, 0x2CFFFFFF, monoR + 1.15f, 1.4f);
                 } else if (hovered && !disabled) {
-                    nanoVGHelper.drawHollowRoundRect(vg, drawX - 1.2f, drawY - 1.2f, drawW + 2.4f, drawH + 2.4f, 0x20FFFFFF, monoR + 1.2f, 1.4f);
+                    nanoVGHelper.drawHollowRoundRect(vg, drawX - 1.0f, drawY - 1.0f, drawW + 2.0f, drawH + 2.0f, 0x1EFFFFFF, monoR + 1.0f, 1.2f);
                 }
-                int monoFill = active ? 0x28FFFFFF : (hovered ? 0x1CFFFFFF : 0xCC12141A);
-                int monoBorder = active ? 0xF2FFFFFF : (hovered ? 0x99FFFFFF : 0x2CFFFFFF);
+                int monoFill = active ? 0x24FFFFFF : (hovered ? 0x1AFFFFFF : 0xCC12141A);
+                int monoBorder = active ? 0xF0FFFFFF : (hovered ? 0x99FFFFFF : 0x2AFFFFFF);
                 nanoVGHelper.drawRoundedRect(vg, drawX, drawY, drawW, drawH, monoFill, monoR);
-                nanoVGHelper.drawHollowRoundRect(vg, drawX + 0.5f, drawY + 0.5f, drawW - 1f, drawH - 1f, monoBorder, monoR, active ? 1.4f : 1.0f);
+                nanoVGHelper.drawHollowRoundRect(vg, drawX + 0.5f, drawY + 0.5f, drawW - 1f, drawH - 1f, monoBorder, monoR, active ? 1.3f : 1.0f);
                 color = disabled ? 0x77FFFFFF : (active || hovered ? 0xFFFFFFFF : 0xFFEAECEF);
             } else {
                 boolean useUnified = RTConfigTheme.isButtonSingleColor() || RTConfigTheme.isFullRgbTheme() || RTConfigTheme.isTransparentTheme();

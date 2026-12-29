@@ -1184,10 +1184,11 @@ public class RTConfigMainMenuRenderer {
                                                    int mouseX, int mouseY, long now, float dt,
                                                    float uiScale, boolean animateOpen, boolean leftMouseDown, double timeSec) {
         final float openProg = animateOpen ? easeOutExpo(Math.min(1f, (now - mainMenuOpenMs) / 380f)) : 1f;
-        final float logoSize = Math.max(56f, Math.min(126f, 98f * uiScale));
+        final float s = Math.max(0.62f, Math.min(1.45f, uiScale));
+        final float logoSize = Math.max(46f, Math.min(108f, 84f * s));
         final float logoCx = width * 0.5f;
-        final float logoCy = height * 0.37f - (1f - openProg) * (10f * uiScale);
-        final float titleSize = Math.max(13f, Math.min(24f, 19f * uiScale));
+        final float logoCy = height * 0.36f - (1f - openProg) * (8f * s);
+        final float titleSize = Math.max(12f, Math.min(22f, 17f * s));
 
         if (RTConfigMainMenuConfig.logoStyle == 1) {
             draw3DLogoBlock(width, height, logoCx, logoCy, logoSize * 0.72f, timeSec, openProg);
@@ -1220,12 +1221,12 @@ public class RTConfigMainMenuRenderer {
         setRect(editBtnRect, 0f, 0f, 0f, 0f);
         setRect(settingsBtnRect, 0f, 0f, 0f, 0f);
 
-        final float btnSz = Math.max(30f, Math.min(44f, 38f * uiScale));
-        final float gap = Math.max(7f, Math.min(12f, 9f * uiScale));
+        final float btnSz = Math.max(24f, Math.min(36f, 30f * s));
+        final float gap = Math.max(5f, Math.min(9f, 7f * s));
         final float totalDockW = dockIds.length * btnSz + (dockIds.length - 1) * gap;
         final float dockStartX = (width - totalDockW) * 0.5f;
-        final float dockY = height - Math.max(20f, 24f * uiScale) - btnSz + (1f - openProg) * (10f * uiScale);
-        final float btnR = Math.max(7f, btnSz * 0.26f);
+        final float dockY = height - Math.max(14f, 18f * s) - btnSz + (1f - openProg) * (8f * s);
+        final float btnR = Math.max(6f, btnSz * 0.25f);
 
         for (int i = 0; i < dockIds.length; i++) {
             int bx = Math.round(dockStartX + i * (btnSz + gap));
@@ -1245,10 +1246,10 @@ public class RTConfigMainMenuRenderer {
             if (RTConfigMainMenuConfig.logoStyle != 1) {
                 RTConfigMenuThemeFX.drawRtcLogo(nvg, vg, logoCx, logoCy, logoSize, openProg);
             }
-            nvg.drawCenteredText(vg, "RTConfig", logoCx, logoCy + logoSize * 0.58f,
+            nvg.drawCenteredText(vg, "RTConfig", logoCx, logoCy + logoSize * 0.60f,
                     scaleAlpha(0xFFF8FAFC, openProg), titleSize, Fonts.BOLD);
 
-            // 2. Bottom-center 5 square icon buttons + floating tooltip above hovered button
+            // 2. Bottom-center 5 compact square icon buttons + floating tooltip above hovered button
             int hoveredIdx = -1;
             float hoveredAnim = 0f;
             float hoveredCx = 0f;
@@ -1266,18 +1267,18 @@ public class RTConfigMainMenuRenderer {
                 float nextAnim = prevAnim + ((hov ? 1f : 0f) - prevAnim) * Math.min(1f, dt * 18f);
                 hoverAnims.put(id, nextAnim);
 
-                float lift = prs ? 0.6f : (-nextAnim * 1.0f);
+                float lift = prs ? 0.5f : (-nextAnim * 0.8f);
                 float drawY = by + lift;
 
-                if (nextAnim > 0.03f) {
-                    RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, bx, drawY, bw, bh, btnR, nextAnim * openProg, 0xFFFFFFFF);
+                if (nextAnim > 0.04f) {
+                    RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, bx, drawY, bw, bh, btnR, nextAnim * 0.82f * openProg, 0xFFFFFFFF);
                 }
-                int fill = scaleAlpha(RTConfigTheme.blend(0xB80E1016, 0xDD1A1E28, nextAnim), openProg);
-                int border = scaleAlpha(RTConfigTheme.blend(0x34FFFFFF, 0xF8FFFFFF, nextAnim), openProg);
+                int fill = scaleAlpha(RTConfigTheme.blend(0xB80E1016, 0xDC181B24, nextAnim), openProg);
+                int border = scaleAlpha(RTConfigTheme.blend(0x30FFFFFF, 0xEEFFFFFF, nextAnim), openProg);
                 nvg.drawRoundedRect(vg, bx, drawY, bw, bh, fill, btnR);
-                nvg.drawHollowRoundRect(vg, bx + 0.5f, drawY + 0.5f, bw - 1f, bh - 1f, border, btnR, 1.0f + nextAnim * 0.55f);
+                nvg.drawHollowRoundRect(vg, bx + 0.5f, drawY + 0.5f, bw - 1f, bh - 1f, border, btnR, 0.95f + nextAnim * 0.35f);
 
-                float iconSz = Math.max(13f, bw * 0.44f);
+                float iconSz = Math.max(11f, bw * 0.44f);
                 int iconCol = scaleAlpha(RTConfigTheme.blend(0xFFC8CDD6, 0xFFFFFFFF, nextAnim), openProg);
                 nvg.drawSvg(vg, dockIcons[i], bx + (bw - iconSz) * 0.5f, drawY + (bh - iconSz) * 0.5f, iconSz, iconSz, iconCol);
 
@@ -1299,55 +1300,55 @@ public class RTConfigMainMenuRenderer {
             }
 
             // 3. Bottom-left Language dropdown pill
-            float pillH = Math.max(23f, Math.min(28f, 25f * uiScale));
+            float pillH = Math.max(20f, Math.min(25f, 22f * s));
             float pillY = dockY + (btnSz - pillH) * 0.5f;
-            float pillR = Math.min(9f, pillH * 0.36f);
-            float pillFont = Math.max(8.4f, Math.min(10.8f, pillH * 0.38f));
+            float pillR = Math.min(8f, pillH * 0.36f);
+            float pillFont = Math.max(7.6f, Math.min(9.8f, pillH * 0.39f));
             String langText = ru ? "Русский" : "English";
-            float langW = Math.max(78f, nvg.getTextWidth(vg, langText, pillFont, Fonts.MEDIUM) + 46f);
-            float langX = Math.max(16f, 22f * uiScale);
+            float langW = Math.max(66f, nvg.getTextWidth(vg, langText, pillFont, Fonts.MEDIUM) + 38f);
+            float langX = Math.max(12f, 18f * s);
             setRect(langBtnRect, langX, pillY, langW, pillH);
             boolean langHov = mouseX >= langX && mouseX <= langX + langW && mouseY >= pillY && mouseY <= pillY + pillH;
             float langAnim = RTConfigStudioWidgets.smoothHover("mm_mono_lang", langHov);
             if (langAnim > 0.04f) {
-                RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, langX, pillY, langW, pillH, pillR, langAnim * 0.72f * openProg, 0xFFFFFFFF);
+                RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, langX, pillY, langW, pillH, pillR, langAnim * 0.7f * openProg, 0xFFFFFFFF);
             }
             nvg.drawRoundedRect(vg, langX, pillY, langW, pillH,
-                    scaleAlpha(RTConfigTheme.blend(0xB20E1016, 0xDD1A1E28, langAnim), openProg), pillR);
+                    scaleAlpha(RTConfigTheme.blend(0xB20E1016, 0xDC181B24, langAnim), openProg), pillR);
             nvg.drawHollowRoundRect(vg, langX + 0.5f, pillY + 0.5f, langW - 1f, pillH - 1f,
-                    scaleAlpha(RTConfigTheme.blend(0x30FFFFFF, 0xE6FFFFFF, langAnim), openProg), pillR, 0.95f + langAnim * 0.45f);
-            float gSz = Math.max(10f, pillH * 0.46f);
-            nvg.drawSvg(vg, SVGs.MENU_EARTH, langX + 9f, pillY + (pillH - gSz) * 0.5f, gSz, gSz,
+                    scaleAlpha(RTConfigTheme.blend(0x2EFFFFFF, 0xDCFFFFFF, langAnim), openProg), pillR, 0.9f + langAnim * 0.3f);
+            float gSz = Math.max(9f, pillH * 0.45f);
+            nvg.drawSvg(vg, SVGs.MENU_EARTH, langX + 7.5f, pillY + (pillH - gSz) * 0.5f, gSz, gSz,
                     scaleAlpha(RTConfigTheme.blend(0xFFD0D5DD, 0xFFFFFFFF, langAnim), openProg));
-            nvg.drawText(vg, langText, langX + 13f + gSz, pillY + pillH * 0.5f + 0.45f,
+            nvg.drawText(vg, langText, langX + 11f + gSz, pillY + pillH * 0.5f + 0.45f,
                     scaleAlpha(0xFFF4F6FA, openProg), pillFont, Fonts.MEDIUM);
-            nvg.drawSvg(vg, SVGs.CHEVRON_DOWN, langX + langW - 16f, pillY + (pillH - 9f) * 0.5f, 9f, 9f,
+            nvg.drawSvg(vg, SVGs.CHEVRON_DOWN, langX + langW - 14f, pillY + (pillH - 8f) * 0.5f, 8f, 8f,
                     scaleAlpha(0xFFB8BEC8, openProg));
 
             // 4. Bottom-right Account dropdown pill (with floating tooltip on hover)
             if (!RTConfigMainMenuConfig.hideAccountSwitcher) {
                 String activeUser = RTConfigAccountManager.INSTANCE.getActiveUsername();
                 if (activeUser == null || activeUser.trim().isEmpty()) activeUser = "Player";
-                String shownUser = fitTextWidth(nvg, vg, activeUser, 118f * uiScale, pillFont, Fonts.MEDIUM);
-                float accW = Math.max(92f, nvg.getTextWidth(vg, shownUser, pillFont, Fonts.MEDIUM) + 52f);
-                float accX = width - Math.max(16f, 22f * uiScale) - accW;
+                String shownUser = fitTextWidth(nvg, vg, activeUser, 108f * s, pillFont, Fonts.MEDIUM);
+                float accW = Math.max(82f, nvg.getTextWidth(vg, shownUser, pillFont, Fonts.MEDIUM) + 46f);
+                float accX = width - Math.max(12f, 18f * s) - accW;
                 setRect(accountPillRect, accX, pillY, accW, pillH);
                 boolean accHov = mouseX >= accX && mouseX <= accX + accW && mouseY >= pillY && mouseY <= pillY + pillH;
                 float accAnim = RTConfigStudioWidgets.smoothHover("mm_mono_acc", accHov);
                 if (accAnim > 0.04f) {
-                    RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, accX, pillY, accW, pillH, pillR, accAnim * 0.85f * openProg, 0xFFFFFFFF);
+                    RTConfigMenuThemeFX.drawWhiteGlowBorder(nvg, vg, accX, pillY, accW, pillH, pillR, accAnim * 0.75f * openProg, 0xFFFFFFFF);
                 }
                 nvg.drawRoundedRect(vg, accX, pillY, accW, pillH,
-                        scaleAlpha(RTConfigTheme.blend(0xB20E1016, 0xDD1A1E28, accAnim), openProg), pillR);
+                        scaleAlpha(RTConfigTheme.blend(0xB20E1016, 0xDC181B24, accAnim), openProg), pillR);
                 nvg.drawHollowRoundRect(vg, accX + 0.5f, pillY + 0.5f, accW - 1f, pillH - 1f,
-                        scaleAlpha(RTConfigTheme.blend(0x30FFFFFF, 0xE6FFFFFF, accAnim), openProg), pillR, 0.95f + accAnim * 0.45f);
-                float uSz = Math.max(10f, pillH * 0.46f);
-                nvg.drawSvg(vg, SVGs.USER_SWITCH_FILL, accX + 9f, pillY + (pillH - uSz) * 0.5f, uSz, uSz,
+                        scaleAlpha(RTConfigTheme.blend(0x2EFFFFFF, 0xDCFFFFFF, accAnim), openProg), pillR, 0.9f + accAnim * 0.3f);
+                float uSz = Math.max(9f, pillH * 0.45f);
+                nvg.drawSvg(vg, SVGs.USER_SWITCH_FILL, accX + 7.5f, pillY + (pillH - uSz) * 0.5f, uSz, uSz,
                         scaleAlpha(0xFFEAECEF, openProg));
-                nvg.drawText(vg, shownUser, accX + 13f + uSz, pillY + pillH * 0.5f + 0.45f,
+                nvg.drawText(vg, shownUser, accX + 11f + uSz, pillY + pillH * 0.5f + 0.45f,
                         scaleAlpha(0xFFF4F6FA, openProg), pillFont, Fonts.MEDIUM);
-                nvg.drawCircle(vg, accX + accW - 22f, pillY + pillH * 0.5f, 2.5f, scaleAlpha(0xFF4ADE80, openProg));
-                nvg.drawSvg(vg, SVGs.CHEVRON_DOWN, accX + accW - 15f, pillY + (pillH - 9f) * 0.5f, 9f, 9f,
+                nvg.drawCircle(vg, accX + accW - 19f, pillY + pillH * 0.5f, 2.2f, scaleAlpha(0xFF4ADE80, openProg));
+                nvg.drawSvg(vg, SVGs.CHEVRON_DOWN, accX + accW - 13f, pillY + (pillH - 8f) * 0.5f, 8f, 8f,
                         scaleAlpha(0xFFB8BEC8, openProg));
                 if (accAnim > 0.06f) {
                     RTConfigMenuThemeFX.drawFloatingTooltipPill(nvg, vg, accX + accW * 0.5f, pillY - 3f,
@@ -2019,9 +2020,9 @@ public class RTConfigMainMenuRenderer {
 
     public static float computeLayoutScale(int screenW, int screenH) {
         if (screenW <= 0 || screenH <= 0) return 1.0f;
-        float relW = screenW / 854.0f;
-        float relH = screenH / 480.0f;
-        return Math.max(0.50f, Math.min(1.85f, Math.min(relW, relH)));
+        float relW = screenW / 760.0f;
+        float relH = screenH / 428.0f;
+        return Math.max(0.54f, Math.min(1.65f, Math.min(relW, relH)));
     }
 
     public static int[] computeScaledSlotRect(MenuButtonSlot slot, int screenW, int screenH) {

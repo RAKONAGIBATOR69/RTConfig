@@ -245,10 +245,9 @@ public class ThemesPage extends Page {
             int swRgb = QUICK_ACCENTS[i] & 0x00FFFFFF;
             boolean sel = colorClose(curAccentRgb, swRgb);
             if (sel) {
-                nvg.drawHollowRoundRect(vg, sx - 3.5f, sy - 3.5f, 35f, 35f, 0x38FFFFFF, 8.5f, 1.8f);
-                nvg.drawHollowRoundRect(vg, sx - 2.0f, sy - 2.0f, 32f, 32f, 0xFFFFFFFF, 7.5f, 1.5f);
+                nvg.drawHollowRoundRect(vg, sx - 1.5f, sy - 1.5f, 31f, 31f, 0x38FFFFFF, 7.5f, 1.4f);
             } else if (hov) {
-                nvg.drawHollowRoundRect(vg, sx - 1.5f, sy - 1.5f, 31f, 31f, 0x99FFFFFF, 7f, 1.1f);
+                nvg.drawHollowRoundRect(vg, sx - 1.2f, sy - 1.2f, 30.4f, 30.4f, 0x66FFFFFF, 7f, 1.0f);
             }
             nvg.drawRoundedRect(vg, sx, sy, 28f, 28f, QUICK_ACCENTS[i], 6f);
             if (quickAccentBtns[i].isClicked()) {
@@ -291,8 +290,8 @@ public class ThemesPage extends Page {
             nvg.drawRoundedRect(vg, opX, opRowY, Math.max(6f, opW * opFrac), opH, monoDark ? 0xFFF4F6FA : RTConfigTheme.accent(), 3.0f);
         }
         float opKnobX = opX + opW * opFrac;
-        float opKnobR = (opHov || draggingOpacity) ? 9.6f : 8.6f;
-        nvg.drawCircle(vg, opKnobX, opRowY + opH * 0.5f, opKnobR + 2.5f, 0x24FFFFFF);
+        float opKnobR = (opHov || draggingOpacity) ? 9.2f : 8.4f;
+        nvg.drawCircle(vg, opKnobX, opRowY + opH * 0.5f, opKnobR + 1.5f, 0x1EFFFFFF);
         nvg.drawCircle(vg, opKnobX, opRowY + opH * 0.5f, opKnobR, 0xFFFFFFFF);
         nvg.drawText(vg, RTConfigThemeConfig.menuOpacityPct + "%", padX + fullW - 62f, opRowY + 4f, RTConfigTheme.text95(), 13.5f, Fonts.MEDIUM);
         curY += setCardH + 22;
@@ -495,10 +494,9 @@ public class ThemesPage extends Page {
         boolean hovered = el.isHovered();
 
         if (selected) {
-            nvg.drawHollowRoundRect(vg, x - 3.2f, y - 3.2f, w + 6.4f, h + 6.4f, 0x1EFFFFFF, 15.2f, 2.2f);
-            nvg.drawHollowRoundRect(vg, x - 1.4f, y - 1.4f, w + 2.8f, h + 2.8f, 0x3AFFFFFF, 13.4f, 1.5f);
+            nvg.drawHollowRoundRect(vg, x - 1.2f, y - 1.2f, w + 2.4f, h + 2.4f, 0x2EFFFFFF, 13.2f, 1.4f);
         } else if (hovered) {
-            nvg.drawHollowRoundRect(vg, x - 1.4f, y - 1.4f, w + 2.8f, h + 2.8f, 0x1EFFFFFF, 13.4f, 1.3f);
+            nvg.drawHollowRoundRect(vg, x - 1.0f, y - 1.0f, w + 2.0f, h + 2.0f, 0x1CFFFFFF, 13.0f, 1.2f);
         }
 
         int bg = selected ? (monoDark ? 0xCC181B24 : RTConfigTheme.blend(RTConfigTheme.bgCard(), RTConfigTheme.accent(), 0.14f))
@@ -571,12 +569,21 @@ public class ThemesPage extends Page {
                 break;
         }
         nvg.drawGradientRoundedRect(vg, x, y, w, h, skyTop, skyBot, r, NanoVGHelper.GradientDirection.DOWN);
-        // Minimal horizon silhouette + square moon matching Minecraft reference thumbnails
-        nvg.drawRoundedRect(vg, x, y + h * 0.62f, w * 0.42f, h * 0.38f, hillCol, 2f);
-        nvg.drawRoundedRect(vg, x + w * 0.58f, y + h * 0.54f, w * 0.42f, h * 0.46f, hillCol, 2f);
-        nvg.drawRoundedRect(vg, x + w * 0.28f, y + h * 0.74f, w * 0.44f, h * 0.26f, hillCol, 1f);
+        // Subtle cloud bands & soft horizon mist matching the atmospheric landscape thumbnails
+        nvg.drawRoundedRect(vg, x + w * 0.12f, y + h * 0.16f, w * 0.24f, Math.max(3f, h * 0.08f), 0x18FFFFFF, 1.5f);
+        nvg.drawRoundedRect(vg, x + w * 0.42f, y + h * 0.24f, w * 0.18f, Math.max(2.5f, h * 0.06f), 0x14FFFFFF, 1.5f);
         float mSz = Math.max(7f, Math.min(13f, h * 0.22f));
-        nvg.drawRoundedRect(vg, x + w * 0.66f, y + h * 0.22f, mSz, mSz, moonCol, 1.5f);
+        float mx = x + w * 0.66f;
+        float my = y + h * 0.22f;
+        nvg.drawCircle(vg, mx + mSz * 0.5f, my + mSz * 0.5f, mSz * 1.15f, RTConfigTheme.withAlpha(moonCol, 42));
+        nvg.drawRoundedRect(vg, mx, my, mSz, mSz, moonCol, 1.5f);
+        // Layered blocky horizon hills + water reflection glint
+        int farHill = RTConfigTheme.blend(skyBot, hillCol, 0.55f);
+        nvg.drawRoundedRect(vg, x + w * 0.16f, y + h * 0.58f, w * 0.48f, h * 0.42f, farHill, 1.5f);
+        nvg.drawRoundedRect(vg, x, y + h * 0.64f, w * 0.38f, h * 0.36f, hillCol, 2f);
+        nvg.drawRoundedRect(vg, x + w * 0.60f, y + h * 0.52f, w * 0.40f, h * 0.48f, hillCol, 2f);
+        nvg.drawRoundedRect(vg, x + w * 0.26f, y + h * 0.78f, w * 0.48f, h * 0.22f, RTConfigTheme.blend(skyBot, 0xFF000000, 0.22f), 1f);
+        nvg.drawRoundedRect(vg, mx - 3f, y + h * 0.84f, mSz + 6f, 2f, RTConfigTheme.withAlpha(moonCol, 110), 1f);
         nvg.drawHollowRoundRect(vg, x + 0.5f, y + 0.5f, w - 1f, h - 1f, 0x36FFFFFF, r, 0.9f);
     }
 
