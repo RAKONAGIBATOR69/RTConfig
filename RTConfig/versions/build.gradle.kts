@@ -135,9 +135,7 @@ private enum class RepackedVersion(val string: String) {
 }
 
 dependencies {
-    compileOnly(libs.vigilance) {
-        isTransitive = false
-    }
+    compileOnly(files(rootProject.tasks.named<Jar>("vigilanceStubJar").flatMap { it.archiveFile }))
 
     include("cc.polyfrost:universalcraft-$platform:${libs.versions.universalcraft.get()}", transitive = false, mod = true)
 

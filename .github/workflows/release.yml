@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v0.2.2-alpha249)'
+        description: 'Release Tag (e.g. v0.2.2-alpha250)'
         required: false
         default: ''
       release_name:
@@ -125,24 +125,24 @@ jobs:
           printf '## RTConfig 1.8.9 (Forge) — %s\n\n' "${RELEASE_TAG}" > release_notes.md
           sed 's/^          //' <<'EOF' >> release_notes.md
           ### Highlights
-          - **Temporal Upscaler & Frame Gen ×2 (`Optimizer → Upscaler`)**: Works in regular gameplay without shaders using strict **GLSL 1.20** (Desktop OpenGL and Android MojoLauncher/GL4ES). Includes presets (`Native AA`, `Ultra Quality`, `Quality`, `Balanced`, `Performance`, `Custom` 40–100%), camera-reprojected temporal accumulation with 3×3 `Ghost Guard`, lightweight `FXAA`, adaptive `CAS/RCAS` sharpening, alternating `FG ×2` with automatic motion reset, and `Alt + U` quick toggle.
-          - **Upscale HUD (`Upscale HUD`, on by default)**: Draws the in-game HUD and NanoVG widgets into a matching low-res buffer with stencil support while keeping `ScaledResolution` native. Applies one shared `FXAA + CAS` pass across world and HUD without double-sharpening, HUD ghosting, or `FG ×2` jitter. Menus and open screens stay at 100% native resolution.
-          - **Profiler HUD Readout**: Displays active render scale, preset, and honest `Real → Out FPS` counters when `FG ×2` is enabled. Automatically bypasses the upscaler when OptiFine shaders are active.
-          - **Cleaner Matte UI**: Removed decorative glows, blooms, glossy hairlines, and loud gradients across menus, buttons, sliders, cards, and editors while keeping NanoVG for HUD and Elementa for menus.
-          - **RTConfig Storage & Auto-Migration**: Configs, profiles, and assets now live under `RTConfig/` with one-time non-destructive migration from an existing `OneConfig/` folder.
-          - **Main Menu RTC Emblem**: Replaced the plain crystal with the `RTC` crystal emblem tinted to the active theme with black letters and a subtle metallic sheen sweep.
-          - **Networking & Compatibility Tools**: Added built-in **Proxy Manager** and **Version Manager** (protocol switching up to 26.3).
+          - **Monochrome Dark UI & White `RTC` Logo**: Redesigned the default **Dark** theme across the entire client with obsidian translucent surfaces, crisp white hairline dividers, subtle white glowing borders on active elements, and the official white geometric `RTC` emblem.
+          - **Redesigned Main Menu & Loading Screen**: Centered `RTC` logo and wordmark, bottom row of 5 square icon buttons with white hover glow and floating tooltips, language & account switcher pills, plus a monochrome loading screen with glowing white pill progress bar, percentage, and bottom tip line.
+          - **Config Sidebar & Themes Page**: Minimalist sidebar with centered `RTC` logo and glowing active pill, `Current Theme` preview card with reset button, 3-column theme grid (`Dark`, `Light`, `Purple`, `Blue`, `Red`, `Green`, and more), 9 accent swatches, and a `Menu Opacity` slider (`25%–100%`).
+          - **Multiplayer & Singleplayer Overhaul**: Floating borderless row cards over a dimmed backdrop, header icon & title, top-right `+ Add Server` / `+ Create World`, always-visible reorder chevrons, white signal bars and player count, and a floating left vertical action dock (Join, Edit, Delete, Refresh) in in-game Multiplayer.
+          - **Monochrome Controls & Sliders**: Restyled sliders with white-filled tracks and circular thumbs plus sleek bordered pill switches across menus.
+          - **Temporal Upscaler & FG ×2 (`Optimizer → Upscaler`)**: Strict **GLSL 1.20** upscaler for regular gameplay (Desktop OpenGL & MojoLauncher/GL4ES) with presets, `Ghost Guard` 3×3, `FXAA`, `CAS/RCAS`, `Upscale HUD` (on by default), `FG ×2`, and `Alt + U` hotkey.
+          - **Build Reliability Fix**: Replaced the dynamic `gg.essential:vigilance-1.8.9-forge:+` compile dependency with local compile-only API stubs so builds no longer fail with HTTP `502` when `repo.essential.gg` is down (full runtime Vigilance compatibility preserved).
 
           ---
 
           ### Что нового
-          - **Темпоральный апскейлер и FG ×2 (`Optimizer → Upscaler`)**: Работает в обычной игре без шейдеров на строгом **GLSL 1.20** (ПК OpenGL и Android MojoLauncher/GL4ES). Пресеты (`Native AA`, `Ultra Quality`, `Quality`, `Balanced`, `Performance`, `Custom` 40–100%), накопление кадров с `Ghost Guard` 3×3, лёгкий `FXAA`, резкость `CAS/RCAS`, чередующаяся генерация кадров `FG ×2` со сбросом при рывках и хоткей `Alt + U`.
-          - **Апскейл HUD (`Upscale HUD`, включён по умолчанию)**: Рендерит игровой HUD и NanoVG-виджеты в том же пониженном разрешении (со stencil-буфером) и прогоняет общий проход `FXAA + CAS` без двойной резкости. Вёрстка `ScaledResolution` остаётся нативной, а прицел, хотбар и текст не двоятся и не дёргаются при `FG ×2`. Меню всегда в 100% нативе.
-          - **Profiler HUD**: Показывает текущий масштаб, пресет и честные `Real → Out FPS` при включённом `FG ×2`. При активных шейдерах OptiFine апскейлер автоматически отключается.
-          - **Спокойный матовый интерфейс**: Убрано лишнее свечение, глянцевые полосы, блики и агрессивные градиенты во всех меню, кнопках, слайдерах, карточках и редакторах (NanoVG для HUD, Elementa для меню).
-          - **Папка `RTConfig/` и автомиграция**: Все настройки и профили теперь создаются в `RTConfig/` с одноразовым переносом данных из старой папки `OneConfig/`.
-          - **Эмблема `RTC` в главном меню**: Кристалл окрашивается в цвет темы, чёрные буквы `RTC` получили плавный металлический блик.
-          - **Сеть и совместимость**: Добавлены встроенные **Proxy Manager** и **Version Manager** (смена версии протокола вплоть до 26.3).
+          - **Монохромный тёмный интерфейс и белый логотип `RTC`**: Обновлена стандартная тема **Dark** по всему клиенту — полупрозрачные обсидиановые панели, тонкие белые разделители, мягкое белое свечение активных элементов и официальный белый геометрический логотип `RTC`.
+          - **Главное меню и экран загрузки**: Белый логотип `RTC` и название по центру, нижний ряд из 5 квадратных кнопок с иконками, белым свечением и всплывающими подсказками, переключатель языка и аккаунта, а также монохромный экран загрузки с белой полосой прогресса, процентом и подсказкой.
+          - **Боковое меню конфига и страница тем**: Минималистичный сайдбар с логотипом `RTC` и светящимся активным пунктом, карточка `Текущая тема` со сбросом, сетка тем в 3 колонки (`Dark`, `Light`, `Purple`, `Blue`, `Red`, `Green` и др.), 9 акцентных цветов и слайдер `Прозрачность меню` (`25%–100%`).
+          - **Мультиплеер и одиночная игра**: Парящие карточки серверов и миров без общей рамки, заголовок с иконкой, кнопки `+ Добавить сервер` / `+ Создать мир` справа сверху, всегда видимые стрелки сортировки, белые палочки пинга и счётчик игроков, а в игре — левая вертикальная панель действий (Подключиться, Редактировать, Удалить, Обновить).
+          - **Слайдеры и переключатели**: Белые скруглённые слайдеры с круглыми ползунками и аккуратные переключатели во всех меню.
+          - **Темпоральный апскейлер и FG ×2 (`Optimizer → Upscaler`)**: Работает в обычной игре без шейдеров на **GLSL 1.20** (ПК OpenGL и MojoLauncher/GL4ES) — пресеты, `Ghost Guard` 3×3, `FXAA`, `CAS/RCAS`, `Апскейлить HUD` (вкл. по умолчанию), `FG ×2` и хоткей `Alt + U`.
+          - **Исправление сборки (502 от `repo.essential.gg`)**: Динамическая compile-only зависимость `gg.essential:vigilance-1.8.9-forge:+` заменена на локальные compile-only стабы API — сборка больше не падает с ошибкой `502 Bad Gateway`, а совместимость с Vigilance в игре полностью сохранена.
 
           ### Install
           1. Download `RTConfig-1.8.9-forge-*.jar` below.

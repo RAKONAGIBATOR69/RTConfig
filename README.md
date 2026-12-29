@@ -1,22 +1,25 @@
 <div align="center">
 
 <p>
-  <a href="README.md"><img src="https://img.shields.io/badge/EN-English-e11d48?style=flat-square" alt="English" /></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/EN-English-f8fafc?style=flat-square&logoColor=090a0d" alt="English" /></a>
   <a href="README.ru.md"><img src="https://img.shields.io/badge/RU-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-181b22?style=flat-square" alt="Русский" /></a>
 </p>
 
+<img src=".github/assets/rtc_logo_transparent.png" alt="RTConfig RTC Logo" width="84" />
+
 <h1>RTConfig</h1>
 
-<p><strong>Config, HUD, visual tools &amp; GLSL 1.20 upscaler for Minecraft 1.8.9 (Forge)</strong></p>
+<p><strong>Monochrome dark UI, HUD suite &amp; GLSL 1.20 upscaler for Minecraft 1.8.9 (Forge)</strong></p>
 
 <p>
-  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v0.2.2--alpha249-181b22?style=flat-square" alt="Release v0.2.2-alpha249" /></a>
-  <a href="https://files.minecraftforge.net"><img src="https://img.shields.io/badge/Forge-11.15.1-181b22?style=flat-square" alt="Forge 11.15.1" /></a>
-  <a href="https://adoptium.net"><img src="https://img.shields.io/badge/Java-8%20%7C%2021-181b22?style=flat-square" alt="Java 8 | 21" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-LGPL--3.0-181b22?style=flat-square" alt="LGPL-3.0" /></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/Release-v0.2.2--alpha250-111319?style=flat-square" alt="Release v0.2.2-alpha250" /></a>
+  <a href="https://files.minecraftforge.net"><img src="https://img.shields.io/badge/Forge-11.15.1-111319?style=flat-square" alt="Forge 11.15.1" /></a>
+  <a href="https://adoptium.net"><img src="https://img.shields.io/badge/Java-8%20%7C%2021-111319?style=flat-square" alt="Java 8 | 21" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-LGPL--3.0-111319?style=flat-square" alt="LGPL-3.0" /></a>
 </p>
 
 <p>
+  <a href="#interface">Interface</a> ·
   <a href="#upscaler">Upscaler</a> ·
   <a href="#features">Features</a> ·
   <a href="#themes">Themes</a> ·
@@ -25,13 +28,27 @@
   <a href="#build">Build</a>
 </p>
 
-<img src=".github/assets/banner.jpg" alt="RTConfig RTC Emblem" width="100%" />
+<img src=".github/assets/banner.jpg" alt="RTConfig Monochrome Banner" width="100%" />
 
 <br /><br />
 
 <img src=".github/assets/specs.svg" alt="RTConfig Specifications" width="100%" />
 
 </div>
+
+<hr />
+
+<h2 id="interface">Monochrome Dark Interface</h2>
+
+<p>RTConfig defaults to the redesigned <strong>Dark</strong> monochrome theme: obsidian translucent glass panels, crisp white hairline dividers, subtle white glowing borders on active elements, and the official white geometric <strong>RTC</strong> emblem.</p>
+
+<ul>
+  <li><strong>Main Menu:</strong> Centered white <code>RTC</code> logo and title, bottom row of 5 square icon buttons with white hover glow and floating tooltips, bottom-left language switcher (<code>EN / RU</code>), and bottom-right account switcher pill.</li>
+  <li><strong>Loading Screen:</strong> Obsidian background with centered <code>RTC</code> emblem, white-filled pill progress bar with outer glow, percentage counter, and a bottom tip line.</li>
+  <li><strong>Config &amp; Themes:</strong> Minimalist sidebar with the <code>RTC</code> logo and glowing active pill, <code>Current Theme</code> preview card with reset button, 3-column theme grid, 9 accent swatches, and a <code>Menu Opacity</code> slider (<code>25%–100%</code>).</li>
+  <li><strong>Multiplayer &amp; Singleplayer:</strong> Borderless floating row cards over a dimmed backdrop, header icon and title, top-right <code>+ Add Server</code> / <code>+ Create World</code> button, always-visible reorder chevrons, crisp white signal bars and player count, plus a floating left vertical action dock (Join, Edit, Delete, Refresh) when opening Multiplayer in-game.</li>
+  <li><strong>Controls &amp; Options:</strong> White-filled rounded sliders with circular thumbs and bordered pill switches across menus.</li>
+</ul>
 
 <hr />
 
@@ -53,10 +70,10 @@
 | **Performance** | `50%` | Maximum fill-rate savings |
 | **Custom** | `40%–100%` | Manual render scale slider |
 
-- **Image pipeline**: Camera-reprojected temporal accumulation with 3×3 `Ghost Guard`, lightweight `FXAA`, and adaptive `CAS/RCAS` sharpening.
-- **Upscale HUD** *(enabled by default)*: Renders the in-game HUD and NanoVG widgets into a matching low-res buffer with stencil support while keeping `ScaledResolution` native, then runs one shared `FXAA + CAS` pass over world and HUD. Menus stay at 100% native resolution.
-- **Frame Gen ×2**: Alternates real world frames with motion-warped intermediate frames and skips synthesis on fast turns, teleports, or open screens (`Motion Reset`). HUD stays live and unwarped.
-- **Controls &amp; compatibility**: Press **Alt + U** to toggle the upscaler in-game. `Profiler HUD` shows the active scale and honest `Real → Out FPS` counts. Automatically steps aside when OptiFine shaders are active.
+- **Image pipeline:** Camera-reprojected temporal accumulation with 3×3 `Ghost Guard`, lightweight `FXAA`, and adaptive `CAS/RCAS` sharpening.
+- **Upscale HUD** *(enabled by default)*: Renders the in-game HUD and NanoVG widgets into a matching low-res buffer with stencil support while keeping `ScaledResolution` native, then runs one shared `FXAA + CAS` pass. Menus stay at 100% native resolution.
+- **Frame Gen ×2:** Alternates real world frames with motion-warped intermediate frames and skips synthesis on fast turns, teleports, or open screens (`Motion Reset`). HUD stays live and unwarped.
+- **Controls &amp; compatibility:** Press **Alt + U** to toggle the upscaler in-game. `Profiler HUD` shows the active scale and `Real → Out FPS`. Automatically steps aside when OptiFine shaders are active.
 
 <hr />
 
@@ -77,9 +94,9 @@
     <td width="50%" valign="top">
       <h3>Menus, Tools &amp; Visuals</h3>
       <ul>
-        <li><strong>Clean UI:</strong> NanoVG for HUD, Elementa for menus, flat matte surfaces without glow clutter</li>
+        <li><strong>Architecture:</strong> NanoVG for HUD, Elementa for menus, responsive layout scaling</li>
         <li><strong>Network &amp; Versions:</strong> Built-in <strong>Proxy Manager</strong> and <strong>Version Manager</strong> (up to 26.3)</li>
-        <li><strong>Main Menu:</strong> Layout editor, 360° panorama, image/GIF wallpapers, theme-colored <code>RTC</code> emblem</li>
+        <li><strong>Main Menu:</strong> Layout editor, 360° panorama, image/GIF wallpapers, account switcher</li>
         <li><strong>Editors:</strong> Crosshair editor (up to 16 frames), Skin &amp; Cape Manager, Custom Cursor</li>
         <li><strong>Interface:</strong> Restyled Inventory, Chat (1000 lines, timestamps, copy), Tab, Scoreboard</li>
         <li><strong>Visuals &amp; Perf:</strong> Smooth Zoom, FreeLook 360°, Motion Blur, Profiler HUD, culling, RAM cleanup</li>
@@ -98,7 +115,7 @@
   <img src=".github/assets/themes.svg" alt="All 13 built-in RTConfig themes" width="100%" />
 </div>
 
-<p>Each theme supports custom accent tint, blur control, and global font selection (Vanilla, Serif, Sharp, Simple) with full Cyrillic coverage.</p>
+<p>Includes the default monochrome <strong>Dark</strong> theme plus Light, Purple, Blue, Red, Green, and other presets, custom accent swatches, menu opacity control, blur settings, and global Cyrillic fonts.</p>
 
 <hr />
 
@@ -115,7 +132,7 @@
     <td width="50%" valign="top">
       <h3>Install</h3>
       <ol>
-        <li>Download <code>RTConfig-1.8.9-forge-0.2.2-alpha249-full.jar</code> from <a href="../../releases"><strong>Releases</strong></a>.</li>
+        <li>Download <code>RTConfig-1.8.9-forge-0.2.2-alpha250-full.jar</code> from <a href="../../releases"><strong>Releases</strong></a>.</li>
         <li>Put the JAR in <code>.minecraft/mods</code>.</li>
         <li>Launch <strong>Minecraft 1.8.9 (Forge 11.15.1)</strong>.</li>
         <li>Press <strong>Right Shift</strong> or run <code>/rtconfig</code> in chat.</li>
@@ -123,11 +140,11 @@
     </td>
     <td width="50%" valign="top">
       <h3 id="build">Build from Source</h3>
-      <p>Requires <strong>JDK 21</strong> (Gradle), <strong>JDK 8</strong> (1.8.9 target), and <strong>Git</strong>.</p>
+      <p>Requires <strong>JDK 21</strong> (Gradle), <strong>JDK 8</strong> (1.8.9 target), and <strong>Git</strong>. Builds offline from Essential/Vigilance outages using local compile-only API stubs.</p>
 <pre><code>git clone https://github.com/RAKONAGIBATOR69/RTConfig.git
 cd RTConfig/RTConfig
 ./gradlew build189 --no-daemon</code></pre>
-      <p><sub>Output: <code>build/libs/RTConfig-1.8.9-forge-0.2.2-alpha249-full.jar</code></sub></p>
+      <p><sub>Output: <code>build/libs/RTConfig-1.8.9-forge-0.2.2-alpha250-full.jar</code></sub></p>
     </td>
   </tr>
 </table>

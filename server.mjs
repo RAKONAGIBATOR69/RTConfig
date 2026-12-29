@@ -31,22 +31,21 @@ const PAGE_HTML = `<!doctype html>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       color-scheme: dark;
-      --bg: #06060b;
-      --glass: rgba(20, 20, 32, 0.56);
-      --border: rgba(255, 255, 255, 0.12);
-      --ruby: #e11d48;
-      --violet: #a855f7;
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
+      --bg: #08090c;
+      --glass: rgba(14, 16, 22, 0.72);
+      --border: rgba(255, 255, 255, 0.16);
+      --ruby: #f4f6fa;
+      --violet: #cbd5e1;
+      --text: #f8fafc;
+      --muted: #a6adb9;
     }
     body {
       min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(circle at 18% 12%, rgba(225, 29, 72, 0.22), transparent 42%),
-        radial-gradient(circle at 82% 18%, rgba(168, 85, 247, 0.22), transparent 45%),
-        radial-gradient(circle at 50% 85%, rgba(56, 189, 248, 0.12), transparent 48%),
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), transparent 46%),
+        radial-gradient(circle at 80% 80%, rgba(148, 163, 184, 0.08), transparent 48%),
         var(--bg);
       padding: 28px 18px 64px;
       line-height: 1.55;
@@ -104,9 +103,10 @@ const PAGE_HTML = `<!doctype html>
       transition: all 0.2s ease;
     }
     .lang button.active {
-      color: #fff;
+      color: #090a0d;
       background: linear-gradient(135deg, var(--ruby), var(--violet));
       border-color: transparent;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.25);
     }
     .hero {
       text-align: center;
@@ -122,7 +122,7 @@ const PAGE_HTML = `<!doctype html>
       width: 72px;
       height: 72px;
       margin-bottom: 8px;
-      filter: drop-shadow(0 0 18px rgba(168, 85, 247, 0.45));
+      filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.32));
     }
     .hero h1 {
       font-size: 40px;
@@ -180,7 +180,7 @@ const PAGE_HTML = `<!doctype html>
     <div class="topbar">
       <div class="brand">
         <img src="/assets/rtc_logo_transparent.png" alt="RTC" />
-        <span>RTConfig · v0.2.2-α249</span>
+        <span>RTConfig · v0.2.2-α250</span>
       </div>
       <div class="lang">
         <button id="btn-en" class="active" onclick="setLang('en')">EN</button>

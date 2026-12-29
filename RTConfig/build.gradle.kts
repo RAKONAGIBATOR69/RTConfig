@@ -69,6 +69,22 @@ val common = registerStripReferencesAttribute("common") {
     excludes.add("net.minecraftforge")
 }
 
+val vigilanceStub: SourceSet by sourceSets.creating {
+    java.srcDir("vigilanceStub/java")
+}
+
+tasks.named<JavaCompile>(vigilanceStub.compileJavaTaskName) {
+    sourceCompatibility = "8"
+    targetCompatibility = "8"
+}
+
+val vigilanceStubJar = tasks.register<Jar>("vigilanceStubJar") {
+    from(vigilanceStub.output)
+    archiveBaseName.set("vigilance-stub")
+    archiveClassifier.set("compileOnly")
+    destinationDirectory.set(layout.buildDirectory.dir("stubs"))
+}
+
 dependencies {
     compileOnly("com.google.code.gson:gson:2.2.4")
     compileOnly("commons-io:commons-io:2.4")
@@ -80,10 +96,7 @@ dependencies {
     compileOnly("org.apache.commons:commons-lang3:3.3.2")
     compileOnly("org.jetbrains:annotations:24.0.1")
 
-    compileOnly(libs.vigilance) {
-        attributes { attribute(common, true) }
-        isTransitive = false
-    }
+    compileOnly(files(vigilanceStubJar.flatMap { it.archiveFile }))
 
     compileOnly("cc.polyfrost:universalcraft-1.8.9-forge:${libs.versions.universalcraft.get()}") {
         attributes { attribute(common, true) }
